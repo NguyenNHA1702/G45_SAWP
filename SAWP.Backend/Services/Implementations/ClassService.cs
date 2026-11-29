@@ -204,6 +204,11 @@ public class ClassService : IClassService
             return ApiResponse<bool>.Fail(SystemMessages.MSG63, new List<string> { $"Năm học {target.YearName} không ở trạng thái Bản nháp." });
         }
 
+        if (targetClasses.Count == 0)
+        {
+            return ApiResponse<bool>.Fail(SystemMessages.MSG63, new List<string> { $"Năm học {target.YearName} chưa có lớp học nào. Vui lòng tạo ít nhất 1 lớp trước khi kích hoạt." });
+        }
+
         var notReviewed = targetClasses.Where(c => !c.IsReviewed).Select(c => c.ClassName).ToList();
         if (notReviewed.Count > 0)
         {
@@ -390,9 +395,9 @@ public class ClassService : IClassService
 
         var normalizedClassName = request.ClassName.Trim().ToUpperInvariant();
 
-        if (request.Capacity < 25 || request.Capacity > 40)
+        if (request.Capacity < 26 || request.Capacity > 39)
         {
-            return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Sĩ số tối đa mỗi lớp phải từ 25 đến 40 học sinh (BR-15)." });
+            return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Sĩ số tối đa mỗi lớp phải từ 26 đến 39 học sinh (BR-15: > 25 và < 40)." });
         }
 
         var schoolYear = await _unitOfWork.Repository<SchoolYear>().GetByIdAsync(request.SchoolYearId, cancellationToken);
@@ -562,9 +567,9 @@ public class ClassService : IClassService
             return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Khối học phải từ 1 đến 5." });
         }
 
-        if (request.Capacity < 25 || request.Capacity > 40)
+        if (request.Capacity < 26 || request.Capacity > 39)
         {
-            return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Sĩ số tối đa mỗi lớp phải từ 25 đến 40 học sinh (BR-15)." });
+            return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Sĩ số tối đa mỗi lớp phải từ 26 đến 39 học sinh (BR-15: > 25 và < 40)." });
         }
 
         var classNameError = StudentValidationHelper.ValidateClassNameForGrade(request.ClassName, request.Grade);
@@ -622,7 +627,7 @@ public class ClassService : IClassService
         c.RoomNumber = roomNumber;
         c.Capacity = request.Capacity;
         c.Status = normalizedStatus;
-        if (changed)
+        if (changed && string.Equals(c.SchoolYear?.Status, SchoolYearStatuses.Draft, StringComparison.OrdinalIgnoreCase))
         {
             ResetReview(c);
         }
