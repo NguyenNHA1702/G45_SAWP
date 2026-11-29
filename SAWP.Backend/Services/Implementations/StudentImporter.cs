@@ -48,16 +48,18 @@ public class StudentImporter : IStudentImporter
                     new List<string> { $"Tệp Excel vượt quá giới hạn tối đa {MaxRowsPerSheet} dòng mỗi lần nhập." });
             }
 
-            var existingCodesInDb = (await _unitOfWork.Repository<Student>().GetAllAsync(cancellationToken))
-                .Select(s => s.StudentCode.ToUpperInvariant())
-                .ToHashSet();
+            var existingStudents = (await _unitOfWork.Repository<Student>().GetAllAsync(cancellationToken)).ToList();
+            var existingStudentByCode = existingStudents
+                .GroupBy(s => s.StudentCode.ToUpperInvariant())
+                .ToDictionary(g => g.Key, g => g.First());
+            var existingCodesInDb = existingStudentByCode.Keys.ToHashSet();
 
             var seenCodesInFile = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             // Guardian preview (UC-09 step 3): existing records plus the ones earlier rows of this file would create
             var knownGuardians = (await _unitOfWork.Repository<Guardian>().GetAllAsync(cancellationToken)).ToList();
 
-            // Load active school year & classes for strict class existence / capacity / age-grade validation
+            // Load active school year for age-at-entry validation (BR-10) and read-only class display on duplicate rows
             var activeSchoolYear = _unitOfWork.Classes != null
                 ? await _unitOfWork.Classes.GetActiveSchoolYearAsync(cancellationToken)
                 : null;
@@ -65,8 +67,15 @@ public class StudentImporter : IStudentImporter
             var classesInYear = activeSchoolYear != null
                 ? await _unitOfWork.Classes!.GetClassesBySchoolYearAsync(activeSchoolYear.Id, null, null, cancellationToken)
                 : new List<Class>();
-            var classMap = classesInYear.ToDictionary(c => c.ClassName, c => c, StringComparer.OrdinalIgnoreCase);
-            var previewEnrolledByClassId = classesInYear.ToDictionary(c => c.Id, c => c.ClassAssignments?.Count(ca => ca.IsActive) ?? 0);
+            var activeClassNameByStudentId = new Dictionary<int, string>();
+            foreach (var cls in classesInYear)
+            {
+                if (cls.ClassAssignments == null) continue;
+                foreach (var ca in cls.ClassAssignments.Where(ca => ca.IsActive))
+                {
+                    activeClassNameByStudentId.TryAdd(ca.StudentId, cls.ClassName);
+                }
+            }
 
             for (int r = 2; r <= range.RowCount(); r++)
             {
@@ -78,21 +87,18 @@ public class StudentImporter : IStudentImporter
                 var dobCell = row.Cell(3);
                 var dobRaw = dobCell.GetString()?.Trim() ?? string.Empty;
                 var rawGender = row.Cell(4).GetString()?.Trim() ?? string.Empty;
-                var className = row.Cell(5).GetString()?.Trim() ?? string.Empty;
-                var rawGuardianName = row.Cell(6).GetString()?.Trim() ?? string.Empty;
+                var rawGuardianName = row.Cell(5).GetString()?.Trim() ?? string.Empty;
                 var guardianName = CapitalizeWords(rawGuardianName);
-                var guardianPhone = row.Cell(7).GetString()?.Trim() ?? string.Empty;
-                var guardianIdCard = row.Cell(8).GetString()?.Trim() ?? string.Empty;
-                var relationship = row.Cell(9).GetString()?.Trim() ?? string.Empty;
-                // Column 10 was added for SSAWP-152; older files without it still import (guardians without email)
-                var guardianEmail = row.Cell(10).GetString()?.Trim() ?? string.Empty;
+                var guardianPhone = row.Cell(6).GetString()?.Trim() ?? string.Empty;
+                var guardianIdCard = row.Cell(7).GetString()?.Trim() ?? string.Empty;
+                var relationship = row.Cell(8).GetString()?.Trim() ?? string.Empty;
+                var guardianEmail = row.Cell(9).GetString()?.Trim() ?? string.Empty;
 
                 // Check if row is entirely empty
                 if (string.IsNullOrWhiteSpace(studentCode)
                     && string.IsNullOrWhiteSpace(fullName)
                     && string.IsNullOrWhiteSpace(dobRaw)
                     && string.IsNullOrWhiteSpace(rawGender)
-                    && string.IsNullOrWhiteSpace(className)
                     && string.IsNullOrWhiteSpace(guardianName)
                     && string.IsNullOrWhiteSpace(guardianPhone))
                 {
@@ -109,7 +115,7 @@ public class StudentImporter : IStudentImporter
                     FullName = fullName,
                     DateOfBirth = dobParsedOk ? parsedDob.ToString("yyyy-MM-dd") : dobRaw,
                     Gender = genderOk ? normalizedGender : rawGender,
-                    ClassName = className,
+                    ClassName = string.Empty,
                     GuardianName = guardianName,
                     GuardianPhone = guardianPhone,
                     GuardianIdentityCard = guardianIdCard,
@@ -138,6 +144,17 @@ public class StudentImporter : IStudentImporter
                 else if (existingCodesInDb.Contains(studentCode))
                 {
                     item.IsDuplicate = true;
+                    if (existingStudentByCode.TryGetValue(studentCode, out var existingStudent))
+                    {
+                        if (activeClassNameByStudentId.TryGetValue(existingStudent.Id, out var activeClsName))
+                        {
+                            item.ClassName = activeClsName;
+                        }
+                        else
+                        {
+                            item.ClassName = existingStudent.ClassAssignments?.FirstOrDefault(ca => ca.IsActive)?.Class?.ClassName ?? string.Empty;
+                        }
+                    }
                     rowErrors.Add($"Mã học sinh '{studentCode}' đã tồn tại trong cơ sở dữ liệu hệ thống.");
                 }
 
@@ -179,34 +196,7 @@ public class StudentImporter : IStudentImporter
                         : $"Giới tính '{rawGender}' không hợp lệ (chỉ chấp nhận 'Nam' hoặc 'Nữ').");
                 }
 
-                // 5. Validate ClassName (if provided)
-                Class? matchedClass = null;
-                if (!string.IsNullOrWhiteSpace(className) && activeSchoolYear != null)
-                {
-                    if (!classMap.TryGetValue(className, out matchedClass))
-                    {
-                        rowErrors.Add($"Lớp '{className}' không tồn tại trong năm học {activeSchoolYear.YearName}.");
-                    }
-                    else
-                    {
-                        if (dobParsedOk)
-                        {
-                            var gradeAgeErr = StudentValidationHelper.ValidateAgeForGrade(parsedDob, matchedClass.Grade, schoolYearStartYear, item.IsSpecialNeeds, allowAgeException: item.AllowAgeException);
-                            if (gradeAgeErr != null)
-                            {
-                                rowErrors.Add(gradeAgeErr);
-                            }
-                        }
-
-                        previewEnrolledByClassId.TryGetValue(matchedClass.Id, out var currentCount);
-                        if (matchedClass.Capacity > 0 && currentCount >= matchedClass.Capacity)
-                        {
-                            rowErrors.Add($"Lớp '{matchedClass.ClassName}' đã đủ sĩ số tối đa ({matchedClass.Capacity} học sinh).");
-                        }
-                    }
-                }
-
-                // 6. Validate Guardian Info (SC-05 + strict fields)
+                // 5. Validate Guardian Info (SC-05 + strict fields)
                 var hasAnyGuardianContact = !string.IsNullOrWhiteSpace(guardianPhone)
                     || !string.IsNullOrWhiteSpace(guardianEmail)
                     || !string.IsNullOrWhiteSpace(guardianIdCard);
@@ -260,10 +250,6 @@ public class StudentImporter : IStudentImporter
                 else
                 {
                     seenCodesInFile.Add(studentCode);
-                    if (matchedClass != null)
-                    {
-                        previewEnrolledByClassId[matchedClass.Id] = previewEnrolledByClassId.GetValueOrDefault(matchedClass.Id) + 1;
-                    }
                 }
 
                 if (item.IsValid && !item.IsDuplicate)
@@ -316,16 +302,7 @@ public class StudentImporter : IStudentImporter
             return ApiResponse<ImportStudentsResultDto>.Fail(SystemMessages.MSG01, new List<string> { $"Không thể nhập học sinh vào năm học đã lưu trữ ({schoolYear.YearName})." });
         }
 
-        var isDraftYear = string.Equals(schoolYear?.Status, SchoolYearStatuses.Draft, StringComparison.OrdinalIgnoreCase);
-        var schoolYearId = schoolYear?.Id ?? 0;
         var schoolYearName = schoolYear?.YearName ?? DateTime.UtcNow.Year.ToString();
-
-        var classesInYear = schoolYearId > 0
-            ? await _unitOfWork.Classes.GetClassesBySchoolYearAsync(schoolYearId, null, null, cancellationToken)
-            : new List<Class>();
-
-        var classMap = classesInYear.ToDictionary(c => c.ClassName, c => c, StringComparer.OrdinalIgnoreCase);
-        var enrolledCountByClassId = classesInYear.ToDictionary(c => c.Id, c => c.ClassAssignments?.Count(ca => ca.IsActive || ca.IsDraft) ?? 0);
 
         // Tối ưu hóa hiệu năng: Cache dữ liệu kiểm tra trùng lặp để xử lý mượt mà lên tới 5,000 học sinh
         var studentRepo = _unitOfWork.Repository<Student>();
@@ -430,32 +407,6 @@ public class StudentImporter : IStudentImporter
                         continue;
                     }
 
-                    if (!string.IsNullOrWhiteSpace(row.ClassName))
-                    {
-                        if (!classMap.TryGetValue(row.ClassName.Trim(), out var targetClassCheck))
-                        {
-                            result.SkippedCount++;
-                            result.Errors.Add($"Dòng {row.RowNumber}: Lớp '{row.ClassName.Trim()}' không tồn tại trong năm học {schoolYearName}.");
-                            continue;
-                        }
-
-                        var gradeAgeErr = StudentValidationHelper.ValidateAgeForGrade(parsedDob, targetClassCheck.Grade, schoolYearStartYear, row.IsSpecialNeeds, allowRowAgeException);
-                        if (gradeAgeErr != null)
-                        {
-                            result.SkippedCount++;
-                            result.Errors.Add($"Dòng {row.RowNumber}: {gradeAgeErr}");
-                            continue;
-                        }
-
-                        enrolledCountByClassId.TryGetValue(targetClassCheck.Id, out var curCountCheck);
-                        if (targetClassCheck.Capacity > 0 && curCountCheck >= targetClassCheck.Capacity)
-                        {
-                            result.SkippedCount++;
-                            result.Errors.Add($"Dòng {row.RowNumber}: Lớp '{targetClassCheck.ClassName}' đã đủ sĩ số ({targetClassCheck.Capacity} học sinh).");
-                            continue;
-                        }
-                    }
-
                     var isCodeExisting = existingCodesInDb.Contains(code) || (checkCodeWithRepo && await _unitOfWork.Students.ExistsByStudentCodeAsync(code, null, cancellationToken));
                     if (isCodeExisting)
                     {
@@ -543,29 +494,9 @@ public class StudentImporter : IStudentImporter
                 // Save the students and new guardian records to get their ids
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-                // 3. Phân lớp (ClassAssignment) và liên kết phụ huynh (StudentGuardian) với ID thực tế
+                // 3. Liên kết phụ huynh (StudentGuardian) với ID thực tế (xếp lớp thực hiện tại UC-69 / UC-16)
                 foreach (var (row, student) in createdStudents)
                 {
-                    // ClassAssignment
-                    if (!string.IsNullOrWhiteSpace(row.ClassName) && classMap.TryGetValue(row.ClassName.Trim(), out var targetClass))
-                    {
-                        enrolledCountByClassId.TryGetValue(targetClass.Id, out var currentEnrolled);
-                        if (currentEnrolled < targetClass.Capacity)
-                        {
-                            var assignment = new ClassAssignment
-                            {
-                                ClassId = targetClass.Id,
-                                StudentId = student.Id,
-                                AcademicYear = schoolYearName,
-                                StartDate = DateTime.UtcNow.Date,
-                                IsActive = !isDraftYear,
-                                IsDraft = isDraftYear
-                            };
-                            await _unitOfWork.Repository<ClassAssignment>().AddAsync(assignment, cancellationToken);
-                            enrolledCountByClassId[targetClass.Id] = currentEnrolled + 1;
-                        }
-                    }
-
                     // StudentGuardian: linked as primary guardian (UC-09 step 5)
                     if (guardianOfStudent.TryGetValue(student, out var guardian))
                     {
@@ -615,14 +546,13 @@ public class StudentImporter : IStudentImporter
         using var workbook = new XLWorkbook();
         var worksheet = workbook.Worksheets.Add("DanhSachHocSinh");
 
-        // Headers
+        // Headers (UC-09: Student & Guardian records only; class placement is handled in /classes via UC-69 / UC-16)
         var headers = new[]
         {
             "Mã học sinh (*)",
             "Họ và tên (*)",
             "Ngày sinh (dd/MM/yyyy) (*)",
             "Giới tính (Nam/Nữ) (*)",
-            "Lớp dự kiến",
             "Họ tên phụ huynh",
             "SĐT phụ huynh (10 số)",
             "CCCD phụ huynh (9/12 số)",
@@ -643,9 +573,9 @@ public class StudentImporter : IStudentImporter
         // Sample Data Rows
         var sampleRows = new[]
         {
-            new[] { "HS2026001", "Nguyễn Văn An", "15/05/2020", "Nam", "1A", "Nguyễn Văn Nam", "0912345678", "001200123456", "Bố", "nguyenvannam@example.com" },
-            new[] { "HS2026002", "Trần Thị Mai", "22/08/2020", "Nữ", "1A", "Trần Đình Khang", "0987654321", "001200987654", "Bố", "" },
-            new[] { "HS2026003", "Lê Gia Bảo", "10/03/2020", "Nam", "1B", "Phạm Thu Hương", "0944556677", "001200334455", "Mẹ", "phamthuhuong@example.com" }
+            new[] { "HS2026001", "Nguyễn Văn An", "15/05/2020", "Nam", "Nguyễn Văn Nam", "0912345678", "001200123456", "Bố", "nguyenvannam@example.com" },
+            new[] { "HS2026002", "Trần Thị Mai", "22/08/2020", "Nữ", "Trần Đình Khang", "0987654321", "001200987654", "Bố", "" },
+            new[] { "HS2026003", "Lê Gia Bảo", "10/03/2020", "Nam", "Phạm Thu Hương", "0944556677", "001200334455", "Mẹ", "phamthuhuong@example.com" }
         };
 
         for (int r = 0; r < sampleRows.Length; r++)

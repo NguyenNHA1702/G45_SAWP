@@ -179,6 +179,10 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
           <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', margin: '4px 0 0' }}>
             Hệ thống sẽ tự động quét trùng mã định danh học sinh và kiểm tra tính hợp lệ của từng dòng.
           </p>
+          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', margin: '4px 0 0' }}>
+            Lưu ý: File Excel chỉ nhập hồ sơ Học sinh và Phụ huynh. Học sinh mới sau khi nhập sẽ ở trạng thái{' '}
+            <strong>Chưa xếp lớp</strong>; việc xếp lớp được thực hiện tại mục <strong>Lớp học &amp; Xếp lớp</strong>.
+          </p>
         </div>
 
         {/* Summary stats if parsed */}
@@ -214,7 +218,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   <th>Họ và tên</th>
                   <th>Ngày sinh</th>
                   <th>Giới tính</th>
-                  <th>Lớp dự kiến</th>
+                  <th>Lớp học</th>
                   <th>Phụ huynh</th>
                   <th>Hồ sơ phụ huynh</th>
                   <th>Trạng thái</th>
@@ -237,7 +241,13 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                     <td>{r.fullName}</td>
                     <td>{formatDDMMYYYY(r.dateOfBirth)}</td>
                     <td>{r.gender}</td>
-                    <td>{r.className || '-'}</td>
+                    <td>
+                      {r.className ? (
+                        <span className="badge badge--mint">Lớp {r.className}</span>
+                      ) : (
+                        <span className="badge badge--muted">Chưa xếp lớp</span>
+                      )}
+                    </td>
                     <td>
                       {r.guardianName ? (
                         <>

@@ -130,6 +130,7 @@ public class ImportStudentRowDto
     public string FullName { get; set; } = string.Empty;
     public string DateOfBirth { get; set; } = string.Empty;
     public string Gender { get; set; } = string.Empty;
+    /// <summary>Preview only: active class name of an existing (duplicate) student in DB; never read from Excel or used to assign classes.</summary>
     public string ClassName { get; set; } = string.Empty;
     public string? ResidentialArea { get; set; }
     public bool IsSpecialNeeds { get; set; } = false;
@@ -238,6 +239,7 @@ public class StudentEnrollmentHistoryItemDto
     public int AssignmentId { get; set; }
     public string AcademicYear { get; set; } = string.Empty;
     public int ClassId { get; set; }
+    /// <summary>Preview only: active class name of an existing (duplicate) student in DB; never read from Excel or used to assign classes.</summary>
     public string ClassName { get; set; } = string.Empty;
     public int Grade { get; set; }
     public string? HomeroomTeacherName { get; set; }
