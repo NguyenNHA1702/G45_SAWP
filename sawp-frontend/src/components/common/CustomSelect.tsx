@@ -1,6 +1,16 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Search } from 'lucide-react';
+
+function normalizeSearchText(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .trim();
+}
 
 type ParsedItem =
   | { kind: 'group'; key: string; label: string }
@@ -72,6 +82,8 @@ export interface CustomSelectProps {
   'aria-label'?: string;
   'aria-labelledby'?: string;
   'data-testid'?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
   children?: React.ReactNode;
 }
 
@@ -94,11 +106,14 @@ export function CustomSelect({
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
   'data-testid': dataTestId,
+  searchable = false,
+  searchPlaceholder = 'Tìm kiếm...',
   children,
 }: CustomSelectProps) {
   const autoId = useId();
   const listboxId = `${id || autoId}-listbox`;
   const [open, setOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [uncontrolledVal, setUncontrolledVal] = useState<string>(
     defaultValue !== undefined ? String(defaultValue) : ''
   );
@@ -113,12 +128,21 @@ export function CustomSelect({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listboxRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const items = useMemo(() => parseSelectChildren(children), [children]);
   const options = useMemo(
     () => items.filter((item): item is Extract<ParsedItem, { kind: 'option' }> => item.kind === 'option'),
     [items]
   );
+
+  const filteredItems = useMemo(() => {
+    if (!searchable || !searchQuery.trim()) return items;
+    const q = normalizeSearchText(searchQuery);
+    return items.filter(
+      (item) => item.kind === 'option' && normalizeSearchText(item.text).includes(q)
+    );
+  }, [items, searchable, searchQuery]);
 
   const currentValue =
     value !== undefined
@@ -158,8 +182,14 @@ export function CustomSelect({
   };
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setSearchQuery('');
+      return;
+    }
     updateMenuPosition();
+    if (searchable) {
+      window.setTimeout(() => searchInputRef.current?.focus(), 0);
+    }
 
     const handlePointerDown = (e: MouseEvent) => {
       const target = e.target as Node;
@@ -361,7 +391,64 @@ export function CustomSelect({
               gap: 2,
             }}
           >
-            {items.map((item) => {
+            {searchable && (
+              <div
+                style={{
+                  position: 'sticky',
+                  top: -4,
+                  background: '#FFFFFF',
+                  padding: '4px 4px 6px',
+                  borderBottom: '1px solid var(--color-border)',
+                  marginBottom: 4,
+                  zIndex: 1,
+                }}
+              >
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <Search
+                    size={14}
+                    aria-hidden="true"
+                    style={{ position: 'absolute', left: 10, color: 'var(--color-muted-fg)', pointerEvents: 'none' }}
+                  />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setOpen(false);
+                        triggerRef.current?.focus();
+                      }
+                      e.stopPropagation();
+                    }}
+                    placeholder={searchPlaceholder}
+                    aria-label={searchPlaceholder}
+                    style={{
+                      width: '100%',
+                      padding: '6px 10px 6px 30px',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1.5px solid var(--color-fg)',
+                      fontSize: 'var(--fs-xs)',
+                      fontWeight: 600,
+                      outline: 'none',
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+            {filteredItems.length === 0 ? (
+              <div
+                style={{
+                  padding: '10px 12px',
+                  fontSize: 'var(--fs-xs)',
+                  color: 'var(--color-muted-fg)',
+                  textAlign: 'center',
+                }}
+              >
+                Không tìm thấy kết quả phù hợp
+              </div>
+            ) : (
+              filteredItems.map((item) => {
               if (item.kind === 'group') {
                 return (
                   <div
@@ -417,7 +504,8 @@ export function CustomSelect({
                   {isSelected && <Check size={14} aria-hidden="true" style={{ flexShrink: 0 }} />}
                 </button>
               );
-            })}
+            })
+            )}
           </div>,
           document.body
         )}

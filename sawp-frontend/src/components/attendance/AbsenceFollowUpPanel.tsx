@@ -6,6 +6,7 @@ import type { AbsenceWithoutContactNote, TeacherClassOption } from '../../types/
 import { ContactNotesModal } from './ContactNotesModal';
 import { DateInput } from '../common/DateInput';
 import { CustomSelect } from '../common/CustomSelect';
+import { PaginationBar } from '../common/PaginationBar';
 
 const formatDashDate = (iso: string): string => {
   const [y, m, d] = iso.slice(0, 10).split('-');
@@ -30,6 +31,12 @@ export function AbsenceFollowUpPanel({ classes, defaultFrom, defaultTo }: Props)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<AbsenceWithoutContactNote | null>(null);
+  const [pageIndex, setPageIndex] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+
+  useEffect(() => {
+    setPageIndex(1);
+  }, [from, to, classFilter]);
 
   const load = useCallback(async () => {
     if (!from || !to) return;
@@ -54,15 +61,20 @@ export function AbsenceFollowUpPanel({ classes, defaultFrom, defaultTo }: Props)
     void load();
   }, [load]);
 
+  const pagedRows = useMemo(() => {
+    const start = (pageIndex - 1) * pageSize;
+    return rows.slice(start, start + pageSize);
+  }, [rows, pageIndex, pageSize]);
+
   const groups = useMemo(() => {
     const map = new Map<number, { className: string; teacher: string | null; items: AbsenceWithoutContactNote[] }>();
-    for (const r of rows) {
+    for (const r of pagedRows) {
       const g = map.get(r.classId) ?? { className: r.className, teacher: r.homeroomTeacherName, items: [] };
       g.items.push(r);
       map.set(r.classId, g);
     }
     return [...map.entries()];
-  }, [rows]);
+  }, [pagedRows]);
 
   return (
     <section aria-label="Vắng không phép chưa có ghi chú liên hệ" data-testid="absence-follow-up">
@@ -132,72 +144,86 @@ export function AbsenceFollowUpPanel({ classes, defaultFrom, defaultTo }: Props)
           <p style={{ margin: 0, fontWeight: 700 }}>Không có buổi vắng không phép nào chưa có ghi chú liên hệ.</p>
         </div>
       ) : (
-        groups.map(([classId, g]) => (
-          <div
-            key={classId}
-            className="card pop-in"
-            style={{
-              border: '2px solid var(--color-fg)',
-              boxShadow: '4px 4px 0 0 var(--color-fg)',
-              borderRadius: 'var(--radius-lg)',
-              padding: 0,
-              overflow: 'hidden',
-              marginBottom: 20,
-            }}
-          >
-            <div style={{ padding: '12px 16px', borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC', display: 'flex', gap: 10, alignItems: 'center' }}>
-              <PhoneOff size={16} aria-hidden="true" />
-              <strong>Lớp {g.className}</strong>
-              <span style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
-                GVCN: {g.teacher ?? '—'} · {g.items.length} buổi vắng
-              </span>
-            </div>
-            <div style={{ overflowX: 'auto' }}>
-              <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1.5px solid var(--color-fg)' }}>
-                    <th scope="col" style={{ padding: '10px 14px', textAlign: 'left' }}>Ngày</th>
-                    <th scope="col" style={{ padding: '10px 14px', textAlign: 'left' }}>Buổi</th>
-                    <th scope="col" style={{ padding: '10px 14px', textAlign: 'left' }}>Học sinh</th>
-                    <th scope="col" style={{ padding: '10px 14px', textAlign: 'left' }}>Ghi chú điểm danh</th>
-                    <th scope="col" style={{ padding: '10px 14px', textAlign: 'center' }}>Liên hệ gia đình</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {g.items.map((r) => (
-                    <tr key={r.recordId} data-testid={`follow-up-row-${r.recordId}`} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                      <td style={{ padding: '10px 14px' }}>{formatDashDate(r.date)}</td>
-                      <td style={{ padding: '10px 14px' }}>{r.session === 'Morning' ? 'Buổi sáng' : 'Buổi chiều'}</td>
-                      <td style={{ padding: '10px 14px' }}>
-                        <strong>{r.fullName}</strong>{' '}
-                        <span style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>{r.studentCode}</span>
-                      </td>
-                      <td style={{ padding: '10px 14px' }}>
-                        {r.remarks || '—'}
-                        {r.supersededNoteCount > 0 && (
-                          <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
-                            {r.supersededNoteCount} ghi chú không còn hiệu lực
-                          </div>
-                        )}
-                      </td>
-                      <td style={{ padding: '10px 14px', textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          className="btn btn--secondary btn--sm"
-                          onClick={() => setSelected(r)}
-                          aria-label={`Ghi chú liên hệ của ${r.fullName}`}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                        >
-                          <MessageSquareText size={14} aria-hidden="true" /> Ghi chú liên hệ
-                        </button>
-                      </td>
+        <>
+          {groups.map(([classId, g]) => (
+            <div
+              key={classId}
+              className="card pop-in"
+              style={{
+                border: '2px solid var(--color-fg)',
+                boxShadow: '4px 4px 0 0 var(--color-fg)',
+                borderRadius: 'var(--radius-lg)',
+                padding: 0,
+                overflow: 'hidden',
+                marginBottom: 20,
+              }}
+            >
+              <div style={{ padding: '12px 16px', borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC', display: 'flex', gap: 10, alignItems: 'center' }}>
+                <PhoneOff size={16} aria-hidden="true" />
+                <strong>Lớp {g.className}</strong>
+                <span style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+                  GVCN: {g.teacher ?? '—'} · {g.items.length} buổi vắng
+                </span>
+              </div>
+              <div style={{ overflowX: 'auto' }}>
+                <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1.5px solid var(--color-fg)' }}>
+                      <th scope="col" style={{ padding: '10px 14px', textAlign: 'left' }}>Ngày</th>
+                      <th scope="col" style={{ padding: '10px 14px', textAlign: 'left' }}>Buổi</th>
+                      <th scope="col" style={{ padding: '10px 14px', textAlign: 'left' }}>Học sinh</th>
+                      <th scope="col" style={{ padding: '10px 14px', textAlign: 'left' }}>Ghi chú điểm danh</th>
+                      <th scope="col" style={{ padding: '10px 14px', textAlign: 'center' }}>Liên hệ gia đình</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {g.items.map((r) => (
+                      <tr key={r.recordId} data-testid={`follow-up-row-${r.recordId}`} style={{ borderBottom: '1px solid var(--color-border)' }}>
+                        <td style={{ padding: '10px 14px' }}>{formatDashDate(r.date)}</td>
+                        <td style={{ padding: '10px 14px' }}>{r.session === 'Morning' ? 'Buổi sáng' : 'Buổi chiều'}</td>
+                        <td style={{ padding: '10px 14px' }}>
+                          <strong>{r.fullName}</strong>{' '}
+                          <span style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>{r.studentCode}</span>
+                        </td>
+                        <td style={{ padding: '10px 14px' }}>
+                          {r.remarks || '—'}
+                          {r.supersededNoteCount > 0 && (
+                            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                              {r.supersededNoteCount} ghi chú không còn hiệu lực
+                            </div>
+                          )}
+                        </td>
+                        <td style={{ padding: '10px 14px', textAlign: 'center' }}>
+                          <button
+                            type="button"
+                            className="btn btn--secondary btn--sm"
+                            onClick={() => setSelected(r)}
+                            aria-label={`Ghi chú liên hệ của ${r.fullName}`}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                          >
+                            <MessageSquareText size={14} aria-hidden="true" /> Ghi chú liên hệ
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        ))
+          ))}
+          <PaginationBar
+            pageIndex={pageIndex}
+            pageSize={pageSize}
+            totalCount={rows.length}
+            onPageChange={setPageIndex}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPageIndex(1);
+            }}
+            pageSizeOptions={[10, 15, 25, 50]}
+            itemLabel="buổi vắng"
+          />
+        </>
       )}
 
       <ContactNotesModal

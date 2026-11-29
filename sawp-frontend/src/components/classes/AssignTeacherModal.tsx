@@ -122,6 +122,8 @@ export const AssignTeacherModal: React.FC<AssignTeacherModalProps> = ({
             <CustomSelect
               className="select"
               value={selectedUserId || ''}
+              searchable
+              searchPlaceholder="Tìm theo tên, mã GV hoặc email..."
               onChange={(e) => setSelectedUserId(e.target.value ? Number(e.target.value) : undefined)}
             >
               <option value="">-- Chọn giáo viên --</option>
