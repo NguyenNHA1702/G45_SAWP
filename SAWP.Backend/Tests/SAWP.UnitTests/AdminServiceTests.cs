@@ -438,4 +438,96 @@ public class AdminServiceTests : TestBase
         res.Data!.RecipientCount.Should().Be(1);
         notifs.Should().ContainSingle(n => n.UserId == 20 && n.Type == "SchoolBroadcast");
     }
+
+    [Fact]
+    public async Task BUG28_GetUsersPaged_FiltersStatusSeparately_AndExcludesAdminFromCanDelete()
+    {
+        _users.Add(Account(10, "Admin", AccountStatus.PendingActivation, hash: ""));
+        _users.Add(Account(11, "Teacher", AccountStatus.PendingActivation, hash: ""));
+        _users.Add(Account(12, "Teacher", AccountStatus.Deactivated, hash: "hash"));
+        _users.Add(Account(13, "Teacher", AccountStatus.Active, hash: "hash"));
+
+        var pendingRes = await _service.GetUsersPagedAsync(1, 20, null, null, null, default, "PendingActivation");
+        pendingRes.Success.Should().BeTrue();
+        pendingRes.Data!.Items.Should().HaveCount(2);
+        pendingRes.Data.Items.Single(u => u.Id == 10).CanDelete.Should().BeFalse("Admin không bao giờ được phép xóa");
+        pendingRes.Data.Items.Single(u => u.Id == 11).CanDelete.Should().BeTrue();
+
+        var deactivatedRes = await _service.GetUsersPagedAsync(1, 20, null, null, null, default, "Deactivated");
+        deactivatedRes.Success.Should().BeTrue();
+        deactivatedRes.Data!.Items.Should().ContainSingle(u => u.Id == 12);
+    }
+
+    [Fact]
+    public async Task BUG26_UpsertCalendarRange_Exceeds90Days_FailsWithMSG01()
+    {
+        var res = await _service.UpsertCalendarRangeAsync(1, new UpdateCalendarRangeDto
+        {
+            StartDate = new DateTime(2026, 9, 1),
+            EndDate = new DateTime(2026, 9, 1).AddDays(90), // 91 ngày inclusive
+            IsSchoolDay = false
+        });
+
+        res.Success.Should().BeFalse();
+        res.Code.Should().Be(SystemMessages.MSG01.Code);
+    }
+
+    [Fact]
+    public async Task BUG26_UpsertCalendarRange_ValidRangeWithSchoolYearId_SavesAtomically()
+    {
+        var year = new SchoolYear
+        {
+            Id = 5,
+            YearName = "2026-2027",
+            StartDate = new DateTime(2026, 9, 1),
+            EndDate = new DateTime(2027, 5, 31),
+            IsActive = true
+        };
+        var calendarDays = new List<SchoolCalendarDay>();
+        var lunchDays = new List<LunchServiceDay>();
+        SetupRepository(new List<SchoolYear> { year });
+        SetupRepository(calendarDays);
+        SetupRepository(lunchDays);
+
+        var res = await _service.UpsertCalendarRangeAsync(1, new UpdateCalendarRangeDto
+        {
+            SchoolYearId = 5,
+            StartDate = new DateTime(2026, 9, 2),
+            EndDate = new DateTime(2026, 9, 4),
+            IsSchoolDay = false,
+            Note = "Nghỉ lễ Quốc khánh"
+        });
+
+        res.Success.Should().BeTrue();
+        res.Code.Should().Be(SystemMessages.MSG44.Code);
+        res.Data.Should().HaveCount(3);
+        calendarDays.Should().HaveCount(3);
+        calendarDays.Should().OnlyContain(d => d.SchoolYearId == 5 && !d.IsSchoolDay);
+        lunchDays.Should().HaveCount(3);
+        lunchDays.Should().OnlyContain(d => !d.IsServing);
+        UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task BUG26_UpsertLunchCutoffRange_LockedDayInMiddle_FailsAtomicallyWithMSG19()
+    {
+        var lunchDays = new List<LunchServiceDay>
+        {
+            new() { Id = 1, Date = new DateTime(2026, 10, 2), IsServing = true, CutoffTime = new TimeSpan(8, 15, 0), IsLocked = true }
+        };
+        SetupRepository(lunchDays);
+
+        var res = await _service.UpsertLunchCutoffRangeAsync(1, new UpdateLunchCutoffRangeDto
+        {
+            StartDate = new DateTime(2026, 10, 1),
+            EndDate = new DateTime(2026, 10, 3),
+            IsServing = false,
+            CutoffTime = "08:00"
+        });
+
+        res.Success.Should().BeFalse();
+        res.Code.Should().Be(SystemMessages.MSG19.Code);
+        lunchDays.Should().HaveCount(1, "Không được ghi dở dang bất kỳ ngày nào khi có ngày bị khóa");
+        UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
 }

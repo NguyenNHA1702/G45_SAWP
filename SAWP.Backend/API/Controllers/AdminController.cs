@@ -29,9 +29,10 @@ public class AdminController : BaseApiController
         [FromQuery] string? role = null,
         [FromQuery] bool? isActive = null,
         [FromQuery] string? search = null,
+        [FromQuery] string? status = null,
         CancellationToken ct = default)
     {
-        var result = await _adminService.GetUsersPagedAsync(pageIndex, pageSize, role, isActive, search, ct);
+        var result = await _adminService.GetUsersPagedAsync(pageIndex, pageSize, role, isActive, search, ct, status);
         return ToActionResult(result);
     }
 
@@ -43,9 +44,10 @@ public class AdminController : BaseApiController
         [FromQuery] string? role = null,
         [FromQuery] bool? isActive = null,
         [FromQuery] string? search = null,
+        [FromQuery] string? status = null,
         CancellationToken ct = default)
     {
-        var result = await _adminService.GetStaffPagedAsync(pageIndex, pageSize, role, isActive, search, ct);
+        var result = await _adminService.GetStaffPagedAsync(pageIndex, pageSize, role, isActive, search, ct, status);
         return ToActionResult(result);
     }
 
@@ -160,6 +162,16 @@ public class AdminController : BaseApiController
         return ToActionResult(result);
     }
 
+    [HttpPut("calendar/range")]
+    [Authorize(Roles = "Admin,OfficeStaff")]
+    public async Task<IActionResult> UpsertCalendarRange([FromBody] UpdateCalendarRangeDto request, CancellationToken ct = default)
+    {
+        var userId = User.GetUserId();
+        if (!userId.HasValue) return Unauthorized();
+        var result = await _adminService.UpsertCalendarRangeAsync(userId.Value, request, ct);
+        return ToActionResult(result);
+    }
+
     [HttpGet("lunch-cutoff")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetLunchServiceDays([FromQuery] string? month = null, CancellationToken ct = default)
@@ -175,6 +187,16 @@ public class AdminController : BaseApiController
         var userId = User.GetUserId();
         if (!userId.HasValue) return Unauthorized();
         var result = await _adminService.UpsertLunchCutoffAsync(userId.Value, request, ct);
+        return ToActionResult(result);
+    }
+
+    [HttpPut("lunch-cutoff/range")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpsertLunchCutoffRange([FromBody] UpdateLunchCutoffRangeDto request, CancellationToken ct = default)
+    {
+        var userId = User.GetUserId();
+        if (!userId.HasValue) return Unauthorized();
+        var result = await _adminService.UpsertLunchCutoffRangeAsync(userId.Value, request, ct);
         return ToActionResult(result);
     }
 

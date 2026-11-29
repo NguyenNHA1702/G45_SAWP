@@ -29,7 +29,7 @@ public class AdminService : IAdminService
     }
 
     public async Task<ApiResponse<PaginatedResult<AdminUserDto>>> GetUsersPagedAsync(
-        int pageIndex, int pageSize, string? role, bool? isActive, string? search, CancellationToken ct = default)
+        int pageIndex, int pageSize, string? role, bool? isActive, string? search, CancellationToken ct = default, string? status = null)
     {
         var page = Math.Max(1, pageIndex);
         var size = Math.Clamp(pageSize, 1, 100);
@@ -45,7 +45,11 @@ public class AdminService : IAdminService
             query = query.Where(u => u.UserRoles.Any(ur => ur.Role.Name.ToLower() == r));
         }
 
-        if (isActive.HasValue)
+        if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<AccountStatus>(status.Trim(), ignoreCase: true, out var parsedStatus))
+        {
+            query = query.Where(u => u.Status == parsedStatus);
+        }
+        else if (isActive.HasValue)
         {
             query = isActive.Value
                 ? query.Where(u => u.Status == AccountStatus.Active)
@@ -91,7 +95,8 @@ public class AdminService : IAdminService
                 PhoneNumber = u.PhoneNumber,
                 IsActive = u.Status == AccountStatus.Active,
                 Status = u.Status.ToString(),
-                CanDelete = u.Status == AccountStatus.PendingActivation || (u.Status == AccountStatus.Deactivated && string.IsNullOrEmpty(u.PasswordHash)),
+                CanDelete = (u.Status == AccountStatus.PendingActivation || (u.Status == AccountStatus.Deactivated && string.IsNullOrEmpty(u.PasswordHash)))
+                    && !u.UserRoles.Any(ur => ur.Role.Name == "Admin"),
                 CreatedAt = u.CreatedAt,
                 Roles = u.UserRoles.Select(ur => ur.Role.Name).ToList(),
                 StaffCode = u.StaffProfile != null ? u.StaffProfile.StaffCode : null,
@@ -114,7 +119,7 @@ public class AdminService : IAdminService
     }
 
     public async Task<ApiResponse<PaginatedResult<AdminUserDto>>> GetStaffPagedAsync(
-        int pageIndex, int pageSize, string? role, bool? isActive, string? search, CancellationToken ct = default)
+        int pageIndex, int pageSize, string? role, bool? isActive, string? search, CancellationToken ct = default, string? status = null)
     {
         var page = Math.Max(1, pageIndex);
         var size = Math.Clamp(pageSize, 1, 100);
@@ -132,7 +137,11 @@ public class AdminService : IAdminService
             query = query.Where(u => u.UserRoles.Any(ur => ur.Role.Name.ToLower() == r));
         }
 
-        if (isActive.HasValue)
+        if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<AccountStatus>(status.Trim(), ignoreCase: true, out var parsedStatus))
+        {
+            query = query.Where(u => u.Status == parsedStatus);
+        }
+        else if (isActive.HasValue)
         {
             query = isActive.Value
                 ? query.Where(u => u.Status == AccountStatus.Active)
@@ -181,7 +190,8 @@ public class AdminService : IAdminService
                 PhoneNumber = u.PhoneNumber,
                 IsActive = u.Status == AccountStatus.Active,
                 Status = u.Status.ToString(),
-                CanDelete = u.Status == AccountStatus.PendingActivation || (u.Status == AccountStatus.Deactivated && string.IsNullOrEmpty(u.PasswordHash)),
+                CanDelete = (u.Status == AccountStatus.PendingActivation || (u.Status == AccountStatus.Deactivated && string.IsNullOrEmpty(u.PasswordHash)))
+                    && !u.UserRoles.Any(ur => ur.Role.Name == "Admin"),
                 CreatedAt = u.CreatedAt,
                 Roles = u.UserRoles.Select(ur => ur.Role.Name).ToList(),
                 StaffCode = u.StaffProfile != null ? u.StaffProfile.StaffCode : null,
@@ -1721,6 +1731,346 @@ public class AdminService : IAdminService
             IsActive = entity.IsActive,
             UpdatedAt = UtcDateTimeHelper.Normalize(entity.UpdatedAt)
         }, "Đã cập nhật mẫu thông báo hệ thống.");
+    }
+
+    public async Task<ApiResponse<List<SchoolCalendarDayDto>>> UpsertCalendarRangeAsync(
+        int adminUserId, UpdateCalendarRangeDto request, CancellationToken ct = default)
+    {
+        if (request.StartDate == default || request.EndDate == default)
+        {
+            return ApiResponse<List<SchoolCalendarDayDto>>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Vui lòng chọn đầy đủ Từ ngày và Đến ngày." });
+        }
+
+        var start = request.StartDate.Date;
+        var end = request.EndDate.Date;
+        if (end < start)
+        {
+            return ApiResponse<List<SchoolCalendarDayDto>>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Đến ngày phải lớn hơn hoặc bằng Từ ngày." });
+        }
+
+        var inclusiveDays = (end - start).Days + 1;
+        if (inclusiveDays > 90)
+        {
+            return ApiResponse<List<SchoolCalendarDayDto>>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Chỉ hỗ trợ cập nhật tối đa 90 ngày mỗi lần." });
+        }
+
+        var trimmedNote = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+        if (trimmedNote != null && trimmedNote.Length > 250)
+        {
+            return ApiResponse<List<SchoolCalendarDayDto>>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Ghi chú không được vượt quá 250 ký tự." });
+        }
+
+        SchoolYear? targetYear;
+        if (request.SchoolYearId.HasValue && request.SchoolYearId.Value > 0)
+        {
+            targetYear = await _unitOfWork.Repository<SchoolYear>()
+                .GetByIdAsync(request.SchoolYearId.Value, ct);
+            if (targetYear == null)
+            {
+                return ApiResponse<List<SchoolCalendarDayDto>>.Fail(
+                    SystemMessages.MSG43,
+                    new List<string> { "Không tìm thấy năm học được chọn." });
+            }
+        }
+        else
+        {
+            targetYear = await _unitOfWork.Repository<SchoolYear>()
+                .Query()
+                .OrderByDescending(y => y.IsActive)
+                .ThenByDescending(y => y.StartDate)
+                .FirstOrDefaultAsync(ct);
+            if (targetYear == null)
+            {
+                return ApiResponse<List<SchoolCalendarDayDto>>.Fail(SystemMessages.MSG14);
+            }
+        }
+
+        if (start < targetYear.StartDate.Date || end > targetYear.EndDate.Date)
+        {
+            return ApiResponse<List<SchoolCalendarDayDto>>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { $"Khoảng ngày {start:dd/MM/yyyy} – {end:dd/MM/yyyy} nằm ngoài phạm vi năm học {targetYear.YearName} ({targetYear.StartDate:dd/MM/yyyy} – {targetYear.EndDate:dd/MM/yyyy})." });
+        }
+
+        var yearId = targetYear.Id;
+        var calendarRepo = _unitOfWork.Repository<SchoolCalendarDay>();
+        var existingCalendarMap = (await calendarRepo.Query()
+            .Where(d => d.SchoolYearId == yearId && d.Date >= start && d.Date <= end)
+            .ToListAsync(ct))
+            .ToDictionary(d => d.Date.Date);
+
+        var lunchDayRepo = _unitOfWork.Repository<LunchServiceDay>();
+        Dictionary<DateTime, LunchServiceDay> existingLunchMap = lunchDayRepo != null
+            ? (await lunchDayRepo.Query()
+                .Where(d => d.Date >= start && d.Date <= end)
+                .ToListAsync(ct))
+                .ToDictionary(d => d.Date.Date)
+            : new Dictionary<DateTime, LunchServiceDay>();
+
+        var resultEntities = new List<SchoolCalendarDay>(inclusiveDays);
+        for (var date = start; date <= end; date = date.AddDays(1))
+        {
+            if (existingCalendarMap.TryGetValue(date, out var existing))
+            {
+                existing.IsSchoolDay = request.IsSchoolDay;
+                existing.Note = trimmedNote;
+                resultEntities.Add(existing);
+            }
+            else
+            {
+                var created = new SchoolCalendarDay
+                {
+                    SchoolYearId = yearId,
+                    Date = date,
+                    IsSchoolDay = request.IsSchoolDay,
+                    Note = trimmedNote
+                };
+                await calendarRepo.AddAsync(created, ct);
+                resultEntities.Add(created);
+            }
+
+            if (lunchDayRepo != null)
+            {
+                var isWeekend = date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday;
+                existingLunchMap.TryGetValue(date, out var lunchDay);
+                if (!request.IsSchoolDay)
+                {
+                    if (lunchDay == null)
+                    {
+                        var newLunch = new LunchServiceDay
+                        {
+                            Date = date,
+                            IsServing = false,
+                            CutoffTime = _options.LunchCutoff,
+                            Remarks = trimmedNote ?? "Đóng bán trú theo lịch nghỉ của trường"
+                        };
+                        await lunchDayRepo.AddAsync(newLunch, ct);
+                        existingLunchMap[date] = newLunch;
+                    }
+                    else
+                    {
+                        lunchDay.IsServing = false;
+                    }
+                }
+                else if (isWeekend)
+                {
+                    if (lunchDay == null)
+                    {
+                        var newLunch = new LunchServiceDay
+                        {
+                            Date = date,
+                            IsServing = true,
+                            CutoffTime = _options.LunchCutoff,
+                            Remarks = trimmedNote ?? "Mở bán trú ngày học bù"
+                        };
+                        await lunchDayRepo.AddAsync(newLunch, ct);
+                        existingLunchMap[date] = newLunch;
+                    }
+                    else
+                    {
+                        lunchDay.IsServing = true;
+                    }
+                }
+            }
+        }
+
+        await _auditService.LogActionAsync(
+            adminUserId,
+            AuditActions.SchoolCalendarDayConfigure,
+            nameof(SchoolCalendarDay),
+            $"{start:yyyy-MM-dd}..{end:yyyy-MM-dd}",
+            null,
+            new { SchoolYearId = yearId, StartDate = start.ToString("yyyy-MM-dd"), EndDate = end.ToString("yyyy-MM-dd"), DaysCount = inclusiveDays, request.IsSchoolDay, Note = trimmedNote },
+            null,
+            ct);
+
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        var items = resultEntities.Select(e => new SchoolCalendarDayDto
+        {
+            Id = e.Id,
+            SchoolYearId = e.SchoolYearId,
+            SchoolYearName = targetYear.YearName,
+            Date = e.Date,
+            IsSchoolDay = e.IsSchoolDay,
+            Note = e.Note
+        }).ToList();
+
+        return ApiResponse<List<SchoolCalendarDayDto>>.Ok(items, SystemMessages.MSG44);
+    }
+
+    public async Task<ApiResponse<List<LunchCutoffDayDto>>> UpsertLunchCutoffRangeAsync(
+        int adminUserId, UpdateLunchCutoffRangeDto request, CancellationToken ct = default)
+    {
+        if (request.StartDate == default || request.EndDate == default)
+        {
+            return ApiResponse<List<LunchCutoffDayDto>>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Vui lòng chọn đầy đủ Từ ngày và Đến ngày." });
+        }
+
+        var start = request.StartDate.Date;
+        var end = request.EndDate.Date;
+        if (end < start)
+        {
+            return ApiResponse<List<LunchCutoffDayDto>>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Đến ngày phải lớn hơn hoặc bằng Từ ngày." });
+        }
+
+        var inclusiveDays = (end - start).Days + 1;
+        if (inclusiveDays > 90)
+        {
+            return ApiResponse<List<LunchCutoffDayDto>>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Chỉ hỗ trợ cập nhật tối đa 90 ngày mỗi lần." });
+        }
+
+        var minCutoff = new TimeSpan(6, 0, 0);
+        var maxCutoff = new TimeSpan(11, 0, 0);
+        if (!TimeSpan.TryParse(request.CutoffTime, out var cutoff) || cutoff < minCutoff || cutoff > maxCutoff)
+        {
+            return ApiResponse<List<LunchCutoffDayDto>>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Giờ chốt suất ăn phải có định dạng HH:mm trong khoảng 06:00 đến 11:00 (trước giờ ăn trưa)." });
+        }
+
+        var trimmedRemarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
+        if (trimmedRemarks != null && trimmedRemarks.Length > 250)
+        {
+            return ApiResponse<List<LunchCutoffDayDto>>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Ghi chú không được vượt quá 250 ký tự." });
+        }
+
+        var lunchRepo = _unitOfWork.Repository<LunchServiceDay>();
+        var existingRows = await lunchRepo.Query()
+            .Where(d => d.Date >= start && d.Date <= end)
+            .ToListAsync(ct);
+
+        var lockedDates = existingRows
+            .Where(d => d.IsLocked)
+            .OrderBy(d => d.Date)
+            .Select(d => d.Date.ToString("dd/MM/yyyy"))
+            .ToList();
+
+        if (lockedDates.Count > 0)
+        {
+            return ApiResponse<List<LunchCutoffDayDto>>.Fail(
+                SystemMessages.MSG19,
+                new List<string> { $"Các ngày {string.Join(", ", lockedDates)} đã chốt sổ bán trú. Vui lòng mở khóa trước khi thay đổi cấu hình." });
+        }
+
+        var existingMap = existingRows.ToDictionary(d => d.Date.Date);
+        var resultEntities = new List<LunchServiceDay>(inclusiveDays);
+
+        for (var date = start; date <= end; date = date.AddDays(1))
+        {
+            if (existingMap.TryGetValue(date, out var existing))
+            {
+                existing.IsServing = request.IsServing;
+                existing.CutoffTime = cutoff;
+                existing.Remarks = trimmedRemarks;
+                resultEntities.Add(existing);
+            }
+            else
+            {
+                var created = new LunchServiceDay
+                {
+                    Date = date,
+                    IsServing = request.IsServing,
+                    CutoffTime = cutoff,
+                    Remarks = trimmedRemarks
+                };
+                await lunchRepo.AddAsync(created, ct);
+                resultEntities.Add(created);
+            }
+        }
+
+        var autoCancelledCount = 0;
+        if (!request.IsServing)
+        {
+            var regRepo = _unitOfWork.Repository<LunchRegistration>();
+            if (regRepo != null)
+            {
+                var activeRegs = await regRepo.Query()
+                    .Include(r => r.Student)
+                    .Where(r => r.Date >= start && r.Date <= end && r.IsActive)
+                    .ToListAsync(ct);
+
+                if (activeRegs.Count > 0)
+                {
+                    var utcNow = DateTime.UtcNow;
+                    foreach (var reg in activeRegs)
+                    {
+                        var reasonText = !string.IsNullOrWhiteSpace(trimmedRemarks)
+                            ? $"Nhà trường đóng phục vụ bán trú ngày {reg.Date:dd/MM/yyyy}: {trimmedRemarks}"
+                            : $"Nhà trường đóng phục vụ bán trú ngày {reg.Date:dd/MM/yyyy}";
+                        reg.IsActive = false;
+                        reg.IsWaitlisted = false;
+                        reg.CancellationSource = LunchCancellationSource.Staff;
+                        reg.CancelledAt = utcNow;
+                        reg.CancelledByUserId = adminUserId;
+                        reg.CancellationReason = reasonText.Length > 300 ? reasonText[..300] : reasonText;
+                    }
+                    autoCancelledCount = activeRegs.Count;
+
+                    var notifRepo = _unitOfWork.Repository<Notification>();
+                    if (notifRepo != null && _unitOfWork.Students != null)
+                    {
+                        var guardianMap = await _unitOfWork.Students.GetGuardianUserIdsAsync(activeRegs.Select(r => r.StudentId).Distinct(), ct);
+                        foreach (var reg in activeRegs)
+                        {
+                            if (!guardianMap.TryGetValue(reg.StudentId, out var gIds)) continue;
+                            foreach (var gId in gIds.Distinct())
+                            {
+                                await notifRepo.AddAsync(new Notification
+                                {
+                                    UserId = gId,
+                                    Title = "Thông báo hủy suất ăn do đóng ngày phục vụ",
+                                    Content = $"Suất ăn bán trú ngày {reg.Date:dd/MM/yyyy} của học sinh {reg.Student?.FullName ?? $"#{reg.StudentId}"} đã được tự động hủy do nhà trường không phục vụ bán trú ngày này.",
+                                    LinkUrl = $"/parent/lunch?studentId={reg.StudentId}&month={reg.Date:yyyy-MM}",
+                                    CreatedAt = utcNow,
+                                    IsRead = false
+                                }, ct);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        await _auditService.LogActionAsync(
+            adminUserId,
+            AuditActions.LunchServiceDayConfigureCutoff,
+            nameof(LunchServiceDay),
+            $"{start:yyyy-MM-dd}..{end:yyyy-MM-dd}",
+            null,
+            new { StartDate = start.ToString("yyyy-MM-dd"), EndDate = end.ToString("yyyy-MM-dd"), DaysCount = inclusiveDays, request.IsServing, CutoffTime = cutoff.ToString(@"hh\:mm"), Remarks = trimmedRemarks, AutoCancelledRegistrations = autoCancelledCount },
+            null,
+            ct);
+
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        var items = resultEntities.Select(d => new LunchCutoffDayDto
+        {
+            Id = d.Id,
+            Date = d.Date,
+            IsServing = d.IsServing,
+            CutoffTime = d.CutoffTime.ToString(@"hh\:mm"),
+            IsLocked = d.IsLocked,
+            Remarks = d.Remarks
+        }).ToList();
+
+        return ApiResponse<List<LunchCutoffDayDto>>.Ok(items, SystemMessages.MSG44);
     }
 
     private static AdminUserDto MapToUserDto(User u) => new()

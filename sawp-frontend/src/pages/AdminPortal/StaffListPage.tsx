@@ -85,7 +85,7 @@ export default function StaffListPage() {
         pageIndex,
         pageSize,
         role: roleFilter || undefined,
-        isActive: statusFilter === '' ? undefined : statusFilter === 'active',
+        status: (statusFilter || undefined) as 'Active' | 'PendingActivation' | 'Deactivated' | undefined,
         search: search.trim() || undefined,
       });
       if (res.success && res.data) {
@@ -172,8 +172,9 @@ export default function StaffListPage() {
           }}
         >
           <option value="">Tất cả trạng thái</option>
-          <option value="active">Đang công tác</option>
-          <option value="inactive">Đã khóa / Chờ kích hoạt</option>
+          <option value="Active">Đang công tác</option>
+          <option value="PendingActivation">Chờ kích hoạt</option>
+          <option value="Deactivated">Đã khóa</option>
         </select>
 
         <span className="badge badge--amber" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>

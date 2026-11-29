@@ -98,6 +98,7 @@ const ACTION_LABELS: Record<string, string> = {
   ATTENDANCECORRECT: 'Điều chỉnh điểm danh',
   ATTENDANCECONTACTNOTECREATE: 'Ghi chú liên hệ gia đình',
   ATTENDANCECONTACTNOTESUPERSEDE: 'Đánh dấu ghi chú liên hệ không còn hiệu lực',
+  NOTIFYLUNCHREGISTRATIONWINDOW: 'Gửi thông báo đăng ký bán trú',
   TEACHERREQUESTREATTENDANCE: 'GV yêu cầu điểm danh lại',
   REQUESTREATTENDANCE: 'Yêu cầu điểm danh lại',
   ATTENDANCEREATTENDANCEREQUEST: 'GV yêu cầu mở khóa điểm danh lại',

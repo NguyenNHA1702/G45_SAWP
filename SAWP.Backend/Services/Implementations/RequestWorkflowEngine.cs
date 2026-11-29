@@ -1345,7 +1345,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
 
             if (sensitiveTypesRequiringBoard.Any(t => req.DocumentRequestDetail.DocumentType.Contains(t, StringComparison.OrdinalIgnoreCase)))
             {
-                return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> {
+                return ApiResponse<bool>.Fail(SystemMessages.MSG272, new List<string> {
                     $"Văn bản loại '{req.DocumentRequestDetail.DocumentType}' thuộc thẩm quyền quyết định của Ban Giám Hiệu (chính sách tài chính / chuyên môn khảo thí / chuyển trường). Giáo vụ vui lòng chọn tab 'Trình Ban Giám Hiệu xem xét'."
                 });
             }

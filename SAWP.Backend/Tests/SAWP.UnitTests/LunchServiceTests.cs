@@ -1497,12 +1497,16 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<SchoolCalendarDay>());
         SetupRepository(new List<LunchServiceDayDish>());
         var from = new DateTime(2026, 9, 1);
-        var to = from.AddDays(92);
+        var to = from.AddDays(91); // 92 ngày inclusive
 
         var result = await _service.GetServiceDaysAsync(from, to);
 
         result.Success.Should().BeTrue();
-        result.Data.Should().HaveCount(93);
+        result.Data.Should().HaveCount(92);
+
+        var exceeds = await _service.GetServiceDaysAsync(from, from.AddDays(92)); // 93 ngày inclusive
+        exceeds.Success.Should().BeFalse();
+        exceeds.Code.Should().Be(SystemMessages.MSG01.Code);
     }
 
     [Fact]
@@ -2138,8 +2142,8 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<LunchRegistration>());
 
         var endBeforeStart = await _service.GetPeriodReportAsync(start.AddDays(5), start);
-        var exceeds92 = await _service.GetPeriodReportAsync(start, start.AddDays(93));
-        var exact92 = await _service.GetPeriodReportAsync(start, start.AddDays(92));
+        var exceeds92 = await _service.GetPeriodReportAsync(start, start.AddDays(92)); // 93 ngày inclusive
+        var exact92 = await _service.GetPeriodReportAsync(start, start.AddDays(91)); // 92 ngày inclusive
 
         endBeforeStart.Success.Should().BeFalse();
         exceeds92.Success.Should().BeFalse();
@@ -2515,5 +2519,109 @@ public class LunchServiceTests : TestBase
 
         res.Success.Should().BeFalse();
         res.Code.Should().Be(SystemMessages.MSG01.Code);
+    }
+
+    [Fact]
+    public async Task BUG33_LockDailyMeal_FutureDate_ReturnsMSG197()
+    {
+        var today = new DateTime(2026, 11, 10);
+        _clockMock.Setup(c => c.Today).Returns(today);
+
+        var res = await _service.LockDailyMealAsync(new LockMealDayRequestDto { Date = today.AddDays(1) }, 1);
+
+        res.Success.Should().BeFalse();
+        res.Code.Should().Be(SystemMessages.MSG197.Code);
+    }
+
+    [Fact]
+    public async Task BUG33_RestoreMealForStudent_ReturnsMSG200()
+    {
+        var day = new DateTime(2026, 11, 10);
+        _clockMock.Setup(c => c.Today).Returns(day);
+        _clockMock.Setup(c => c.Now).Returns(day.AddHours(7));
+        SetupRepository(new List<LunchServiceDay>());
+        SetupRepository(new List<SchoolCalendarDay>());
+        SetupRepository(new List<LunchRegistration>
+        {
+            new() { Id = 1, StudentId = 10, Date = day, IsActive = false }
+        });
+
+        var res = await _service.RestoreMealForStudentAsync(10, day, "Phụ huynh báo đi học lại", 5, new[] { UserRoles.ServiceStaff });
+
+        res.Success.Should().BeTrue();
+        res.Code.Should().Be(SystemMessages.MSG200.Code);
+    }
+
+    [Fact]
+    public async Task NEW03_NotifyRegistrationWindow_PastMonthOrHtmlMessage_FailsWithMSG01()
+    {
+        var today = new DateTime(2026, 11, 10);
+        _clockMock.Setup(c => c.Today).Returns(today);
+        _clockMock.Setup(c => c.Now).Returns(today.AddHours(8));
+        SetupRepository(new List<SchoolYear>
+        {
+            new() { Id = 1, YearName = "2026-2027", StartDate = new DateTime(2026, 9, 1), EndDate = new DateTime(2027, 5, 31), IsActive = true }
+        });
+
+        var pastRes = await _service.NotifyRegistrationWindowAsync(15, new NotifyLunchRegistrationWindowRequestDto
+        {
+            TargetMonth = "2020-01"
+        });
+        pastRes.Success.Should().BeFalse();
+        pastRes.Code.Should().Be(SystemMessages.MSG01.Code);
+
+        var htmlRes = await _service.NotifyRegistrationWindowAsync(15, new NotifyLunchRegistrationWindowRequestDto
+        {
+            TargetMonth = "2026-12",
+            CustomMessage = "<script>alert(1)</script>"
+        });
+        htmlRes.Success.Should().BeFalse();
+        htmlRes.Code.Should().Be(SystemMessages.MSG01.Code);
+    }
+
+    [Fact]
+    public async Task NEW04_UpsertServiceDays_And_LockDailyMeal_RejectsPastOrOutOfSchoolYearOrHtml()
+    {
+        var today = new DateTime(2026, 11, 10);
+        _clockMock.Setup(c => c.Today).Returns(today);
+        _clockMock.Setup(c => c.Now).Returns(today.AddHours(8));
+        SetupRepository(new List<SchoolYear>
+        {
+            new() { Id = 1, YearName = "2026-2027", StartDate = new DateTime(2026, 9, 1), EndDate = new DateTime(2027, 5, 31), IsActive = true }
+        });
+
+        var pastUpsert = await _service.UpsertServiceDaysAsync(15, new UpsertLunchServiceDaysRequestDto
+        {
+            Dates = new List<DateTime> { new DateTime(2020, 1, 1) },
+            IsServing = true,
+            CutoffTime = "08:15"
+        });
+        pastUpsert.Success.Should().BeFalse();
+        pastUpsert.Code.Should().Be(SystemMessages.MSG01.Code);
+
+        var htmlUpsert = await _service.UpsertServiceDaysAsync(15, new UpsertLunchServiceDaysRequestDto
+        {
+            Dates = new List<DateTime> { today.AddDays(1) },
+            IsServing = true,
+            CutoffTime = "08:15",
+            Remarks = "<script>1</script>"
+        });
+        htmlUpsert.Success.Should().BeFalse();
+        htmlUpsert.Code.Should().Be(SystemMessages.MSG01.Code);
+
+        var outOfYearLock = await _service.LockDailyMealAsync(new LockMealDayRequestDto
+        {
+            Date = new DateTime(2020, 1, 1)
+        }, 15);
+        outOfYearLock.Success.Should().BeFalse();
+        outOfYearLock.Code.Should().Be(SystemMessages.MSG01.Code);
+
+        var htmlLock = await _service.LockDailyMealAsync(new LockMealDayRequestDto
+        {
+            Date = today,
+            Notes = "<b>xss</b>"
+        }, 15);
+        htmlLock.Success.Should().BeFalse();
+        htmlLock.Code.Should().Be(SystemMessages.MSG01.Code);
     }
 }

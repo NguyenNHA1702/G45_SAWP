@@ -425,7 +425,7 @@ public class RequestWorkflowEngineTests : TestBase
 
         result.Should().NotBeNull();
         result.Success.Should().BeFalse();
-        result.Code.Should().Be(SystemMessages.MSG09.Code);
+        result.Code.Should().Be(SystemMessages.MSG272.Code);
     }
 
     #endregion
@@ -2169,6 +2169,30 @@ public class RequestWorkflowEngineTests : TestBase
         reject.Success.Should().BeTrue();
         req.Status.Should().Be(RequestStatus.Rejected);
         req.RequiresAmendment.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task BUG33_DirectIssueDocument_BoardAuthorityDocumentType_ReturnsMSG272()
+    {
+        var req = new AdministrativeRequest
+        {
+            Id = 50,
+            RequestType = RequestTypes.Document,
+            Status = RequestStatus.Submitted,
+            DocumentRequestDetail = new DocumentRequestDetail
+            {
+                DocumentType = "Đơn xin chuyển trường"
+            }
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+
+        var result = await _service.DirectIssueDocumentAsync(50, 10, new StaffDirectIssueDocumentDto
+        {
+            DocumentFileUrl = "/uploads/doc.pdf"
+        });
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG272.Code);
     }
 
     #endregion

@@ -394,6 +394,25 @@ public class AttendanceService : IAttendanceService
         var isOfficeStaff = roles.Contains(UserRoles.OfficeStaff);
         var (activeUnlock, _) = await GetActiveReattendanceStateAsync(classId, targetDate, session, ct, track: true);
 
+        // ATT-11: Kiểm tra lớp tồn tại trước (404 MSG43)
+        var classRepo = _unitOfWork.Repository<Class>();
+        var cls = classRepo != null ? await classRepo.GetByIdAsync(classId, ct) : null;
+        if (classRepo != null && cls == null)
+        {
+            return ApiResponse<AttendanceSubmitResultDto>.Fail(SystemMessages.MSG43);
+        }
+
+        // V3 (NEW-11): Kiểm tra quyền ghi nhận cho lớp TRƯỚC khi validate ngày/dữ liệu để trả 403 đúng thay vì 400
+        if (!isOfficeStaff && roles.Contains(UserRoles.Teacher) && classRepo != null)
+        {
+            var authCheckDate = targetDate > _clock.Today ? _clock.Today : targetDate;
+            var (canRecord, _) = await CanRecordAsync(classId, authCheckDate, userId, ct);
+            if (!canRecord)
+            {
+                return ApiResponse<AttendanceSubmitResultDto>.Fail(SystemMessages.MSG20);
+            }
+        }
+
         // V1: Validate ngày (OfficeStaff bổ sung ngày quá khứ chưa điểm danh, hoặc GV được Giáo vụ mở khóa cả lớp)
         if (targetDate < _clock.Today)
         {
@@ -425,28 +444,17 @@ public class AttendanceService : IAttendanceService
             return ApiResponse<AttendanceSubmitResultDto>.Fail(SystemMessages.MSG01, new List<string> { "Buổi điểm danh không hợp lệ." });
         }
 
-        // ATT-11: Kiểm tra lớp tồn tại trước khi kiểm tra danh sách học sinh (trả 404 MSG43 thay vì "không thuộc danh sách lớp")
-        var cls = await _unitOfWork.Repository<Class>().GetByIdAsync(classId, ct);
-        if (cls == null)
-        {
-            return ApiResponse<AttendanceSubmitResultDto>.Fail(SystemMessages.MSG43);
-        }
-
         // V2: Validate ngày học theo năm học của lớp (ATT-7)
-        var schoolYearId = cls.SchoolYearId > 0 ? cls.SchoolYearId : (int?)null;
+        var schoolYearId = cls != null && cls.SchoolYearId > 0 ? cls.SchoolYearId : (int?)null;
         if (!await ValidateSchoolDayAsync(targetDate, schoolYearId, ct))
         {
             return ApiResponse<AttendanceSubmitResultDto>.Fail(SystemMessages.MSG01, new List<string> { "Ngày đã chọn không phải ngày học." });
         }
 
-        // V3: validate the right to record (Office Staff may record for every class)
-        if (!isOfficeStaff)
+        // V3b: Phòng vệ bổ sung cho các role khác (không phải OfficeStaff / Teacher)
+        if (!isOfficeStaff && !roles.Contains(UserRoles.Teacher))
         {
-            var (canRecord, _) = await CanRecordAsync(classId, targetDate, userId, ct);
-            if (!canRecord)
-            {
-                return ApiResponse<AttendanceSubmitResultDto>.Fail(SystemMessages.MSG20);
-            }
+            return ApiResponse<AttendanceSubmitResultDto>.Fail(SystemMessages.MSG20);
         }
 
         // V4: Validate danh sách học sinh
@@ -1307,7 +1315,8 @@ public class AttendanceService : IAttendanceService
         var fromDate = from.Date;
         var toDate = to.Date;
 
-        if (toDate < fromDate || (toDate - fromDate).TotalDays >= 31)
+        var inclusiveDays = (toDate - fromDate).Days + 1;
+        if (toDate < fromDate || inclusiveDays > 31)
         {
             return ApiResponse<ClassAttendanceMatrixDto>.Fail(
                 SystemMessages.MSG01,

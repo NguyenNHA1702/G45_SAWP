@@ -319,4 +319,21 @@ public class AccountRequestServiceTests : TestBase
         (await _service.GetRequestAsync(OfficeId, false, 1)).Success.Should().BeTrue();
         (await _service.GetRequestAsync(AdminId, true, 1)).Success.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task BUG28_ResendActivation_OtherOfficeStaff_Succeeds()
+    {
+        var g = AddGuardian(10, "ph@example.com");
+        var request = AddSubmittedRequest(1, g);
+        await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { ApproveAllValid = true });
+        var row = request.Items.Single();
+        var user = _users.Single(u => u.Email == "ph@example.com");
+        row.CreatedUser = user;
+
+        const int anotherOfficeStaffId = 999;
+        var res = await _service.ResendActivationAsync(anotherOfficeStaffId, row.Id, new ResendActivationDto());
+
+        res.Success.Should().BeTrue();
+        _links.Verify(l => l.SendActivationLinkAsync(user, It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
 }
