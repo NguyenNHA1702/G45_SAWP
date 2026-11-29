@@ -72,8 +72,7 @@ public static class TextValidationHelper
         string? input,
         string fieldLabel,
         int minLength = 5,
-        int maxLength = 1000,
-        bool checkMeaningful = true)
+        int maxLength = 1000)
     {
         var normalized = NormalizeWhitespace(input);
         if (string.IsNullOrEmpty(normalized))
@@ -89,11 +88,6 @@ public static class TextValidationHelper
         if (normalized.Length < minLength || normalized.Length > maxLength)
         {
             return $"{char.ToUpperInvariant(fieldLabel[0])}{fieldLabel[1..]} phải có độ dài từ {minLength} đến {maxLength} ký tự.";
-        }
-
-        if (checkMeaningful && !IsMeaningfulText(normalized))
-        {
-            return $"{char.ToUpperInvariant(fieldLabel[0])}{fieldLabel[1..]} không hợp lệ (vui lòng nhập nội dung rõ ràng, có nghĩa, không chỉ gồm số, ký tự lặp hoặc ký tự đặc biệt).";
         }
 
         return null;

@@ -188,8 +188,8 @@ export default function AdministrativeRequestsPage() {
       toast.error(purposeError);
       return;
     }
-    if (numberOfCopies < 1 || numberOfCopies > 10) {
-      toast.error('Số lượng bản sao phải từ 1 đến 10 bản.');
+    if (isPaperCopyRequested && (!Number.isInteger(numberOfCopies) || numberOfCopies < 1 || numberOfCopies > 10)) {
+      toast.error('Số lượng bản giấy phải là số nguyên từ 1 đến 10 bản.');
       return;
     }
 
@@ -198,7 +198,7 @@ export default function AdministrativeRequestsPage() {
       const res = await administrativeRequestApi.submitDocument({
         studentId: activeChild.studentId,
         documentType: documentType.trim(),
-        numberOfCopies: Number(numberOfCopies),
+        numberOfCopies: isPaperCopyRequested ? Number(numberOfCopies) : 1,
         purpose: documentPurpose.trim(),
         isPaperCopyRequested,
         attachmentUrl: documentAttachment.trim() || undefined,
@@ -1379,18 +1379,33 @@ export default function AdministrativeRequestsPage() {
 
               <div>
                 <label style={{ display: 'block', fontWeight: 700, fontSize: 14, marginBottom: 6 }}>
-                  Số lượng bản in: <span style={{ color: '#EF4444' }}>*</span>
+                  Số lượng bản in (bản giấy): {isPaperCopyRequested && <span style={{ color: '#EF4444' }}>*</span>}
                 </label>
                 <input
                   type="number"
                   min="1"
                   max="10"
+                  step="1"
                   className="input"
-                  style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 14 }}
-                  value={numberOfCopies}
+                  disabled={!isPaperCopyRequested}
+                  style={{
+                    width: '100%',
+                    borderRadius: 10,
+                    padding: '10px 14px',
+                    fontSize: 14,
+                    backgroundColor: isPaperCopyRequested ? undefined : '#F1F5F9',
+                    color: isPaperCopyRequested ? undefined : '#94A3B8',
+                    cursor: isPaperCopyRequested ? undefined : 'not-allowed',
+                  }}
+                  value={isPaperCopyRequested ? numberOfCopies : 1}
                   onChange={(e) => setNumberOfCopies(Number(e.target.value))}
-                  required
+                  required={isPaperCopyRequested}
                 />
+                {!isPaperCopyRequested && (
+                  <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+                    Chỉ chọn số bản in khi tích nhận bản giấy tại văn phòng Giáo vụ.
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1423,7 +1438,13 @@ export default function AdministrativeRequestsPage() {
                 type="checkbox"
                 id="paperCopyCheckbox"
                 checked={isPaperCopyRequested}
-                onChange={(e) => setIsPaperCopyRequested(e.target.checked)}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setIsPaperCopyRequested(checked);
+                  if (!checked) {
+                    setNumberOfCopies(1);
+                  }
+                }}
                 style={{ width: 18, height: 18, cursor: 'pointer' }}
               />
               <label htmlFor="paperCopyCheckbox" style={{ fontSize: 13, fontWeight: 700, color: '#1E293B', cursor: 'pointer' }}>

@@ -134,7 +134,11 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             .Query()
             .AnyAsync(r => r.StudentId == request.StudentId 
                         && r.RequestType == RequestTypes.ClassTransfer 
-                        && (r.Status == RequestStatus.Submitted || r.Status == RequestStatus.UnderReview || (r.Status == RequestStatus.Approved && r.ClassTransferDetail != null && !r.ClassTransferDetail.IsExecuted)), cancellationToken);
+                        && (r.Status == RequestStatus.Submitted
+                            || r.Status == RequestStatus.NeedMoreInfo
+                            || r.Status == RequestStatus.ReturnedToStaff
+                            || r.Status == RequestStatus.UnderReview
+                            || (r.Status == RequestStatus.Approved && r.ClassTransferDetail != null && !r.ClassTransferDetail.IsExecuted)), cancellationToken);
 
         if (hasPendingTransfer)
         {
@@ -1063,9 +1067,12 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Đơn chuyển lớp này đã được trình Ban Giám Hiệu xem xét, không thể gửi lặp lại." });
         }
 
-        if (req.Status == RequestStatus.Approved || req.Status == RequestStatus.Rejected)
+        if (req.Status == RequestStatus.Approved
+            || req.Status == RequestStatus.Rejected
+            || req.Status == RequestStatus.Completed
+            || req.Status == RequestStatus.Cancelled)
         {
-            return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Đơn này đã được hoàn tất xử lý, không thể gửi lại đề xuất." });
+            return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Đơn này đã được hoàn tất xử lý hoặc đã bị hủy, không thể gửi lại đề xuất." });
         }
 
         // Capacity check
@@ -1165,9 +1172,12 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Đơn này đã được trình Ban Giám Hiệu xem xét, không thể gửi lặp lại." });
         }
 
-        if (req.Status == RequestStatus.Approved || req.Status == RequestStatus.Rejected)
+        if (req.Status == RequestStatus.Approved
+            || req.Status == RequestStatus.Rejected
+            || req.Status == RequestStatus.Completed
+            || req.Status == RequestStatus.Cancelled)
         {
-            return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Đơn này đã được hoàn tất xử lý, không thể gửi lại đề xuất." });
+            return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Đơn này đã được hoàn tất xử lý hoặc đã bị hủy, không thể gửi lại đề xuất." });
         }
 
         if (string.IsNullOrWhiteSpace(request.StaffEndorsement) || request.StaffEndorsement.Trim().Length < 5)
@@ -1352,6 +1362,10 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
         }
 
         var schoolNow = SchoolNow;
+        if (req.RequestType == RequestTypes.Document && string.IsNullOrWhiteSpace(request.CertificateNumber))
+        {
+            return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng nhập số hiệu văn bản / giấy xác nhận." });
+        }
         var certNum = string.IsNullOrWhiteSpace(request.CertificateNumber)
             ? $"SAWP-{schoolNow:yyyy}-" + Guid.NewGuid().ToString("N")[..6].ToUpper()
             : request.CertificateNumber.Trim();
@@ -2400,7 +2414,9 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                     StaffEndorsement = r.DocumentRequestDetail.StaffEndorsement,
                     DocumentContentDraft = null,
                     IssuedDate = r.DocumentRequestDetail.IssuedDate,
-                    IssuedDocumentUrl = r.DocumentRequestDetail.IssuedDocumentUrl,
+                    IssuedDocumentUrl = (r.Status == RequestStatus.Approved || r.Status == RequestStatus.Completed)
+                        ? r.DocumentRequestDetail.IssuedDocumentUrl
+                        : null,
                     CertificateNumber = r.DocumentRequestDetail.CertificateNumber,
                     DigitalSignatureInfo = r.DocumentRequestDetail.DigitalSignatureInfo,
                     IsPaperCopyRequested = r.DocumentRequestDetail.IsPaperCopyRequested
@@ -2519,7 +2535,9 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                 StaffEndorsement = r.DocumentRequestDetail.StaffEndorsement,
                 DocumentContentDraft = includeDraftContent ? r.DocumentRequestDetail.DocumentContentDraft : null,
                 IssuedDate = r.DocumentRequestDetail.IssuedDate,
-                IssuedDocumentUrl = r.DocumentRequestDetail.IssuedDocumentUrl,
+                IssuedDocumentUrl = (includeDraftContent || r.Status == RequestStatus.Approved || r.Status == RequestStatus.Completed)
+                    ? r.DocumentRequestDetail.IssuedDocumentUrl
+                    : null,
                 CertificateNumber = r.DocumentRequestDetail.CertificateNumber,
                 DigitalSignatureInfo = r.DocumentRequestDetail.DigitalSignatureInfo,
                 IsPaperCopyRequested = r.DocumentRequestDetail.IsPaperCopyRequested

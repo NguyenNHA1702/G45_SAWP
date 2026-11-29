@@ -375,10 +375,7 @@ public class RequestWorkflowEngineTests : TestBase
     [Theory]
     [InlineData("&lt;script&gt;alert(1)&lt;/script&gt;")]
     [InlineData("&#60;b&#62;test&#60;/b&#62;")]
-    [InlineData("1234567890")]
-    [InlineData("aaaaaaaaaa")]
-    [InlineData("..........")]
-    public async Task SubmitDocumentRequest_RejectsEncodedHtmlAndGibberishPurpose(string invalidPurpose)
+    public async Task SubmitDocumentRequest_RejectsEncodedHtmlPurpose(string invalidPurpose)
     {
         var request = new DocumentIssuanceRequestDto
         {

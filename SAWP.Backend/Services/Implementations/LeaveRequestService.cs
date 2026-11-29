@@ -2079,6 +2079,20 @@ public class LeaveRequestService : ILeaveRequestService
                             return null;
                         }
 
+                        var matchesParentAttachment = matchingAdminReq.AttachmentUrl != null
+                            && (matchingAdminReq.AttachmentUrl.Contains(escapedPath) || matchingAdminReq.AttachmentUrl.Contains(normalizedPath));
+                        var matchesIssuedDoc = matchingAdminReq.DocumentRequestDetail != null
+                            && matchingAdminReq.DocumentRequestDetail.IssuedDocumentUrl != null
+                            && (matchingAdminReq.DocumentRequestDetail.IssuedDocumentUrl.Contains(escapedPath)
+                                || matchingAdminReq.DocumentRequestDetail.IssuedDocumentUrl.Contains(normalizedPath));
+
+                        if (matchesIssuedDoc && !matchesParentAttachment
+                            && matchingAdminReq.Status != RequestStatus.Approved
+                            && matchingAdminReq.Status != RequestStatus.Completed)
+                        {
+                            return null;
+                        }
+
                         if (matchingAdminReq.RequesterUserId != requestingUserId.Value)
                         {
                             var isGuardian = matchingAdminReq.StudentId.HasValue

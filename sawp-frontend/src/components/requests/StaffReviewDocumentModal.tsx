@@ -67,7 +67,11 @@ export function StaffReviewDocumentModal({
   const isAwaitingParent = !!request.requiresAmendment;
   const isReturnedByBoard = request.status === 'ReturnedToStaff' || request.status === 'NeedMoreInfo';
   const isAlreadyUnderReview = request.status === 'UnderReview';
-  const isClosed = request.status === 'Approved' || request.status === 'Rejected' || request.status === 'Completed';
+  const isClosed =
+    request.status === 'Approved' ||
+    request.status === 'Rejected' ||
+    request.status === 'Completed' ||
+    request.status === 'Cancelled';
 
   const sensitiveTypesRequiringBoard = [
     'chuyển trường',
