@@ -661,7 +661,7 @@ export default function ParentLunchPage() {
                     <span
                       key={tag}
                       style={{
-                        fontSize: 10,
+                        fontSize: 11,
                         fontWeight: 800,
                         padding: '1px 6px',
                         borderRadius: 6,
@@ -1048,7 +1048,7 @@ export default function ParentLunchPage() {
                     {day.isMakeupSchoolDay && (
                       <span
                         style={{
-                          fontSize: '9.5px',
+                          fontSize: '11px',
                           fontWeight: 800,
                           padding: '1px 5px',
                           borderRadius: 'var(--radius-full)',
@@ -1066,7 +1066,7 @@ export default function ParentLunchPage() {
                   {day.isServing && (
                     <span
                       style={{
-                        fontSize: '10px',
+                        fontSize: '11px',
                         fontWeight: 700,
                         color: day.isCutoffPassed ? 'var(--color-muted-fg)' : '#B45309',
                         background: day.isCutoffPassed ? 'transparent' : '#FEF3C7',
@@ -1089,7 +1089,7 @@ export default function ParentLunchPage() {
                     <span
                       className="badge badge--violet"
                       style={{
-                        fontSize: '10px',
+                        fontSize: '11px',
                         border: '1.5px solid var(--color-fg)',
                         fontWeight: 800,
                         padding: '2px 8px',
@@ -1102,7 +1102,7 @@ export default function ParentLunchPage() {
                       <span
                         className="badge badge--mint"
                         style={{
-                          fontSize: '10px',
+                          fontSize: '11px',
                           border: '1.5px solid var(--color-fg)',
                           fontWeight: 800,
                           padding: '2px 7px',
@@ -1113,7 +1113,7 @@ export default function ParentLunchPage() {
                       <span
                         className="badge"
                         style={{
-                          fontSize: '9.5px',
+                          fontSize: '11px',
                           border: '1px solid var(--color-fg)',
                           fontWeight: 800,
                           padding: '1px 6px',
@@ -1137,7 +1137,7 @@ export default function ParentLunchPage() {
                     <span
                       className="badge badge--pink"
                       style={{
-                        fontSize: '10px',
+                        fontSize: '11px',
                         border: '1.5px solid var(--color-fg)',
                         fontWeight: 800,
                         padding: '2px 8px',
@@ -1151,7 +1151,7 @@ export default function ParentLunchPage() {
                     <span
                       className="badge badge--amber"
                       style={{
-                        fontSize: '10px',
+                        fontSize: '11px',
                         border: '1.5px solid var(--color-fg)',
                         fontWeight: 800,
                         padding: '2px 8px',
@@ -1163,7 +1163,7 @@ export default function ParentLunchPage() {
                     <span
                       className="badge badge--muted"
                       style={{
-                        fontSize: '10px',
+                        fontSize: '11px',
                         fontWeight: 700,
                         padding: '2px 8px',
                       }}
@@ -1179,7 +1179,7 @@ export default function ParentLunchPage() {
                         border: '1.5px dashed var(--color-accent)',
                         borderRadius: 'var(--radius-full)',
                         padding: '2px 8px',
-                        fontSize: '10px',
+                        fontSize: '11px',
                         fontWeight: 800,
                         color: 'var(--color-accent)',
                         background: '#FAF5FF',
@@ -1194,7 +1194,7 @@ export default function ParentLunchPage() {
                     <div
                       style={{
                         margin: '4px 0 0',
-                        fontSize: '10.5px',
+                        fontSize: '11px',
                         color: 'var(--color-muted-fg)',
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
@@ -1221,7 +1221,7 @@ export default function ParentLunchPage() {
                         background: 'transparent',
                         border: 'none',
                         padding: 0,
-                        fontSize: '10.5px',
+                        fontSize: '11px',
                         color: 'var(--color-accent)',
                         fontWeight: 800,
                         cursor: 'pointer',
@@ -1249,7 +1249,7 @@ export default function ParentLunchPage() {
                           borderRadius: 'var(--radius-full)',
                           boxShadow: '1px 1px 0 0 var(--color-fg)',
                           padding: '2px 7px',
-                          fontSize: '10px',
+                          fontSize: '11px',
                           fontWeight: 800,
                           color: '#E11D48',
                           cursor: 'pointer',

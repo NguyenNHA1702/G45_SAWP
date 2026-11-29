@@ -250,18 +250,18 @@ export default function ClassesPage() {
       <span className="decor decor--square" style={{ bottom: 20, left: 10 }} aria-hidden="true" />
 
       {/* Page Header */}
-      <header className="page-header" style={{ marginBottom: 20 }}>
+      <header className="page-header" style={{ marginBottom: 20, position: 'relative', zIndex: 1 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
-          <div>
+          <div style={{ minWidth: 0, maxWidth: '100%' }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
               <span className="badge badge--violet">
                 <Sparkles size={14} /> Quản trị Lớp học & Xếp lớp
               </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', maxWidth: '100%' }}>
                 <Calendar size={14} color="var(--color-tertiary)" />
                 <CustomSelect
                   className="select"
-                  style={{ minHeight: 32, padding: '2px 10px', fontSize: 'var(--fs-xs)', fontWeight: 700 }}
+                  style={{ minHeight: 32, padding: '2px 10px', fontSize: 'var(--fs-xs)', fontWeight: 700, maxWidth: '100%' }}
                   value={selectedYearId ?? ''}
                   onChange={(e) => {
                     const val = e.target.value ? Number(e.target.value) : undefined;

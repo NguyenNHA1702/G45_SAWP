@@ -1629,7 +1629,7 @@ export default function MealHeadcountPage() {
             </div>
 
             <span className="mobile-only-hint">← Vuốt ngang bảng để xem đủ các cột →</span>
-            <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
+            <div className="table-scroll-cue" style={{ border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
               <table className="meal-data-table">
                 <thead>
                   <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
@@ -2751,7 +2751,8 @@ export default function MealHeadcountPage() {
                 </div>
               </div>
 
-              <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
+              <span className="mobile-only-hint">← Vuốt ngang bảng để xem đủ các cột →</span>
+              <div className="table-scroll-cue" style={{ border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
                 <table className="meal-data-table">
                   <thead>
                     <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
@@ -2824,7 +2825,8 @@ export default function MealHeadcountPage() {
                     </span>
                   </div>
 
-                  <div style={{ maxHeight: 360, overflowY: 'auto', overflowX: 'auto', WebkitOverflowScrolling: 'touch', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
+                  <span className="mobile-only-hint">← Vuốt ngang bảng để xem đủ các cột →</span>
+                  <div className="table-scroll-cue" style={{ maxHeight: 360, overflowY: 'auto', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
                     <table className="meal-data-table" style={{ minWidth: 680 }}>
                       <thead>
                         <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
