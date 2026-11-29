@@ -5,6 +5,7 @@ import { GeometricModal } from '../common/GeometricModal';
 import { studentApi } from '../../services/implementations/studentApi';
 import type { CreateStudentDto, StudentProfileDto } from '../../types/student.types';
 import type { ClassSummaryDto } from '../../types/class.types';
+import { CustomSelect } from '../common/CustomSelect';
 
 /** What the form edits; sent to the API with the backend's field names (toCreateStudentPayload). */
 interface StudentFormState {
@@ -325,14 +326,14 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
 
             <div className="field">
               <label className="label">Giới tính</label>
-              <select
+              <CustomSelect
                 className="select"
                 value={formData.gender}
                 onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
               >
                 <option value="Nam">Nam</option>
                 <option value="Nữ">Nữ</option>
-              </select>
+              </CustomSelect>
             </div>
 
             <div className="field" style={{ gridColumn: 'span 2' }}>
@@ -348,7 +349,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
 
             <div className="field" style={{ gridColumn: 'span 2' }}>
               <label className="label">Xếp lớp dự kiến (Tùy chọn)</label>
-              <select
+              <CustomSelect
                 className="select"
                 value={formData.classId || ''}
                 onChange={(e) =>
@@ -368,7 +369,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
                     </option>
                   );
                 })}
-              </select>
+              </CustomSelect>
             </div>
           </div>
         </div>
@@ -432,7 +433,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
 
             <div className="field">
               <label className="label">Mối quan hệ</label>
-              <select
+              <CustomSelect
                 className="select"
                 value={formData.parentRelationship || 'Bố'}
                 onChange={(e) => setFormData({ ...formData, parentRelationship: e.target.value })}
@@ -440,7 +441,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
                 <option value="Bố">Bố</option>
                 <option value="Mẹ">Mẹ</option>
                 <option value="Người giám hộ">Người giám hộ</option>
-              </select>
+              </CustomSelect>
             </div>
           </div>
         </div>

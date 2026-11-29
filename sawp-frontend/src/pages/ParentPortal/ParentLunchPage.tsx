@@ -26,6 +26,7 @@ import { LUNCH_CUTOFF_LABEL, formatDateDDMMYYYY, formatWeekdayDateDDMMYYYY } fro
 import { ALLERGEN_OPTIONS, getAllergenShortLabel, normalizeMealTypeNumber } from '../../constants/allergens';
 import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
 import type { StudentLunchDay, StudentLunchSchedule } from '../../types/lunch.types';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 const MEAL_TYPE_LABELS: Record<string, string> = {
   StandardLunch: 'Suất tiêu chuẩn',
@@ -380,7 +381,7 @@ export default function ParentLunchPage() {
                 }}
               >
                 <Users size={16} color="var(--color-accent)" style={{ flexShrink: 0 }} />
-                <select
+                <CustomSelect
                   id="parent-lunch-child"
                   value={studentId}
                   onChange={(e) => {
@@ -405,7 +406,7 @@ export default function ParentLunchPage() {
                       {c.fullName} ({c.studentCode})
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
             )}
 
@@ -1334,7 +1335,7 @@ export default function ParentLunchPage() {
                       </td>
                       <td style={{ padding: '14px' }}>
                         {canCancel ? (
-                          <select
+                          <CustomSelect
                             className="select"
                             aria-label={`Đổi chế độ ăn ngày ${formatDateDDMMYYYY(dKey)}`}
                             value={mtNum}
@@ -1354,7 +1355,7 @@ export default function ParentLunchPage() {
                             <option value={1}>Suất tiêu chuẩn</option>
                             <option value={2}>Suất ăn chay</option>
                             <option value={3}>Chế độ đặc biệt</option>
-                          </select>
+                          </CustomSelect>
                         ) : (
                           <span
                             className="badge"
@@ -1567,7 +1568,7 @@ export default function ParentLunchPage() {
                   <div className="mobile-item-card__foot">
                     {canCancel ? (
                       <div style={{ display: 'flex', gap: 8, flexDirection: 'column', width: '100%' }}>
-                        <select
+                        <CustomSelect
                           className="select"
                           aria-label={`Đổi chế độ ăn ngày ${dKey}`}
                           value={normalizeMealTypeNumber(day.mealType ?? schedule?.mealProfile?.defaultMealType)}
@@ -1577,7 +1578,7 @@ export default function ParentLunchPage() {
                           <option value={1}>Tiêu chuẩn (Mặn)</option>
                           <option value={2}>Ăn chay</option>
                           <option value={3}>Đặc biệt (Dị ứng)</option>
-                        </select>
+                        </CustomSelect>
                         <button
                           type="button"
                           className="btn btn--sm"
@@ -1677,7 +1678,7 @@ export default function ParentLunchPage() {
             <label className="label" htmlFor="register-meal-type" style={{ fontWeight: 800, letterSpacing: '0.04em' }}>
               CHỌN CHẾ ĐỘ ĂN
             </label>
-            <select
+            <CustomSelect
               id="register-meal-type"
               className="select"
               value={registerMealType}
@@ -1692,7 +1693,7 @@ export default function ParentLunchPage() {
               <option value={1}>Suất tiêu chuẩn (Thực đơn chung của trường)</option>
               <option value={2}>Suất ăn chay</option>
               <option value={3}>Chế độ đặc biệt (Kiêng dị ứng / bệnh lý)</option>
-            </select>
+            </CustomSelect>
           </div>
 
           <div className="field" style={{ marginBottom: 14 }}>
@@ -1980,7 +1981,7 @@ export default function ParentLunchPage() {
                   <label className="label" htmlFor="detail-day-meal-type" style={{ fontWeight: 800, fontSize: 'var(--fs-xs)' }}>
                     ĐỔI CHẾ ĐỘ ĂN CHO NGÀY NÀY (TRƯỚC {detailDay.cutoffTime})
                   </label>
-                  <select
+                  <CustomSelect
                     id="detail-day-meal-type"
                     className="select"
                     value={normalizeMealTypeNumber(detailDay.mealType ?? schedule?.mealProfile?.defaultMealType)}
@@ -2000,7 +2001,7 @@ export default function ParentLunchPage() {
                     <option value={1}>Suất tiêu chuẩn</option>
                     <option value={2}>Suất ăn chay</option>
                     <option value={3}>Chế độ đặc biệt (Kiêng dị ứng / bệnh lý)</option>
-                  </select>
+                  </CustomSelect>
                 </div>
               )}
             </div>

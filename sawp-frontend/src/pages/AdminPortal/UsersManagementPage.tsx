@@ -26,6 +26,7 @@ import {
   validatePhoneNumber,
   validateUsername,
 } from '../../utils/validation';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 /** Account state (BR-63): Pending Activation is neither active nor locked. */
 const STATUS_BADGE: Record<AdminUserDto['status'], { label: string; className: string }> = {
@@ -340,7 +341,7 @@ export default function UsersManagementPage() {
             />
           </div>
 
-          <select
+          <CustomSelect
             className="input"
             style={{ width: 170 }}
             value={roleFilter}
@@ -353,9 +354,9 @@ export default function UsersManagementPage() {
             {roles.map((r) => (
               <option key={r.id} value={r.name}>{r.name}</option>
             ))}
-          </select>
+          </CustomSelect>
 
-          <select
+          <CustomSelect
             className="input"
             style={{ width: 160 }}
             value={statusFilter}
@@ -368,7 +369,7 @@ export default function UsersManagementPage() {
             <option value="Active">Đang hoạt động</option>
             <option value="PendingActivation">Chờ kích hoạt</option>
             <option value="Deactivated">Đã khóa</option>
-          </select>
+          </CustomSelect>
 
           <button type="submit" className="btn btn--primary btn--sm">Lọc</button>
           <button type="button" className="btn btn--secondary btn--sm" onClick={loadData}>
@@ -386,135 +387,242 @@ export default function UsersManagementPage() {
             {getSystemMessage('MSG43')?.content || 'Không có dữ liệu phù hợp để hiển thị.'}
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
-              <thead>
-                <tr style={{ background: 'var(--color-muted)', borderBottom: 'var(--border)' }}>
-                  <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Tài khoản</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Liên hệ</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Vai trò</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Trạng thái</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((u) => (
-                  <tr key={u.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                    <td style={{ padding: '10px 14px' }}>
-                      <div style={{ fontWeight: 700 }}>{u.fullName}</div>
-                      <div style={{ fontSize: 12, color: 'var(--color-muted-fg)' }}>@{u.username}</div>
-                    </td>
-                    <td style={{ padding: '10px 14px' }}>
-                      <div>{u.email}</div>
-                      {u.phoneNumber && <div style={{ fontSize: 12, color: 'var(--color-muted-fg)' }}>{u.phoneNumber}</div>}
-                    </td>
-                    <td style={{ padding: '10px 14px' }}>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        {u.roles.map((r) => (
-                          <span key={r} className="badge badge--violet">{r}</span>
-                        ))}
-                      </div>
-                    </td>
-                    <td style={{ padding: '10px 14px', textAlign: 'center' }}>
-                      <span className={STATUS_BADGE[u.status].className}>{STATUS_BADGE[u.status].label}</span>
-                    </td>
-                    <td style={{ padding: '10px 14px' }}>
-                      <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
-                        <button
-                          type="button"
-                          className="btn btn--secondary btn--sm"
-                          disabled={u.username === currentUsername || u.status === 'Active'}
-                          title={
-                            u.username === currentUsername
-                              ? 'Không thể tự sửa vai trò của chính mình'
-                              : u.status === 'Active'
-                                ? (getSystemMessage('MSG64')?.content || 'Tài khoản đã kích hoạt/có dữ liệu liên kết')
-                                : 'Phân quyền vai trò'
-                          }
-                          onClick={() => {
-                            setEditingRolesUser(u);
-                            setSelectedRoles(u.roles);
-                          }}
-                        >
-                          <Shield size={14} /> Quyền
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--secondary btn--sm"
-                          title="Liên kết thủ công với hồ sơ Phụ huynh hoặc Nhân sự (UC-55)"
-                          onClick={() => setLinkingUser(u)}
-                        >
-                          <Link2 size={14} /> Hồ sơ
-                        </button>
-                        {!u.roles.includes('Parent') && u.username !== currentUsername && u.status !== 'Deactivated' && (
+          <>
+            <div className="desktop-table-wrap" style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', minWidth: 780, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+                <thead>
+                  <tr style={{ background: 'var(--color-muted)', borderBottom: 'var(--border)' }}>
+                    <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Tài khoản</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Liên hệ</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Vai trò</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Trạng thái</th>
+                    <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((u) => (
+                    <tr key={u.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
+                      <td style={{ padding: '10px 14px' }}>
+                        <div style={{ fontWeight: 700 }}>{u.fullName}</div>
+                        <div style={{ fontSize: 12, color: 'var(--color-muted-fg)' }}>@{u.username}</div>
+                      </td>
+                      <td style={{ padding: '10px 14px' }}>
+                        <div style={{ wordBreak: 'break-word' }}>{u.email}</div>
+                        {u.phoneNumber && <div style={{ fontSize: 12, color: 'var(--color-muted-fg)' }}>{u.phoneNumber}</div>}
+                      </td>
+                      <td style={{ padding: '10px 14px' }}>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          {u.roles.map((r) => (
+                            <span key={r} className="badge badge--violet">{r}</span>
+                          ))}
+                        </div>
+                      </td>
+                      <td style={{ padding: '10px 14px', textAlign: 'center' }}>
+                        <span className={STATUS_BADGE[u.status].className}>{STATUS_BADGE[u.status].label}</span>
+                      </td>
+                      <td style={{ padding: '10px 14px' }}>
+                        <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
                           <button
                             type="button"
                             className="btn btn--secondary btn--sm"
-                            title="Đổi email đăng nhập (gửi link xác nhận qua email mới)"
+                            disabled={u.username === currentUsername || u.status === 'Active'}
+                            title={
+                              u.username === currentUsername
+                                ? 'Không thể tự sửa vai trò của chính mình'
+                                : u.status === 'Active'
+                                  ? (getSystemMessage('MSG64')?.content || 'Tài khoản đã kích hoạt/có dữ liệu liên kết')
+                                  : 'Phân quyền vai trò'
+                            }
                             onClick={() => {
-                              setEmailChangeUser(u);
-                              setEmailChangeVal('');
+                              setEditingRolesUser(u);
+                              setSelectedRoles(u.roles);
                             }}
                           >
-                            <Mail size={14} /> Đổi Email
+                            <Shield size={14} /> Quyền
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          className="btn btn--secondary btn--sm"
-                          title={u.status === 'Active' ? 'Đặt lại mật khẩu' : 'Chỉ đặt lại được mật khẩu của tài khoản đang hoạt động'}
-                          disabled={u.status !== 'Active' || u.roles.includes('Admin')}
-                          onClick={() => {
-                            setResettingUser(u);
-                            setResetPasswordVal('');
-                          }}
-                        >
-                          <KeyRound size={14} /> MK
-                        </button>
-                        {u.status === 'PendingActivation' && (
                           <button
                             type="button"
                             className="btn btn--secondary btn--sm"
-                            title="Gửi lại liên kết kích hoạt qua email"
-                            onClick={() => handleResendActivation(u)}
+                            title="Liên kết thủ công với hồ sơ Phụ huynh hoặc Nhân sự (UC-55)"
+                            onClick={() => setLinkingUser(u)}
                           >
-                            <Mail size={14} /> Gửi lại link
+                            <Link2 size={14} /> Hồ sơ
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          className="btn btn--secondary btn--sm"
-                          disabled={u.username === currentUsername}
-                          title={
-                            u.username === currentUsername
-                              ? 'Không thể tự khóa tài khoản đang đăng nhập'
-                              : u.status === 'Deactivated'
-                                ? 'Mở khóa tài khoản'
-                                : 'Khóa tài khoản'
-                          }
-                          onClick={() => handleToggleStatus(u)}
-                        >
-                          {u.status === 'Deactivated' ? <Unlock size={14} /> : <Lock size={14} />}
-                          {u.status === 'Deactivated' ? 'Mở' : 'Khóa'}
-                        </button>
-                        {(u.status === 'PendingActivation' || u.canDelete) && (
+                          {!u.roles.includes('Parent') && u.username !== currentUsername && u.status !== 'Deactivated' && (
+                            <button
+                              type="button"
+                              className="btn btn--secondary btn--sm"
+                              title="Đổi email đăng nhập (gửi link xác nhận qua email mới)"
+                              onClick={() => {
+                                setEmailChangeUser(u);
+                                setEmailChangeVal('');
+                              }}
+                            >
+                              <Mail size={14} /> Đổi Email
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="btn btn--secondary btn--sm"
-                            style={{ color: '#DC2626', borderColor: '#FCA5A5' }}
-                            title="Xóa tài khoản chưa kích hoạt"
-                            onClick={() => handleDeleteUser(u)}
+                            title={u.status === 'Active' ? 'Đặt lại mật khẩu' : 'Chỉ đặt lại được mật khẩu của tài khoản đang hoạt động'}
+                            disabled={u.status !== 'Active' || u.roles.includes('Admin')}
+                            onClick={() => {
+                              setResettingUser(u);
+                              setResetPasswordVal('');
+                            }}
                           >
-                            <Trash2 size={14} /> Xóa
+                            <KeyRound size={14} /> MK
                           </button>
-                        )}
+                          {u.status === 'PendingActivation' && (
+                            <button
+                              type="button"
+                              className="btn btn--secondary btn--sm"
+                              title="Gửi lại liên kết kích hoạt qua email"
+                              onClick={() => handleResendActivation(u)}
+                            >
+                              <Mail size={14} /> Gửi lại link
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="btn btn--secondary btn--sm"
+                            disabled={u.username === currentUsername}
+                            title={
+                              u.username === currentUsername
+                                ? 'Không thể tự khóa tài khoản đang đăng nhập'
+                                : u.status === 'Deactivated'
+                                  ? 'Mở khóa tài khoản'
+                                  : 'Khóa tài khoản'
+                            }
+                            onClick={() => handleToggleStatus(u)}
+                          >
+                            {u.status === 'Deactivated' ? <Unlock size={14} /> : <Lock size={14} />}
+                            {u.status === 'Deactivated' ? 'Mở' : 'Khóa'}
+                          </button>
+                          {(u.status === 'PendingActivation' || u.canDelete) && (
+                            <button
+                              type="button"
+                              className="btn btn--secondary btn--sm"
+                              style={{ color: '#DC2626', borderColor: '#FCA5A5' }}
+                              title="Xóa tài khoản chưa kích hoạt"
+                              onClick={() => handleDeleteUser(u)}
+                            >
+                              <Trash2 size={14} /> Xóa
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card List (<= 768px) */}
+            <div className="mobile-card-list" style={{ padding: 12 }}>
+              {users.map((u) => (
+                <div key={u.id} className="mobile-item-card">
+                  <div className="mobile-item-card__head">
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', wordBreak: 'break-word' }}>{u.fullName}</div>
+                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>@{u.username}</div>
+                    </div>
+                    <span className={STATUS_BADGE[u.status].className} style={{ flexShrink: 0 }}>
+                      {STATUS_BADGE[u.status].label}
+                    </span>
+                  </div>
+
+                  <div style={{ fontSize: 'var(--fs-sm)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div style={{ wordBreak: 'break-all' }}>
+                      <strong>Email:</strong> {u.email}
+                    </div>
+                    {u.phoneNumber && (
+                      <div>
+                        <strong>SĐT:</strong> {u.phoneNumber}
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    )}
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>
+                      {u.roles.map((r) => (
+                        <span key={r} className="badge badge--violet">{r}</span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mobile-item-card__foot" style={{ justifyContent: 'flex-start' }}>
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      disabled={u.username === currentUsername || u.status === 'Active'}
+                      onClick={() => {
+                        setEditingRolesUser(u);
+                        setSelectedRoles(u.roles);
+                      }}
+                    >
+                      <Shield size={14} /> Quyền
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      onClick={() => setLinkingUser(u)}
+                    >
+                      <Link2 size={14} /> Hồ sơ
+                    </button>
+                    {!u.roles.includes('Parent') && u.username !== currentUsername && u.status !== 'Deactivated' && (
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        onClick={() => {
+                          setEmailChangeUser(u);
+                          setEmailChangeVal('');
+                        }}
+                      >
+                        <Mail size={14} /> Đổi Email
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      disabled={u.status !== 'Active' || u.roles.includes('Admin')}
+                      onClick={() => {
+                        setResettingUser(u);
+                        setResetPasswordVal('');
+                      }}
+                    >
+                      <KeyRound size={14} /> MK
+                    </button>
+                    {u.status === 'PendingActivation' && (
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        onClick={() => handleResendActivation(u)}
+                      >
+                        <Mail size={14} /> Gửi lại link
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      disabled={u.username === currentUsername}
+                      onClick={() => handleToggleStatus(u)}
+                    >
+                      {u.status === 'Deactivated' ? <Unlock size={14} /> : <Lock size={14} />}
+                      {u.status === 'Deactivated' ? 'Mở' : 'Khóa'}
+                    </button>
+                    {(u.status === 'PendingActivation' || u.canDelete) && (
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        style={{ color: '#DC2626', borderColor: '#FCA5A5' }}
+                        onClick={() => handleDeleteUser(u)}
+                      >
+                        <Trash2 size={14} /> Xóa
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderTop: 'var(--border)' }}>

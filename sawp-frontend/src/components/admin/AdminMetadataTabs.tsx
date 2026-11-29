@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../services/implementations/adminApi';
 import { asApiError } from '../../utils/apiError';
 import type { NotificationTemplateDto, ReferenceItemDto, RolePermissionMatrixDto } from '../../types/admin.types';
+import { CustomSelect } from '../common/CustomSelect';
 
 export function PermissionsMatrixTab() {
   const [matrix, setMatrix] = useState<RolePermissionMatrixDto | null>(null);
@@ -79,13 +80,13 @@ export function PermissionsMatrixTab() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <select className="input" value={selectedRoleId} onChange={(e) => setSelectedRoleId(Number(e.target.value))}>
+          <CustomSelect className="input" value={selectedRoleId} onChange={(e) => setSelectedRoleId(Number(e.target.value))}>
             {matrix.roles.map((r) => (
               <option key={r.roleId} value={r.roleId}>
                 {r.roleName} ({r.grantedPermissionCodes.length} quyền)
               </option>
             ))}
-          </select>
+          </CustomSelect>
           <button type="button" className="btn btn--primary btn--sm" disabled={saving} onClick={handleSave}>
             <Save size={15} /> {saving ? 'Đang lưu...' : 'Lưu phân quyền'}
           </button>
@@ -206,11 +207,11 @@ export function ReferenceItemsTab() {
         </h3>
         <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
           Nhóm danh mục
-          <select className="input" style={{ width: '100%', marginTop: 4 }} value={formCategory} onChange={(e) => setFormCategory(e.target.value)}>
+          <CustomSelect className="input" style={{ width: '100%', marginTop: 4 }} value={formCategory} onChange={(e) => setFormCategory(e.target.value)}>
             <option value="DocumentType">Loại giấy tờ (DocumentType)</option>
             <option value="Relationship">Quan hệ gia đình (Relationship)</option>
             <option value="Allergen">Chất dị ứng (Allergen)</option>
-          </select>
+          </CustomSelect>
         </label>
         <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
           Mã tham chiếu *
@@ -243,11 +244,11 @@ export function ReferenceItemsTab() {
       <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
         <div style={{ padding: '12px 14px', borderBottom: 'var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <strong>Danh sách mục tham chiếu</strong>
-          <select className="input" style={{ width: 220 }} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+          <CustomSelect className="input" style={{ width: 220 }} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
             {REFERENCE_CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>{c.label}</option>
             ))}
-          </select>
+          </CustomSelect>
         </div>
         {loading ? (
           <div style={{ padding: 24, textAlign: 'center' }}>Đang tải danh mục...</div>

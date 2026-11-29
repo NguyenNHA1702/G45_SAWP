@@ -116,7 +116,7 @@
 }
 
 .nav-badge {
-  font-size: 0.65rem;
+  font-size: 0.72rem;
   padding: 1px 6px;
 }
 
@@ -306,6 +306,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow-x: clip;
 }
 
 .layout-header {
@@ -395,6 +396,7 @@
 .layout-content {
   flex: 1;
   min-width: 0;
+  overflow-x: clip;
 }
 
 .mobile-menu-btn,
@@ -488,6 +490,16 @@
   }
 }
 
+/* Compact sidebar width on 1025px-1400px laptops/desktops (e.g. 1280px) to give tables more room */
+@media (min-width: 1025px) and (max-width: 1400px) {
+  .layout-sidebar {
+    width: 224px;
+  }
+  .layout-header {
+    padding: 0 var(--space-4);
+  }
+}
+
 /* Mobile phone (<= 768px): Compact header + Bottom Navigation */
 @media (max-width: 768px) {
   .layout-header {
@@ -559,7 +571,7 @@
     color: var(--color-muted-fg);
     text-decoration: none;
     font-family: var(--font-body);
-    font-size: 0.65rem;
+    font-size: 0.72rem;
     font-weight: 700;
     cursor: pointer;
     transition: background-color 150ms ease, transform 180ms var(--ease-bounce), box-shadow 180ms var(--ease-bounce);

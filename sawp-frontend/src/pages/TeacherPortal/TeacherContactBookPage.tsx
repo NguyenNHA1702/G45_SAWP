@@ -32,6 +32,7 @@ import { asApiError } from '../../utils/apiError';
 import type { ClassRosterDto } from '../../types/class.types';
 import { getSystemMessage } from '../../constants/messages';
 import { formatViFullDateTime } from '../../utils/date';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 type TabKey = 'feed' | 'evaluations';
 
@@ -526,20 +527,32 @@ export default function TeacherContactBookPage() {
       </header>
 
       {/* Navigation Tabs */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 24, borderBottom: '2px solid var(--color-border)', paddingBottom: 8 }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 10,
+          marginBottom: 24,
+          borderBottom: '2px solid var(--color-border)',
+          paddingBottom: 10,
+          maxWidth: '100%',
+        }}
+      >
         <button
           type="button"
           className={`btn ${activeTab === 'feed' ? 'btn--primary' : 'btn--outline'}`}
+          style={{ maxWidth: '100%', minWidth: 0, whiteSpace: 'normal', textAlign: 'left' }}
           onClick={() => setActiveTab('feed')}
         >
-          <Newspaper size={16} /> Bảng tin lớp ({posts.length})
+          <Newspaper size={16} style={{ flexShrink: 0 }} /> <span>Bảng tin lớp ({posts.length})</span>
         </button>
         <button
           type="button"
           className={`btn ${activeTab === 'evaluations' ? 'btn--primary' : 'btn--outline'}`}
+          style={{ maxWidth: '100%', minWidth: 0, whiteSpace: 'normal', textAlign: 'left' }}
           onClick={() => setActiveTab('evaluations')}
         >
-          <Award size={16} /> Sổ nhận xét học sinh (Tuần {weekNumber})
+          <Award size={16} style={{ flexShrink: 0 }} /> <span>Sổ nhận xét học sinh (Tuần {weekNumber})</span>
         </button>
       </div>
 
@@ -712,7 +725,7 @@ export default function TeacherContactBookPage() {
           <div className="card" style={{ marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span style={{ fontWeight: 700 }}>Chọn tuần học:</span>
-              <select
+              <CustomSelect
                 className="input"
                 style={{ width: 240 }}
                 value={weekNumber}
@@ -727,7 +740,7 @@ export default function TeacherContactBookPage() {
                     {w.label}{w.isFuture ? ' (Chưa đến)' : ''}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
 
             <div style={{ fontSize: '0.875rem', color: 'var(--color-muted-fg)' }}>
@@ -907,7 +920,7 @@ export default function TeacherContactBookPage() {
             <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 4 }}>
               Phân loại bài viết (*)
             </label>
-            <select
+            <CustomSelect
               className="input"
               value={postCategory}
               onChange={(e) => setPostCategory(e.target.value)}
@@ -917,7 +930,7 @@ export default function TeacherContactBookPage() {
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
 
           <div>

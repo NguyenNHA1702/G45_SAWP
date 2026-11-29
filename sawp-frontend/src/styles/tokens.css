@@ -31,7 +31,7 @@
   /* ===== Typography (scale 1.25 – Major Third) ===== */
   --font-heading: 'Outfit', system-ui, sans-serif;
   --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --fs-xs: 0.64rem;
+  --fs-xs: 0.75rem;
   --fs-sm: 0.8rem;
   --fs-base: 1rem;
   --fs-md: 1.25rem;

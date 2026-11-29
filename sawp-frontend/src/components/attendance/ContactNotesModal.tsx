@@ -7,6 +7,7 @@ import { asApiError } from '../../utils/apiError';
 import { formatViDateTime } from '../../utils/date';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
 import type { AbsenceContactNote, ContactChannel, ContactOutcome } from '../../types/attendance.types';
+import { CustomSelect } from '../common/CustomSelect';
 
 const CONTACT_CHANNEL_LABELS: Record<ContactChannel, string> = {
   Phone: 'Điện thoại',
@@ -277,7 +278,7 @@ export function ContactNotesModal({ open, recordId, studentName, absenceLabel, c
                 <label className="label" htmlFor="contact-note-channel">
                   Hình thức liên hệ *
                 </label>
-                <select
+                <CustomSelect
                   id="contact-note-channel"
                   className="select"
                   value={channel}
@@ -289,13 +290,13 @@ export function ContactNotesModal({ open, recordId, studentName, absenceLabel, c
                       {CONTACT_CHANNEL_LABELS[c]}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
               <div className="field">
                 <label className="label" htmlFor="contact-note-outcome">
                   Kết quả *
                 </label>
-                <select
+                <CustomSelect
                   id="contact-note-outcome"
                   className="select"
                   value={outcome}
@@ -307,7 +308,7 @@ export function ContactNotesModal({ open, recordId, studentName, absenceLabel, c
                       {CONTACT_OUTCOME_LABELS[o]}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
             </div>
             <div className="field">

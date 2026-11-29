@@ -775,7 +775,7 @@ export function MainLayout() {
                         height: 18,
                         borderRadius: 'var(--radius-full)',
                         padding: '0 4px',
-                        fontSize: '0.65rem',
+                        fontSize: '0.72rem',
                         fontWeight: 900,
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -880,7 +880,7 @@ export function MainLayout() {
                             </span>
                             <span
                               style={{
-                                fontSize: '0.65rem',
+                                fontSize: '0.72rem',
                                 color: 'var(--color-muted-fg)',
                                 marginTop: 2,
                               }}

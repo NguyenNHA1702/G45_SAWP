@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { adminApi } from '../../services/implementations/adminApi';
 import { asApiError } from '../../utils/apiError';
 import type { AdminProfileLinkingOverviewDto, AdminUserDto } from '../../types/admin.types';
+import { CustomSelect } from '../common/CustomSelect';
 
 interface ProfileLinkModalProps {
   user: AdminUserDto | null;
@@ -148,7 +149,7 @@ export function ProfileLinkModal({ user, onClose, onSaved }: ProfileLinkModalPro
         ) : (
           <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
             Chọn {activeType === 'Staff' ? 'Hồ sơ Nhân sự' : 'Hồ sơ Phụ huynh'} để liên kết
-            <select
+            <CustomSelect
               className="input"
               style={{ width: '100%', marginTop: 6 }}
               value={selectedProfileId}
@@ -162,7 +163,7 @@ export function ProfileLinkModal({ user, onClose, onSaved }: ProfileLinkModalPro
                   {opt.linkedUserId && opt.linkedUserId !== user.id ? ` [Đang gắn: ${opt.linkedUsername}]` : ''}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </label>
         )}
 

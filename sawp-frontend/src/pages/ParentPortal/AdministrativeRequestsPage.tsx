@@ -27,6 +27,7 @@ import { formatDDMMYYYY, formatDDMMYYYYHHMM, getNextMondayIso, todayIso } from '
 import { containsUnsafeHtmlOrScript, normalizeWhitespace, validateFreeText } from '../../utils/textValidation';
 import type { AdministrativeRequestSummary } from '../../types/request.types';
 import type { ClassSummaryDto } from '../../types/class.types';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 export default function AdministrativeRequestsPage() {
   const { activeChild } = useParentChild();
@@ -1180,7 +1181,7 @@ export default function AdministrativeRequestsPage() {
               <label style={{ display: 'block', fontWeight: 700, fontSize: 14, marginBottom: 6 }}>
                 Chọn lớp muốn chuyển tới: <span style={{ color: '#EF4444' }}>*</span>
               </label>
-              <select
+              <CustomSelect
                 className="input"
                 style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 600 }}
                 value={targetClassId}
@@ -1198,7 +1199,7 @@ export default function AdministrativeRequestsPage() {
                     </option>
                   );
                 })}
-              </select>
+              </CustomSelect>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12, color: '#0369A1' }}>
                 <span>ℹ️</span>
                 <span>
@@ -1354,7 +1355,7 @@ export default function AdministrativeRequestsPage() {
                 <label style={{ display: 'block', fontWeight: 700, fontSize: 14, marginBottom: 6 }}>
                   Loại giấy tờ / chứng nhận cần cấp: <span style={{ color: '#EF4444' }}>*</span>
                 </label>
-                <select
+                <CustomSelect
                   className="input"
                   style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 600 }}
                   value={documentType}
@@ -1374,7 +1375,7 @@ export default function AdministrativeRequestsPage() {
                     <option value="Đơn xin miễn, giảm các khoản đóng góp / hỗ trợ chi phí học tập">Đơn xin miễn, giảm các khoản đóng góp / hỗ trợ chi phí học tập</option>
                     <option value="Giấy xác nhận thuộc đối tượng miễn, giảm học phí / hỗ trợ chi phí học tập">Giấy xác nhận thuộc đối tượng miễn, giảm học phí / hỗ trợ chi phí học tập</option>
                   </optgroup>
-                </select>
+                </CustomSelect>
               </div>
 
               <div>

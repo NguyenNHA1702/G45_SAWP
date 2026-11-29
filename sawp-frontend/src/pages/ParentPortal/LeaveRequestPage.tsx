@@ -27,6 +27,7 @@ import { GeometricModal } from '../../components/common/GeometricModal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { PaginationBar } from '../../components/common/PaginationBar';
 import { useParentChild } from '../../contexts/ParentChildContext';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 interface AttachedFileItem {
   id: string;
@@ -908,7 +909,7 @@ export default function LeaveRequestPage() {
               <div className="field">
                 <label className="label" htmlFor="leave-student">Học sinh *</label>
                 {children.length > 0 ? (
-                  <select
+                  <CustomSelect
                     id="leave-student"
                     className="select"
                     value={selectedStudentId}
@@ -921,7 +922,7 @@ export default function LeaveRequestPage() {
                         {c.fullName} ({c.studentCode}) {c.currentClassName ? `— Lớp ${c.currentClassName}` : ''}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 ) : (
                   <input
                     id="leave-student"
@@ -1266,8 +1267,10 @@ export default function LeaveRequestPage() {
             style={{
               display: 'flex',
               justifyContent: 'flex-end',
+              flexWrap: 'wrap',
               gap: 12,
               paddingTop: 14,
+              paddingBottom: 8,
               marginTop: 14,
               borderTop: '1px solid var(--color-border)',
             }}

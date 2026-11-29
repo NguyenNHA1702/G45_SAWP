@@ -25,6 +25,7 @@ import type { ClassRosterDto } from '../../types/class.types';
 import type { DailyMealBoard, StudentMealOperationItem } from '../../types/lunch.types';
 import { formatDDMMYYYY, todayIso } from '../../utils/date';
 import { normalizeMealTypeNumber } from '../../constants/allergens';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 const MEAL_BADGE_MAP: Record<string, { label: string; cls: string }> = {
   StandardLunch: { label: 'Tiêu chuẩn', cls: 'badge--mint' },
@@ -363,7 +364,7 @@ export default function HomeroomRosterPage() {
             {/* Gender filter */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <Filter size={15} color="var(--color-muted-fg)" />
-              <select
+              <CustomSelect
                 className="select"
                 value={genderFilter}
                 onChange={(e) => setGenderFilter(e.target.value as 'ALL' | 'Nam' | 'Nữ')}
@@ -378,11 +379,11 @@ export default function HomeroomRosterPage() {
                 <option value="ALL">Tất cả giới tính</option>
                 <option value="Nam">Chỉ học sinh Nam</option>
                 <option value="Nữ">Chỉ học sinh Nữ</option>
-              </select>
+              </CustomSelect>
             </div>
 
             {/* Page Size */}
-            <select
+            <CustomSelect
               className="select"
               value={pageSize}
               onChange={(e) => setPageSize(Number(e.target.value))}
@@ -398,7 +399,7 @@ export default function HomeroomRosterPage() {
               <option value={20}>20 dòng / trang</option>
               <option value={50}>50 dòng / trang</option>
               <option value={100}>Tất cả cả lớp</option>
-            </select>
+            </CustomSelect>
           </div>
 
           {/* Quick summary badges */}
@@ -432,19 +433,18 @@ export default function HomeroomRosterPage() {
             }}
           >
             <div className="desktop-table-wrap" style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', minWidth: 1080, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
                 <thead>
                   <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
-                    <th style={{ padding: '12px 12px', textAlign: 'center', width: 52, whiteSpace: 'nowrap', fontWeight: 800 }}>STT</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'left', width: 112, whiteSpace: 'nowrap', fontWeight: 800 }}>Mã học sinh</th>
-                    <th style={{ padding: '12px 16px', textAlign: 'left', minWidth: 180, whiteSpace: 'nowrap', fontWeight: 800 }}>Họ và tên</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'center', minWidth: 115, whiteSpace: 'nowrap', fontWeight: 800 }}>Ngày sinh</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'center', minWidth: 88, whiteSpace: 'nowrap', fontWeight: 800 }}>Giới tính</th>
-                    <th style={{ padding: '12px 16px', textAlign: 'left', minWidth: 165, whiteSpace: 'nowrap', fontWeight: 800 }}>Phụ huynh liên hệ</th>
-                    <th style={{ padding: '12px 16px', textAlign: 'left', minWidth: 145, whiteSpace: 'nowrap', fontWeight: 800 }}>SĐT Phụ huynh</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'center', minWidth: 115, whiteSpace: 'nowrap', fontWeight: 800 }}>Trạng thái</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'center', minWidth: 145, whiteSpace: 'nowrap', fontWeight: 800 }}>Bán trú hôm nay</th>
-                    <th className="no-print" style={{ padding: '12px 14px', textAlign: 'center', minWidth: 115, whiteSpace: 'nowrap', fontWeight: 800 }}>Hành động</th>
+                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 42, whiteSpace: 'nowrap', fontWeight: 800 }}>STT</th>
+                    <th style={{ padding: '10px 8px', textAlign: 'left', width: 96, whiteSpace: 'nowrap', fontWeight: 800 }}>Mã HS</th>
+                    <th style={{ padding: '10px 10px', textAlign: 'left', minWidth: 145, whiteSpace: 'nowrap', fontWeight: 800 }}>Họ và tên</th>
+                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 96, whiteSpace: 'nowrap', fontWeight: 800 }}>Ngày sinh</th>
+                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 72, whiteSpace: 'nowrap', fontWeight: 800 }}>Giới tính</th>
+                    <th style={{ padding: '10px 10px', textAlign: 'left', minWidth: 155, whiteSpace: 'nowrap', fontWeight: 800 }}>Phụ huynh liên hệ</th>
+                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 96, whiteSpace: 'nowrap', fontWeight: 800 }}>Trạng thái</th>
+                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 112, whiteSpace: 'nowrap', fontWeight: 800 }}>Bán trú</th>
+                    <th className="no-print" style={{ padding: '10px 8px', textAlign: 'center', width: 96, whiteSpace: 'nowrap', fontWeight: 800 }}>Hành động</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -459,10 +459,10 @@ export default function HomeroomRosterPage() {
                         onMouseEnter={(e) => (e.currentTarget.style.background = '#FFFDF5')}
                         onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                       >
-                        <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 600 }}>
+                        <td style={{ padding: '10px 8px', textAlign: 'center', fontWeight: 600 }}>
                           {(pageIndex - 1) * pageSize + idx + 1}
                         </td>
-                        <td style={{ padding: '12px 14px' }}>
+                        <td style={{ padding: '10px 8px' }}>
                           <button
                             type="button"
                             onClick={() => {
@@ -477,7 +477,7 @@ export default function HomeroomRosterPage() {
                             </span>
                           </button>
                         </td>
-                        <td style={{ padding: '12px 16px' }}>
+                        <td style={{ padding: '10px 10px' }}>
                           <button
                             type="button"
                             onClick={() => {
@@ -498,10 +498,10 @@ export default function HomeroomRosterPage() {
                             </strong>
                           </button>
                         </td>
-                        <td style={{ padding: '12px 14px', textAlign: 'center', color: 'var(--color-muted-fg)', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '10px 8px', textAlign: 'center', color: 'var(--color-muted-fg)', fontWeight: 600, whiteSpace: 'nowrap' }}>
                           {formatDDMMYYYY(s.dateOfBirth)}
                         </td>
-                        <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                        <td style={{ padding: '10px 8px', textAlign: 'center' }}>
                           {s.gender === 'Nam' ? (
                             <span className="badge badge--mint" style={{ border: '1px solid #059669', padding: '2px 8px' }}>
                               Nam
@@ -512,68 +512,67 @@ export default function HomeroomRosterPage() {
                             </span>
                           )}
                         </td>
-                        <td style={{ padding: '12px 16px', fontWeight: 600 }}>
-                          {s.primaryGuardianName || <span style={{ color: 'var(--color-muted-fg)' }}>Chưa cập nhật</span>}
-                        </td>
-                        <td style={{ padding: '12px 16px' }}>
-                          {s.primaryGuardianPhone ? (
+                        <td style={{ padding: '10px 10px', fontWeight: 600 }}>
+                          <div>{s.primaryGuardianName || <span style={{ color: 'var(--color-muted-fg)' }}>Chưa cập nhật</span>}</div>
+                          {s.primaryGuardianPhone && (
                             <a
                               href={`tel:${s.primaryGuardianPhone}`}
                               style={{
                                 color: 'var(--color-accent)',
                                 textDecoration: 'none',
                                 fontWeight: 700,
+                                fontSize: 'var(--fs-xs)',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 4,
-                                padding: '3px 8px',
+                                marginTop: 3,
+                                padding: '2px 7px',
                                 background: '#EDE9FE',
                                 borderRadius: 'var(--radius-full)',
                                 border: '1px solid var(--color-fg)',
                               }}
                             >
-                              <Phone size={12} /> {s.primaryGuardianPhone}
+                              <Phone size={11} /> {s.primaryGuardianPhone}
                             </a>
-                          ) : (
-                            <span style={{ color: 'var(--color-muted-fg)' }}>—</span>
                           )}
                         </td>
-                        <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                          <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 700 }}>
+                        <td style={{ padding: '10px 8px', textAlign: 'center' }}>
+                          <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 700, whiteSpace: 'nowrap' }}>
                             {s.status === 'Active' ? 'Đang học' : s.status}
                           </span>
                         </td>
-                        <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                        <td style={{ padding: '10px 8px', textAlign: 'center' }}>
                           {meal && meal.isActive ? (
                             <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                              <span className={`badge ${mealBadge?.cls ?? 'badge--mint'}`} style={{ border: '1px solid var(--color-fg)', fontWeight: 700 }}>
+                              <span className={`badge ${mealBadge?.cls ?? 'badge--mint'}`} style={{ border: '1px solid var(--color-fg)', fontWeight: 700, whiteSpace: 'nowrap' }}>
                                 {mealBadge?.label ?? 'Tiêu chuẩn'}
                               </span>
                               <button
                                 type="button"
                                 className="btn btn--secondary btn--sm no-print"
-                                style={{ padding: '2px 8px', fontSize: 11, minHeight: 22 }}
+                                style={{ padding: '2px 8px', fontSize: 12, minHeight: 22, whiteSpace: 'nowrap' }}
                                 onClick={() => setTrayModalStudent(meal)}
                               >
-                                <UtensilsCrossed size={11} /> Xem khay ăn
+                                <UtensilsCrossed size={11} /> Khay ăn
                               </button>
                             </div>
                           ) : meal ? (
-                            <span className="badge badge--pink" style={{ fontSize: 11 }}>Đã hủy suất</span>
+                            <span className="badge badge--pink" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>Đã hủy suất</span>
                           ) : (
                             <span style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>Chưa ĐK</span>
                           )}
                         </td>
-                        <td className="no-print" style={{ padding: '12px 14px', textAlign: 'center' }}>
+                        <td className="no-print" style={{ padding: '10px 8px', textAlign: 'center' }}>
                           <button
                             type="button"
                             className="btn btn--secondary btn--sm"
                             style={{
-                              padding: '4px 10px',
+                              padding: '4px 9px',
                               fontSize: 12,
                               borderRadius: 'var(--radius-full)',
                               border: '1.5px solid var(--color-fg)',
                               gap: 4,
+                              whiteSpace: 'nowrap',
                             }}
                             onClick={() => {
                               setSelectedStudentId(s.studentId);
@@ -589,7 +588,7 @@ export default function HomeroomRosterPage() {
                   })
                   ) : (
                     <tr>
-                      <td colSpan={10} style={{ textAlign: 'center', padding: '36px', color: 'var(--color-muted-fg)' }}>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: 'var(--color-muted-fg)' }}>
                         Không tìm thấy học sinh nào phù hợp với bộ lọc tìm kiếm.
                       </td>
                     </tr>

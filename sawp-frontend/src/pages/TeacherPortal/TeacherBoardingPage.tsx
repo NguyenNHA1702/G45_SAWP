@@ -26,6 +26,7 @@ import type {
   DishSummary,
   StudentMealOperationItem,
 } from '../../types/lunch.types';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 const MEAL_TYPE_BADGE: Record<string, { label: string; cls: string; color: 'mint' | 'amber' | 'pink' }> = {
   StandardLunch: { label: 'Tiêu chuẩn', cls: 'badge--mint', color: 'mint' },
@@ -262,7 +263,7 @@ export default function TeacherBoardingPage() {
             />
 
             {board && board.classBreakdowns.length > 1 && (
-              <select
+              <CustomSelect
                 className="input"
                 value={selectedClassId ?? ''}
                 onChange={(e) => setSelectedClassId(e.target.value ? Number(e.target.value) : undefined)}
@@ -274,7 +275,7 @@ export default function TeacherBoardingPage() {
                     Lớp {c.className}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             )}
 
             <button

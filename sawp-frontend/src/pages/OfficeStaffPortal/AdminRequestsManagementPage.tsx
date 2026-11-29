@@ -21,6 +21,7 @@ import { PaginationBar } from '../../components/common/PaginationBar';
 import { openProtectedFile } from '../../utils/fileViewer';
 import { formatDDMMYYYY, formatDDMMYYYYHHMM } from '../../utils/date';
 import type { AdministrativeRequestStats, AdministrativeRequestSummary } from '../../types/request.types';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 export default function AdminRequestsManagementPage() {
   const [requests, setRequests] = useState<AdministrativeRequestSummary[]>([]);
@@ -325,7 +326,7 @@ export default function AdminRequestsManagementPage() {
 
         {/* Filter Type */}
         <div style={{ minWidth: 160 }}>
-          <select
+          <CustomSelect
             className="input"
             style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 13, fontWeight: 600 }}
             value={typeFilter}
@@ -335,12 +336,12 @@ export default function AdminRequestsManagementPage() {
             <option value="ClassTransfer">Đơn xin chuyển lớp</option>
             <option value="Document">Đơn xin cấp giấy tờ</option>
             <option value="Other">Loại đơn khác</option>
-          </select>
+          </CustomSelect>
         </div>
 
         {/* Filter Status */}
         <div style={{ minWidth: 190 }}>
-          <select
+          <CustomSelect
             className="input"
             style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 13, fontWeight: 600 }}
             value={statusFilter}
@@ -354,12 +355,152 @@ export default function AdminRequestsManagementPage() {
             <option value="PENDING_EXECUTION">BGH đã duyệt (Chờ thực thi)</option>
             <option value="Approved">Đã hoàn tất</option>
             <option value="Rejected">Không phê duyệt</option>
-          </select>
+          </CustomSelect>
         </div>
+      </div>
+
+      {/* Mobile Card List (<= 768px) */}
+      <div className="mobile-card-list" style={{ marginBottom: 14 }}>
+        {loading ? (
+          <div className="mobile-item-card" style={{ textAlign: 'center', color: '#64748B', fontWeight: 600 }}>
+            ⏳ Đang tải danh sách đơn hành chính...
+          </div>
+        ) : filteredRequests.length === 0 ? (
+          <div className="mobile-item-card" style={{ textAlign: 'center', color: '#64748B' }}>
+            Không có đơn hành chính nào phù hợp với bộ lọc hiện tại.
+          </div>
+        ) : (
+          filteredRequests.map((req) => {
+            const isTransfer = req.requestType === 'ClassTransfer';
+            const isOther = req.requestType === 'Other';
+            const isPendingExecution =
+              isTransfer && !!req.schoolBoardApprovedAt && !req.classTransfer?.isExecuted;
+            return (
+              <div
+                key={req.id}
+                className="mobile-item-card"
+                style={{ backgroundColor: isPendingExecution ? '#F0FDF4' : '#FFFFFF' }}
+              >
+                <div className="mobile-item-card__head">
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--fs-sm)', color: '#1E293B' }}>{req.requestNumber}</div>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', color: '#0F172A' }}>{req.studentName}</div>
+                  </div>
+                  <span
+                    style={{
+                      padding: '2px 8px',
+                      borderRadius: 6,
+                      fontSize: 12,
+                      fontWeight: 800,
+                      backgroundColor: isTransfer ? '#D1FAE5' : isOther ? '#FEF3C7' : '#FCE7F3',
+                      color: isTransfer ? '#065F46' : isOther ? '#92400E' : '#9D174D',
+                      border: '1px solid #1E293B',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {isTransfer ? 'Chuyển Lớp' : isOther ? 'Loại Đơn Khác' : 'Cấp Giấy Tờ'}
+                  </span>
+                </div>
+                <div className="mobile-item-card__meta">
+                  <span>{formatDDMMYYYYHHMM(req.submissionDate)}</span>
+                  <span>•</span>
+                  <span>Mã: <strong>{req.studentCode}</strong></span>
+                  <span>•</span>
+                  <span>Lớp: <strong>{req.currentClassName || 'Chưa xếp'}</strong></span>
+                </div>
+                <div style={{ fontSize: 'var(--fs-xs)', color: '#475569' }}>
+                  PH: <strong>{req.requesterName}</strong>
+                </div>
+                {isTransfer && req.classTransfer && (
+                  <div style={{ fontSize: 'var(--fs-sm)', color: '#1E293B' }}>
+                    Xin chuyển sang: <strong style={{ color: '#047857' }}>{req.classTransfer.toClassName}</strong>
+                    {req.classTransfer.effectiveDate && (
+                      <div style={{ fontSize: 'var(--fs-xs)', color: '#B45309', fontWeight: 700 }}>
+                        Hiệu lực: {formatDDMMYYYY(req.classTransfer.effectiveDate)}
+                      </div>
+                    )}
+                    <div style={{ fontSize: 'var(--fs-xs)', color: '#64748B' }}>Lý do: &quot;{req.classTransfer.transferReason}&quot;</div>
+                  </div>
+                )}
+                {!isTransfer && req.documentRequest && (
+                  <div style={{ fontSize: 'var(--fs-sm)', color: '#1E293B' }}>
+                    <strong>{req.documentRequest.documentType}</strong>
+                    {!isOther && ` (${req.documentRequest.numberOfCopies} bản)`}
+                    <div style={{ fontSize: 'var(--fs-xs)', color: '#64748B' }}>
+                      {isOther ? 'Nội dung:' : 'Mục đích:'} &quot;{req.documentRequest.purpose}&quot;
+                    </div>
+                  </div>
+                )}
+                <div className="mobile-item-card__foot">
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm"
+                    onClick={() => {
+                      setSelectedHistoryRequest({ id: req.id, requestNumber: req.requestNumber });
+                      setHistoryModalOpen(true);
+                    }}
+                  >
+                    <History size={13} /> Lịch sử
+                  </button>
+                  {isPendingExecution ? (
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--sm"
+                      disabled={executingId === req.id}
+                      onClick={() => handleExecuteTransfer(req)}
+                    >
+                      <UserCheck size={13} />
+                      {executingId === req.id ? 'Đang thực thi...' : 'Áp dụng chuyển lớp'}
+                    </button>
+                  ) : req.status === 'Submitted' || req.status === 'ReturnedToStaff' || req.status === 'NeedMoreInfo' || req.requiresAmendment ? (
+                    <button
+                      type="button"
+                      className="btn btn--primary btn--sm"
+                      onClick={() => {
+                        if (isTransfer) {
+                          setSelectedTransferReq(req);
+                          setTransferModalOpen(true);
+                        } else {
+                          setSelectedDocReq(req);
+                          setDocModalOpen(true);
+                        }
+                      }}
+                    >
+                      <FileCheck size={13} /> {req.requiresAmendment ? 'Chờ bổ sung' : req.status === 'ReturnedToStaff' || req.status === 'NeedMoreInfo' ? 'Sửa & Trình lại' : 'Thẩm định hồ sơ'}
+                    </button>
+                  ) : (req.status === 'Approved' || req.status === 'Completed') && !isTransfer && !!req.documentRequest?.issuedDocumentUrl ? (
+                    <button type="button" className="btn btn--outline btn--sm" onClick={() => handleDownloadDoc(req)}>
+                      <Download size={13} /> Tải văn bản
+                    </button>
+                  ) : req.status === 'UnderReview' ? (
+                    <button
+                      type="button"
+                      className="btn btn--outline btn--sm"
+                      onClick={() => {
+                        if (isTransfer) {
+                          setSelectedTransferReq(req);
+                          setTransferModalOpen(true);
+                        } else {
+                          setSelectedDocReq(req);
+                          setDocModalOpen(true);
+                        }
+                      }}
+                    >
+                      Xem đề xuất
+                    </button>
+                  ) : (
+                    <span className="badge badge--muted">Đã đóng hồ sơ</span>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
 
       {/* Requests Table */}
       <div
+        className="desktop-table-wrap"
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: 16,
@@ -369,7 +510,7 @@ export default function AdminRequestsManagementPage() {
         }}
       >
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '2px solid #1E293B' }}>
                 <th style={{ padding: '12px 16px', fontSize: 13, fontWeight: 800, color: '#1E293B' }}>MÃ ĐƠN & NGÀY</th>

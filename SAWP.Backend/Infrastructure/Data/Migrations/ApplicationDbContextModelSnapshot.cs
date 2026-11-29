@@ -419,6 +419,9 @@ namespace Infrastructure.Data.Migrations
 
                     b.HasIndex("UserId");
 
+                    b.HasIndex("Timestamp", "Id")
+                        .IsDescending();
+
                     b.HasIndex("EntityName", "EntityId", "Timestamp");
 
                     b.ToTable("AuditLogs");

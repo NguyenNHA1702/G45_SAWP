@@ -1,4 +1,5 @@
 import { useParentChild } from '../../contexts/ParentChildContext';
+import { CustomSelect } from '../common/CustomSelect';
 import './ChildSelectorPill.css';
 
 export function ChildSelectorPill() {
@@ -20,18 +21,26 @@ export function ChildSelectorPill() {
     <div className="child-selector" title="Chọn học sinh theo dõi">
       <span className="child-selector__icon" aria-hidden="true">👶</span>
       <span className="child-selector__label">Bé:</span>
-      <select
+      <CustomSelect
         id="child-selector-dropdown"
-        className="child-selector__select"
+        className="child-selector__select select--sm"
         value={activeChild?.studentId ?? ''}
         onChange={(e) => selectChild(Number(e.target.value))}
+        style={{
+          border: 'none',
+          boxShadow: 'none',
+          background: 'transparent',
+          minHeight: 'auto',
+          padding: '2px 4px',
+          width: 'auto',
+        }}
       >
         {children.map((child) => (
           <option key={child.studentId} value={child.studentId}>
             {child.fullName} — Lớp {child.currentClassName}
           </option>
         ))}
-      </select>
+      </CustomSelect>
     </div>
   );
 }

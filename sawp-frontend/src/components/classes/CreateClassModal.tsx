@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
 import { classApi } from '../../services/implementations/classApi';
 import type { ClassSummaryDto, SchoolYearDto } from '../../types/class.types';
+import { CustomSelect } from '../common/CustomSelect';
 
 interface CreateClassModalProps {
   open: boolean;
@@ -127,7 +128,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
 
         <div className="field">
           <label className="label">Khối lớp (*)</label>
-          <select
+          <CustomSelect
             className="select"
             value={grade}
             onChange={(e) => handleGradeChange(Number(e.target.value))}
@@ -137,7 +138,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
             <option value={3}>Khối 3</option>
             <option value={4}>Khối 4</option>
             <option value={5}>Khối 5</option>
-          </select>
+          </CustomSelect>
         </div>
 
         <div className="field">

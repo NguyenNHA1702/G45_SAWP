@@ -115,17 +115,17 @@ export function AttendanceRosterTable({
         <table className="table roster-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
           <thead>
             <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
-              <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', width: 48, fontWeight: 800 }}>#</th>
-              <th scope="col" style={{ padding: '12px 16px', textAlign: 'left', minWidth: 200, fontWeight: 800 }}>Học sinh</th>
-              <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', width: 120, fontWeight: 800 }}>Đơn nghỉ</th>
-              <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', width: 100, fontWeight: 800 }}>Ăn trưa</th>
-              <th scope="col" style={{ padding: '12px 16px', textAlign: 'center', minWidth: 380, fontWeight: 800 }}>Trạng thái buổi học</th>
-              <th scope="col" style={{ padding: '12px 16px', textAlign: 'left', minWidth: 180, fontWeight: 800 }}>Ghi chú</th>
+              <th scope="col" style={{ padding: '10px 6px', textAlign: 'center', width: 34, fontWeight: 800 }}>#</th>
+              <th scope="col" style={{ padding: '10px 8px', textAlign: 'left', minWidth: 160, fontWeight: 800 }}>Học sinh</th>
+              <th scope="col" style={{ padding: '10px 6px', textAlign: 'center', width: 82, fontWeight: 800 }}>Đơn nghỉ</th>
+              <th scope="col" style={{ padding: '10px 6px', textAlign: 'center', width: 62, fontWeight: 800 }}>Ăn trưa</th>
+              <th scope="col" style={{ padding: '10px 8px', textAlign: 'center', minWidth: 340, fontWeight: 800 }}>Trạng thái buổi học</th>
+              <th scope="col" style={{ padding: '10px 8px', textAlign: 'left', minWidth: 190, fontWeight: 800 }}>Ghi chú</th>
               {onCorrect && (
-                <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', width: 120, fontWeight: 800 }}>Điều chỉnh</th>
+                <th scope="col" style={{ padding: '10px 6px', textAlign: 'center', width: 72, fontWeight: 800 }}>Sửa</th>
               )}
               {showContact && (
-                <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', minWidth: 170, fontWeight: 800 }}>Liên hệ gia đình</th>
+                <th scope="col" style={{ padding: '10px 6px', textAlign: 'center', width: 108, fontWeight: 800 }}>Liên hệ GĐ</th>
               )}
             </tr>
           </thead>
@@ -143,37 +143,37 @@ export function AttendanceRosterTable({
                   onMouseEnter={(ev) => (ev.currentTarget.style.background = '#FFFDF5')}
                   onMouseLeave={(ev) => (ev.currentTarget.style.background = 'transparent')}
                 >
-                  <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 600 }}>{i + 1}</td>
-                  <td style={{ padding: '12px 16px' }}>
-                    <div className="student-cell" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <td style={{ padding: '10px 6px', textAlign: 'center', fontWeight: 600 }}>{i + 1}</td>
+                  <td style={{ padding: '10px 8px' }}>
+                    <div className="student-cell" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span
                         className="avatar"
                         aria-hidden="true"
                         style={{
-                          width: 36,
-                          height: 36,
+                          width: 30,
+                          height: 30,
                           borderRadius: '50%',
                           border: '1.5px solid var(--color-fg)',
                           boxShadow: '1.5px 1.5px 0 0 var(--color-fg)',
                           display: 'grid',
                           placeItems: 'center',
                           fontWeight: 800,
-                          fontSize: '0.85rem',
+                          fontSize: '0.78rem',
                           background: '#EDE9FE',
                           flexShrink: 0,
                         }}
                       >
                         {initials(e.fullName)}
                       </span>
-                      <div>
+                      <div style={{ minWidth: 0 }}>
                         <strong style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>{e.fullName}</strong>
                         <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 600 }}>{e.studentCode}</span>
                       </div>
                     </div>
                   </td>
-                  <td style={{ padding: '12px 14px', textAlign: 'center' }}><LeaveBadge leave={e.leave} /></td>
-                  <td style={{ padding: '12px 14px', textAlign: 'center' }}>{renderLunchBadge(e)}</td>
-                  <td style={{ padding: '10px 16px', textAlign: 'center' }}>
+                  <td style={{ padding: '10px 6px', textAlign: 'center' }}><LeaveBadge leave={e.leave} /></td>
+                  <td style={{ padding: '10px 6px', textAlign: 'center' }}>{renderLunchBadge(e)}</td>
+                  <td style={{ padding: '8px 6px', textAlign: 'center' }}>
                     <AttendanceStatusToggle
                       label={`Trạng thái của ${e.fullName}`}
                       value={row?.status ?? null}
@@ -182,7 +182,7 @@ export function AttendanceRosterTable({
                       onChange={(s) => onStatusChange(e.studentId, s)}
                     />
                   </td>
-                  <td style={{ padding: '10px 16px' }}>
+                  <td style={{ padding: '8px 8px' }}>
                     <input
                       id={`remarks-${e.studentId}`}
                       className="input input--sm"
@@ -196,13 +196,13 @@ export function AttendanceRosterTable({
                         borderRadius: 'var(--radius-sm)',
                         border: '1.5px solid var(--color-fg)',
                         fontSize: 'var(--fs-xs)',
-                        padding: '6px 10px',
+                        padding: '6px 8px',
                         width: '100%',
                       }}
                     />
                   </td>
                   {onCorrect && (
-                    <td style={{ padding: '10px 14px', textAlign: 'center' }}>
+                    <td style={{ padding: '8px 6px', textAlign: 'center' }}>
                       {e.recordId != null ? (
                         <button
                           type="button"
@@ -215,7 +215,9 @@ export function AttendanceRosterTable({
                             fontWeight: 700,
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: 5,
+                            gap: 4,
+                            padding: '4px 8px',
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           <PencilLine size={13} />
@@ -227,9 +229,9 @@ export function AttendanceRosterTable({
                     </td>
                   )}
                   {showContact && (
-                    <td style={{ padding: '10px 14px', textAlign: 'center' }} data-testid={`contact-cell-${e.studentId}`}>
+                    <td style={{ padding: '8px 6px', textAlign: 'center' }} data-testid={`contact-cell-${e.studentId}`}>
                       {hasContactColumn(e) ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                           {renderContactStatus(e)}
                           <button
                             type="button"
@@ -242,13 +244,14 @@ export function AttendanceRosterTable({
                               border: '1.5px solid var(--color-fg)',
                               fontWeight: 700,
                               fontSize: 'var(--fs-xs)',
-                              padding: '6px 12px',
+                              padding: '4px 10px',
                               display: 'inline-flex',
                               alignItems: 'center',
-                              gap: 6,
+                              gap: 4,
+                              whiteSpace: 'nowrap',
                             }}
                           >
-                            <MessageSquareText size={14} aria-hidden="true" /> Ghi chú liên hệ
+                            <MessageSquareText size={13} aria-hidden="true" /> Liên hệ
                           </button>
                         </div>
                       ) : (

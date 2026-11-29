@@ -6,6 +6,7 @@ import { studentApi } from '../../services/implementations/studentApi';
 import { asApiError } from '../../utils/apiError';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
 import type { GuardianRecordDto, StudentGuardianItemDto, StudentProfileDto } from '../../types/student.types';
+import { CustomSelect } from '../common/CustomSelect';
 
 const RELATIONSHIPS: { value: number; label: string }[] = [
   { value: 1, label: 'Bố (Cha)' },
@@ -243,7 +244,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
               </div>
               {canManage ? (
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <select
+                  <CustomSelect
                     className="select"
                     aria-label={`Quan hệ của ${g.fullName}`}
                     value={g.relationship}
@@ -255,7 +256,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                         {r.label}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                   {!g.userId && g.email && (
                     <button
                       type="button"
@@ -421,13 +422,13 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
           )}
 
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-            <select className="select" aria-label="Quan hệ với học sinh" value={relationship} onChange={(e) => setRelationship(Number(e.target.value))}>
+            <CustomSelect className="select" aria-label="Quan hệ với học sinh" value={relationship} onChange={(e) => setRelationship(Number(e.target.value))}>
               {RELATIONSHIPS.map((r) => (
                 <option key={r.value} value={r.value}>
                   {r.label}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
             <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)' }}>
               <input type="checkbox" checked={isPrimary} onChange={(e) => setIsPrimary(e.target.checked)} /> Liên hệ chính
             </label>

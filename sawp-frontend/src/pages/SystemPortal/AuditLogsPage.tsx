@@ -18,6 +18,7 @@ import type { AuditLogDto } from '../../types/system.types';
 import { getSystemMessage } from '../../constants/messages';
 import { GeometricModal } from '../../components/common/GeometricModal';
 import { formatViFullDateTime } from '../../utils/date';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 const ENTITY_LABELS: Record<string, string> = {
   User: 'Tài khoản người dùng',
@@ -66,6 +67,10 @@ const ACTION_LABELS: Record<string, string> = {
   USERRECOVERPASSWORD: 'Khôi phục mật khẩu',
   USERACTIVATEBYLINK: 'Kích hoạt qua email',
   USERACTIVATIONLINKSENT: 'Gửi link kích hoạt',
+  USERLOGOUT: 'Đăng xuất hệ thống',
+  USERCHANGEEMAIL: 'Đổi email đăng nhập',
+  EMAILCHANGEREQUESTSUBMIT: 'Gửi yêu cầu đổi email',
+  EMAILCHANGEREQUESTDECIDE: 'Duyệt yêu cầu đổi email',
   SCHOOLCALENDARDAYCONFIGURE: 'Cập nhật lịch năm học',
   SCHOOLYEARCREATE: 'Tạo năm học mới',
   SCHOOLYEARACTIVATE: 'Kích hoạt năm học',
@@ -87,6 +92,7 @@ const ACTION_LABELS: Record<string, string> = {
   STUDENTGUARDIANLINK: 'Liên kết phụ huynh – học sinh',
   STUDENTGUARDIANUPDATE: 'Cập nhật thông tin phụ huynh',
   STUDENTGUARDIANUNLINK: 'Hủy liên kết phụ huynh',
+  GUARDIANCONTACTUPDATE: 'Cập nhật liên hệ phụ huynh',
   ACCOUNTREQUESTSAVEDRAFT: 'Lưu nháp yêu cầu cấp tài khoản',
   ACCOUNTREQUESTSUBMIT: 'Gửi yêu cầu cấp tài khoản',
   ACCOUNTREQUESTDECIDE: 'Duyệt yêu cầu cấp tài khoản',
@@ -134,8 +140,21 @@ const ACTION_LABELS: Record<string, string> = {
   LUNCHREGISTRATIONUPDATEMEALTYPE: 'Đổi chế độ ăn bán trú',
   LUNCHMONTHLYQUOTACONFIGURE: 'Cấu hình định mức ăn tháng',
   LUNCHMONTHLYQUOTACLEAR: 'Xóa định mức ăn tháng',
+  LUNCHDISHCREATE: 'Thêm món ăn mới',
+  LUNCHDISHUPDATE: 'Cập nhật món ăn',
+  LUNCHDISHDELETE: 'Xóa món ăn',
+  LUNCHMENUTEMPLATECREATE: 'Tạo thực đơn mẫu',
+  LUNCHMENUTEMPLATEUPDATE: 'Cập nhật thực đơn mẫu',
+  LUNCHMENUTEMPLATEDELETE: 'Xóa thực đơn mẫu',
+  LUNCHMENUTEMPLATEAPPLY: 'Áp dụng thực đơn mẫu',
+  STUDENTMEALPROFILEUPDATE: 'Cập nhật hồ sơ ăn bán trú',
   BOARDINGINCIDENTCREATE: 'Ghi nhận sự cố bán trú',
   POSTCOMMENTDELETE: 'Xóa bình luận sổ liên lạc',
+  SCHOOLBROADCASTSEND: 'Gửi thông báo toàn trường',
+  ROLEPERMISSIONSUPDATE: 'Cập nhật quyền vai trò',
+  USERPROFILELINKUPDATE: 'Cập nhật liên kết hồ sơ',
+  REFERENCEITEMSAVE: 'Lưu danh mục tham chiếu',
+  NOTIFICATIONTEMPLATESAVE: 'Lưu mẫu thông báo',
 };
 
 function translateEntity(entityName: string): string {
@@ -340,7 +359,7 @@ export default function AuditLogsPage() {
             />
           </div>
 
-          <select
+          <CustomSelect
             className="select"
             style={{ width: 'auto', minWidth: 190, flex: '0 1 220px' }}
             value={entityFilter}
@@ -360,9 +379,9 @@ export default function AuditLogsPage() {
             <option value="Class">Lớp học</option>
             <option value="SchoolCalendarDay">Lịch năm học</option>
             <option value="User">Tài khoản người dùng</option>
-          </select>
+          </CustomSelect>
 
-          <select
+          <CustomSelect
             className="select"
             aria-label="Lọc theo hành động"
             style={{ width: 'auto', minWidth: 180, flex: '0 1 220px' }}
@@ -381,7 +400,7 @@ export default function AuditLogsPage() {
             <option value="STUDENT_">Học sinh</option>
             <option value="CLASS_">Lớp học</option>
             <option value="EMAIL_CHANGE">Đổi email</option>
-          </select>
+          </CustomSelect>
 
           <input
             type="date"
@@ -409,7 +428,7 @@ export default function AuditLogsPage() {
             }}
           />
 
-          <select
+          <CustomSelect
             className="select"
             style={{ width: 'auto', minWidth: 140, flex: '0 1 160px' }}
             value={pageSize}
@@ -421,7 +440,7 @@ export default function AuditLogsPage() {
             <option value={10}>10 dòng / trang</option>
             <option value={20}>20 dòng / trang</option>
             <option value={50}>50 dòng / trang</option>
-          </select>
+          </CustomSelect>
 
           <button type="submit" className="btn btn--primary btn--sm">
             Tìm kiếm

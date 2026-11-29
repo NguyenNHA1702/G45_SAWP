@@ -12,6 +12,7 @@ import {
   normalizeMealTypeNumber,
 } from '../../constants/allergens';
 import type { Dish } from '../../types/lunch.types';
+import { CustomSelect } from '../common/CustomSelect';
 
 interface DishLibraryModalProps {
   open: boolean;
@@ -220,7 +221,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
 
           <div>
             <label className="label" style={{ fontSize: 'var(--fs-xs)', marginBottom: 4 }}>NHÓM MÓN</label>
-            <select
+            <CustomSelect
               className="select"
               value={category}
               onChange={(e) => setCategory(Number(e.target.value))}
@@ -231,7 +232,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
 
           <div>
@@ -357,7 +358,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                 style={{ paddingLeft: 36, border: '2px solid var(--color-fg)', fontWeight: 600 }}
               />
             </div>
-            <select
+            <CustomSelect
               className="select"
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}
@@ -369,7 +370,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
             <button
               type="button"
               onClick={() => setShowInactive(!showInactive)}

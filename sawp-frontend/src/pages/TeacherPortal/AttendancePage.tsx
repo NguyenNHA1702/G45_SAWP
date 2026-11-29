@@ -29,6 +29,7 @@ import { ClassAttendanceMatrixTable } from '../../components/attendance/ClassAtt
 import { StudentAttendanceDetailView } from '../../components/attendance/StudentAttendanceDetailView';
 import { LockedBanner } from '../../components/attendance/LockedBanner';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { CustomSelect } from '../../components/common/CustomSelect';
 import { DateInput } from '../../components/common/DateInput';
 import { GeometricModal } from '../../components/common/GeometricModal';
 import { ContactNotesModal } from '../../components/attendance/ContactNotesModal';
@@ -652,24 +653,23 @@ export default function AttendancePage() {
         }}
         aria-label="Bộ lọc"
       >
-        <div className="field" style={{ minWidth: 220, flex: 1 }}>
-          <label className="label" htmlFor="attendance-class" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
+        <div className="field" style={{ minWidth: 0, flex: '1 1 220px', maxWidth: '100%' }}>
+          <label id="attendance-class-label" className="label" htmlFor="attendance-class" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
             LỚP HỌC
           </label>
-          <select
+          <CustomSelect
             id="attendance-class"
-            className="select"
+            aria-labelledby="attendance-class-label"
             value={classId ?? ''}
+            disabled={classes.length === 0}
             onChange={(e) => {
               if (guardDirty()) setClassId(Number(e.target.value));
             }}
-            disabled={classes.length === 0}
             style={{
               borderRadius: 'var(--radius-full)',
               border: '2px solid var(--color-fg)',
               fontWeight: 700,
-              padding: '8px 16px',
-              width: '100%',
+              padding: '8px 14px',
             }}
           >
             {classes.length === 0 && <option value="">Không có lớp được phân công</option>}
@@ -684,7 +684,7 @@ export default function AttendancePage() {
                 </option>
               );
             })}
-          </select>
+          </CustomSelect>
         </div>
 
         {activeTab === 'sheet' ? (
@@ -714,7 +714,7 @@ export default function AttendancePage() {
               <label className="label" htmlFor="attendance-session" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
                 BUỔI HỌC
               </label>
-              <select
+              <CustomSelect
                 id="attendance-session"
                 className="select"
                 value={session}
@@ -730,7 +730,7 @@ export default function AttendancePage() {
               >
                 <option value="Morning">Buổi sáng</option>
                 <option value="Afternoon">Buổi chiều</option>
-              </select>
+              </CustomSelect>
             </div>
 
             <div style={{ marginLeft: 'auto' }}>

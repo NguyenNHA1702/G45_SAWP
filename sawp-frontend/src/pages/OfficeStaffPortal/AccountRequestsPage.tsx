@@ -19,6 +19,7 @@ import {
   type GuardianWithAccountDto,
   type GuardianWithoutAccountDto,
 } from '../../types/accountRequest.types';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 type Tab = 'guardians' | 'form' | 'mine' | 'email-change';
 
@@ -307,7 +308,7 @@ export default function AccountRequestsPage() {
               Tạo yêu cầu ({selected.length})
             </button>
           </div>
-          <div className="data-table-wrapper">
+          <div className="data-table-wrapper desktop-table-wrap">
             <table className="data-table">
               <thead><tr><th /><th>Người giám hộ</th><th>Email</th><th>Học sinh</th><th>Kiểm tra</th></tr></thead>
               <tbody>
@@ -326,6 +327,38 @@ export default function AccountRequestsPage() {
                 {guardians.length === 0 && <tr><td colSpan={5}>Không có hồ sơ người giám hộ nào chưa có tài khoản.</td></tr>}
               </tbody>
             </table>
+          </div>
+          <div className="mobile-card-list">
+            {guardians.map((g) => (
+              <div key={g.guardianId} className="mobile-item-card">
+                <div className="mobile-item-card__head">
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: g.canRequest ? 'pointer' : 'default', minWidth: 0 }}>
+                    <input
+                      type="checkbox"
+                      aria-label={`Chọn ${g.fullName}`}
+                      disabled={!g.canRequest}
+                      checked={selected.includes(g.guardianId)}
+                      onChange={(e) => setSelected(e.target.checked ? [...selected, g.guardianId] : selected.filter((x) => x !== g.guardianId))}
+                      style={{ flexShrink: 0 }}
+                    />
+                    <strong style={{ fontSize: 'var(--fs-base)', wordBreak: 'break-word' }}>{g.fullName}</strong>
+                  </label>
+                  {g.canRequest && <span className="badge badge--mint" style={{ flexShrink: 0 }}>Đủ điều kiện</span>}
+                </div>
+                <div style={{ fontSize: 'var(--fs-sm)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div style={{ wordBreak: 'break-all' }}><strong>Email:</strong> {g.email || '—'}</div>
+                  <div><strong>Học sinh:</strong> {g.students.join(', ') || '—'}</div>
+                  {!g.canRequest && g.checkMessage && (
+                    <div style={{ fontSize: 'var(--fs-xs)', color: '#B45309' }}><strong>Kiểm tra:</strong> {g.checkMessage}</div>
+                  )}
+                </div>
+              </div>
+            ))}
+            {guardians.length === 0 && (
+              <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--color-muted-fg)' }}>
+                Không có hồ sơ người giám hộ nào chưa có tài khoản.
+              </div>
+            )}
           </div>
           <PaginationBar
             pageIndex={guardiansPage}
@@ -349,9 +382,9 @@ export default function AccountRequestsPage() {
           <div className="responsive-1-2">
             <div className="field">
               <label className="label" htmlFor="request-reason">Lý do</label>
-              <select id="request-reason" className="select" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value as AccountRequestReason })}>
+              <CustomSelect id="request-reason" className="select" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value as AccountRequestReason })}>
                 {(Object.keys(REASON_LABEL) as AccountRequestReason[]).map((r) => <option key={r} value={r}>{REASON_LABEL[r]}</option>)}
-              </select>
+              </CustomSelect>
             </div>
             <div className="field">
               <label className="label" htmlFor="request-note">Ghi chú</label>
@@ -397,7 +430,7 @@ export default function AccountRequestsPage() {
 
       {tab === 'mine' && !detail && (
         <section className="card" aria-label="Yêu cầu của tôi">
-          <div className="data-table-wrapper">
+          <div className="data-table-wrapper desktop-table-wrap">
             <table className="data-table">
               <thead><tr><th>#</th><th>Tiêu đề</th><th>Lý do</th><th>Ngày</th><th>Trạng thái</th><th>Số dòng</th></tr></thead>
               <tbody>
@@ -414,6 +447,32 @@ export default function AccountRequestsPage() {
                 {mine.length === 0 && <tr><td colSpan={6}>Chưa có yêu cầu nào.</td></tr>}
               </tbody>
             </table>
+          </div>
+          <div className="mobile-card-list">
+            {mine.map((r) => (
+              <div key={r.id} className="mobile-item-card" style={{ cursor: 'pointer' }} onClick={() => openDetail(r.id)}>
+                <div className="mobile-item-card__head">
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 700 }}>#{r.id}</div>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', wordBreak: 'break-word' }}>{r.title}</div>
+                  </div>
+                  <span className={REQUEST_STATUS[r.status].badge} style={{ flexShrink: 0 }}>{REQUEST_STATUS[r.status].label}</span>
+                </div>
+                <div className="mobile-item-card__meta">
+                  <span>{REASON_LABEL[r.reason]}</span>
+                  <span>•</span>
+                  <span>{formatViDateTime(r.submittedAt ?? r.createdAt)}</span>
+                </div>
+                <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                  Số dòng: <strong>{r.totalRows}</strong> ({r.createdRows} đã tạo, {r.rejectedRows + r.failedRows} từ chối/lỗi)
+                </div>
+              </div>
+            ))}
+            {mine.length === 0 && (
+              <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--color-muted-fg)' }}>
+                Chưa có yêu cầu nào.
+              </div>
+            )}
           </div>
           <PaginationBar
             pageIndex={minePage}

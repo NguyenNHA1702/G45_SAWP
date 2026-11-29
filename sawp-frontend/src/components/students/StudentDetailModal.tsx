@@ -20,6 +20,7 @@ import { getAuthUser } from '../../services/apiClient';
 import { StudentGuardiansSection } from './StudentGuardiansSection';
 import { formatDDMMYYYY } from '../../utils/date';
 import type { StudentHistoryDto, StudentProfileDto } from '../../types/student.types';
+import { CustomSelect } from '../common/CustomSelect';
 
 export interface StudentDetailModalProps {
   open: boolean;
@@ -495,19 +496,19 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
 
               <div className="field">
                 <label className="label">Giới tính (*)</label>
-                <select
+                <CustomSelect
                   className="select"
                   value={editForm.gender}
                   onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })}
                 >
                   <option value="Nam">Nam</option>
                   <option value="Nữ">Nữ</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="field">
                 <label className="label">Trạng thái hồ sơ</label>
-                <select
+                <CustomSelect
                   className="select"
                   value={editForm.status}
                   onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
@@ -515,7 +516,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   <option value="Active">Đang học (Active)</option>
                   <option value="Inactive">Ngừng hoạt động (Inactive)</option>
                   <option value="Archived">Chuyển trường / Lưu trữ (Archived)</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="field" style={{ gridColumn: 'span 2' }}>
@@ -644,7 +645,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               </span>
             )}
             {canManageGuardians && (
-              <select
+              <CustomSelect
                 className="select"
                 aria-label="Đổi trạng thái học sinh"
                 value={activeStudent.status}
@@ -655,7 +656,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 <option value="Active">Trạng thái: Đang học (Active)</option>
                 <option value="Inactive">Ngừng hoạt động (Inactive)</option>
                 <option value="Archived">Chuyển trường / Lưu trữ (Archived)</option>
-              </select>
+              </CustomSelect>
             )}
           </div>
 

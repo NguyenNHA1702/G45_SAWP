@@ -622,6 +622,7 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         builder.Property(al => al.EntityId).HasMaxLength(50);
         builder.Property(al => al.IpAddress).HasMaxLength(50);
         builder.HasIndex(al => new { al.EntityName, al.EntityId, al.Timestamp });
+        builder.HasIndex(al => new { al.Timestamp, al.Id }).IsDescending();
 
         builder.HasOne(al => al.User)
                .WithMany(u => u.AuditLogs)

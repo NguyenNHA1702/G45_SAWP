@@ -16,6 +16,7 @@ import { getAuthUser } from '../../services/apiClient';
 import { PaginationBar } from '../../components/common/PaginationBar';
 import { getSystemMessage } from '../../constants/messages';
 import type { AdminUserDto } from '../../types/admin.types';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 const STAFF_ROLE_OPTIONS = [
   { value: 'Teacher', label: 'Giáo viên' },
@@ -145,7 +146,7 @@ export default function StaffListPage() {
           />
         </div>
 
-        <select
+        <CustomSelect
           className="select"
           style={{ width: 'auto', minWidth: 180, flex: '0 1 210px' }}
           value={roleFilter}
@@ -160,9 +161,9 @@ export default function StaffListPage() {
               {r.label}
             </option>
           ))}
-        </select>
+        </CustomSelect>
 
-        <select
+        <CustomSelect
           className="select"
           style={{ width: 'auto', minWidth: 160, flex: '0 1 180px' }}
           value={statusFilter}
@@ -175,7 +176,7 @@ export default function StaffListPage() {
           <option value="Active">Đang công tác</option>
           <option value="PendingActivation">Chờ kích hoạt</option>
           <option value="Deactivated">Đã khóa</option>
-        </select>
+        </CustomSelect>
 
         <span className="badge badge--amber" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
           Tổng: {totalCount} nhân sự

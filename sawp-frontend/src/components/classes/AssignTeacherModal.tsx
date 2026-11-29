@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
 import { classApi } from '../../services/implementations/classApi';
 import type { ClassSummaryDto, TeacherOptionDto } from '../../types/class.types';
+import { CustomSelect } from '../common/CustomSelect';
 
 interface AssignTeacherModalProps {
   open: boolean;
@@ -118,7 +119,7 @@ export const AssignTeacherModal: React.FC<AssignTeacherModalProps> = ({
         ) : (
           <div className="field">
             <label className="label">Chọn Giáo viên chủ nhiệm</label>
-            <select
+            <CustomSelect
               className="select"
               value={selectedUserId || ''}
               onChange={(e) => setSelectedUserId(e.target.value ? Number(e.target.value) : undefined)}
@@ -137,7 +138,7 @@ export const AssignTeacherModal: React.FC<AssignTeacherModalProps> = ({
                   </option>
                 );
               })}
-            </select>
+            </CustomSelect>
           </div>
         )}
 

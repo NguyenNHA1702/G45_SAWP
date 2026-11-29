@@ -11,6 +11,7 @@ import { getSystemMessage } from '../../constants/messages';
 import { DateInput } from '../../components/common/DateInput';
 import { NotificationTemplatesTab, PermissionsMatrixTab, ReferenceItemsTab } from '../../components/admin/AdminMetadataTabs';
 import { formatDateDDMMYYYY, todayIso } from '../../utils/date';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 export default function SystemConfigPage() {
   const isAdmin = (() => {
@@ -262,7 +263,7 @@ export default function SystemConfigPage() {
             {schoolYears.length > 0 && (
               <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
                 Năm học
-                <select
+                <CustomSelect
                   className="input"
                   style={{ width: '100%', marginTop: 4 }}
                   value={selectedSchoolYearId ?? ''}
@@ -274,7 +275,7 @@ export default function SystemConfigPage() {
                       {sy.isActive ? ' (Đang hoạt động)' : ''}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </label>
             )}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>

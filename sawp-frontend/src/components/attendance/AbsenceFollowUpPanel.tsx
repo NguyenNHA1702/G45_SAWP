@@ -5,6 +5,7 @@ import { asApiError } from '../../utils/apiError';
 import type { AbsenceWithoutContactNote, TeacherClassOption } from '../../types/attendance.types';
 import { ContactNotesModal } from './ContactNotesModal';
 import { DateInput } from '../common/DateInput';
+import { CustomSelect } from '../common/CustomSelect';
 
 const formatDashDate = (iso: string): string => {
   const [y, m, d] = iso.slice(0, 10).split('-');
@@ -84,7 +85,7 @@ export function AbsenceFollowUpPanel({ classes, defaultFrom, defaultTo }: Props)
           <label className="label" htmlFor="follow-up-class">
             LỚP HỌC
           </label>
-          <select
+          <CustomSelect
             id="follow-up-class"
             className="select"
             value={classFilter}
@@ -96,7 +97,7 @@ export function AbsenceFollowUpPanel({ classes, defaultFrom, defaultTo }: Props)
                 Lớp {c.className}
               </option>
             ))}
-          </select>
+          </CustomSelect>
         </div>
         <div className="field" style={{ minWidth: 160 }}>
           <label className="label" htmlFor="follow-up-from">

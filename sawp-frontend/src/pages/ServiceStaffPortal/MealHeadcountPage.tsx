@@ -49,6 +49,7 @@ import { DishLibraryModal } from '../../components/lunch/DishLibraryModal';
 import { WeeklyMenuTemplateModal } from '../../components/lunch/WeeklyMenuTemplateModal';
 import { formatViTime } from '../../utils/date';
 import { asApiError } from '../../utils/apiError';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 const formatClassLabel = (className: string, classId?: number): string =>
   classId === 0 || className === 'Chưa phân lớp' ? className : `Lớp ${className}`;
@@ -1142,9 +1143,11 @@ export default function MealHeadcountPage() {
             gap: 6,
             background: 'var(--color-muted)',
             padding: '4px',
-            borderRadius: 'var(--radius-full)',
+            borderRadius: 'var(--radius-md)',
             border: '2px solid var(--color-fg)',
             boxShadow: '3px 3px 0 0 var(--color-fg)',
+            flexWrap: 'wrap',
+            width: '100%',
           }}
         >
           <button
@@ -1425,7 +1428,7 @@ export default function MealHeadcountPage() {
                 </div>
 
                 <div style={{ fontSize: 'var(--fs-2xl)', fontWeight: 800, color: '#E11D48', fontFamily: 'var(--font-heading)' }}>
-                  {board.totalAutoCancelled > 0 ? `-${board.totalAutoCancelled}` : '0'}{' '}
+                  {board.totalAutoCancelled}{' '}
                   <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 500, color: 'var(--color-muted-fg)' }}>suất</span>
                 </div>
 
@@ -1625,6 +1628,7 @@ export default function MealHeadcountPage() {
               </div>
             </div>
 
+            <span className="mobile-only-hint">← Vuốt ngang bảng để xem đủ các cột →</span>
             <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
               <table className="meal-data-table">
                 <thead>
@@ -1677,7 +1681,7 @@ export default function MealHeadcountPage() {
                               fontWeight: cls.cancelledCount > 0 ? 800 : 400,
                             }}
                           >
-                            {cls.cancelledCount > 0 ? `-${cls.cancelledCount}` : '0'}
+                            {cls.cancelledCount}
                           </td>
                           <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 900, color: '#047857', fontSize: 'var(--fs-base)' }}>
                             {cls.actualCount}
@@ -1879,7 +1883,7 @@ export default function MealHeadcountPage() {
             {/* Class Filter */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <Filter size={15} color="var(--color-muted-fg)" />
-              <select
+              <CustomSelect
                 className="select"
                 value={selectedClassFilter}
                 onChange={(e) => setSelectedClassFilter(e.target.value)}
@@ -1897,11 +1901,11 @@ export default function MealHeadcountPage() {
                     {c.grade > 0 ? `${formatClassLabel(c.className, c.classId)} (Khối ${c.grade})` : formatClassLabel(c.className, c.classId)}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
 
             {/* Status Filter */}
-            <select
+            <CustomSelect
               className="select"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'CANCELLED')}
@@ -1916,10 +1920,10 @@ export default function MealHeadcountPage() {
               <option value="ACTIVE">Đang còn hiệu lực (Thực ăn)</option>
               <option value="CANCELLED">Đã hủy trong ngày</option>
               <option value="ALL">Tất cả bản ghi đăng ký</option>
-            </select>
+            </CustomSelect>
 
             {/* Page Size Select */}
-            <select
+            <CustomSelect
               className="select"
               value={pageSize}
               onChange={(e) => setPageSize(Number(e.target.value))}
@@ -1934,7 +1938,7 @@ export default function MealHeadcountPage() {
               <option value={10}>10 dòng / trang</option>
               <option value={20}>20 dòng / trang</option>
               <option value={50}>50 dòng / trang</option>
-            </select>
+            </CustomSelect>
           </div>
 
           {/* Quick status counters */}
@@ -2380,7 +2384,7 @@ export default function MealHeadcountPage() {
             </div>
 
             {/* Log Type Filter */}
-            <select
+            <CustomSelect
               className="select"
               value={logFilter}
               onChange={(e) => setLogFilter(e.target.value as 'ALL' | 'AutoCancelled' | 'ParentCancelled' | 'Restored')}
@@ -2396,10 +2400,10 @@ export default function MealHeadcountPage() {
               <option value="AutoCancelled">Tự hủy từ đơn xin nghỉ</option>
               <option value="ParentCancelled">Phụ huynh báo hủy</option>
               <option value="Restored">Khôi phục suất ăn</option>
-            </select>
+            </CustomSelect>
 
             {/* Page Size Select */}
-            <select
+            <CustomSelect
               className="select"
               value={logPageSize}
               onChange={(e) => setLogPageSize(Number(e.target.value))}
@@ -2414,7 +2418,7 @@ export default function MealHeadcountPage() {
               <option value={5}>5 dòng / trang</option>
               <option value={10}>10 dòng / trang</option>
               <option value={20}>20 dòng / trang</option>
-            </select>
+            </CustomSelect>
           </div>
 
           {/* Audit Logs Table */}
@@ -2742,7 +2746,7 @@ export default function MealHeadcountPage() {
                 <div className="card" style={{ background: '#FFF1F2', border: '2px solid var(--color-fg)', padding: '14px 16px' }}>
                   <div className="label" style={{ color: '#E11D48' }}>TỔNG ĐÃ HỦY HỢP LỆ</div>
                   <div style={{ fontSize: 'var(--fs-xl)', fontWeight: 900, color: '#E11D48', fontFamily: 'var(--font-heading)' }}>
-                    {periodReport.totalCancelled > 0 ? `-${periodReport.totalCancelled}` : '0'} suất
+                    {periodReport.totalCancelled} suất
                   </div>
                 </div>
               </div>
@@ -2768,7 +2772,7 @@ export default function MealHeadcountPage() {
                         <td style={{ padding: '10px 14px', textAlign: 'center' }}>{c.grade > 0 ? `Khối ${c.grade}` : '—'}</td>
                         <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700 }}>{c.initialRegistered}</td>
                         <td style={{ padding: '10px 14px', textAlign: 'center', color: '#E11D48', fontWeight: 700 }}>
-                          {c.cancelledCount > 0 ? `-${c.cancelledCount}` : '0'}
+                          {c.cancelledCount}
                         </td>
                         <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 900, color: '#047857' }}>{c.actualCount}</td>
                         <td style={{ padding: '10px 14px', textAlign: 'center' }}>{c.standardCount ?? 0}</td>
@@ -3208,7 +3212,7 @@ export default function MealHeadcountPage() {
                       Phương án đổi món / xử lý dị ứng của Nhà bếp
                     </span>
                   </div>
-                  <select
+                  <CustomSelect
                     className="select"
                     value={kitchenNotePreset}
                     onChange={(e) => {
@@ -3229,7 +3233,7 @@ export default function MealHeadcountPage() {
                       </option>
                     ))}
                     <option value="__CUSTOM__">Khác (tự nhập ghi chú...)</option>
-                  </select>
+                  </CustomSelect>
                   {kitchenNotePreset === '__CUSTOM__' && (
                     <input
                       type="text"
@@ -3461,7 +3465,7 @@ export default function MealHeadcountPage() {
                 </button>
               </div>
 
-              <select
+              <CustomSelect
                 id="cfg-template-select"
                 className="select"
                 value={cfgSelectedTemplateId}
@@ -3474,7 +3478,7 @@ export default function MealHeadcountPage() {
                     {tpl.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
 
               {/* Khung xem trước trực quan */}
               <div
@@ -3710,7 +3714,7 @@ export default function MealHeadcountPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#e11d48' }}>
               <span style={{ fontWeight: 600 }}>Tổng suất hủy hợp lệ:</span>
               <strong style={{ fontSize: 'var(--fs-sm)' }}>
-                {(board?.totalAutoCancelled ?? 0) > 0 ? `-${board?.totalAutoCancelled}` : '0'} suất
+                {board?.totalAutoCancelled ?? 0} suất
               </strong>
             </div>
           </div>

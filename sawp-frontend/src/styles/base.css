@@ -36,10 +36,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 .container {
+  position: relative;
   width: 100%;
   max-width: var(--container);
   margin-inline: auto;
   padding: var(--space-6) var(--space-4) var(--space-8);
+  overflow-x: clip;
 }
 
 .sr-only {
@@ -64,6 +66,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 .pop-in { animation: pop-in 450ms var(--ease-bounce) both; }
+
+@media (min-width: 1025px) and (max-width: 1400px) {
+  .container {
+    max-width: 100%;
+    padding: var(--space-5) var(--space-4) var(--space-7);
+  }
+}
 
 @media (max-width: 640px) {
   .container {

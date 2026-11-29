@@ -27,6 +27,7 @@ import type {
   StudentProfileDto,
 } from '../../types/student.types';
 import type { ClassSummaryDto } from '../../types/class.types';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 export default function StudentsPage() {
   const [students, setStudents] = useState<StudentProfileDto[]>([]);
@@ -247,7 +248,7 @@ export default function StudentsPage() {
           </div>
 
           <div style={{ minWidth: 160 }}>
-            <select
+            <CustomSelect
               className="select"
               value={selectedClassFilter}
               onChange={(e) => {
@@ -262,7 +263,7 @@ export default function StudentsPage() {
                   Lớp {c.className} (Khối {c.grade})
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
 
           <button type="submit" className="btn btn--primary btn--sm">
@@ -310,8 +311,65 @@ export default function StudentsPage() {
           </button>
         </div>
       ) : (
-        <div className="data-table-wrapper">
-          <table className="data-table">
+        <>
+          <div className="mobile-card-list" style={{ marginBottom: 14 }}>
+            {students.map((s) => (
+              <div key={s.id} className="mobile-item-card">
+                <div className="mobile-item-card__head">
+                  <div>
+                    <span className="badge badge--violet" style={{ fontWeight: 700, marginBottom: 4 }}>
+                      {s.studentCode}
+                    </span>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)' }}>{s.fullName}</div>
+                  </div>
+                  {s.currentClassName ? (
+                    <span className="badge badge--mint" style={{ flexShrink: 0 }}>Lớp {s.currentClassName}</span>
+                  ) : (
+                    <span className="badge badge--muted" style={{ flexShrink: 0 }}>Chưa xếp lớp</span>
+                  )}
+                </div>
+
+                <div className="mobile-item-card__meta">
+                  <span>Ngày sinh: <strong>{formatDDMMYYYY(s.dateOfBirth)}</strong></span>
+                  <span>•</span>
+                  <span>Giới tính: <strong>{s.gender}</strong></span>
+                  {s.homeroomTeacherName && (
+                    <>
+                      <span>•</span>
+                      <span>GVCN: <strong>{s.homeroomTeacherName}</strong></span>
+                    </>
+                  )}
+                </div>
+
+                <div className="mobile-item-card__foot">
+                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                    {s.primaryGuardianName ? (
+                      <>
+                        PH: <strong style={{ color: 'var(--color-fg)' }}>{s.primaryGuardianName}</strong>
+                        {s.primaryGuardianPhone ? ` · ${s.primaryGuardianPhone}` : ''}
+                      </>
+                    ) : (
+                      'Chưa có phụ huynh liên hệ'
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm"
+                    style={{ padding: '6px 12px' }}
+                    onClick={() => {
+                      setSelectedStudent(s);
+                      setDetailModalOpen(true);
+                    }}
+                  >
+                    <Eye size={15} /> Chi tiết
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="data-table-wrapper">
+            <table className="data-table desktop-table-wrap">
             <thead>
               <tr>
                 <th>Mã HS</th>
@@ -396,7 +454,7 @@ export default function StudentsPage() {
               <span>
                 Hiển thị <strong>{students.length}</strong> / <strong>{totalCount.toLocaleString('vi-VN')}</strong> học sinh
               </span>
-              <select
+              <CustomSelect
                 className="select"
                 value={pageSize}
                 onChange={(e) => {
@@ -409,7 +467,7 @@ export default function StudentsPage() {
                 <option value={10}>10 / trang</option>
                 <option value={20}>20 / trang</option>
                 <option value={50}>50 / trang</option>
-              </select>
+              </CustomSelect>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
@@ -433,7 +491,8 @@ export default function StudentsPage() {
               </button>
             </div>
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       {/* Integrated Modals */}

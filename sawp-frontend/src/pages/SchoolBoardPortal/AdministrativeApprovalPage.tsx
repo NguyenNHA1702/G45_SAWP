@@ -20,6 +20,7 @@ import { PaginationBar } from '../../components/common/PaginationBar';
 import { formatDDMMYYYYHHMM } from '../../utils/date';
 import { openProtectedFile } from '../../utils/fileViewer';
 import type { AdministrativeRequestStats, AdministrativeRequestSummary } from '../../types/request.types';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 export default function AdministrativeApprovalPage() {
   const [requests, setRequests] = useState<AdministrativeRequestSummary[]>([]);
@@ -386,7 +387,7 @@ export default function AdministrativeApprovalPage() {
         </div>
 
         <div style={{ minWidth: 200 }}>
-          <select
+          <CustomSelect
             className="input"
             style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 13, fontWeight: 600 }}
             value={typeFilter}
@@ -396,7 +397,7 @@ export default function AdministrativeApprovalPage() {
             <option value="ClassTransfer">Đề xuất Chuyển lớp</option>
             <option value="Document">Đề xuất Cấp giấy tờ</option>
             <option value="Other">Loại đơn khác</option>
-          </select>
+          </CustomSelect>
         </div>
       </div>
 

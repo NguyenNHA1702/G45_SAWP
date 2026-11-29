@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
 import { classApi } from '../../services/implementations/classApi';
 import type { ClassSummaryDto } from '../../types/class.types';
+import { CustomSelect } from '../common/CustomSelect';
 
 interface EditClassModalProps {
   open: boolean;
@@ -109,7 +110,7 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <div className="field">
             <label className="label">Khối học (*)</label>
-            <select
+            <CustomSelect
               className="select"
               value={grade}
               onChange={(e) => setGrade(Number(e.target.value))}
@@ -119,7 +120,7 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
                   Khối {g}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
 
           <div className="field">
@@ -166,14 +167,14 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
 
           <div className="field" style={{ gridColumn: 'span 2' }}>
             <label className="label">Trạng thái lớp học</label>
-            <select
+            <CustomSelect
               className="select"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
               <option value="Active">Hoạt động (Active)</option>
               <option value="Inactive">Ngừng hoạt động (Inactive)</option>
-            </select>
+            </CustomSelect>
           </div>
         </div>
 

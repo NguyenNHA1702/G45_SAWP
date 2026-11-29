@@ -29,6 +29,7 @@ import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { getAuthUser } from '../../services/apiClient';
 import type { ClassSummaryDto, SchoolYearDto } from '../../types/class.types';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 export default function ClassesPage() {
   const [classes, setClasses] = useState<ClassSummaryDto[]>([]);
@@ -258,7 +259,7 @@ export default function ClassesPage() {
               </span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Calendar size={14} color="var(--color-tertiary)" />
-                <select
+                <CustomSelect
                   className="select"
                   style={{ minHeight: 32, padding: '2px 10px', fontSize: 'var(--fs-xs)', fontWeight: 700 }}
                   value={selectedYearId ?? ''}
@@ -275,7 +276,7 @@ export default function ClassesPage() {
                       {y.isActive ? '(Hiện tại)' : y.status === 'Draft' ? '(Bản nháp)' : y.status === 'Archived' ? '(Đã lưu trữ)' : ''}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
                 {canManage && (
                   <>
                     <button

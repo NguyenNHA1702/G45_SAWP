@@ -97,7 +97,6 @@ public class AuditService : IAuditService
 
         var query = _unitOfWork.Repository<AuditLog>()
             .Query()
-            .Include(x => x.User)
             .AsNoTracking()
             .AsQueryable();
 

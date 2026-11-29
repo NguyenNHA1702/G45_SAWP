@@ -7,6 +7,7 @@ import { asApiError } from '../../utils/apiError';
 import { formatDDMMYYYYHHMM } from '../../utils/date';
 import type { BroadcastHistoryItem } from '../../types/notification.types';
 import type { ClassSummaryDto } from '../../types/class.types';
+import { CustomSelect } from '../../components/common/CustomSelect';
 
 const ROLE_OPTIONS = [
   { value: 'Parent', label: 'Phụ huynh' },
@@ -118,7 +119,7 @@ export default function BroadcastNotificationsPage() {
 
           <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
             Đối tượng nhận
-            <select
+            <CustomSelect
               className="input"
               style={{ width: '100%', marginTop: 4 }}
               value={targetScope}
@@ -128,35 +129,35 @@ export default function BroadcastNotificationsPage() {
               <option value="Role">Theo vai trò (Phụ huynh / GVCN / Nhân viên...)</option>
               <option value="Grade">Theo khối lớp (GVCN & Phụ huynh khối)</option>
               <option value="Class">Theo lớp học cụ thể (GVCN & Phụ huynh lớp)</option>
-            </select>
+            </CustomSelect>
           </label>
 
           {targetScope === 'Role' && (
             <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
               Chọn vai trò
-              <select className="input" style={{ width: '100%', marginTop: 4 }} value={targetRole} onChange={(e) => setTargetRole(e.target.value)}>
+              <CustomSelect className="input" style={{ width: '100%', marginTop: 4 }} value={targetRole} onChange={(e) => setTargetRole(e.target.value)}>
                 {ROLE_OPTIONS.map((r) => (
                   <option key={r.value} value={r.value}>{r.label}</option>
                 ))}
-              </select>
+              </CustomSelect>
             </label>
           )}
 
           {targetScope === 'Grade' && (
             <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
               Chọn khối học
-              <select className="input" style={{ width: '100%', marginTop: 4 }} value={grade} onChange={(e) => setGrade(Number(e.target.value))}>
+              <CustomSelect className="input" style={{ width: '100%', marginTop: 4 }} value={grade} onChange={(e) => setGrade(Number(e.target.value))}>
                 {[1, 2, 3, 4, 5].map((g) => (
                   <option key={g} value={g}>Khối {g}</option>
                 ))}
-              </select>
+              </CustomSelect>
             </label>
           )}
 
           {targetScope === 'Class' && (
             <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
               Chọn lớp học
-              <select
+              <CustomSelect
                 className="input"
                 style={{ width: '100%', marginTop: 4 }}
                 value={classId}
@@ -167,7 +168,7 @@ export default function BroadcastNotificationsPage() {
                     Lớp {c.className} (Khối {c.grade})
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </label>
           )}
 

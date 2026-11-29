@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CustomSelect } from './CustomSelect';
 
 interface PaginationBarProps {
   pageIndex: number;
@@ -48,7 +49,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
         {onPageSizeChange && (
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <span>Mỗi trang:</span>
-            <select
+            <CustomSelect
               className="input"
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
@@ -59,7 +60,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
                   {opt}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </label>
         )}
       </div>
