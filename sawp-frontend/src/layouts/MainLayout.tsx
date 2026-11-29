@@ -163,6 +163,12 @@ const NAV_ITEMS: NavItem[] = [
     roles: ['SchoolBoard'],
     children: [
       {
+        id: 'board-students',
+        label: 'Hồ sơ học sinh',
+        path: '/students',
+        icon: Users,
+      },
+      {
         id: 'board-classes',
         label: 'Lớp học & Xếp lớp',
         path: '/classes',

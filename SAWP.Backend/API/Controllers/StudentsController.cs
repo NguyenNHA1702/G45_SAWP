@@ -243,7 +243,7 @@ public class StudentsController : BaseApiController
     #endregion
 
     [HttpGet("import/template")]
-    [AllowAnonymous]
+    [Authorize(Roles = "OfficeStaff")]
     [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> DownloadTemplate(CancellationToken cancellationToken)
     {

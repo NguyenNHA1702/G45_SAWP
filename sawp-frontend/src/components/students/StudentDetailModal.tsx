@@ -368,7 +368,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               setActiveTab('history');
             }}
           >
-            <Clock size={14} /> Lịch sử học sinh (UC-12)
+            <Clock size={14} /> Lịch sử học sinh
           </button>
         </div>
 

@@ -15,6 +15,7 @@ import {
 import toast from 'react-hot-toast';
 import { studentApi } from '../../services/implementations/studentApi';
 import { classApi } from '../../services/implementations/classApi';
+import { getAuthUser } from '../../services/apiClient';
 import { CreateStudentModal } from '../../components/students/CreateStudentModal';
 import { DuplicateResolveModal } from '../../components/students/DuplicateResolveModal';
 import { ExcelImportModal } from '../../components/students/ExcelImportModal';
@@ -34,8 +35,23 @@ export default function StudentsPage() {
   const [pageIndex, setPageIndex] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [keyword, setKeyword] = useState('');
-  const [selectedClassId, setSelectedClassId] = useState<number | undefined>(undefined);
+  const [selectedClassFilter, setSelectedClassFilter] = useState<string>('');
   const [loading, setLoading] = useState(false);
+
+  const authUser = (() => {
+    try {
+      const raw = getAuthUser();
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+  const userRoles: string[] = Array.isArray(authUser?.roles)
+    ? authUser.roles
+    : authUser?.role
+      ? [authUser.role]
+      : [];
+  const isOfficeStaff = userRoles.some((r) => String(r).toLowerCase() === 'officestaff');
 
   // Modals state
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -54,7 +70,7 @@ export default function StudentsPage() {
 
   useEffect(() => {
     loadStudents();
-  }, [pageIndex, pageSize, selectedClassId]);
+  }, [pageIndex, pageSize, selectedClassFilter]);
 
   const loadClasses = async () => {
     try {
@@ -67,18 +83,19 @@ export default function StudentsPage() {
     }
   };
 
-  const loadStudents = async (overrideKeyword?: string, overrideClassId?: number | null) => {
+  const loadStudents = async (overrideKeyword?: string, overrideClassFilter?: string) => {
     setLoading(true);
     try {
       const rawKeyword = overrideKeyword !== undefined ? overrideKeyword : keyword;
       const trimmedSearch = rawKeyword.trim().replace(/\s+/g, ' ') || undefined;
-      const classIdToUse = overrideClassId !== undefined ? (overrideClassId ?? undefined) : selectedClassId;
+      const classFilterToUse = overrideClassFilter !== undefined ? overrideClassFilter : selectedClassFilter;
       const filter: StudentFilterDto = {
         pageIndex,
         pageSize,
         keyword: trimmedSearch,
         searchTerm: trimmedSearch,
-        classId: classIdToUse,
+        classId: classFilterToUse && classFilterToUse !== 'unassigned' ? Number(classFilterToUse) : undefined,
+        unassignedOnly: classFilterToUse === 'unassigned' ? true : undefined,
       };
       const res = await studentApi.getStudents(filter);
       if (res.success && res.data) {
@@ -143,30 +160,32 @@ export default function StudentsPage() {
           </div>
 
           {/* Quick Action Candy Buttons */}
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm"
-              onClick={handleDownloadTemplate}
-              title="Tải mẫu Excel chuẩn SAWP"
-            >
-              <Download size={16} /> Mẫu Excel
-            </button>
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm"
-              onClick={() => setImportModalOpen(true)}
-            >
-              <FileSpreadsheet size={16} color="var(--color-tertiary)" /> Nhập Excel
-            </button>
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => setCreateModalOpen(true)}
-            >
-              <UserPlus size={18} /> Thêm học sinh mới
-            </button>
-          </div>
+          {isOfficeStaff && (
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={handleDownloadTemplate}
+                title="Tải mẫu Excel chuẩn SAWP"
+              >
+                <Download size={16} /> Mẫu Excel
+              </button>
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => setImportModalOpen(true)}
+              >
+                <FileSpreadsheet size={16} color="var(--color-tertiary)" /> Nhập Excel
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => setCreateModalOpen(true)}
+              >
+                <UserPlus size={18} /> Thêm học sinh mới
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -230,15 +249,16 @@ export default function StudentsPage() {
           <div style={{ minWidth: 160 }}>
             <select
               className="select"
-              value={selectedClassId ?? ''}
+              value={selectedClassFilter}
               onChange={(e) => {
-                setSelectedClassId(e.target.value ? Number(e.target.value) : undefined);
+                setSelectedClassFilter(e.target.value);
                 setPageIndex(1);
               }}
             >
               <option value="">Tất cả các lớp</option>
+              <option value="unassigned">Chưa xếp lớp</option>
               {classes.map((c) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={String(c.id)}>
                   Lớp {c.className} (Khối {c.grade})
                 </option>
               ))}
@@ -254,11 +274,11 @@ export default function StudentsPage() {
             className="btn btn--secondary btn--sm"
             onClick={() => {
               setKeyword('');
-              setSelectedClassId(undefined);
+              setSelectedClassFilter('');
               if (pageIndex !== 1) {
                 setPageIndex(1);
               } else {
-                loadStudents('', null);
+                loadStudents('', '');
               }
             }}
             title="Làm mới"

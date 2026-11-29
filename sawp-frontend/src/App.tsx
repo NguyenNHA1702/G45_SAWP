@@ -221,7 +221,7 @@ export default function App() {
           <Route
             path="/students"
             element={
-              <RequireRole roles={['OfficeStaff']}>
+              <RequireRole roles={['OfficeStaff', 'SchoolBoard']}>
                 <StudentsPage />
               </RequireRole>
             }

@@ -116,6 +116,10 @@ public class StudentService : IStudentService
         {
             baseQuery = baseQuery.Where(s => s.ClassAssignments.Any(ca => ca.IsActive && ca.ClassId == filter.ClassId.Value));
         }
+        else if (filter.UnassignedOnly == true)
+        {
+            baseQuery = baseQuery.Where(s => !s.ClassAssignments.Any(ca => ca.IsActive && (ca.Class.SchoolYear == null || ca.Class.SchoolYear.IsActive)));
+        }
 
         if (filter.Grade.HasValue)
         {
@@ -402,6 +406,12 @@ public class StudentService : IStudentService
                 IsDraft = isDraftYearClass
             };
             await _unitOfWork.Repository<ClassAssignment>().AddAsync(assignment, cancellationToken);
+
+            if (isDraftYearClass && initialTargetClass.IsReviewed)
+            {
+                initialTargetClass.IsReviewed = false;
+                await _unitOfWork.Classes.UpdateAsync(initialTargetClass, cancellationToken);
+            }
         }
 
         // 5. Initial guardian: a guardian record, never a user account (BR-64, BR-66)
