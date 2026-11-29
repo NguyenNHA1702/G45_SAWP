@@ -71,7 +71,7 @@ export default function UsersManagementPage() {
           pageIndex,
           pageSize: 15,
           role: roleFilter || undefined,
-          isActive: statusFilter === '' ? undefined : statusFilter === 'true',
+          status: (statusFilter || undefined) as 'Active' | 'PendingActivation' | 'Deactivated' | undefined,
           search: searchQuery || undefined,
         }),
         adminApi.getRoles(),
@@ -331,8 +331,9 @@ export default function UsersManagementPage() {
             }}
           >
             <option value="">Mọi trạng thái</option>
-            <option value="true">Đang hoạt động</option>
-            <option value="false">Chưa hoạt động (chờ kích hoạt / đã khóa)</option>
+            <option value="Active">Đang hoạt động</option>
+            <option value="PendingActivation">Chờ kích hoạt</option>
+            <option value="Deactivated">Đã khóa</option>
           </select>
 
           <button type="submit" className="btn btn--primary btn--sm">Lọc</button>

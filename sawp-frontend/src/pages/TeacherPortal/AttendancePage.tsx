@@ -176,8 +176,8 @@ export default function AttendancePage() {
       setMatrixError('Từ ngày phải trước hoặc bằng Đến ngày.');
       return;
     }
-    const diffDays = Math.round((new Date(summaryTo).getTime() - new Date(summaryFrom).getTime()) / 86400000);
-    if (diffDays > 31) {
+    const inclusiveDays = Math.round((new Date(summaryTo).getTime() - new Date(summaryFrom).getTime()) / 86400000) + 1;
+    if (inclusiveDays > 31) {
       setClassMatrix(null);
       setMatrixError('Chế độ ma trận theo ngày hỗ trợ tối đa 31 ngày. Vui lòng thu hẹp khoảng thời gian.');
       return;

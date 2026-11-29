@@ -2359,4 +2359,42 @@ public class AttendanceServiceTests : TestBase
         result.Data!.ClassName.Should().Be("1A");
         result.Data.Days[0].Remarks.Should().Be("Đi muộn 10 phút");
     }
+
+    [Fact]
+    public async Task BUG27_GetClassMatrix_Exact31DaysAllowed_32DaysRejected()
+    {
+        var from = new DateTime(2026, 3, 1);
+        var cls = new Class { Id = 1, ClassName = "1A", Status = "Active", SchoolYearId = 1, HomeroomTeacherId = 10 };
+        SetupRepository(new List<Class> { cls });
+        SetupRepository(new List<StaffProfile> { new() { Id = 10, UserId = 30 } });
+        SetupRepository(new List<SchoolCalendarDay>());
+        AttendanceRepoMock.Setup(a => a.GetClassMatrixAsync(1, It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ClassMatrixStudentDto>
+            {
+                new() { StudentId = 1, StudentCode = "HS001", FullName = "Em A", JoinedDate = new DateTime(2025, 9, 1) }
+            });
+
+        var exact31 = await _service.GetClassMatrixAsync(1, from, from.AddDays(30), 30, new[] { UserRoles.Teacher });
+        var exceeds32 = await _service.GetClassMatrixAsync(1, from, from.AddDays(31), 30, new[] { UserRoles.Teacher });
+
+        exact31.Success.Should().BeTrue();
+        exceeds32.Success.Should().BeFalse();
+        exceeds32.Code.Should().Be(SystemMessages.MSG01.Code);
+    }
+
+    [Fact]
+    public async Task NEW11_RecordDailyAttendance_UnassignedTeacherWithFutureDate_ReturnsMSG20InsteadOfMSG01()
+    {
+        var today = new DateTime(2026, 10, 28);
+        _clockMock.Setup(c => c.Today).Returns(today);
+        SetupRepository(new List<Class> { new() { Id = 2, ClassName = "2A", Status = "Active", SchoolYearId = 1, HomeroomTeacherId = 99 } });
+        SetupRepository(new List<StaffProfile> { new() { Id = 10, UserId = 30 } });
+        SetupRepository(new List<ClassSchedule>());
+
+        var dto = new SubmitAttendanceSheetDto { Date = today.AddDays(3), Session = AttendanceSession.Morning };
+        var result = await _service.RecordDailyAttendanceAsync(2, dto, 30, new[] { UserRoles.Teacher });
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG20.Code);
+    }
 }

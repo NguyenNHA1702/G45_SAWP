@@ -3,8 +3,10 @@ import { CalendarDays, Clock, Save, Settings } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getAuthUser } from '../../services/apiClient';
 import { adminApi } from '../../services/implementations/adminApi';
+import { classApi } from '../../services/implementations/classApi';
 import { asApiError } from '../../utils/apiError';
 import type { LunchCutoffDayDto, SchoolCalendarDayDto } from '../../types/admin.types';
+import type { SchoolYearDto } from '../../types/class.types';
 import { getSystemMessage } from '../../constants/messages';
 import { DateInput } from '../../components/common/DateInput';
 import { formatDateDDMMYYYY } from '../../utils/date';
@@ -25,6 +27,8 @@ export default function SystemConfigPage() {
   const [month, setMonth] = useState<string>(() => new Date().toISOString().slice(0, 7));
 
   // Calendar tab
+  const [schoolYears, setSchoolYears] = useState<SchoolYearDto[]>([]);
+  const [selectedSchoolYearId, setSelectedSchoolYearId] = useState<number | undefined>(undefined);
   const [calendarDays, setCalendarDays] = useState<SchoolCalendarDayDto[]>([]);
   const [calStartDate, setCalStartDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [calEndDate, setCalEndDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
@@ -43,11 +47,31 @@ export default function SystemConfigPage() {
 
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    let cancelled = false;
+    classApi
+      .getSchoolYears()
+      .then((res) => {
+        if (cancelled || !res.success || !res.data) return;
+        setSchoolYears(res.data);
+        const activeYear = res.data.find((y) => y.isActive) ?? res.data[0];
+        if (activeYear) {
+          setSelectedSchoolYearId((prev) => prev ?? activeYear.id);
+        }
+      })
+      .catch(() => {
+        // Fallback: backend tự chọn năm học đang hoạt động nếu không truyền schoolYearId
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const loadTab = useCallback(async () => {
     setLoading(true);
     try {
       if (activeTab === 'calendar') {
-        const res = await adminApi.getCalendarDays(month);
+        const res = await adminApi.getCalendarDays(month, selectedSchoolYearId);
         if (res.success && res.data) setCalendarDays(res.data);
       } else {
         const res = await adminApi.getLunchCutoffDays(month);
@@ -58,29 +82,24 @@ export default function SystemConfigPage() {
     } finally {
       setLoading(false);
     }
-  }, [activeTab, month]);
+  }, [activeTab, month, selectedSchoolYearId]);
 
   useEffect(() => {
     loadTab();
   }, [loadTab]);
 
-  const buildDateRange = (startStr: string, endStr: string): string[] => {
+  const countRangeDays = (startStr: string, endStr: string): number => {
     const start = new Date(`${startStr}T00:00:00Z`);
     const end = new Date(`${endStr}T00:00:00Z`);
-    const dates: string[] = [];
-    const cur = new Date(start);
-    while (cur <= end) {
-      dates.push(cur.toISOString().slice(0, 10));
-      cur.setUTCDate(cur.getUTCDate() + 1);
-    }
-    return dates;
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return 0;
+    return Math.round((end.getTime() - start.getTime()) / 86400000) + 1;
   };
 
   const saveDateRange = async (
     startDate: string,
     endDate: string,
     setSaving: (v: boolean) => void,
-    saveOne: (date: string) => Promise<{ success: boolean; message?: string | null; errors?: string[] | null }>,
+    saveAtomic: () => Promise<{ success: boolean; message?: string | null; errors?: string[] | null }>,
     fallbackError: string
   ) => {
     if (!startDate || !endDate) {
@@ -92,38 +111,24 @@ export default function SystemConfigPage() {
       return;
     }
 
-    const dates = buildDateRange(startDate, endDate);
-    if (dates.length > 90) {
+    const totalDays = countRangeDays(startDate, endDate);
+    if (totalDays > 90) {
       toast.error('Chỉ hỗ trợ cập nhật tối đa 90 ngày mỗi lần.');
       return;
     }
 
     setSaving(true);
     try {
-      let successCount = 0;
-      let firstError: string | undefined;
-
-      for (const date of dates) {
-        const res = await saveOne(date);
-        if (res.success) {
-          successCount += 1;
-        } else if (!firstError) {
-          firstError = res.errors?.[0] || res.message || `Lỗi khi lưu ngày ${date}.`;
-        }
-      }
-
-      if (successCount === dates.length) {
+      const res = await saveAtomic();
+      if (res.success) {
         toast.success(
-          dates.length === 1
+          totalDays === 1
             ? getSystemMessage('MSG44')?.content || 'Đã lưu cấu hình hệ thống.'
-            : `Đã cập nhật cấu hình cho ${successCount} ngày.`
+            : `Đã cập nhật cấu hình cho ${totalDays} ngày.`
         );
         loadTab();
-      } else if (successCount > 0) {
-        toast.error(`Đã lưu ${successCount}/${dates.length} ngày. ${firstError ?? ''}`);
-        loadTab();
       } else {
-        toast.error(firstError || fallbackError);
+        toast.error(res.errors?.[0] || res.message || fallbackError);
       }
     } catch (err) {
       const apiErr = asApiError(err);
@@ -139,9 +144,11 @@ export default function SystemConfigPage() {
       calStartDate,
       calEndDate,
       setSavingCalendar,
-      (date) =>
-        adminApi.upsertCalendarDay({
-          date,
+      () =>
+        adminApi.upsertCalendarRange({
+          schoolYearId: selectedSchoolYearId,
+          startDate: calStartDate,
+          endDate: calEndDate,
           isSchoolDay: calIsSchoolDay,
           note: calNote || undefined,
         }),
@@ -155,9 +162,10 @@ export default function SystemConfigPage() {
       lunchStartDate,
       lunchEndDate,
       setSavingLunch,
-      (date) =>
-        adminApi.upsertLunchCutoff({
-          date,
+      () =>
+        adminApi.upsertLunchCutoffRange({
+          startDate: lunchStartDate,
+          endDate: lunchEndDate,
           isServing: lunchServing,
           cutoffTime: lunchCutoff,
           remarks: lunchRemarks || undefined,
@@ -209,6 +217,24 @@ export default function SystemConfigPage() {
         <div className="responsive-split">
           <form onSubmit={handleSaveCalendarDay} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <h3 style={{ margin: 0 }}>Cập nhật lịch ngày học / nghỉ</h3>
+            {schoolYears.length > 0 && (
+              <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+                Năm học
+                <select
+                  className="input"
+                  style={{ width: '100%', marginTop: 4 }}
+                  value={selectedSchoolYearId ?? ''}
+                  onChange={(e) => setSelectedSchoolYearId(e.target.value ? Number(e.target.value) : undefined)}
+                >
+                  {schoolYears.map((sy) => (
+                    <option key={sy.id} value={sy.id}>
+                      {sy.yearName}
+                      {sy.isActive ? ' (Đang hoạt động)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
               <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
                 Từ ngày (dd-mm-yyyy)
@@ -235,7 +261,7 @@ export default function SystemConfigPage() {
             </div>
             {calStartDate && calEndDate && calEndDate >= calStartDate && (
               <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 600 }}>
-                Áp dụng cho {buildDateRange(calStartDate, calEndDate).length} ngày
+                Áp dụng cho {countRangeDays(calStartDate, calEndDate)} ngày
               </div>
             )}
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-sm)', fontWeight: 700, cursor: 'pointer' }}>
@@ -324,7 +350,7 @@ export default function SystemConfigPage() {
             </div>
             {lunchStartDate && lunchEndDate && lunchEndDate >= lunchStartDate && (
               <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 600 }}>
-                Áp dụng cho {buildDateRange(lunchStartDate, lunchEndDate).length} ngày
+                Áp dụng cho {countRangeDays(lunchStartDate, lunchEndDate)} ngày
               </div>
             )}
             <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>

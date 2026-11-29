@@ -7,7 +7,9 @@ import type {
   RoleOptionDto,
   SchoolCalendarDayDto,
   UpdateCalendarDayPayload,
+  UpdateCalendarRangePayload,
   UpdateLunchCutoffPayload,
+  UpdateLunchCutoffRangePayload,
 } from '../../types/admin.types';
 
 export interface IAdminApi {
@@ -23,6 +25,8 @@ export interface IAdminApi {
   importStaff(file: File): Promise<ApiResponse<number>>;
   getCalendarDays(month?: string, schoolYearId?: number): Promise<ApiResponse<SchoolCalendarDayDto[]>>;
   upsertCalendarDay(payload: UpdateCalendarDayPayload): Promise<ApiResponse<SchoolCalendarDayDto>>;
+  upsertCalendarRange(payload: UpdateCalendarRangePayload): Promise<ApiResponse<SchoolCalendarDayDto[]>>;
   getLunchCutoffDays(month?: string): Promise<ApiResponse<LunchCutoffDayDto[]>>;
   upsertLunchCutoff(payload: UpdateLunchCutoffPayload): Promise<ApiResponse<LunchCutoffDayDto>>;
+  upsertLunchCutoffRange(payload: UpdateLunchCutoffRangePayload): Promise<ApiResponse<LunchCutoffDayDto[]>>;
 }

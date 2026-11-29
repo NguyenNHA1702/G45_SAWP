@@ -180,6 +180,18 @@ const NAV_ITEMS: NavItem[] = [
         icon: CalendarCheck2,
       },
       {
+        id: 'board-lunch-headcount',
+        label: 'Danh sách bán trú',
+        path: '/service/headcount',
+        icon: UtensilsCrossed,
+      },
+      {
+        id: 'board-lunch-report',
+        label: 'Báo cáo bán trú',
+        path: '/service/headcount?tab=report',
+        icon: ClipboardList,
+      },
+      {
         id: 'board-staff',
         label: 'Danh sách nhân sự',
         path: '/staff',

@@ -713,3 +713,20 @@
   }
 }
 
+/* Chống nén chữ dọc trong bảng nhiều cột trên điện thoại / tablet */
+.meal-data-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+.meal-data-table th,
+.meal-data-table td {
+  white-space: nowrap;
+}
+.meal-data-table td.meal-data-table__wrap {
+  white-space: normal;
+  min-width: 180px;
+}
+
+

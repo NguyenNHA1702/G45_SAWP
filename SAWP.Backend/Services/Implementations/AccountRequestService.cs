@@ -282,7 +282,7 @@ public class AccountRequestService : IAccountRequestService
             .Include(i => i.Guardian).ThenInclude(g => g.StudentGuardians).ThenInclude(sg => sg.Student)
             .Include(i => i.CreatedUser).ThenInclude(u => u!.UserRoles).ThenInclude(ur => ur.Role)
             .FirstOrDefaultAsync(i => i.Id == itemId, ct);
-        if (item == null || item.AccountRequest.RequestedByUserId != userId)
+        if (item == null)
         {
             return ApiResponse<AccountRequestItemDto>.Fail(SystemMessages.MSG11);
         }

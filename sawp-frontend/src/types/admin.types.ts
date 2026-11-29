@@ -38,6 +38,7 @@ export interface AdminUserQuery {
   pageSize?: number;
   role?: string;
   isActive?: boolean;
+  status?: 'Active' | 'PendingActivation' | 'Deactivated';
   search?: string;
 }
 
@@ -69,6 +70,14 @@ export interface UpdateCalendarDayPayload {
   note?: string;
 }
 
+export interface UpdateCalendarRangePayload {
+  schoolYearId?: number;
+  startDate: string;
+  endDate: string;
+  isSchoolDay: boolean;
+  note?: string;
+}
+
 export interface LunchCutoffDayDto {
   id: number;
   date: string;
@@ -80,6 +89,14 @@ export interface LunchCutoffDayDto {
 
 export interface UpdateLunchCutoffPayload {
   date: string;
+  isServing: boolean;
+  cutoffTime: string;
+  remarks?: string;
+}
+
+export interface UpdateLunchCutoffRangePayload {
+  startDate: string;
+  endDate: string;
   isServing: boolean;
   cutoffTime: string;
   remarks?: string;

@@ -8,7 +8,9 @@ import type {
   RoleOptionDto,
   SchoolCalendarDayDto,
   UpdateCalendarDayPayload,
+  UpdateCalendarRangePayload,
   UpdateLunchCutoffPayload,
+  UpdateLunchCutoffRangePayload,
 } from '../../types/admin.types';
 import type { IAdminApi } from '../contracts/IAdminApi';
 
@@ -19,6 +21,7 @@ export const adminApi: IAdminApi = {
         pageIndex: query.pageIndex ?? 1,
         pageSize: query.pageSize ?? 20,
         ...(query.role ? { role: query.role } : {}),
+        ...(query.status ? { status: query.status } : {}),
         ...(query.isActive !== undefined ? { isActive: query.isActive } : {}),
         ...(query.search ? { search: query.search } : {}),
       },
@@ -32,6 +35,7 @@ export const adminApi: IAdminApi = {
         pageIndex: query.pageIndex ?? 1,
         pageSize: query.pageSize ?? 20,
         ...(query.role ? { role: query.role } : {}),
+        ...(query.status ? { status: query.status } : {}),
         ...(query.isActive !== undefined ? { isActive: query.isActive } : {}),
         ...(query.search ? { search: query.search } : {}),
       },
@@ -98,6 +102,11 @@ export const adminApi: IAdminApi = {
     return res.data;
   },
 
+  upsertCalendarRange: async (payload: UpdateCalendarRangePayload): Promise<ApiResponse<SchoolCalendarDayDto[]>> => {
+    const res = await apiClient.put<ApiResponse<SchoolCalendarDayDto[]>>('/admin/calendar/range', payload);
+    return res.data;
+  },
+
   getLunchCutoffDays: async (month?: string): Promise<ApiResponse<LunchCutoffDayDto[]>> => {
     const res = await apiClient.get<ApiResponse<LunchCutoffDayDto[]>>('/admin/lunch-cutoff', {
       params: { ...(month ? { month } : {}) },
@@ -107,6 +116,11 @@ export const adminApi: IAdminApi = {
 
   upsertLunchCutoff: async (payload: UpdateLunchCutoffPayload): Promise<ApiResponse<LunchCutoffDayDto>> => {
     const res = await apiClient.put<ApiResponse<LunchCutoffDayDto>>('/admin/lunch-cutoff', payload);
+    return res.data;
+  },
+
+  upsertLunchCutoffRange: async (payload: UpdateLunchCutoffRangePayload): Promise<ApiResponse<LunchCutoffDayDto[]>> => {
+    const res = await apiClient.put<ApiResponse<LunchCutoffDayDto[]>>('/admin/lunch-cutoff/range', payload);
     return res.data;
   },
 };

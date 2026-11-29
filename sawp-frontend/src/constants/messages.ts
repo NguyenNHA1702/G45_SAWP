@@ -386,6 +386,24 @@ export const SYSTEM_MESSAGES = {
     context: "School year cannot be activated",
     content: "Không thể kích hoạt năm học: năm học phải ở trạng thái Bản nháp và tất cả các lớp phải được đánh dấu Đã rà soát.",
   },
+  MSG197: {
+    code: "MSG197",
+    messageType: "Toast (Error)",
+    context: "Day can only be locked if today or past",
+    content: "Chỉ được chốt/khóa suất ăn cho ngày hôm nay hoặc ngày đã qua.",
+  },
+  MSG200: {
+    code: "MSG200",
+    messageType: "Toast (Success)",
+    context: "Meal restored",
+    content: "Đã khôi phục suất ăn.",
+  },
+  MSG272: {
+    code: "MSG272",
+    messageType: "Toast (Error)",
+    context: "Document type reserved for the School Board",
+    content: "Loại văn bản này thuộc thẩm quyền quyết định của Ban Giám Hiệu. Giáo vụ vui lòng chuyển sang trình Ban Giám Hiệu xem xét.",
+  },
   MSG319: {
     code: "MSG319",
     messageType: "Toast (Success)",

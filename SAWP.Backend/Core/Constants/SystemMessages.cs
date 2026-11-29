@@ -257,6 +257,18 @@ public static class SystemMessages
     public static readonly SystemMessage MSG63 = new("MSG63", "Toast (Error)", "School year cannot be activated", "Không thể kích hoạt năm học: năm học phải ở trạng thái Bản nháp và tất cả các lớp phải được đánh dấu Đã rà soát.");
     public static readonly SystemMessage MSG63_SchoolYearCannotBeActivated = MSG63;
 
+    /// <summary>[Toast (Error)] Day can only be locked if today or past: Chỉ được chốt/khóa suất ăn cho ngày hôm nay hoặc ngày đã qua.</summary>
+    public static readonly SystemMessage MSG197 = new("MSG197", "Toast (Error)", "Day can only be locked if today or past", "Chỉ được chốt/khóa suất ăn cho ngày hôm nay hoặc ngày đã qua.");
+    public static readonly SystemMessage MSG197_LunchLockFutureNotAllowed = MSG197;
+
+    /// <summary>[Toast (Success)] Meal restored: Đã khôi phục suất ăn.</summary>
+    public static readonly SystemMessage MSG200 = new("MSG200", "Toast (Success)", "Meal restored", "Đã khôi phục suất ăn.");
+    public static readonly SystemMessage MSG200_LunchMealRestored = MSG200;
+
+    /// <summary>[Toast (Error)] Document type reserved for the School Board: Loại văn bản này thuộc thẩm quyền quyết định của Ban Giám Hiệu. Giáo vụ vui lòng chuyển sang trình Ban Giám Hiệu xem xét.</summary>
+    public static readonly SystemMessage MSG272 = new("MSG272", "Toast (Error)", "Document type reserved for the School Board", "Loại văn bản này thuộc thẩm quyền quyết định của Ban Giám Hiệu. Giáo vụ vui lòng chuyển sang trình Ban Giám Hiệu xem xét.");
+    public static readonly SystemMessage MSG272_DocumentReservedForSchoolBoard = MSG272;
+
     /// <summary>[Toast (Success)] Contact note marked superseded: Đã đánh dấu ghi chú liên hệ không còn hiệu lực.</summary>
     public static readonly SystemMessage MSG319 = new("MSG319", "Toast (Success)", "Contact note marked superseded", "Đã đánh dấu ghi chú liên hệ không còn hiệu lực.");
     public static readonly SystemMessage MSG319_ContactNoteSuperseded = MSG319;
@@ -327,6 +339,9 @@ public static class SystemMessages
         { "MSG61", MSG61 },
         { "MSG62", MSG62 },
         { "MSG63", MSG63 },
+        { "MSG197", MSG197 },
+        { "MSG200", MSG200 },
+        { "MSG272", MSG272 },
         { "MSG319", MSG319 },
     };
 

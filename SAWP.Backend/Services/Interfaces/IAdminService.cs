@@ -5,9 +5,9 @@ namespace Services.Interfaces;
 public interface IAdminService
 {
     Task<ApiResponse<PaginatedResult<AdminUserDto>>> GetUsersPagedAsync(
-        int pageIndex, int pageSize, string? role, bool? isActive, string? search, CancellationToken ct = default);
+        int pageIndex, int pageSize, string? role, bool? isActive, string? search, CancellationToken ct = default, string? status = null);
     Task<ApiResponse<PaginatedResult<AdminUserDto>>> GetStaffPagedAsync(
-        int pageIndex, int pageSize, string? role, bool? isActive, string? search, CancellationToken ct = default);
+        int pageIndex, int pageSize, string? role, bool? isActive, string? search, CancellationToken ct = default, string? status = null);
     Task<ApiResponse<List<RoleOptionDto>>> GetRolesAsync(CancellationToken ct = default);
     Task<ApiResponse<AdminUserDto>> CreateUserAsync(int adminUserId, CreateUserRequestDto request, CancellationToken ct = default);
     Task<ApiResponse<AdminUserDto>> UpdateUserRolesAsync(int adminUserId, int targetUserId, UpdateUserRolesRequestDto request, CancellationToken ct = default);
@@ -18,7 +18,9 @@ public interface IAdminService
 
     Task<ApiResponse<List<SchoolCalendarDayDto>>> GetCalendarDaysAsync(int? schoolYearId, string? month, CancellationToken ct = default);
     Task<ApiResponse<SchoolCalendarDayDto>> UpsertCalendarDayAsync(int adminUserId, UpdateCalendarDayDto request, CancellationToken ct = default);
+    Task<ApiResponse<List<SchoolCalendarDayDto>>> UpsertCalendarRangeAsync(int adminUserId, UpdateCalendarRangeDto request, CancellationToken ct = default);
 
     Task<ApiResponse<List<LunchCutoffDayDto>>> GetLunchServiceDaysAsync(string? month, CancellationToken ct = default);
     Task<ApiResponse<LunchCutoffDayDto>> UpsertLunchCutoffAsync(int adminUserId, UpdateLunchCutoffDto request, CancellationToken ct = default);
+    Task<ApiResponse<List<LunchCutoffDayDto>>> UpsertLunchCutoffRangeAsync(int adminUserId, UpdateLunchCutoffRangeDto request, CancellationToken ct = default);
 }
