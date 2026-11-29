@@ -245,7 +245,7 @@ export default function LeaveApprovalPage() {
       {/* Decorative Memphis elements */}
       <span className="decor decor--circle" style={{ top: -20, right: 30 }} aria-hidden="true" />
       <span className="decor decor--triangle" style={{ bottom: 30, left: 10 }} aria-hidden="true" />
-      <span className="decor decor--square" style={{ top: 140, right: -15 }} aria-hidden="true" />
+      <span className="decor decor--square" style={{ top: 140, right: 12 }} aria-hidden="true" />
 
       {/* Page Header */}
       <header className="page-header" style={{ marginBottom: 24 }}>

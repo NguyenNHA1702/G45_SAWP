@@ -288,18 +288,20 @@ export function StudentAttendanceDetailView({ data, month }: Props) {
                 Không có ngày nghỉ hay đi muộn nào trong khoảng thời gian này.
               </div>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
-                  <thead>
-                    <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#FFFFFF' }}>
-                      <th scope="col" style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 800 }}>Ngày</th>
-                      <th scope="col" style={{ padding: '10px 12px', textAlign: 'center', fontWeight: 800 }}>Thứ</th>
-                      <th scope="col" style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 800 }}>Buổi sáng</th>
-                      <th scope="col" style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 800 }}>Buổi chiều</th>
-                      <th scope="col" style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 800 }}>Đơn nghỉ</th>
-                      <th scope="col" style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 800 }}>Ghi chú</th>
-                    </tr>
-                  </thead>
+              <>
+                <span className="mobile-only-hint" style={{ padding: '10px 14px 0' }}>← Vuốt ngang bảng để xem đủ các cột →</span>
+                <div className="table-scroll-cue">
+                  <table className="table" style={{ width: '100%', minWidth: 620, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#FFFFFF', whiteSpace: 'nowrap' }}>
+                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 800 }}>Ngày</th>
+                        <th scope="col" style={{ padding: '10px 12px', textAlign: 'center', fontWeight: 800 }}>Thứ</th>
+                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 800 }}>Buổi sáng</th>
+                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 800 }}>Buổi chiều</th>
+                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'center', minWidth: 100, fontWeight: 800 }}>Đơn nghỉ</th>
+                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'left', minWidth: 160, fontWeight: 800 }}>Ghi chú</th>
+                      </tr>
+                    </thead>
                   <tbody>
                     {filteredRows.map((r) => {
                       const leave = r.morning?.leaveRequestNumber || r.afternoon?.leaveRequestNumber;
@@ -343,6 +345,7 @@ export function StudentAttendanceDetailView({ data, month }: Props) {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </div>
         </>

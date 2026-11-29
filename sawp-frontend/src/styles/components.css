@@ -592,6 +592,9 @@
   .page-header h1 {
     font-size: clamp(1.35rem, 6vw, 1.75rem);
   }
+  .decor {
+    display: none;
+  }
 }
 
 @media (max-width: 520px) {
@@ -731,6 +734,22 @@
 .meal-data-table td.meal-data-table__wrap {
   white-space: normal;
   min-width: 180px;
+}
+
+/* Bóng mờ báo hiệu bảng còn cột khi cuộn ngang */
+.table-scroll-cue {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background-color: var(--color-card);
+  background-image:
+    linear-gradient(to right, var(--color-card), var(--color-card)),
+    linear-gradient(to right, var(--color-card), var(--color-card)),
+    linear-gradient(to right, rgba(30, 41, 59, 0.14), rgba(30, 41, 59, 0)),
+    linear-gradient(to left, rgba(30, 41, 59, 0.14), rgba(30, 41, 59, 0));
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-size: 20px 100%, 20px 100%, 14px 100%, 14px 100%;
+  background-attachment: local, local, scroll, scroll;
 }
 
 

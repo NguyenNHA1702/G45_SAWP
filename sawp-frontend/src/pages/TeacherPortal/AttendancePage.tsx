@@ -939,12 +939,13 @@ export default function AttendancePage() {
                       overflow: 'hidden',
                     }}
                   >
-                    <div style={{ overflowX: 'auto' }}>
-                      <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+                    <span className="mobile-only-hint" style={{ padding: '10px 14px 0' }}>← Vuốt ngang bảng để xem đủ các cột →</span>
+                    <div className="table-scroll-cue">
+                      <table className="table" style={{ width: '100%', minWidth: 780, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
                         <thead>
-                          <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
+                          <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC', whiteSpace: 'nowrap' }}>
                             <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', width: 48, fontWeight: 800 }}>#</th>
-                            <th scope="col" style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 800 }}>Học sinh</th>
+                            <th scope="col" style={{ padding: '12px 16px', textAlign: 'left', minWidth: 160, fontWeight: 800 }}>Học sinh</th>
                             <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Có mặt</th>
                             <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Đi muộn</th>
                             <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Vắng có phép</th>

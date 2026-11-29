@@ -26,7 +26,7 @@ h2 { font-size: var(--fs-xl); }
 h3 { font-size: var(--fs-md); font-weight: 700; }
 
 p { margin: 0 0 var(--space-3); }
-small { color: var(--color-muted-fg); }
+small { color: var(--color-muted-fg); font-size: max(var(--fs-xs), 0.85em); }
 
 button, input, select, textarea { font: inherit; color: inherit; }
 
