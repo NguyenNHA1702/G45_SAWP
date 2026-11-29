@@ -332,20 +332,30 @@ public class AdminServiceTests : TestBase
     }
 
     [Fact]
-    public async Task BUG_AUTH_03_CreateUser_AllowsReusingEmailOfDeactivatedAccount()
+    public async Task NEW01_CreateUser_RejectsDuplicateEmailAndUsernameOfDeactivatedAccount()
     {
         var oldUser = Account(90, "Teacher", AccountStatus.Deactivated, hash: "hash");
+        oldUser.Username = "gv_deactivated";
         oldUser.Email = "reused@school.vn";
         _users.Add(oldUser);
 
-        var req = NewTeacher(enableNow: true);
-        req.Username = "gv_new";
-        req.Email = "reused@school.vn";
+        var dupEmailReq = NewTeacher(enableNow: true);
+        dupEmailReq.Username = "gv_new";
+        dupEmailReq.Email = "reused@school.vn";
 
-        var result = await _service.CreateUserAsync(1, req);
+        var dupEmailResult = await _service.CreateUserAsync(1, dupEmailReq);
+        dupEmailResult.Success.Should().BeFalse();
+        dupEmailResult.Code.Should().Be(SystemMessages.MSG01.Code);
 
-        result.Success.Should().BeTrue();
-        _users.Should().HaveCount(2);
+        var dupUsernameReq = NewTeacher(enableNow: false);
+        dupUsernameReq.Username = "gv_deactivated";
+        dupUsernameReq.Email = "fresh@school.vn";
+
+        var dupUsernameResult = await _service.CreateUserAsync(1, dupUsernameReq);
+        dupUsernameResult.Success.Should().BeFalse();
+        dupUsernameResult.Code.Should().Be(SystemMessages.MSG01.Code);
+
+        _users.Should().HaveCount(1);
     }
 
     [Fact]

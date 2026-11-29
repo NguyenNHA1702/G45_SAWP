@@ -186,6 +186,10 @@ builder.Services.AddControllers()
                     {
                         errors.Add($"Giá trị của trường '{fieldName}' không hợp lệ.");
                     }
+                    else if (msg.EndsWith("field is required.", StringComparison.OrdinalIgnoreCase))
+                    {
+                        errors.Add($"Trường '{fieldName}' là bắt buộc.");
+                    }
                     else
                     {
                         errors.Add(msg);

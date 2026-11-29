@@ -288,8 +288,7 @@ public class AdminService : IAdminService
 
         var exists = await _unitOfWork.Repository<User>()
             .Query()
-            .AnyAsync(u => u.Status != AccountStatus.Deactivated
-                           && (u.Username.ToLower() == username.ToLower() || u.Email.ToLower() == email.ToLower()), ct);
+            .AnyAsync(u => u.Username.ToLower() == username.ToLower() || u.Email.ToLower() == email.ToLower(), ct);
 
         if (exists)
         {

@@ -1,15 +1,22 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Core.DTOs;
 
 public class LoginRequestDto
 {
+    [Required(ErrorMessage = "Vui lòng nhập tên đăng nhập.")]
     public string Username { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Vui lòng nhập mật khẩu.")]
     public string Password { get; set; } = string.Empty;
 }
 
 public class ChangePasswordRequestDto
 {
+    [Required(ErrorMessage = "Vui lòng nhập mật khẩu hiện tại.")]
     public string CurrentPassword { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Vui lòng nhập mật khẩu mới.")]
     public string NewPassword { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Vui lòng nhập xác nhận mật khẩu mới.")]
     public string ConfirmPassword { get; set; } = string.Empty;
 }
 
