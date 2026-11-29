@@ -94,6 +94,7 @@ public class StudentFilterDto
     public string? Keyword { get; set; }
     public int? Grade { get; set; }
     public int? ClassId { get; set; }
+    public bool? UnassignedOnly { get; set; }
     public string? Status { get; set; }
     public int? SchoolYearId { get; set; }
     public int PageIndex { get; set; } = 1;

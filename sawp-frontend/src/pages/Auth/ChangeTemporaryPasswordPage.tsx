@@ -37,7 +37,7 @@ export default function ChangeTemporaryPasswordPage() {
     }
     setSaving(true);
     try {
-      const res = await authApi.changePassword({ currentPassword, newPassword });
+      const res = await authApi.changePassword({ currentPassword, newPassword, confirmPassword });
       toast.success(res.message || SYSTEM_MESSAGES.MSG46.content);
       navigate('/dashboard', { replace: true });
     } catch (err) {

@@ -6,6 +6,7 @@ export interface LoginRequest {
 export interface ChangePasswordRequest {
   currentPassword: string;
   newPassword: string;
+  confirmPassword: string;
 }
 
 export interface LoginResponse {

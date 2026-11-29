@@ -72,6 +72,7 @@ export interface StudentFilterDto {
   keyword?: string;
   searchTerm?: string;
   classId?: number;
+  unassignedOnly?: boolean;
   grade?: number;
   status?: string;
 }

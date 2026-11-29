@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import {
   CalendarCheck2,
   Clock,
+  FileText,
   GraduationCap,
   HeartHandshake,
   RefreshCw,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { guardianApi } from '../../services/implementations/guardianApi';
+import { StudentDetailModal } from '../../components/students/StudentDetailModal';
 import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
 import { asApiError } from '../../utils/apiError';
 import { formatRelationship } from '../../utils/formatters';
@@ -20,6 +22,7 @@ import type { LinkedChildSummaryDto } from '../../types/guardian.types';
 export default function ChildDashboardPage() {
   const [children, setChildren] = useState<LinkedChildSummaryDto[]>([]);
   const [loading, setLoading] = useState(false);
+  const [historyStudentId, setHistoryStudentId] = useState<number | null>(null);
 
   useEffect(() => {
     loadMyChildren();
@@ -179,7 +182,7 @@ export default function ChildDashboardPage() {
               </div>
 
               {/* Quick Action Shortcuts */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 'auto' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, marginTop: 'auto' }}>
                 <Link
                   to="/parent/attendance"
                   className="btn btn--secondary btn--sm"
@@ -194,11 +197,24 @@ export default function ChildDashboardPage() {
                 >
                   <UtensilsCrossed size={15} /> Suất ăn bán trú
                 </Link>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => setHistoryStudentId(child.studentId)}
+                >
+                  <FileText size={15} /> Hồ sơ & Lịch sử
+                </button>
               </div>
             </div>
           ))}
         </div>
       )}
+
+      <StudentDetailModal
+        open={historyStudentId !== null}
+        onClose={() => setHistoryStudentId(null)}
+        studentId={historyStudentId}
+      />
     </div>
   );
 }

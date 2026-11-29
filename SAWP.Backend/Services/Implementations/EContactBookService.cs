@@ -130,7 +130,7 @@ public class EContactBookService : IEContactBookService
     }
 
     private static readonly string[] AllowedAttachmentExts =
-        { ".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx", ".xls", ".xlsx" };
+        { ".jpg", ".jpeg", ".png", ".webp", ".pdf", ".doc", ".docx", ".xls", ".xlsx" };
 
     private ApiResponse<ClassPostDto>? ValidateAndBuildPostAttachments(
         List<PostAttachmentInputDto>? attachments,
@@ -184,7 +184,7 @@ public class EContactBookService : IEContactBookService
                 {
                     FileUrl = trimmedUrl,
                     FileName = cleanFileName,
-                    FileType = att.FileType ?? (ext is ".jpg" or ".jpeg" or ".png" ? "Image" : "Document"),
+                    FileType = att.FileType ?? (ext is ".jpg" or ".jpeg" or ".png" or ".webp" ? "Image" : "Document"),
                     FileSizeBytes = att.FileSizeBytes,
                     CreatedAt = DateTime.UtcNow
                 });

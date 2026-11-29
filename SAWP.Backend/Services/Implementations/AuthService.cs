@@ -95,6 +95,21 @@ public class AuthService : IAuthService
             return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG01);
         }
 
+        if (!string.IsNullOrEmpty(request.ConfirmPassword) && request.NewPassword != request.ConfirmPassword)
+        {
+            return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG01, new List<string>
+            {
+                "Mật khẩu xác nhận không khớp với mật khẩu mới."
+            });
+        }
+        if (string.IsNullOrWhiteSpace(request.ConfirmPassword))
+        {
+            return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG01, new List<string>
+            {
+                "Vui lòng nhập xác nhận mật khẩu mới."
+            });
+        }
+
         // BR-02: Validate new password policy (at least 8 chars, uppercase, lowercase, numeric, special char)
         if (!PasswordPolicy.IsValid(request.NewPassword))
         {

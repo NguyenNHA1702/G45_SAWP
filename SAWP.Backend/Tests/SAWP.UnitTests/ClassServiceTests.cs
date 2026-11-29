@@ -234,7 +234,7 @@ public class ClassServiceTests : TestBase
         result.Should().NotBeNull();
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG01.Code);
-        result.Errors.Should().Contain(e => e.Contains("25 đến 40"));
+        result.Errors.Should().Contain(e => e.Contains("26 đến 39"));
     }
 
     [Fact]
@@ -248,7 +248,7 @@ public class ClassServiceTests : TestBase
         result.Should().NotBeNull();
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG01.Code);
-        result.Errors.Should().Contain(e => e.Contains("25 đến 40"));
+        result.Errors.Should().Contain(e => e.Contains("26 đến 39"));
     }
 
     [Fact]
@@ -384,6 +384,8 @@ public class ClassServiceTests : TestBase
 
         SetupRepository(allYears);
         SetupRepository(new List<ClassAssignment>());
+        ClassRepoMock.Setup(r => r.GetClassesBySchoolYearAsync(2, null, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Class> { new() { Id = 10, ClassName = "1A", SchoolYearId = 2, IsReviewed = true } });
         ClassRepoMock.Setup(r => r.GetAllSchoolYearsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(allYears);
 
@@ -701,7 +703,7 @@ public class ClassServiceTests : TestBase
         ClassRepoMock.Setup(r => r.GetClassesBySchoolYearAsync(1, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Class> { cls });
 
-        var request = new UpdateClassDto { ClassName = "1A", Grade = 1, Capacity = 25 }; // 25 < 30 enrolled
+        var request = new UpdateClassDto { ClassName = "1A", Grade = 1, Capacity = 27 }; // 27 < 30 enrolled
 
         // Act
         var result = await _service.UpdateClassAsync(1, request, 10);

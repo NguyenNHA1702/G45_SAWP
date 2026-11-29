@@ -62,8 +62,8 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
       toast.error('Số phòng học không được vượt quá 50 ký tự!');
       return;
     }
-    if (Number.isNaN(capacity) || capacity < 25 || capacity > 40) {
-      toast.error('Sĩ số tối đa mỗi lớp phải từ 25 đến 40 học sinh (BR-15).');
+    if (Number.isNaN(capacity) || capacity < 26 || capacity > 39) {
+      toast.error('Sĩ số tối đa mỗi lớp phải từ 26 đến 39 học sinh (BR-15: > 25 và < 40).');
       return;
     }
     if (capacity < enrolled) {

@@ -56,8 +56,5 @@ export function validateFreeText(
   if (normalized.length < minLength || normalized.length > maxLength) {
     return `${capitalized} phải có độ dài từ ${minLength} đến ${maxLength} ký tự.`;
   }
-  if (!isMeaningfulText(normalized)) {
-    return `${capitalized} không hợp lệ (vui lòng nhập nội dung rõ ràng, có nghĩa, không chỉ gồm số, ký tự lặp hoặc ký tự đặc biệt).`;
-  }
   return null;
 }
