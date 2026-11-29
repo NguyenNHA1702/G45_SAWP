@@ -447,7 +447,8 @@ public class AuthServiceTests : TestBase
         var result = await _authService.ChangePasswordAsync(user.Id, new ChangePasswordRequestDto
         {
             CurrentPassword = "Password@123",
-            NewPassword = "NewPassword@456"
+            NewPassword = "NewPassword@456",
+            ConfirmPassword = "NewPassword@456"
         });
 
         // Assert
@@ -468,7 +469,8 @@ public class AuthServiceTests : TestBase
         var result = await _authService.ChangePasswordAsync(user.Id, new ChangePasswordRequestDto
         {
             CurrentPassword = "Password@123",
-            NewPassword = "NewPassword@456"
+            NewPassword = "NewPassword@456",
+            ConfirmPassword = "NewPassword@456"
         });
 
         // Assert
@@ -729,7 +731,7 @@ public class AuthServiceTests : TestBase
         user.MustChangePassword = true;
         UserRepoMock.Setup(r => r.GetByIdWithRolesAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
-        var result = await _authService.ChangePasswordAsync(user.Id, new ChangePasswordRequestDto { CurrentPassword = "Temp@12345", NewPassword = "NewPassword@456" });
+        var result = await _authService.ChangePasswordAsync(user.Id, new ChangePasswordRequestDto { CurrentPassword = "Temp@12345", NewPassword = "NewPassword@456", ConfirmPassword = "NewPassword@456" });
 
         result.Code.Should().Be(SystemMessages.MSG46.Code);
         user.MustChangePassword.Should().BeFalse();
@@ -746,7 +748,7 @@ public class AuthServiceTests : TestBase
         user.MustChangePassword = true;
         UserRepoMock.Setup(r => r.GetByIdWithRolesAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
-        var result = await _authService.ChangePasswordAsync(user.Id, new ChangePasswordRequestDto { CurrentPassword = "Temp@12345", NewPassword = "Temp@12345" });
+        var result = await _authService.ChangePasswordAsync(user.Id, new ChangePasswordRequestDto { CurrentPassword = "Temp@12345", NewPassword = "Temp@12345", ConfirmPassword = "Temp@12345" });
 
         result.Code.Should().Be(SystemMessages.MSG89.Code);
         user.MustChangePassword.Should().BeTrue();

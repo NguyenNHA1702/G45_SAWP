@@ -1060,7 +1060,7 @@ public class AttendanceService : IAttendanceService
 
         var creator = await _unitOfWork.Repository<User>().GetByIdAsync(userId, ct);
         return ApiResponse<AbsenceContactNoteDto>.Ok(
-            ToContactNoteDto(note, creator?.FullName, null, userId, roles),
+            ToContactNoteDto(note, creator?.FullName, null, userId, roles, roles.Contains(UserRoles.Teacher)),
             SystemMessages.MSG55);
     }
 
@@ -1667,7 +1667,11 @@ public class AttendanceService : IAttendanceService
             {
                 Note = n,
                 CreatedByName = n.CreatedByUser != null ? n.CreatedByUser.FullName : null,
-                SupersededByName = n.SupersededByUser != null ? n.SupersededByUser.FullName : null
+                SupersededByName = n.SupersededByUser != null ? n.SupersededByUser.FullName : null,
+                IsCurrentHomeroomTeacher = n.AttendanceRecord == null
+                    || (n.AttendanceRecord.Class != null
+                        && n.AttendanceRecord.Class.HomeroomTeacher != null
+                        && n.AttendanceRecord.Class.HomeroomTeacher.UserId == userId)
             })
             .ToListAsync(ct);
 
@@ -1678,7 +1682,7 @@ public class AttendanceService : IAttendanceService
                 list = new List<AbsenceContactNoteDto>();
                 result[row.Note.AttendanceRecordId] = list;
             }
-            list.Add(ToContactNoteDto(row.Note, row.CreatedByName, row.SupersededByName, userId, roles));
+            list.Add(ToContactNoteDto(row.Note, row.CreatedByName, row.SupersededByName, userId, roles, row.IsCurrentHomeroomTeacher));
         }
         return result;
     }
@@ -1688,7 +1692,8 @@ public class AttendanceService : IAttendanceService
         string? createdByName,
         string? supersededByName,
         int userId,
-        IReadOnlyList<UserRoles> roles) => new()
+        IReadOnlyList<UserRoles> roles,
+        bool isCurrentHomeroomTeacher = false) => new()
     {
         Id = n.Id,
         AttendanceRecordId = n.AttendanceRecordId,
@@ -1703,8 +1708,8 @@ public class AttendanceService : IAttendanceService
         SupersededByName = n.SupersededAt != null ? supersededByName : null,
         SupersedeReason = n.SupersedeReason,
         CanSupersede = n.SupersededAt == null
-            && (n.CreatedByUserId == userId || roles.Contains(UserRoles.OfficeStaff))
-            && (roles.Contains(UserRoles.OfficeStaff) || roles.Contains(UserRoles.Teacher))
+            && (roles.Contains(UserRoles.OfficeStaff)
+                || (n.CreatedByUserId == userId && roles.Contains(UserRoles.Teacher) && isCurrentHomeroomTeacher))
     };
 
     private static DateTime ToUtc(DateTime value) => value.Kind switch

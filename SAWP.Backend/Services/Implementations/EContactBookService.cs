@@ -330,7 +330,7 @@ public class EContactBookService : IEContactBookService
             CreatedAt = DateTime.UtcNow
         };
 
-        var allowedExts = new[] { ".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx", ".xls", ".xlsx" };
+        var allowedExts = new[] { ".jpg", ".jpeg", ".png", ".webp", ".pdf", ".doc", ".docx", ".xls", ".xlsx" };
 
         var totalAttachmentCount = (request.Attachments?.Count ?? 0)
             + (request.AttachmentUrls?.Count(u => !string.IsNullOrWhiteSpace(u)) ?? 0);
