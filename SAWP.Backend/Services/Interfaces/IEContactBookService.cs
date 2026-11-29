@@ -21,5 +21,8 @@ public interface IEContactBookService
     Task<ApiResponse<List<StudentEvaluationRosterItemDto>>> GetClassEvaluationsRosterAsync(int teacherUserId, int classId, int weekNumber, CancellationToken cancellationToken = default);
     Task<ApiResponse<List<StudentEvaluationDto>>> GetStudentEvaluationsAsync(int currentUserId, int studentId, CancellationToken cancellationToken = default);
     Task<ApiResponse<StudentEvaluationDto>> CreateOrUpdateEvaluationAsync(int teacherUserId, CreateStudentEvaluationDto request, CancellationToken cancellationToken = default);
+    Task<ApiResponse<StudentEvaluationDto>> FinalizeEvaluationAsync(int teacherUserId, int evaluationId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<StudentEvaluationDto>> UnlockEvaluationAsync(int teacherUserId, int evaluationId, CancellationToken cancellationToken = default);
+    Task<ApiResponse<int>> FinalizeWeekEvaluationsAsync(int teacherUserId, int classId, int weekNumber, CancellationToken cancellationToken = default);
     Task<ApiResponse<StudentEvaluationDto>> AcknowledgeEvaluationAsync(int guardianUserId, int evaluationId, AcknowledgeEvaluationDto request, CancellationToken cancellationToken = default);
 }
