@@ -25,7 +25,7 @@ export interface ClassPostDto {
   authorName: string;
   title: string;
   content: string;
-  category: string; // 'General' | 'Homework' | 'Activity' | 'Welfare'
+  category: string; // 'General' | 'Homework' | 'Activity' | 'Announcement'
   isPinned: boolean;
   allowComments: boolean;
   createdAt: string;
@@ -63,12 +63,28 @@ export interface CreateClassPostDto {
   attachments?: PostAttachmentInputDto[];
 }
 
+export const POST_CATEGORY_OPTIONS = [
+  { value: 'General', label: 'Thông tin chung' },
+  { value: 'Homework', label: 'Dặn dò bài vở' },
+  { value: 'Activity', label: 'Hoạt động lớp' },
+  { value: 'Announcement', label: 'Thông báo quan trọng' },
+] as const;
+
+export const getPostCategoryLabel = (category?: string | null): string => {
+  const found = POST_CATEGORY_OPTIONS.find(
+    (opt) => opt.value.toLowerCase() === (category ?? '').trim().toLowerCase()
+  );
+  return found?.label ?? (category || 'Thông tin chung');
+};
+
 export interface UpdateClassPostDto {
   title: string;
   content: string;
   category?: string;
   isPinned?: boolean;
   allowComments?: boolean;
+  attachmentUrls?: string[];
+  attachments?: PostAttachmentInputDto[];
 }
 
 export interface CreatePostCommentDto {

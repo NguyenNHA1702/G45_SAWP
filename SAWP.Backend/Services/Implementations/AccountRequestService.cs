@@ -283,7 +283,7 @@ public class AccountRequestService : IAccountRequestService
             .Include(i => i.Guardian).ThenInclude(g => g.StudentGuardians).ThenInclude(sg => sg.Student)
             .Include(i => i.CreatedUser).ThenInclude(u => u!.UserRoles).ThenInclude(ur => ur.Role)
             .FirstOrDefaultAsync(i => i.Id == itemId, ct);
-        if (item == null || item.AccountRequest.RequestedByUserId != userId)
+        if (item == null)
         {
             return ApiResponse<AccountRequestItemDto>.Fail(SystemMessages.MSG11);
         }
@@ -305,7 +305,9 @@ public class AccountRequestService : IAccountRequestService
             var lower = newEmail.ToLowerInvariant();
             var taken = await _unitOfWork.Users.Query()
                 .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
-                .Where(u => u.Id != user.Id && (u.Email.ToLower() == lower || u.Username.ToLower() == lower))
+                .Where(u => u.Id != user.Id
+                            && u.Status != AccountStatus.Deactivated
+                            && (u.Email.ToLower() == lower || u.Username.ToLower() == lower))
                 .ToListAsync(ct);
             if (taken.Count > 0)
             {

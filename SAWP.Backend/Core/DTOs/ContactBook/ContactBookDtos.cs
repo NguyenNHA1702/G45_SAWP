@@ -80,6 +80,8 @@ public class UpdateClassPostDto
     public string Category { get; set; } = "General";
     public bool IsPinned { get; set; }
     public bool AllowComments { get; set; } = true;
+    public List<string>? AttachmentUrls { get; set; }
+    public List<PostAttachmentInputDto>? Attachments { get; set; }
 }
 
 public class CreatePostCommentDto

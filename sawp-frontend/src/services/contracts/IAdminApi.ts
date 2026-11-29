@@ -11,7 +11,9 @@ import type {
   RolePermissionMatrixDto,
   SchoolCalendarDayDto,
   UpdateCalendarDayPayload,
+  UpdateCalendarRangePayload,
   UpdateLunchCutoffPayload,
+  UpdateLunchCutoffRangePayload,
   UpdateNotificationTemplatePayload,
   UpsertReferenceItemPayload,
 } from '../../types/admin.types';
@@ -30,8 +32,10 @@ export interface IAdminApi {
   importStaff(file: File): Promise<ApiResponse<number>>;
   getCalendarDays(month?: string, schoolYearId?: number): Promise<ApiResponse<SchoolCalendarDayDto[]>>;
   upsertCalendarDay(payload: UpdateCalendarDayPayload): Promise<ApiResponse<SchoolCalendarDayDto>>;
+  upsertCalendarRange(payload: UpdateCalendarRangePayload): Promise<ApiResponse<SchoolCalendarDayDto[]>>;
   getLunchCutoffDays(month?: string): Promise<ApiResponse<LunchCutoffDayDto[]>>;
   upsertLunchCutoff(payload: UpdateLunchCutoffPayload): Promise<ApiResponse<LunchCutoffDayDto>>;
+  upsertLunchCutoffRange(payload: UpdateLunchCutoffRangePayload): Promise<ApiResponse<LunchCutoffDayDto[]>>;
 
   // GAP-05: UC-54..UC-57
   getPermissionsMatrix(): Promise<ApiResponse<RolePermissionMatrixDto>>;

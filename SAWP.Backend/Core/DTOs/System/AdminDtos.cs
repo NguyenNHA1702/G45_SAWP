@@ -79,6 +79,15 @@ public class UpdateCalendarDayDto
     public string? Note { get; set; }
 }
 
+public class UpdateCalendarRangeDto
+{
+    public int? SchoolYearId { get; set; }
+    public DateTime StartDate { get; set; }
+    public DateTime EndDate { get; set; }
+    public bool IsSchoolDay { get; set; }
+    public string? Note { get; set; }
+}
+
 public class LunchCutoffDayDto
 {
     public int Id { get; set; }
@@ -199,4 +208,13 @@ public class UpdateNotificationTemplateDto
     public string TitleTemplate { get; set; } = string.Empty;
     public string BodyTemplate { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
+}
+
+public class UpdateLunchCutoffRangeDto
+{
+    public DateTime StartDate { get; set; }
+    public DateTime EndDate { get; set; }
+    public bool IsServing { get; set; } = true;
+    public string CutoffTime { get; set; } = "08:15";
+    public string? Remarks { get; set; }
 }

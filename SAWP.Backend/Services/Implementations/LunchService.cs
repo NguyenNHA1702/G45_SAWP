@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Core.Common;
 using Core.Configuration;
 using Core.Constants;
@@ -23,6 +24,21 @@ public class LunchService : ILunchService
     private static readonly TimeSpan MaxCutoffTime = new(11, 0, 0);
     private const int MaxRemarksLength = 250;
     private const int MaxCancelReasonLength = 300;
+    private static readonly Regex HtmlTagRegex = new(@"<[^>]+>", RegexOptions.Compiled);
+
+    private static bool ContainsUnsafeHtml(string? text)
+        => !string.IsNullOrWhiteSpace(text) && (HtmlTagRegex.IsMatch(text) || text.Contains('<') || text.Contains('>'));
+
+    private async Task<SchoolYear?> GetActiveSchoolYearAsync(CancellationToken ct)
+    {
+        var repo = _unitOfWork.Repository<SchoolYear>();
+        if (repo == null) return null;
+        return await repo.Query()
+            .AsNoTracking()
+            .OrderByDescending(y => y.IsActive)
+            .ThenByDescending(y => y.StartDate)
+            .FirstOrDefaultAsync(y => y.IsActive, ct);
+    }
 
     private static readonly string[] DefaultMenus =
     {
@@ -190,7 +206,8 @@ public class LunchService : ILunchService
     {
         var start = fromDate.Date;
         var end = toDate.Date;
-        if (end < start || (end - start).TotalDays > 92)
+        var inclusiveDays = (end - start).Days + 1;
+        if (end < start || inclusiveDays > 92)
         {
             return ApiResponse<List<LunchServiceDayConfigDto>>.Fail(SystemMessages.MSG01, new List<string> { "Khoảng ngày truy vấn không hợp lệ (tối đa 92 ngày)." });
         }
@@ -259,8 +276,34 @@ public class LunchService : ILunchService
                 SystemMessages.MSG01,
                 new List<string> { $"Ghi chú / thực đơn không được vượt quá {MaxRemarksLength} ký tự." });
         }
+        if (ContainsUnsafeHtml(normalizedRemarks))
+        {
+            return ApiResponse<List<LunchServiceDayConfigDto>>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Ghi chú / thực đơn không được chứa thẻ HTML hoặc ký tự '<', '>'." });
+        }
 
         var targetDates = request.Dates.Select(d => d.Date).Distinct().OrderBy(d => d).ToList();
+        var today = _clock.Today;
+        var pastDates = targetDates.Where(d => d < today).ToList();
+        if (pastDates.Count > 0)
+        {
+            return ApiResponse<List<LunchServiceDayConfigDto>>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { $"Không thể cấu hình lịch phục vụ bán trú cho ngày đã qua ({pastDates[0]:dd/MM/yyyy})." });
+        }
+
+        var activeYear = await GetActiveSchoolYearAsync(cancellationToken);
+        if (activeYear != null)
+        {
+            var outOfYear = targetDates.Where(d => d < activeYear.StartDate.Date || d > activeYear.EndDate.Date).ToList();
+            if (outOfYear.Count > 0)
+            {
+                return ApiResponse<List<LunchServiceDayConfigDto>>.Fail(
+                    SystemMessages.MSG01,
+                    new List<string> { $"Ngày {outOfYear[0]:dd/MM/yyyy} nằm ngoài phạm vi năm học hiện tại {activeYear.YearName} ({activeYear.StartDate:dd/MM/yyyy} – {activeYear.EndDate:dd/MM/yyyy})." });
+            }
+        }
         var existingMap = await _unitOfWork.Repository<LunchServiceDay>()
             .Query()
             .Include(d => d.Dishes)
@@ -1303,7 +1346,7 @@ public class LunchService : ILunchService
             }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
-            return ApiResponse<bool>.Ok(true, "Đã khôi phục suất ăn");
+            return ApiResponse<bool>.Ok(true, SystemMessages.MSG200);
         }
 
         return ApiResponse<bool>.Ok(false, "Học sinh chưa có bản ghi đăng ký bán trú bị hủy cho ngày này");
@@ -1649,8 +1692,16 @@ public class LunchService : ILunchService
         if (targetDate > _clock.Today)
         {
             return ApiResponse<bool>.Fail(
+                SystemMessages.MSG197,
+                new List<string> { SystemMessages.MSG197.Content });
+        }
+
+        var activeYear = await GetActiveSchoolYearAsync(cancellationToken);
+        if (activeYear != null && (targetDate < activeYear.StartDate.Date || targetDate > activeYear.EndDate.Date))
+        {
+            return ApiResponse<bool>.Fail(
                 SystemMessages.MSG01,
-                new List<string> { "Chỉ được chốt/khóa suất ăn cho ngày hôm nay hoặc ngày đã qua." });
+                new List<string> { $"Ngày {targetDate:dd/MM/yyyy} nằm ngoài phạm vi năm học hiện tại {activeYear.YearName} ({activeYear.StartDate:dd/MM/yyyy} – {activeYear.EndDate:dd/MM/yyyy})." });
         }
 
         var trimmedLockNotes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
@@ -1659,6 +1710,12 @@ public class LunchService : ILunchService
             return ApiResponse<bool>.Fail(
                 SystemMessages.MSG01,
                 new List<string> { $"Ghi chú chốt suất không được vượt quá {MaxRemarksLength} ký tự." });
+        }
+        if (ContainsUnsafeHtml(trimmedLockNotes))
+        {
+            return ApiResponse<bool>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Ghi chú chốt suất không được chứa thẻ HTML hoặc ký tự '<', '>'." });
         }
 
         var serviceDay = await _unitOfWork.Repository<LunchServiceDay>()
@@ -1999,7 +2056,8 @@ public class LunchService : ILunchService
     {
         var start = fromDate.Date;
         var end = toDate.Date;
-        if (end < start || (end - start).TotalDays > 92)
+        var inclusiveDays = (end - start).Days + 1;
+        if (end < start || inclusiveDays > 92)
         {
             return ApiResponse<LunchPeriodReportDto>.Fail("Khoảng thời gian báo cáo không hợp lệ (tối đa 92 ngày).");
         }
@@ -2166,12 +2224,46 @@ public class LunchService : ILunchService
             month = pm;
         }
 
+        var targetMonthStart = new DateTime(year, month, 1);
+        var currentMonthStart = new DateTime(_clock.Today.Year, _clock.Today.Month, 1);
+        if (targetMonthStart < currentMonthStart)
+        {
+            return ApiResponse<NotifyLunchRegistrationWindowResultDto>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { $"Không thể gửi thông báo đăng ký bán trú cho tháng trong quá khứ ({month:D2}/{year:D4})." });
+        }
+
+        if (targetMonthStart > currentMonthStart.AddMonths(12))
+        {
+            return ApiResponse<NotifyLunchRegistrationWindowResultDto>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Chỉ hỗ trợ gửi thông báo đăng ký bán trú trong vòng 12 tháng tới." });
+        }
+
+        var activeYear = await GetActiveSchoolYearAsync(cancellationToken);
+        if (activeYear != null)
+        {
+            var targetMonthEnd = targetMonthStart.AddMonths(1).AddDays(-1);
+            if (targetMonthEnd < activeYear.StartDate.Date || targetMonthStart > activeYear.EndDate.Date)
+            {
+                return ApiResponse<NotifyLunchRegistrationWindowResultDto>.Fail(
+                    SystemMessages.MSG01,
+                    new List<string> { $"Tháng {month:D2}/{year:D4} nằm ngoài phạm vi năm học hiện tại {activeYear.YearName} ({activeYear.StartDate:dd/MM/yyyy} – {activeYear.EndDate:dd/MM/yyyy})." });
+            }
+        }
+
         var customMsg = string.IsNullOrWhiteSpace(request.CustomMessage) ? null : request.CustomMessage.Trim();
         if (customMsg != null && customMsg.Length > 300)
         {
             return ApiResponse<NotifyLunchRegistrationWindowResultDto>.Fail(
                 SystemMessages.MSG01,
                 new List<string> { "Ghi chú bổ sung tối đa 300 ký tự." });
+        }
+        if (ContainsUnsafeHtml(customMsg))
+        {
+            return ApiResponse<NotifyLunchRegistrationWindowResultDto>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Ghi chú bổ sung không được chứa thẻ HTML hoặc ký tự '<', '>'." });
         }
 
         var targetMonthIso = $"{year:D4}-{month:D2}";

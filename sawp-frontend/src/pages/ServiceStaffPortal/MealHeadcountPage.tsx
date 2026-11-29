@@ -341,7 +341,10 @@ export default function MealHeadcountPage() {
   };
 
   const escapeCsvCell = (val: string | number | null | undefined): string => {
-    const s = String(val ?? '');
+    let s = String(val ?? '');
+    if (typeof val !== 'number' && /^[=+\-@\t\r]/.test(s)) {
+      s = `'${s}`;
+    }
     if (/[",\r\n]/.test(s)) {
       return `"${s.replace(/"/g, '""')}"`;
     }
@@ -1622,8 +1625,8 @@ export default function MealHeadcountPage() {
               </div>
             </div>
 
-            <div style={{ overflowX: 'auto', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+            <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
+              <table className="meal-data-table">
                 <thead>
                   <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
                     <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Lớp</th>
@@ -1954,8 +1957,8 @@ export default function MealHeadcountPage() {
 
           {/* Student Table (Desktop) & Cards (Mobile) */}
           <div style={{ border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)', overflow: 'hidden', background: '#FFFFFF' }}>
-            <div className="desktop-only-table" style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+            <div className="desktop-only-table" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+            <table className="meal-data-table">
               <thead>
                 <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
                   <th style={{ padding: '12px 14px', textAlign: 'center', width: 56, fontWeight: 800 }}>STT</th>
@@ -2416,8 +2419,8 @@ export default function MealHeadcountPage() {
 
           {/* Audit Logs Table */}
           <div style={{ border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-            <div className="desktop-table-wrap" style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+            <div className="desktop-table-wrap" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+              <table className="meal-data-table">
               <thead>
                 <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
                   <th style={{ padding: '12px 14px', textAlign: 'center', width: 50, fontWeight: 800 }}>STT</th>
@@ -2744,8 +2747,8 @@ export default function MealHeadcountPage() {
                 </div>
               </div>
 
-              <div style={{ overflowX: 'auto', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+              <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
+                <table className="meal-data-table">
                   <thead>
                     <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
                       <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Lớp</th>
@@ -2817,8 +2820,8 @@ export default function MealHeadcountPage() {
                     </span>
                   </div>
 
-                  <div style={{ maxHeight: 360, overflowY: 'auto', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+                  <div style={{ maxHeight: 360, overflowY: 'auto', overflowX: 'auto', WebkitOverflowScrolling: 'touch', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
+                    <table className="meal-data-table" style={{ minWidth: 680 }}>
                       <thead>
                         <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
                           <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 800 }}>Mã HS</th>
