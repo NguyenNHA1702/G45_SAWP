@@ -68,7 +68,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
 
     setLoading(true);
     try {
-      const res = await authApi.changePassword({ currentPassword, newPassword });
+      const res = await authApi.changePassword({ currentPassword, newPassword, confirmPassword });
       toast.success(res.message || SYSTEM_MESSAGES.MSG46.content);
       handleResetAndClose();
     } catch (err) {
