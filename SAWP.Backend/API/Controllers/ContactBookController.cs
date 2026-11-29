@@ -321,5 +321,47 @@ public class ContactBookController : BaseApiController
         return ToActionResult(result);
     }
 
+    /// <summary>
+    /// GVCN chốt phiếu nhận xét của học sinh (khóa không cho chỉnh sửa)
+    /// </summary>
+    [HttpPost("evaluations/{id}/finalize")]
+    [Authorize(Roles = "Teacher")]
+    public async Task<IActionResult> FinalizeEvaluation(int id, CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+        if (!userId.HasValue) return Unauthorized();
+
+        var result = await _contactBookService.FinalizeEvaluationAsync(userId.Value, id, cancellationToken);
+        return ToActionResult(result);
+    }
+
+    /// <summary>
+    /// GVCN mở khóa phiếu nhận xét (khi đã hết tuần hoặc đã chốt nhưng cần chỉnh sửa sai sót)
+    /// </summary>
+    [HttpPost("evaluations/{id}/unlock")]
+    [Authorize(Roles = "Teacher")]
+    public async Task<IActionResult> UnlockEvaluation(int id, CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+        if (!userId.HasValue) return Unauthorized();
+
+        var result = await _contactBookService.UnlockEvaluationAsync(userId.Value, id, cancellationToken);
+        return ToActionResult(result);
+    }
+
+    /// <summary>
+    /// GVCN chốt toàn bộ phiếu nhận xét của lớp trong tuần
+    /// </summary>
+    [HttpPost("classes/{classId}/evaluations/finalize-week")]
+    [Authorize(Roles = "Teacher")]
+    public async Task<IActionResult> FinalizeWeekEvaluations(int classId, [FromQuery] int weekNumber, CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+        if (!userId.HasValue) return Unauthorized();
+
+        var result = await _contactBookService.FinalizeWeekEvaluationsAsync(userId.Value, classId, weekNumber, cancellationToken);
+        return ToActionResult(result);
+    }
+
     #endregion
 }

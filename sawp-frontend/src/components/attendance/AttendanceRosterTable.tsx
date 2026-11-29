@@ -16,6 +16,8 @@ interface Props {
   onOpenContactNotes?: (entry: AttendanceSheetEntry) => void;
   /** Disables the contact note buttons, e.g. while the sheet has unsaved changes. */
   contactNotesDisabled?: boolean;
+  /** 0-based index offset for paginated STT (#) display. */
+  rowOffset?: number;
 }
 
 /** A saved unexcused absence, or a record that still has contact notes as history (BR-62). */
@@ -95,6 +97,7 @@ export function AttendanceRosterTable({
   onCorrect,
   onOpenContactNotes,
   contactNotesDisabled = false,
+  rowOffset = 0,
 }: Props) {
   const showContact = onOpenContactNotes !== undefined;
   return (
@@ -143,7 +146,7 @@ export function AttendanceRosterTable({
                   onMouseEnter={(ev) => (ev.currentTarget.style.background = '#FFFDF5')}
                   onMouseLeave={(ev) => (ev.currentTarget.style.background = 'transparent')}
                 >
-                  <td style={{ padding: '10px 6px', textAlign: 'center', fontWeight: 600 }}>{i + 1}</td>
+                  <td style={{ padding: '10px 6px', textAlign: 'center', fontWeight: 600 }}>{rowOffset + i + 1}</td>
                   <td style={{ padding: '10px 8px' }}>
                     <div className="student-cell" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span
@@ -279,7 +282,7 @@ export function AttendanceRosterTable({
           >
             <div className="roster-mobile-card__head">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-                <span className="roster-mobile-card__stt">{i + 1}</span>
+                <span className="roster-mobile-card__stt">{rowOffset + i + 1}</span>
                 <span className="roster-mobile-card__avatar" aria-hidden="true">
                   {initials(e.fullName)}
                 </span>

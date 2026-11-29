@@ -34,6 +34,11 @@ public class StudentEvaluation
     public virtual Guardian? AcknowledgedByGuardian { get; set; }
     public string? ParentFeedback { get; set; }
 
+    // Chốt / Mở khóa nhận xét của GVCN (hết tuần tự chốt, cần sửa thì mở khóa)
+    public bool IsFinalized { get; set; } = false;
+    public DateTime? FinalizedAt { get; set; }
+    public bool IsManuallyUnlocked { get; set; } = false;
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 }

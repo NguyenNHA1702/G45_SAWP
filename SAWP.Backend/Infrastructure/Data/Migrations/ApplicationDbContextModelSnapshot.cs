@@ -1658,7 +1658,16 @@ namespace Infrastructure.Data.Migrations
                     b.Property<DateTime>("EvaluationDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FinalizedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool>("IsAcknowledged")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsFinalized")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsManuallyUnlocked")
                         .HasColumnType("bit");
 
                     b.Property<string>("ParentFeedback")

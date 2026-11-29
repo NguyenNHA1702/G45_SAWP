@@ -153,7 +153,7 @@ public class ClassesController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "OfficeStaff,SchoolBoard,Teacher")]
+    [Authorize(Roles = "OfficeStaff,SchoolBoard,Teacher,Parent")]
     [ProducesResponseType(typeof(ApiResponse<List<ClassSummaryDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetClasses(
         [FromQuery] int? schoolYearId,

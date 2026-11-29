@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   Heart,
+  Lock,
   MessageCircle,
   Newspaper,
   Pencil,
@@ -13,6 +14,7 @@ import {
   Send,
   Sparkles,
   Trash2,
+  Unlock,
   Users,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -113,6 +115,8 @@ export default function TeacherContactBookPage() {
   const [postAttachments, setPostAttachments] = useState<PostAttachmentInputDto[]>([]);
   const [uploadingFiles, setUploadingFiles] = useState(false);
   const [submittingPost, setSubmittingPost] = useState(false);
+  const [commentInputs, setCommentInputs] = useState<Record<number, string>>({});
+  const [submittingComment, setSubmittingComment] = useState<number | null>(null);
 
   // Tab 2: Evaluations
   const { weeks: schoolWeeks, currentWeek } = useMemo(
@@ -128,6 +132,8 @@ export default function TeacherContactBookPage() {
   const [evalNote, setEvalNote] = useState('');
   const [evalRemind, setEvalRemind] = useState('');
   const [submittingEval, setSubmittingEval] = useState(false);
+  const [finalizingId, setFinalizingId] = useState<number | null>(null);
+  const [finalizingWeek, setFinalizingWeek] = useState(false);
 
   useEffect(() => {
     loadHomeroom();
@@ -151,8 +157,8 @@ export default function TeacherContactBookPage() {
     }
   };
 
-  const loadPosts = async (classId: number) => {
-    setLoadingPosts(true);
+  const loadPosts = async (classId: number, silent = false) => {
+    if (!silent) setLoadingPosts(true);
     try {
       const res = await contactBookApi.getClassPosts(classId);
       if (res.success && res.data) {
@@ -161,7 +167,7 @@ export default function TeacherContactBookPage() {
     } catch {
       // silent
     } finally {
-      setLoadingPosts(false);
+      if (!silent) setLoadingPosts(false);
     }
   };
 
@@ -382,6 +388,68 @@ export default function TeacherContactBookPage() {
     }
   };
 
+  const handleToggleReaction = async (postId: number, reactionType = 'Heart') => {
+    try {
+      const res = await contactBookApi.toggleReaction(postId, reactionType);
+      if (!res.success) {
+        toast.error(res.errors?.[0] || res.message || 'Không thể thực hiện thao tác.');
+        return;
+      }
+      setPosts((prev) =>
+        prev.map((p) => {
+          if (p.id !== postId) return p;
+          const isSame =
+            p.userHasReacted &&
+            (p.userReactionType?.toLowerCase() === reactionType.toLowerCase() ||
+              (!p.userReactionType && reactionType === 'Heart'));
+          if (isSame) {
+            return { ...p, userHasReacted: false, userReactionType: undefined, reactionCount: Math.max(0, p.reactionCount - 1) };
+          }
+          return {
+            ...p,
+            userHasReacted: true,
+            userReactionType: reactionType,
+            reactionCount: p.userHasReacted ? p.reactionCount : p.reactionCount + 1,
+          };
+        })
+      );
+      if (homeroom) void loadPosts(homeroom.classId, true);
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      toast.error(apiErr.errors?.[0] || apiErr.message || 'Không thể thực hiện thao tác.');
+    }
+  };
+
+  const handleAddComment = async (postId: number) => {
+    const text = (commentInputs[postId] || '').trim();
+    if (!text) {
+      toast.error(getSystemMessage('MSG01')?.content || 'Vui lòng nhập nội dung bình luận.');
+      return;
+    }
+    setSubmittingComment(postId);
+    try {
+      const res = await contactBookApi.addComment(postId, { content: text });
+      if (res.success) {
+        toast.success('Đã gửi bình luận.');
+        setCommentInputs((prev) => ({ ...prev, [postId]: '' }));
+        if (res.data) {
+          const newComment = res.data;
+          setPosts((prev) =>
+            prev.map((p) => (p.id === postId ? { ...p, comments: [...p.comments, newComment] } : p))
+          );
+        }
+        if (homeroom) void loadPosts(homeroom.classId, true);
+      } else {
+        toast.error(res.errors?.[0] || res.message || 'Lỗi khi gửi bình luận.');
+      }
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      toast.error(apiErr.errors?.[0] || apiErr.message || 'Lỗi khi gửi bình luận.');
+    } finally {
+      setSubmittingComment(null);
+    }
+  };
+
   const handleDeleteComment = async (commentId: number) => {
     if (!window.confirm(getSystemMessage('MSG45')?.content || 'Bạn có chắc chắn muốn thực hiện thao tác này?')) {
       return;
@@ -390,13 +458,83 @@ export default function TeacherContactBookPage() {
       const res = await contactBookApi.deleteComment(commentId);
       if (res.success) {
         toast.success('Đã xóa bình luận.');
-        if (homeroom) loadPosts(homeroom.classId);
+        setPosts((prev) =>
+          prev.map((p) => ({ ...p, comments: p.comments.filter((c) => c.id !== commentId) }))
+        );
+        if (homeroom) void loadPosts(homeroom.classId, true);
       } else {
         toast.error(res.errors?.[0] || res.message || 'Không thể xóa bình luận.');
       }
     } catch (err: unknown) {
       const apiErr = asApiError(err);
       toast.error(apiErr.errors?.[0] || apiErr.message || 'Lỗi khi xóa bình luận.');
+    }
+  };
+
+  const handleFinalizeEvaluation = async (evaluationId: number) => {
+    setFinalizingId(evaluationId);
+    try {
+      const res = await contactBookApi.finalizeEvaluation(evaluationId);
+      if (res.success && res.data) {
+        toast.success(res.message || 'Đã chốt phiếu nhận xét.');
+        const updated = res.data;
+        setRoster((prev) =>
+          prev.map((r) => (r.evaluation?.id === evaluationId ? { ...r, evaluation: updated } : r))
+        );
+        setSelectedStudent((prev) =>
+          prev && prev.evaluation?.id === evaluationId ? { ...prev, evaluation: updated } : prev
+        );
+      } else {
+        toast.error(res.errors?.[0] || res.message || 'Không thể chốt nhận xét.');
+      }
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      toast.error(apiErr.errors?.[0] || apiErr.message || 'Không thể chốt nhận xét.');
+    } finally {
+      setFinalizingId(null);
+    }
+  };
+
+  const handleUnlockEvaluation = async (evaluationId: number) => {
+    setFinalizingId(evaluationId);
+    try {
+      const res = await contactBookApi.unlockEvaluation(evaluationId);
+      if (res.success && res.data) {
+        toast.success(res.message || 'Đã mở khóa phiếu nhận xét.');
+        const updated = res.data;
+        setRoster((prev) =>
+          prev.map((r) => (r.evaluation?.id === evaluationId ? { ...r, evaluation: updated } : r))
+        );
+        setSelectedStudent((prev) =>
+          prev && prev.evaluation?.id === evaluationId ? { ...prev, evaluation: updated } : prev
+        );
+      } else {
+        toast.error(res.errors?.[0] || res.message || 'Không thể mở khóa nhận xét.');
+      }
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      toast.error(apiErr.errors?.[0] || apiErr.message || 'Không thể mở khóa nhận xét.');
+    } finally {
+      setFinalizingId(null);
+    }
+  };
+
+  const handleFinalizeWeek = async () => {
+    if (!homeroom) return;
+    setFinalizingWeek(true);
+    try {
+      const res = await contactBookApi.finalizeWeekEvaluations(homeroom.classId, weekNumber);
+      if (res.success) {
+        toast.success(res.message || `Đã chốt nhận xét Tuần ${weekNumber}.`);
+        await loadRoster(homeroom.classId, weekNumber);
+      } else {
+        toast.error(res.errors?.[0] || res.message || 'Không thể chốt nhận xét tuần.');
+      }
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      toast.error(apiErr.errors?.[0] || apiErr.message || 'Không thể chốt nhận xét tuần.');
+    } finally {
+      setFinalizingWeek(false);
     }
   };
 
@@ -656,11 +794,45 @@ export default function TeacherContactBookPage() {
                   <PostAttachmentsRenderer attachments={post.attachments} />
 
                   {/* Reaction & Comments bar */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 16, paddingTop: 10, borderTop: '1px solid var(--color-border)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingTop: 12, borderTop: '1px solid var(--color-border)' }}>
+                    {[
+                      { type: 'Heart', emoji: '❤️', label: 'Thả tim', activeBg: '#FEE2E2', activeColor: '#DC2626' },
+                      { type: 'Like', emoji: '👍', label: 'Thích', activeBg: '#DBEAFE', activeColor: '#1D4ED8' },
+                      { type: 'Clap', emoji: '👏', label: 'Vỗ tay', activeBg: '#FEF3C7', activeColor: '#B45309' },
+                      { type: 'Smile', emoji: '😊', label: 'Vui', activeBg: '#DCFCE7', activeColor: '#15803D' },
+                    ].map((rx) => {
+                      const isActive =
+                        post.userHasReacted &&
+                        (post.userReactionType?.toLowerCase() === rx.type.toLowerCase() ||
+                          (!post.userReactionType && rx.type === 'Heart'));
+                      return (
+                        <button
+                          key={rx.type}
+                          type="button"
+                          onClick={() => handleToggleReaction(post.id, rx.type)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
+                            background: isActive ? rx.activeBg : '#F1F5F9',
+                            color: isActive ? rx.activeColor : '#475569',
+                            border: isActive ? `1.5px solid ${rx.activeColor}` : '1.5px solid #CBD5E1',
+                            borderRadius: 999,
+                            padding: '4px 10px',
+                            cursor: 'pointer',
+                            fontWeight: 700,
+                            fontSize: '0.8rem',
+                          }}
+                        >
+                          <span>{rx.emoji}</span>
+                          <span>{rx.label}</span>
+                        </button>
+                      );
+                    })}
                     <span style={{ fontSize: '0.85rem', color: 'var(--color-muted-fg)', display: 'flex', alignItems: 'center', gap: 4 }}>
                       <Heart size={15} color="#DC2626" fill="#DC2626" /> {post.reactionCount} cảm xúc
                     </span>
-                    <span style={{ fontSize: '0.85rem', color: 'var(--color-muted-fg)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--color-muted-fg)', display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
                       <MessageCircle size={15} /> {post.comments.length} bình luận
                     </span>
                     {!post.allowComments && (
@@ -711,6 +883,31 @@ export default function TeacherContactBookPage() {
                       ))}
                     </div>
                   )}
+
+                  {/* Teacher comment input */}
+                  {post.allowComments && (
+                    <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                      <input
+                        type="text"
+                        className="input"
+                        placeholder="Viết bình luận / phản hồi phụ huynh..."
+                        value={commentInputs[post.id] || ''}
+                        onChange={(e) => setCommentInputs((prev) => ({ ...prev, [post.id]: e.target.value }))}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleAddComment(post.id);
+                        }}
+                        style={{ flex: 1 }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn--primary btn--sm"
+                        disabled={submittingComment === post.id}
+                        onClick={() => handleAddComment(post.id)}
+                      >
+                        <Send size={15} /> Gửi
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -743,9 +940,22 @@ export default function TeacherContactBookPage() {
               </CustomSelect>
             </div>
 
-            <div style={{ fontSize: '0.875rem', color: 'var(--color-muted-fg)' }}>
-              Đã nhận xét:{' '}
-              <strong>{roster.filter((r) => r.evaluation !== null).length}</strong> / {roster.length} học sinh
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.875rem', color: 'var(--color-muted-fg)' }}>
+                Đã nhận xét:{' '}
+                <strong>{roster.filter((r) => r.evaluation !== null).length}</strong> / {roster.length} học sinh
+              </span>
+              {roster.some((r) => r.evaluation && !r.evaluation.isLocked) && (
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  disabled={finalizingWeek}
+                  onClick={handleFinalizeWeek}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  <Lock size={14} /> {finalizingWeek ? 'Đang chốt...' : `Chốt nhận xét Tuần ${weekNumber}`}
+                </button>
+              )}
             </div>
           </div>
 
@@ -809,29 +1019,60 @@ export default function TeacherContactBookPage() {
                         </td>
 
                         <td style={{ padding: '12px 16px' }}>
-                          {item.evaluation?.isAcknowledged ? (
-                            <span style={{ color: '#15803D', fontWeight: 700, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <CheckCircle2 size={14} /> Đã xác nhận
-                            </span>
-                          ) : item.evaluation ? (
-                            <span style={{ color: '#B45309', fontSize: '0.8rem' }}>Chờ phụ huynh xác nhận</span>
-                          ) : (
-                            <span style={{ color: 'var(--color-muted-fg)', fontSize: '0.8rem' }}>--</span>
-                          )}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            {item.evaluation?.isAcknowledged ? (
+                              <span style={{ color: '#15803D', fontWeight: 700, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 4 }}>
+                                <CheckCircle2 size={14} /> Đã xác nhận
+                              </span>
+                            ) : item.evaluation ? (
+                              <span style={{ color: '#B45309', fontSize: '0.8rem' }}>Chờ phụ huynh xác nhận</span>
+                            ) : (
+                              <span style={{ color: 'var(--color-muted-fg)', fontSize: '0.8rem' }}>--</span>
+                            )}
+                            {item.evaluation?.isLocked && !item.evaluation.isAcknowledged && (
+                              <span style={{ color: '#3730A3', fontWeight: 700, fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                <Lock size={12} /> Đã chốt nhận xét
+                              </span>
+                            )}
+                          </div>
                         </td>
 
                         <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                          <button
-                            type="button"
-                            className="btn btn--primary btn--sm"
-                            onClick={() => openEvaluationModal(item)}
-                          >
-                            {item.evaluation
-                              ? item.evaluation.isAcknowledged
-                                ? 'Xem chi tiết'
-                                : 'Sửa nhận xét'
-                              : 'Viết nhận xét'}
-                          </button>
+                          <div style={{ display: 'inline-flex', gap: 8, alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                            {item.evaluation && item.evaluation.isLocked && !item.evaluation.isAcknowledged && (
+                              <button
+                                type="button"
+                                className="btn btn--outline btn--sm"
+                                disabled={finalizingId === item.evaluation.id}
+                                onClick={() => handleUnlockEvaluation(item.evaluation!.id)}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                              >
+                                <Unlock size={13} /> Mở khóa nhận xét
+                              </button>
+                            )}
+                            {item.evaluation && !item.evaluation.isLocked && (
+                              <button
+                                type="button"
+                                className="btn btn--outline btn--sm"
+                                disabled={finalizingId === item.evaluation.id}
+                                onClick={() => handleFinalizeEvaluation(item.evaluation!.id)}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                              >
+                                <Lock size={13} /> Chốt
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn--primary btn--sm"
+                              onClick={() => openEvaluationModal(item)}
+                            >
+                              {item.evaluation
+                                ? item.evaluation.isAcknowledged || item.evaluation.isLocked
+                                  ? 'Xem chi tiết'
+                                  : 'Sửa nhận xét'
+                                : 'Viết nhận xét'}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -887,7 +1128,7 @@ export default function TeacherContactBookPage() {
                         onClick={() => openEvaluationModal(item)}
                       >
                         {item.evaluation
-                          ? item.evaluation.isAcknowledged
+                          ? item.evaluation.isAcknowledged || item.evaluation.isLocked
                             ? 'Xem chi tiết'
                             : 'Sửa nhận xét'
                           : 'Viết nhận xét'}
@@ -1103,7 +1344,9 @@ export default function TeacherContactBookPage() {
         icon={<Award size={24} color="#1E293B" />}
         maxWidth="md"
       >
-        {selectedStudent && (
+        {selectedStudent && (() => {
+          const isEvalLocked = Boolean(selectedStudent.evaluation?.isAcknowledged || selectedStudent.evaluation?.isLocked);
+          return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {/* Parent Acknowledgment & Feedback Notice (BR-59 & TC_CTB_24) */}
               {selectedStudent.evaluation?.isAcknowledged && (
@@ -1120,6 +1363,28 @@ export default function TeacherContactBookPage() {
                 </div>
               )}
 
+              {selectedStudent.evaluation?.isLocked && !selectedStudent.evaluation.isAcknowledged && (
+                <div style={{ background: '#EEF2FF', padding: 14, borderRadius: 12, border: '1.5px solid #A5B4FC', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <div>
+                    <div style={{ fontWeight: 800, color: '#3730A3', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Lock size={16} /> Phiếu nhận xét đã được chốt
+                    </div>
+                    <div style={{ marginTop: 4, fontSize: '0.75rem', color: '#4338CA' }}>
+                      Hết tuần hệ thống tự chốt hoặc GVCN đã chốt. Nhấn "Mở khóa nhận xét" nếu cần chỉnh sửa sai sót.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn--outline btn--sm"
+                    disabled={finalizingId === selectedStudent.evaluation.id}
+                    onClick={() => handleUnlockEvaluation(selectedStudent.evaluation!.id)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#FFFFFF' }}
+                  >
+                    <Unlock size={14} /> Mở khóa nhận xét
+                  </button>
+                </div>
+              )}
+
               {/* Rating selection */}
               <div>
                 <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 6 }}>
@@ -1128,7 +1393,7 @@ export default function TeacherContactBookPage() {
                 <div style={{ display: 'flex', gap: 10 }}>
                   <button
                     type="button"
-                    disabled={Boolean(selectedStudent.evaluation?.isAcknowledged)}
+                    disabled={isEvalLocked}
                     onClick={() => setEvalRating('Excellent')}
                     style={{
                       flex: 1,
@@ -1138,16 +1403,16 @@ export default function TeacherContactBookPage() {
                       borderColor: evalRating === 'Excellent' ? 'var(--color-accent)' : '#E2E8F0',
                       background: evalRating === 'Excellent' ? '#EDE9FE' : '#FFFFFF',
                       fontWeight: 700,
-                      cursor: selectedStudent.evaluation?.isAcknowledged ? 'not-allowed' : 'pointer',
+                      cursor: isEvalLocked ? 'not-allowed' : 'pointer',
                       fontSize: '0.8rem',
-                      opacity: selectedStudent.evaluation?.isAcknowledged ? 0.75 : 1,
+                      opacity: isEvalLocked ? 0.75 : 1,
                     }}
                   >
                     ⭐⭐⭐ Tích cực
                   </button>
                   <button
                     type="button"
-                    disabled={Boolean(selectedStudent.evaluation?.isAcknowledged)}
+                    disabled={isEvalLocked}
                     onClick={() => setEvalRating('Good')}
                     style={{
                       flex: 1,
@@ -1157,16 +1422,16 @@ export default function TeacherContactBookPage() {
                       borderColor: evalRating === 'Good' ? 'var(--color-accent)' : '#E2E8F0',
                       background: evalRating === 'Good' ? '#EDE9FE' : '#FFFFFF',
                       fontWeight: 700,
-                      cursor: selectedStudent.evaluation?.isAcknowledged ? 'not-allowed' : 'pointer',
+                      cursor: isEvalLocked ? 'not-allowed' : 'pointer',
                       fontSize: '0.8rem',
-                      opacity: selectedStudent.evaluation?.isAcknowledged ? 0.75 : 1,
+                      opacity: isEvalLocked ? 0.75 : 1,
                     }}
                   >
                     ⭐⭐ Đạt yêu cầu
                   </button>
                   <button
                     type="button"
-                    disabled={Boolean(selectedStudent.evaluation?.isAcknowledged)}
+                    disabled={isEvalLocked}
                     onClick={() => setEvalRating('NeedsAttention')}
                     style={{
                       flex: 1,
@@ -1176,9 +1441,9 @@ export default function TeacherContactBookPage() {
                       borderColor: evalRating === 'NeedsAttention' ? 'var(--color-accent)' : '#E2E8F0',
                       background: evalRating === 'NeedsAttention' ? '#EDE9FE' : '#FFFFFF',
                       fontWeight: 700,
-                      cursor: selectedStudent.evaluation?.isAcknowledged ? 'not-allowed' : 'pointer',
+                      cursor: isEvalLocked ? 'not-allowed' : 'pointer',
                       fontSize: '0.8rem',
-                      opacity: selectedStudent.evaluation?.isAcknowledged ? 0.75 : 1,
+                      opacity: isEvalLocked ? 0.75 : 1,
                     }}
                   >
                     ⭐ Cần nhắc nhở
@@ -1198,7 +1463,7 @@ export default function TeacherContactBookPage() {
                       <button
                         key={badge}
                         type="button"
-                        disabled={Boolean(selectedStudent.evaluation?.isAcknowledged)}
+                        disabled={isEvalLocked}
                         onClick={() => toggleBadge(badge)}
                         style={{
                           background: isSelected ? '#DDD6FE' : '#F1F5F9',
@@ -1209,8 +1474,8 @@ export default function TeacherContactBookPage() {
                           borderRadius: 999,
                           fontSize: '0.8rem',
                           fontWeight: 700,
-                          cursor: selectedStudent.evaluation?.isAcknowledged ? 'not-allowed' : 'pointer',
-                          opacity: selectedStudent.evaluation?.isAcknowledged ? 0.75 : 1,
+                          cursor: isEvalLocked ? 'not-allowed' : 'pointer',
+                          opacity: isEvalLocked ? 0.75 : 1,
                         }}
                       >
                         {isSelected ? '✓ ' : '+ '}
@@ -1230,7 +1495,7 @@ export default function TeacherContactBookPage() {
                   className="input"
                   rows={3}
                   maxLength={1500}
-                  disabled={Boolean(selectedStudent.evaluation?.isAcknowledged)}
+                  disabled={isEvalLocked}
                   placeholder="Ghi nhận xét về nề nếp, sinh hoạt, sự tiến bộ của em..."
                   value={evalNote}
                   onChange={(e) => setEvalNote(e.target.value)}
@@ -1246,22 +1511,33 @@ export default function TeacherContactBookPage() {
                   type="text"
                   className="input"
                   maxLength={500}
-                  disabled={Boolean(selectedStudent.evaluation?.isAcknowledged)}
+                  disabled={isEvalLocked}
                   placeholder="Ví dụ: Nhắc phụ huynh bọc lại vở bài tập Toán của con..."
                   value={evalRemind}
                   onChange={(e) => setEvalRemind(e.target.value)}
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="btn btn--outline"
                   onClick={() => setSelectedStudent(null)}
                 >
-                  {selectedStudent.evaluation?.isAcknowledged ? 'Đóng' : 'Hủy'}
+                  {isEvalLocked ? 'Đóng' : 'Hủy'}
                 </button>
-                {!selectedStudent.evaluation?.isAcknowledged && (
+                {selectedStudent.evaluation && !isEvalLocked && (
+                  <button
+                    type="button"
+                    className="btn btn--secondary"
+                    disabled={finalizingId === selectedStudent.evaluation.id}
+                    onClick={() => handleFinalizeEvaluation(selectedStudent.evaluation!.id)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
+                    <Lock size={15} /> Chốt nhận xét
+                  </button>
+                )}
+                {!isEvalLocked && (
                   <button
                     type="button"
                     className="btn btn--primary"
@@ -1273,7 +1549,8 @@ export default function TeacherContactBookPage() {
                 )}
               </div>
             </div>
-          )}
+          );
+        })()}
       </GeometricModal>
     </div>
   );

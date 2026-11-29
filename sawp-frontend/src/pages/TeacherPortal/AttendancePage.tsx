@@ -32,6 +32,7 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { CustomSelect } from '../../components/common/CustomSelect';
 import { DateInput } from '../../components/common/DateInput';
 import { GeometricModal } from '../../components/common/GeometricModal';
+import { PaginationBar } from '../../components/common/PaginationBar';
 import { ContactNotesModal } from '../../components/attendance/ContactNotesModal';
 import { AbsenceFollowUpPanel } from '../../components/attendance/AbsenceFollowUpPanel';
 
@@ -99,7 +100,13 @@ export default function AttendancePage() {
   const [rejectNote, setRejectNote] = useState('');
   const [rejectSending, setRejectSending] = useState(false);
   const [supplementReason, setSupplementReason] = useState('');
+  const [sheetPage, setSheetPage] = useState(1);
+  const [sheetPageSize, setSheetPageSize] = useState(15);
   const todayStr = todayIso();
+
+  useEffect(() => {
+    setSheetPage(1);
+  }, [classId, date, session]);
 
   useEffect(() => {
     const qDate = searchParams.get('date');
@@ -662,6 +669,8 @@ export default function AttendancePage() {
             aria-labelledby="attendance-class-label"
             value={classId ?? ''}
             disabled={classes.length === 0}
+            searchable
+            searchPlaceholder="Tìm theo tên lớp, năm học..."
             onChange={(e) => {
               if (guardDirty()) setClassId(Number(e.target.value));
             }}
@@ -1188,16 +1197,31 @@ export default function AttendancePage() {
           )}
 
           {!vm.loading && !vm.error && vm.sheet && vm.sheet.entries.length > 0 && (
-            <AttendanceRosterTable
-              entries={vm.sheet.entries}
-              draft={vm.draft}
-              disabled={!canEdit || vm.saving}
-              onStatusChange={vm.setStatus}
-              onRemarksChange={vm.setRemarks}
-              onCorrect={isOfficeStaff && !canEdit ? openCorrectModal : undefined}
-              onOpenContactNotes={canViewContactNotes ? setContactEntry : undefined}
-              contactNotesDisabled={vm.saving || vm.isDirty}
-            />
+            <>
+              <AttendanceRosterTable
+                entries={vm.sheet.entries.slice((sheetPage - 1) * sheetPageSize, sheetPage * sheetPageSize)}
+                draft={vm.draft}
+                disabled={!canEdit || vm.saving}
+                onStatusChange={vm.setStatus}
+                onRemarksChange={vm.setRemarks}
+                onCorrect={isOfficeStaff && !canEdit ? openCorrectModal : undefined}
+                onOpenContactNotes={canViewContactNotes ? setContactEntry : undefined}
+                contactNotesDisabled={vm.saving || vm.isDirty}
+                rowOffset={(sheetPage - 1) * sheetPageSize}
+              />
+              <PaginationBar
+                pageIndex={sheetPage}
+                pageSize={sheetPageSize}
+                totalCount={vm.sheet.entries.length}
+                onPageChange={setSheetPage}
+                onPageSizeChange={(size) => {
+                  setSheetPageSize(size);
+                  setSheetPage(1);
+                }}
+                pageSizeOptions={[10, 15, 25, 50]}
+                itemLabel="học sinh"
+              />
+            </>
           )}
 
           {canEdit && isSupplementingPastDay && vm.sheet && vm.sheet.entries.length > 0 && (

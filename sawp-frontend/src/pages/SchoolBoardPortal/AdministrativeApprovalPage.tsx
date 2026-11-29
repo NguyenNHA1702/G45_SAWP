@@ -557,25 +557,27 @@ export default function AdministrativeApprovalPage() {
                       <History size={15} /> Lịch sử
                     </button>
 
-                    {/* View details button for all requests */}
-                    <button
-                      type="button"
-                      className="btn btn--outline"
-                      onClick={() => {
-                        setSelectedReq(req);
-                        setDecisionModalOpen(true);
-                      }}
-                      style={{
-                        padding: '7px 14px',
-                        fontSize: 13,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                      }}
-                      title="Xem toàn bộ hồ sơ chi tiết và ý kiến thẩm định"
-                    >
-                      <Eye size={15} /> Xem chi tiết
-                    </button>
+                    {/* View details button for non-pending requests (pending already has Phê duyệt / Từ chối) */}
+                    {!isPending && (
+                      <button
+                        type="button"
+                        className="btn btn--outline"
+                        onClick={() => {
+                          setSelectedReq(req);
+                          setDecisionModalOpen(true);
+                        }}
+                        style={{
+                          padding: '7px 14px',
+                          fontSize: 13,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                        title="Xem toàn bộ hồ sơ chi tiết và ý kiến thẩm định"
+                      >
+                        <Eye size={15} /> Xem chi tiết
+                      </button>
+                    )}
 
                     {/* Action buttons */}
                     {isPending && (

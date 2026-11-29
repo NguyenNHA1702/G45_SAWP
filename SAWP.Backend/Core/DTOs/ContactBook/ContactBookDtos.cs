@@ -116,6 +116,10 @@ public class StudentEvaluationDto
     public DateTime? AcknowledgedAt { get; set; }
     public string? AcknowledgedByGuardianName { get; set; }
     public string? ParentFeedback { get; set; }
+    public bool IsFinalized { get; set; }
+    public DateTime? FinalizedAt { get; set; }
+    public bool IsManuallyUnlocked { get; set; }
+    public bool IsLocked { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 

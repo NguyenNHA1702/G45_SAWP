@@ -891,25 +891,59 @@ public class EContactBookServiceTests
         updated.Data.Attachments.Should().Contain(a => a.FileType == "Video");
         updated.Data.Attachments.Should().NotContain(a => a.FileName == "old.png");
 
-        // #25b: Mid-week class transfer — Week 1 eval written in Class 3 is surfaced & editable by Class 4 homeroom teacher
+        // #25b: Mid-week class transfer — current week eval written in Class 3 is surfaced & editable by Class 4 homeroom teacher
+        var start = syActive.StartDate.Date;
+        int diff = ((int)start.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
+        var currentWeek = Math.Max(1, (int)((vnToday - start.AddDays(-diff)).TotalDays / 7) + 1);
         _context.StudentEvaluations.Add(new StudentEvaluation
         {
             Id = 77, StudentId = 1, ClassId = 3, SchoolYearId = 3, TeacherUserId = 10,
-            WeekNumber = 1, EvaluationDate = vnToday, Rating = "Good", TeacherNote = "GV lớp cũ đã nhận xét đầu tuần."
+            WeekNumber = currentWeek, EvaluationDate = vnToday, Rating = "Good", TeacherNote = "GV lớp cũ đã nhận xét đầu tuần."
         });
         await _context.SaveChangesAsync();
 
-        var transferRoster = await _service.GetClassEvaluationsRosterAsync(11, 4, 1);
+        var transferRoster = await _service.GetClassEvaluationsRosterAsync(11, 4, currentWeek);
         transferRoster.Success.Should().BeTrue();
         transferRoster.Data!.Single(r => r.StudentId == 1).Evaluation.Should().NotBeNull();
         transferRoster.Data![0].Evaluation!.Id.Should().Be(77);
 
         var updateAfterTransfer = await _service.CreateOrUpdateEvaluationAsync(11, new CreateStudentEvaluationDto
         {
-            Id = 77, StudentId = 1, ClassId = 4, WeekNumber = 1, EvaluationDate = vnToday,
-            Rating = "Excellent", TeacherNote = "GV lớp mới cập nhật tiếp nhận xét tuần 1."
+            Id = 77, StudentId = 1, ClassId = 4, WeekNumber = currentWeek, EvaluationDate = vnToday,
+            Rating = "Excellent", TeacherNote = "GV lớp mới cập nhật tiếp nhận xét tuần hiện tại."
         });
         updateAfterTransfer.Success.Should().BeTrue();
         updateAfterTransfer.Data!.ClassId.Should().Be(4);
+
+        // Past week auto-lock & manual unlock flow
+        var pastEval = new StudentEvaluation
+        {
+            Id = 78, StudentId = 1, ClassId = 4, SchoolYearId = 3, TeacherUserId = 11,
+            WeekNumber = 1, EvaluationDate = vnToday.AddDays(-14), Rating = "Good", TeacherNote = "Nhận xét tuần 1 đã kết thúc."
+        };
+        _context.StudentEvaluations.Add(pastEval);
+        await _context.SaveChangesAsync();
+
+        var blockedEdit = await _service.CreateOrUpdateEvaluationAsync(11, new CreateStudentEvaluationDto
+        {
+            Id = 78, StudentId = 1, ClassId = 4, WeekNumber = 1, EvaluationDate = vnToday.AddDays(-14),
+            Rating = "Excellent", TeacherNote = "Sửa khi chưa mở khóa phải bị chặn."
+        });
+        blockedEdit.Success.Should().BeFalse();
+
+        var unlocked = await _service.UnlockEvaluationAsync(11, 78);
+        unlocked.Success.Should().BeTrue();
+        unlocked.Data!.IsLocked.Should().BeFalse();
+
+        var editedAfterUnlock = await _service.CreateOrUpdateEvaluationAsync(11, new CreateStudentEvaluationDto
+        {
+            Id = 78, StudentId = 1, ClassId = 4, WeekNumber = 1, EvaluationDate = vnToday.AddDays(-14),
+            Rating = "Excellent", TeacherNote = "Đã mở khóa nên sửa thành công."
+        });
+        editedAfterUnlock.Success.Should().BeTrue();
+
+        var reLocked = await _service.FinalizeEvaluationAsync(11, 78);
+        reLocked.Success.Should().BeTrue();
+        reLocked.Data!.IsLocked.Should().BeTrue();
     }
 }

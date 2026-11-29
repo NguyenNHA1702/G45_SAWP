@@ -114,6 +114,10 @@ export interface StudentEvaluationDto {
   acknowledgedAt?: string;
   acknowledgedByGuardianName?: string;
   parentFeedback?: string;
+  isFinalized?: boolean;
+  finalizedAt?: string;
+  isManuallyUnlocked?: boolean;
+  isLocked?: boolean;
   createdAt: string;
 }
 

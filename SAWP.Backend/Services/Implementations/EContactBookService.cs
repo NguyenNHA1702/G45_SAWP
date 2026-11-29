@@ -991,6 +991,10 @@ public class EContactBookService : IEContactBookService
                 .Where(u => evalTeacherIds.Contains(u.Id))
                 .ToDictionaryAsync(u => u.Id, u => u.FullName, cancellationToken);
 
+        var classSchoolYear = targetClass.SchoolYear
+            ?? await _context.SchoolYears.AsNoTracking().FirstOrDefaultAsync(sy => sy.Id == targetClass.SchoolYearId, cancellationToken);
+        var currentWeek = ComputeCurrentSchoolWeek(classSchoolYear);
+
         var result = activeStudents.Select(s =>
         {
             var eval = existingEvaluations
@@ -1007,7 +1011,7 @@ public class EContactBookService : IEContactBookService
                 };
             }
 
-            var dto = MapToDto(eval, s.FullName, s.StudentCode, eval.Class?.ClassName ?? targetClass.ClassName);
+            var dto = MapToDto(eval, s.FullName, s.StudentCode, eval.Class?.ClassName ?? targetClass.ClassName, currentWeek);
             if (teacherNameMap.TryGetValue(eval.TeacherUserId, out var tName) && !string.IsNullOrWhiteSpace(tName))
             {
                 dto.TeacherName = tName;
@@ -1066,7 +1070,19 @@ public class EContactBookService : IEContactBookService
             .ThenByDescending(se => se.EvaluationDate)
             .ToListAsync(cancellationToken);
 
-        var result = evaluations.Select(e => MapToDto(e, student.FullName, student.StudentCode, e.Class.ClassName)).ToList();
+        var syIds = evaluations.Select(e => e.SchoolYearId ?? e.Class.SchoolYearId).Distinct().ToList();
+        var schoolYearMap = syIds.Count == 0
+            ? new Dictionary<int, SchoolYear>()
+            : await _context.SchoolYears.AsNoTracking()
+                .Where(sy => syIds.Contains(sy.Id))
+                .ToDictionaryAsync(sy => sy.Id, cancellationToken);
+
+        var result = evaluations.Select(e =>
+        {
+            var syId = e.SchoolYearId ?? e.Class.SchoolYearId;
+            schoolYearMap.TryGetValue(syId, out var sy);
+            return MapToDto(e, student.FullName, student.StudentCode, e.Class.ClassName, ComputeCurrentSchoolWeek(sy));
+        }).ToList();
         return ApiResponse<List<StudentEvaluationDto>>.Ok(result);
     }
 
@@ -1186,6 +1202,14 @@ public class EContactBookService : IEContactBookService
             if (existing.IsAcknowledged)
             {
                 return ApiResponse<StudentEvaluationDto>.Fail(SystemMessages.MSG09);
+            }
+
+            var evalCurrentWeek = ComputeCurrentSchoolWeek(schoolYear);
+            if (IsEvaluationLocked(existing, evalCurrentWeek))
+            {
+                return ApiResponse<StudentEvaluationDto>.Fail(
+                    SystemMessages.MSG09,
+                    new List<string> { "Phiếu nhận xét đã được chốt. Vui lòng nhấn \"Mở khóa nhận xét\" trước khi chỉnh sửa." });
             }
 
             existing.SchoolYearId ??= targetClass.SchoolYearId;
@@ -1354,9 +1378,129 @@ public class EContactBookService : IEContactBookService
         return ApiResponse<StudentEvaluationDto>.Ok(dto, SystemMessages.MSG53);
     }
 
+    public async Task<ApiResponse<StudentEvaluationDto>> FinalizeEvaluationAsync(int teacherUserId, int evaluationId, CancellationToken cancellationToken = default)
+    {
+        var eval = await _context.StudentEvaluations
+            .Include(e => e.Student)
+            .Include(e => e.Class).ThenInclude(c => c.SchoolYear)
+            .FirstOrDefaultAsync(e => e.Id == evaluationId, cancellationToken);
+
+        if (eval == null)
+        {
+            return ApiResponse<StudentEvaluationDto>.Fail(SystemMessages.MSG43);
+        }
+
+        var staff = await _context.StaffProfiles.AsNoTracking().FirstOrDefaultAsync(sp => sp.UserId == teacherUserId, cancellationToken);
+        if (staff == null || eval.Class.HomeroomTeacherId != staff.Id)
+        {
+            return ApiResponse<StudentEvaluationDto>.Fail(SystemMessages.MSG20);
+        }
+
+        eval.IsFinalized = true;
+        eval.FinalizedAt = DateTime.UtcNow;
+        eval.IsManuallyUnlocked = false;
+        eval.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        var currentWeek = ComputeCurrentSchoolWeek(eval.Class.SchoolYear);
+        return ApiResponse<StudentEvaluationDto>.Ok(MapToDto(eval, eval.Student.FullName, eval.Student.StudentCode, eval.Class.ClassName, currentWeek), "Đã chốt phiếu nhận xét.");
+    }
+
+    public async Task<ApiResponse<StudentEvaluationDto>> UnlockEvaluationAsync(int teacherUserId, int evaluationId, CancellationToken cancellationToken = default)
+    {
+        var eval = await _context.StudentEvaluations
+            .Include(e => e.Student)
+            .Include(e => e.Class).ThenInclude(c => c.SchoolYear)
+            .FirstOrDefaultAsync(e => e.Id == evaluationId, cancellationToken);
+
+        if (eval == null)
+        {
+            return ApiResponse<StudentEvaluationDto>.Fail(SystemMessages.MSG43);
+        }
+
+        var staff = await _context.StaffProfiles.AsNoTracking().FirstOrDefaultAsync(sp => sp.UserId == teacherUserId, cancellationToken);
+        if (staff == null || eval.Class.HomeroomTeacherId != staff.Id)
+        {
+            return ApiResponse<StudentEvaluationDto>.Fail(SystemMessages.MSG20);
+        }
+
+        if (eval.IsAcknowledged)
+        {
+            return ApiResponse<StudentEvaluationDto>.Fail(
+                SystemMessages.MSG09,
+                new List<string> { "Phiếu nhận xét đã được phụ huynh xác nhận (BR-59), không thể mở khóa chỉnh sửa." });
+        }
+
+        eval.IsFinalized = false;
+        eval.FinalizedAt = null;
+        eval.IsManuallyUnlocked = true;
+        eval.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        var currentWeek = ComputeCurrentSchoolWeek(eval.Class.SchoolYear);
+        return ApiResponse<StudentEvaluationDto>.Ok(MapToDto(eval, eval.Student.FullName, eval.Student.StudentCode, eval.Class.ClassName, currentWeek), "Đã mở khóa phiếu nhận xét để chỉnh sửa.");
+    }
+
+    public async Task<ApiResponse<int>> FinalizeWeekEvaluationsAsync(int teacherUserId, int classId, int weekNumber, CancellationToken cancellationToken = default)
+    {
+        var targetClass = await _context.Classes.FirstOrDefaultAsync(c => c.Id == classId, cancellationToken);
+        if (targetClass == null)
+        {
+            return ApiResponse<int>.Fail(SystemMessages.MSG43);
+        }
+
+        var staff = await _context.StaffProfiles.AsNoTracking().FirstOrDefaultAsync(sp => sp.UserId == teacherUserId, cancellationToken);
+        if (staff == null || targetClass.HomeroomTeacherId != staff.Id)
+        {
+            return ApiResponse<int>.Fail(SystemMessages.MSG20);
+        }
+
+        var evals = await _context.StudentEvaluations
+            .Where(e => e.ClassId == classId && e.WeekNumber == weekNumber)
+            .ToListAsync(cancellationToken);
+
+        int count = 0;
+        var now = DateTime.UtcNow;
+        foreach (var ev in evals)
+        {
+            if (!ev.IsFinalized || ev.IsManuallyUnlocked)
+            {
+                ev.IsFinalized = true;
+                ev.FinalizedAt ??= now;
+                ev.IsManuallyUnlocked = false;
+                ev.UpdatedAt = now;
+                count++;
+            }
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+        return ApiResponse<int>.Ok(count, $"Đã chốt {count} phiếu nhận xét của tuần {weekNumber}.");
+    }
+
     #endregion
 
-    private static StudentEvaluationDto MapToDto(StudentEvaluation e, string studentName, string studentCode, string className)
+    private static int? ComputeCurrentSchoolWeek(SchoolYear? schoolYear)
+    {
+        if (schoolYear == null) return null;
+        var start = schoolYear.StartDate.Date;
+        int diff = ((int)start.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
+        var week1Monday = start.AddDays(-diff);
+        var vnToday = DateTime.UtcNow.AddHours(7).Date;
+        if (vnToday < week1Monday) return 0;
+        return Math.Max(1, (int)((vnToday - week1Monday).TotalDays / 7) + 1);
+    }
+
+    private static bool IsEvaluationLocked(StudentEvaluation e, int? currentWeek)
+    {
+        if (e.IsAcknowledged) return true;
+        if (e.IsFinalized) return true;
+        if (currentWeek.HasValue && e.WeekNumber < currentWeek.Value && !e.IsManuallyUnlocked) return true;
+        return false;
+    }
+
+    private static StudentEvaluationDto MapToDto(StudentEvaluation e, string studentName, string studentCode, string className, int? currentWeek = null)
     {
         List<string> badges = new();
         try
@@ -1388,6 +1532,10 @@ public class EContactBookService : IEContactBookService
             AcknowledgedAt = UtcDateTimeHelper.Normalize(e.AcknowledgedAt),
             AcknowledgedByGuardianName = e.AcknowledgedByGuardian?.FullName,
             ParentFeedback = e.ParentFeedback,
+            IsFinalized = e.IsFinalized,
+            FinalizedAt = UtcDateTimeHelper.Normalize(e.FinalizedAt),
+            IsManuallyUnlocked = e.IsManuallyUnlocked,
+            IsLocked = IsEvaluationLocked(e, currentWeek),
             CreatedAt = UtcDateTimeHelper.Normalize(e.CreatedAt)
         };
     }

@@ -96,12 +96,12 @@ export default function AdministrativeRequestsPage() {
   // Lấy danh sách lớp để chọn khi xin chuyển lớp
   const fetchClasses = useCallback(async () => {
     try {
-      const res = await classApi.getClasses();
+      const res = await classApi.getClasses(undefined, undefined, 'Active');
       if (res.success && Array.isArray(res.data)) {
         setClasses(res.data);
       }
     } catch {
-      // Bỏ qua lỗi ngầm
+      toast.error('Không thể tải danh sách lớp khả dụng.');
     }
   }, []);
 

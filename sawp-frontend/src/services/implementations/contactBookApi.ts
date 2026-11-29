@@ -97,4 +97,23 @@ export const contactBookApi = {
     const res = await apiClient.post<ApiResponse<StudentEvaluationDto>>(`/contact-book/evaluations/${id}/acknowledge`, payload);
     return res.data;
   },
+
+  finalizeEvaluation: async (id: number): Promise<ApiResponse<StudentEvaluationDto>> => {
+    const res = await apiClient.post<ApiResponse<StudentEvaluationDto>>(`/contact-book/evaluations/${id}/finalize`);
+    return res.data;
+  },
+
+  unlockEvaluation: async (id: number): Promise<ApiResponse<StudentEvaluationDto>> => {
+    const res = await apiClient.post<ApiResponse<StudentEvaluationDto>>(`/contact-book/evaluations/${id}/unlock`);
+    return res.data;
+  },
+
+  finalizeWeekEvaluations: async (classId: number, weekNumber: number): Promise<ApiResponse<number>> => {
+    const res = await apiClient.post<ApiResponse<number>>(
+      `/contact-book/classes/${classId}/evaluations/finalize-week`,
+      null,
+      { params: { weekNumber } }
+    );
+    return res.data;
+  },
 };

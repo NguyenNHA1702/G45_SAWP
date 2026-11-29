@@ -116,8 +116,8 @@ export default function EContactBookPage() {
     }
   }, [activeChild?.studentId, activeChild?.currentClassId]);
 
-  const loadFeed = async (classId: number) => {
-    setPostsLoading(true);
+  const loadFeed = async (classId: number, silent = false) => {
+    if (!silent) setPostsLoading(true);
     try {
       const res = await contactBookApi.getClassPosts(classId);
       if (res.success && res.data) {
@@ -126,7 +126,7 @@ export default function EContactBookPage() {
     } catch {
       // silent
     } finally {
-      setPostsLoading(false);
+      if (!silent) setPostsLoading(false);
     }
   };
 
@@ -184,8 +184,23 @@ export default function EContactBookPage() {
         toast.error(res.errors?.[0] || res.message || 'Không thể thực hiện thao tác.');
         return;
       }
+      setPosts((prev) =>
+        prev.map((p) => {
+          if (p.id !== postId) return p;
+          const isSame = p.userHasReacted && (p.userReactionType?.toLowerCase() === reactionType.toLowerCase() || (!p.userReactionType && reactionType === 'Heart'));
+          if (isSame) {
+            return { ...p, userHasReacted: false, userReactionType: undefined, reactionCount: Math.max(0, p.reactionCount - 1) };
+          }
+          return {
+            ...p,
+            userHasReacted: true,
+            userReactionType: reactionType,
+            reactionCount: p.userHasReacted ? p.reactionCount : p.reactionCount + 1,
+          };
+        })
+      );
       if (activeChild?.currentClassId) {
-        loadFeed(activeChild.currentClassId);
+        void loadFeed(activeChild.currentClassId, true);
       }
     } catch (err: unknown) {
       const apiErr = asApiError(err);
@@ -199,8 +214,11 @@ export default function EContactBookPage() {
       const res = await contactBookApi.deleteComment(commentId);
       if (res.success) {
         toast.success('Đã xóa bình luận.');
+        setPosts((prev) =>
+          prev.map((p) => ({ ...p, comments: p.comments.filter((c) => c.id !== commentId) }))
+        );
         if (activeChild?.currentClassId) {
-          loadFeed(activeChild.currentClassId);
+          void loadFeed(activeChild.currentClassId, true);
         }
       } else {
         toast.error(res.errors?.[0] || res.message || 'Không thể xóa bình luận.');
@@ -225,8 +243,14 @@ export default function EContactBookPage() {
       if (res.success) {
         toast.success('Đã gửi bình luận');
         setCommentInputs((prev) => ({ ...prev, [postId]: '' }));
+        if (res.data) {
+          const newComment = res.data;
+          setPosts((prev) =>
+            prev.map((p) => (p.id === postId ? { ...p, comments: [...p.comments, newComment] } : p))
+          );
+        }
         if (activeChild?.currentClassId) {
-          loadFeed(activeChild.currentClassId);
+          void loadFeed(activeChild.currentClassId, true);
         }
       } else {
         toast.error(res.errors?.[0] || res.message || 'Lỗi khi gửi bình luận');
@@ -650,7 +674,24 @@ export default function EContactBookPage() {
                       </div>
                     </div>
 
-                    <div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {ev.isLocked && !ev.isAcknowledged && (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            background: '#E0E7FF',
+                            color: '#3730A3',
+                            padding: '4px 10px',
+                            borderRadius: 999,
+                            fontWeight: 700,
+                            fontSize: '0.8rem',
+                          }}
+                        >
+                          🔒 Đã chốt nhận xét
+                        </span>
+                      )}
                       {ev.isAcknowledged ? (
                         <span
                           style={{
