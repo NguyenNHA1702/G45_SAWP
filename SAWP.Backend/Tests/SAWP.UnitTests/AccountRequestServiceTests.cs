@@ -336,4 +336,31 @@ public class AccountRequestServiceTests : TestBase
         res.Success.Should().BeTrue();
         _links.Verify(l => l.SendActivationLinkAsync(user, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
+
+    [Fact]
+    public async Task CheckBug2nd_08_ResendActivation_AllowsEmailFromDeactivatedAccount()
+    {
+        var g = AddGuardian(10, "sai@example.com");
+        var request = AddSubmittedRequest(1, g);
+        await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { ApproveAllValid = true });
+        var row = request.Items.Single();
+        var user = _users.Single(u => u.Email == "sai@example.com");
+        row.CreatedUser = user;
+
+        _users.Add(new User
+        {
+            Id = 999,
+            Username = "old_ph@example.com",
+            Email = "old_ph@example.com",
+            FullName = "Old Deactivated",
+            Status = AccountStatus.Deactivated,
+            UserRoles = { new UserRole { Role = ParentRole } }
+        });
+
+        var res = await _service.ResendActivationAsync(OfficeId, row.Id, new ResendActivationDto { Email = "old_ph@example.com" });
+
+        res.Success.Should().BeTrue();
+        user.Email.Should().Be("old_ph@example.com");
+        g.Email.Should().Be("old_ph@example.com");
+    }
 }

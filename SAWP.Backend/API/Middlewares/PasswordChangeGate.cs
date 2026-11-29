@@ -16,6 +16,7 @@ public class PasswordChangeGate
     private static readonly (string Method, string Path)[] Allowed =
     {
         ("POST", "/api/auth/change-password"),
+        ("POST", "/api/auth/logout"),
         ("GET", "/api/auth/me"),
         ("GET", "/api/auth/profile"),
     };

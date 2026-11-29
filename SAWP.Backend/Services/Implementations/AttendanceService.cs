@@ -535,6 +535,7 @@ public class AttendanceService : IAttendanceService
 
         // V6: ExcusedAbsence nếu có đơn Approved trên hệ thống thì hợp lệ; nếu xin phép ngoài hệ thống (chưa có đơn duyệt) thì bắt buộc có ghi chú >= 5 ký tự
         // AT-04: Không cho phép đánh dấu Vắng không phép nếu học sinh đã có đơn nghỉ được duyệt
+        var correctionReason = string.IsNullOrWhiteSpace(dto.CorrectionReason) ? null : dto.CorrectionReason.Trim();
         var leaves = await _unitOfWork.Attendance.GetActiveLeavesCoveringDateAsync(rosterIds, targetDate, session, ct);
         foreach (var entry in dto.Entries)
         {
@@ -542,9 +543,11 @@ public class AttendanceService : IAttendanceService
             {
                 var wasAlreadyExcused = existingRecords.TryGetValue(entry.StudentId, out var prevRec)
                     && prevRec.Status == AttendanceStatus.ExcusedAbsence;
+                var remarksUnchanged = wasAlreadyExcused
+                    && string.Equals((prevRec!.Remarks ?? string.Empty).Trim(), (entry.Remarks ?? string.Empty).Trim(), StringComparison.Ordinal);
                 var hasApprovedLeave = leaves.TryGetValue(entry.StudentId, out var leave) && leave.Status == RequestStatus.Approved;
                 var hasValidExternalRemarks = !string.IsNullOrWhiteSpace(entry.Remarks) && entry.Remarks.Trim().Length >= 5;
-                if (!wasAlreadyExcused && !hasApprovedLeave && !hasValidExternalRemarks)
+                if (!remarksUnchanged && !hasApprovedLeave && !hasValidExternalRemarks)
                 {
                     var studentCode = rosterMap.TryGetValue(entry.StudentId, out var s) ? s.StudentCode : entry.StudentId.ToString();
                     return ApiResponse<AttendanceSubmitResultDto>.Fail(
@@ -561,7 +564,7 @@ public class AttendanceService : IAttendanceService
             }
         }
 
-        var changes = new List<(int StudentId, AttendanceStatus? OldStatus, AttendanceStatus NewStatus, bool RemarksChanged)>();
+        var changes = new List<(int StudentId, AttendanceStatus? OldStatus, AttendanceStatus NewStatus, string? OldRemarks, string? NewRemarks)>();
         foreach (var entry in dto.Entries)
         {
             existingRecords.TryGetValue(entry.StudentId, out var existing);
@@ -570,7 +573,7 @@ public class AttendanceService : IAttendanceService
 
             if (existing == null || oldStatus != entry.Status || remarksChanged)
             {
-                changes.Add((entry.StudentId, oldStatus, entry.Status, remarksChanged));
+                changes.Add((entry.StudentId, oldStatus, entry.Status, existing?.Remarks, entry.Remarks));
             }
         }
 
@@ -597,7 +600,8 @@ public class AttendanceService : IAttendanceService
                     var hasChanged = rec.ClassId != classId
                         || rec.Status != entry.Status
                         || (rec.Remarks ?? string.Empty) != (entry.Remarks ?? string.Empty)
-                        || rec.LeaveRequestId != leaveRequestId;
+                        || rec.LeaveRequestId != leaveRequestId
+                        || (correctionReason != null && rec.CorrectionReason != correctionReason);
                     var needsTeacherConfirmation = !IsTeacherSubmittedRecord(rec);
 
                     if (hasChanged || needsTeacherConfirmation)
@@ -605,6 +609,10 @@ public class AttendanceService : IAttendanceService
                         rec.ClassId = classId;
                         rec.Status = entry.Status;
                         rec.Remarks = entry.Remarks;
+                        if (correctionReason != null)
+                        {
+                            rec.CorrectionReason = correctionReason;
+                        }
                         rec.LeaveRequestId = leaveRequestId;
                         rec.UpdatedAt = utcNow;
                         rec.UpdatedByUserId = userId;
@@ -623,6 +631,7 @@ public class AttendanceService : IAttendanceService
                         Session = session,
                         Status = entry.Status,
                         Remarks = entry.Remarks,
+                        CorrectionReason = correctionReason,
                         RecordedByUserId = userId,
                         CreatedAt = utcNow,
                         // Đánh dấu bản ghi do GV nộp (kể cả khi giữ nguyên Vắng có phép) để tách biệt với bản ghi tự sinh từ đơn nghỉ (A3)
@@ -750,8 +759,8 @@ public class AttendanceService : IAttendanceService
             if (changes.Count > 0)
             {
                 var action = existingRecords.Count == 0 ? AuditActions.AttendanceSubmit : AuditActions.AttendanceUpdate;
-                var oldValues = changes.Select(c => new { c.StudentId, Status = c.OldStatus?.ToString() }).ToList();
-                var newValues = changes.Select(c => new { c.StudentId, Status = c.NewStatus.ToString() }).ToList();
+                var oldValues = changes.Select(c => new { c.StudentId, Status = c.OldStatus?.ToString(), Remarks = c.OldRemarks }).ToList();
+                var newValues = changes.Select(c => new { c.StudentId, Status = c.NewStatus.ToString(), Remarks = c.NewRemarks, CorrectionReason = correctionReason }).ToList();
                 // TODO: pass the client IP address; it is not recorded yet.
                 await _auditService.LogActionAsync(userId, action, nameof(AttendanceRecord), $"{classId}:{targetDate:yyyy-MM-dd}:{session}", oldValues, newValues, null, ct);
                 await _unitOfWork.SaveChangesAsync(ct);
@@ -1733,19 +1742,19 @@ public class AttendanceService : IAttendanceService
     {
         if (dto.Date == default)
         {
-            return ApiResponse<bool>.Fail("MSG01", "Ngày điểm danh là bắt buộc.");
+            return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Ngày điểm danh là bắt buộc." });
         }
 
         var targetDate = dto.Date.Date;
         if (targetDate > _clock.Today)
         {
-            return ApiResponse<bool>.Fail("MSG01", "Không thể yêu cầu điểm danh lại cho ngày trong tương lai.");
+            return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Không thể yêu cầu điểm danh lại cho ngày trong tương lai." });
         }
 
         var reason = dto.Reason?.Trim() ?? string.Empty;
         if (reason.Length < 5 || reason.Length > 500)
         {
-            return ApiResponse<bool>.Fail("MSG01", "Vui lòng nhập lý do yêu cầu điểm danh lại (từ 5 đến 500 ký tự).");
+            return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng nhập lý do yêu cầu điểm danh lại (từ 5 đến 500 ký tự)." });
         }
 
         var cls = await _unitOfWork.Repository<Class>()
@@ -1768,7 +1777,7 @@ public class AttendanceService : IAttendanceService
         var schoolYearId = cls.SchoolYearId > 0 ? cls.SchoolYearId : (int?)null;
         if (!await ValidateSchoolDayAsync(targetDate, schoolYearId, ct))
         {
-            return ApiResponse<bool>.Fail("MSG01", "Ngày đã chọn không phải ngày học.");
+            return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Ngày đã chọn không phải ngày học." });
         }
 
         // Nếu là hôm nay, chỉ cho phép gửi yêu cầu khi bảng đã bị khóa (GV đã nộp)
@@ -1792,7 +1801,7 @@ public class AttendanceService : IAttendanceService
 
         if (officeStaffUserIds.Count == 0)
         {
-            return ApiResponse<bool>.Fail("MSG01", "Không tìm thấy tài khoản Giáo vụ đang hoạt động để tiếp nhận yêu cầu.");
+            return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Không tìm thấy tài khoản Giáo vụ đang hoạt động để tiếp nhận yêu cầu." });
         }
 
         var requester = await _unitOfWork.Repository<User>()

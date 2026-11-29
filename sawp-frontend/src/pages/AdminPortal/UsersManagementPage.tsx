@@ -591,27 +591,31 @@ export default function UsersManagementPage() {
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setEditingRolesUser(null)}><X size={15} /></button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {roles.map((r) => (
-                <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={selectedRoles.includes(r.name)}
-                    onChange={() => toggleRoleInList(selectedRoles, r.name, setSelectedRoles)}
-                    // OVR-04 / BR-68: Parent is never combined with another role
-                    disabled={
-                      !selectedRoles.includes(r.name) &&
-                      selectedRoles.length > 0 &&
-                      (r.name === UserRole.Parent || selectedRoles.includes(UserRole.Parent))
-                    }
-                  />
-                  <strong>{r.name}</strong>
-                  {r.description && <span style={{ fontSize: 12, color: 'var(--color-muted-fg)' }}>— {r.description}</span>}
-                </label>
-              ))}
+              {editingRolesUser.roles.includes(UserRole.Parent) ? (
+                <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+                  Tài khoản Phụ huynh được tạo và quản lý qua luồng Yêu cầu cấp tài khoản (UC-67/68), không thể chuyển sang vai trò khác (BR-66, BR-68).
+                </p>
+              ) : (
+                roles
+                  .filter((r) => r.name !== UserRole.Parent)
+                  .map((r) => (
+                    <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={selectedRoles.includes(r.name)}
+                        onChange={() => toggleRoleInList(selectedRoles, r.name, setSelectedRoles)}
+                      />
+                      <strong>{r.name}</strong>
+                      {r.description && <span style={{ fontSize: 12, color: 'var(--color-muted-fg)' }}>— {r.description}</span>}
+                    </label>
+                  ))
+              )}
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setEditingRolesUser(null)}>Hủy</button>
-              <button type="button" className="btn btn--primary btn--sm" onClick={handleSaveRoles}>Lưu vai trò</button>
+              {!editingRolesUser.roles.includes(UserRole.Parent) && (
+                <button type="button" className="btn btn--primary btn--sm" onClick={handleSaveRoles}>Lưu vai trò</button>
+              )}
             </div>
           </div>
         </div>

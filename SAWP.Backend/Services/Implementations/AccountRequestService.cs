@@ -305,7 +305,9 @@ public class AccountRequestService : IAccountRequestService
             var lower = newEmail.ToLowerInvariant();
             var taken = await _unitOfWork.Users.Query()
                 .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
-                .Where(u => u.Id != user.Id && (u.Email.ToLower() == lower || u.Username.ToLower() == lower))
+                .Where(u => u.Id != user.Id
+                            && u.Status != AccountStatus.Deactivated
+                            && (u.Email.ToLower() == lower || u.Username.ToLower() == lower))
                 .ToListAsync(ct);
             if (taken.Count > 0)
             {

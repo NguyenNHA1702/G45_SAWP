@@ -530,4 +530,38 @@ public class AdminServiceTests : TestBase
         lunchDays.Should().HaveCount(1, "Không được ghi dở dang bất kỳ ngày nào khi có ngày bị khóa");
         UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    [Fact]
+    public async Task CheckBug2nd_02_03_ProfileLinkRoleSeparation_AndNoManualParentRole()
+    {
+        var teacherUser = Account(50, "Teacher", AccountStatus.Active);
+        var parentUser = Account(51, "Parent", AccountStatus.Active);
+        _users.AddRange(new[] { teacherUser, parentUser });
+        SetupRepository(new List<Guardian> { new() { Id = 10, FullName = "PH Test", PhoneNumber = "0909000111" } });
+        SetupRepository(new List<StaffProfile> { new() { Id = 12, UserId = 50, StaffCode = "STF050", Position = "Teacher", Department = "TH" } });
+
+        // #2: Teacher cannot link to Guardian; Parent cannot link to Staff
+        var linkGuardianToTeacher = await _service.UpdateUserProfileLinkAsync(
+            1, 50, new UpdateUserProfileLinkDto { ProfileType = "Guardian", ProfileId = 10 });
+        linkGuardianToTeacher.Success.Should().BeFalse();
+        linkGuardianToTeacher.Code.Should().Be(SystemMessages.MSG09.Code);
+
+        var linkStaffToParent = await _service.UpdateUserProfileLinkAsync(
+            1, 51, new UpdateUserProfileLinkDto { ProfileType = "Staff", ProfileId = 12 });
+        linkStaffToParent.Success.Should().BeFalse();
+        linkStaffToParent.Code.Should().Be(SystemMessages.MSG09.Code);
+
+        // #3: Cannot assign Parent role manually via UpdateUserRolesAsync or convert Parent to Teacher
+        var cleanTeacher = Account(52, "Teacher", AccountStatus.PendingActivation, hash: "");
+        var cleanParent = Account(53, "Parent", AccountStatus.PendingActivation, hash: "");
+        _users.AddRange(new[] { cleanTeacher, cleanParent });
+
+        var assignParent = await _service.UpdateUserRolesAsync(1, 52, new UpdateUserRolesRequestDto { Roles = new List<string> { "Parent" } });
+        assignParent.Success.Should().BeFalse();
+        assignParent.Code.Should().Be(SystemMessages.MSG01.Code);
+
+        var convertParent = await _service.UpdateUserRolesAsync(1, 53, new UpdateUserRolesRequestDto { Roles = new List<string> { "Teacher" } });
+        convertParent.Success.Should().BeFalse();
+        convertParent.Code.Should().Be(SystemMessages.MSG01.Code);
+    }
 }

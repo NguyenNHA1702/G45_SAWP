@@ -421,12 +421,26 @@ public class AdminService : IAdminService
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Không thể kết hợp vai trò Phụ huynh với vai trò khác." });
         }
 
+        var oldRoles = user.UserRoles.Select(ur => ur.Role.Name).ToList();
+        var wasParent = oldRoles.Any(r => r.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase));
+        var willBeParent = dbRoles.Any(r => r.Name.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase));
+        if (!wasParent && willBeParent)
+        {
+            return ApiResponse<AdminUserDto>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Không thể gán thủ công vai trò Phụ huynh; tài khoản Phụ huynh chỉ được tạo từ hồ sơ người giám hộ qua Yêu cầu cấp tài khoản (UC-53 A3, BR-66)." });
+        }
+        if (wasParent && !willBeParent)
+        {
+            return ApiResponse<AdminUserDto>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Không thể chuyển đổi vai trò của tài khoản Phụ huynh sang vai trò nhân sự (BR-68)." });
+        }
+
         if (user.Id == adminUserId && !dbRoles.Any(r => r.Name.Equals("Admin", StringComparison.OrdinalIgnoreCase)))
         {
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG09, new List<string> { "Không thể tự gỡ vai trò Admin của tài khoản đang đăng nhập." });
         }
-
-        var oldRoles = user.UserRoles.Select(ur => ur.Role.Name).ToList();
 
         var existingUserRoles = user.UserRoles.ToList();
         foreach (var ur in existingUserRoles)
@@ -1414,6 +1428,8 @@ public class AdminService : IAdminService
             })
             .ToListAsync(ct);
 
+        var isParentUser = user.UserRoles.Any(ur => ur.Role.Name.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase));
+
         return ApiResponse<AdminProfileLinkingOverviewDto>.Ok(new AdminProfileLinkingOverviewDto
         {
             User = new AdminUserProfileLinkInfoDto
@@ -1428,8 +1444,8 @@ public class AdminService : IAdminService
                 LinkedGuardianId = linkedGuardian?.Id,
                 LinkedGuardianLabel = linkedGuardian != null ? $"{linkedGuardian.FullName} ({linkedGuardian.PhoneNumber ?? linkedGuardian.Email})" : null
             },
-            StaffProfiles = staffOptions,
-            Guardians = guardianOptions
+            StaffProfiles = isParentUser ? new List<AdminProfileLinkOptionDto>() : staffOptions,
+            Guardians = isParentUser ? guardianOptions : new List<AdminProfileLinkOptionDto>()
         });
     }
 
@@ -1437,6 +1453,7 @@ public class AdminService : IAdminService
     {
         var user = await _unitOfWork.Repository<User>()
             .Query()
+            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
             .Include(u => u.StaffProfile)
             .FirstOrDefaultAsync(u => u.Id == targetUserId, ct);
 
@@ -1444,6 +1461,10 @@ public class AdminService : IAdminService
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG43);
         }
+
+        var isParentAccount = user.UserRoles.Any(ur => ur.Role.Name.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase));
+        var isStaffOrAdminAccount = user.UserRoles.Any(ur =>
+            !ur.Role.Name.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase));
 
         if (string.Equals(request.ProfileType, "Guardian", StringComparison.OrdinalIgnoreCase))
         {
@@ -1469,6 +1490,14 @@ public class AdminService : IAdminService
                     ct);
                 await _unitOfWork.SaveChangesAsync(ct);
                 return ApiResponse<bool>.Ok(true, "Đã gỡ liên kết hồ sơ phụ huynh khỏi tài khoản.");
+            }
+
+            // BR-68: Staff/Admin accounts cannot be linked to Guardian profiles
+            if (!isParentAccount || isStaffOrAdminAccount || user.StaffProfile != null)
+            {
+                return ApiResponse<bool>.Fail(
+                    SystemMessages.MSG09,
+                    new List<string> { "Chỉ tài khoản Phụ huynh (Parent) mới được liên kết với hồ sơ Phụ huynh; không thể gắn hồ sơ Phụ huynh cho tài khoản Nhân sự/Admin (BR-68)." });
             }
 
             var targetGuardian = await gRepo.GetByIdAsync(request.ProfileId.Value, ct);
@@ -1504,6 +1533,23 @@ public class AdminService : IAdminService
         }
         else if (string.Equals(request.ProfileType, "Staff", StringComparison.OrdinalIgnoreCase))
         {
+            if (isParentAccount || !isStaffOrAdminAccount)
+            {
+                return ApiResponse<bool>.Fail(
+                    SystemMessages.MSG09,
+                    new List<string> { "Không thể liên kết hồ sơ Nhân sự cho tài khoản Phụ huynh (BR-68)." });
+            }
+
+            var hasLinkedGuardian = await _unitOfWork.Repository<Guardian>()
+                .Query()
+                .AnyAsync(g => g.UserId == targetUserId, ct);
+            if (hasLinkedGuardian)
+            {
+                return ApiResponse<bool>.Fail(
+                    SystemMessages.MSG09,
+                    new List<string> { "Tài khoản này đang gắn với hồ sơ Phụ huynh; vui lòng gỡ liên kết Phụ huynh trước khi gắn hồ sơ Nhân sự (BR-68)." });
+            }
+
             if (!request.ProfileId.HasValue || request.ProfileId.Value <= 0)
             {
                 return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Hồ sơ nhân sự yêu cầu gắn với một tài khoản; vui lòng chọn hồ sơ nhân sự cần gán." });

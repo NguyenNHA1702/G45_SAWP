@@ -51,14 +51,17 @@ export function ProfileLinkModal({ user, onClose, onSaved }: ProfileLinkModalPro
 
   if (!user) return null;
 
-  const options = profileType === 'Staff' ? (overview?.staffProfiles ?? []) : (overview?.guardians ?? []);
+  const isParentUser = user.roles.includes('Parent');
+  const effectiveProfileType: 'Staff' | 'Guardian' = isParentUser ? 'Guardian' : 'Staff';
+  const activeType = overview?.user?.linkedGuardianId && !isParentUser ? profileType : effectiveProfileType;
+  const options = activeType === 'Staff' ? (overview?.staffProfiles ?? []) : (overview?.guardians ?? []);
 
   const handleSave = async () => {
     try {
       setSaving(true);
       const res = await adminApi.updateUserProfileLink(
         user.id,
-        profileType,
+        activeType,
         selectedProfileId === '' ? null : Number(selectedProfileId)
       );
       if (res.success) {
@@ -101,26 +104,29 @@ export function ProfileLinkModal({ user, onClose, onSaved }: ProfileLinkModalPro
         </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button
-            type="button"
-            className={profileType === 'Guardian' ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
-            onClick={() => {
-              setProfileType('Guardian');
-              setSelectedProfileId(overview?.user?.linkedGuardianId ?? '');
-            }}
-          >
-            Hồ sơ Phụ huynh
-          </button>
-          <button
-            type="button"
-            className={profileType === 'Staff' ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
-            onClick={() => {
-              setProfileType('Staff');
-              setSelectedProfileId(overview?.user?.linkedStaffProfileId ?? '');
-            }}
-          >
-            Hồ sơ Nhân sự
-          </button>
+          {isParentUser ? (
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => {
+                setProfileType('Guardian');
+                setSelectedProfileId(overview?.user?.linkedGuardianId ?? '');
+              }}
+            >
+              Hồ sơ Phụ huynh
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={activeType === 'Staff' ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
+              onClick={() => {
+                setProfileType('Staff');
+                setSelectedProfileId(overview?.user?.linkedStaffProfileId ?? '');
+              }}
+            >
+              Hồ sơ Nhân sự
+            </button>
+          )}
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
@@ -128,7 +134,7 @@ export function ProfileLinkModal({ user, onClose, onSaved }: ProfileLinkModalPro
             type="text"
             className="input"
             style={{ flex: 1 }}
-            placeholder={profileType === 'Staff' ? 'Tìm mã NV, họ tên, phòng ban...' : 'Tìm tên phụ huynh, SĐT, email...'}
+            placeholder={activeType === 'Staff' ? 'Tìm mã NV, họ tên, phòng ban...' : 'Tìm tên phụ huynh, SĐT, email...'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -141,15 +147,15 @@ export function ProfileLinkModal({ user, onClose, onSaved }: ProfileLinkModalPro
           <div style={{ padding: 20, textAlign: 'center' }}>Đang tải danh sách hồ sơ...</div>
         ) : (
           <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
-            Chọn {profileType === 'Staff' ? 'Hồ sơ Nhân sự' : 'Hồ sơ Phụ huynh'} để liên kết
+            Chọn {activeType === 'Staff' ? 'Hồ sơ Nhân sự' : 'Hồ sơ Phụ huynh'} để liên kết
             <select
               className="input"
               style={{ width: '100%', marginTop: 6 }}
               value={selectedProfileId}
               onChange={(e) => setSelectedProfileId(e.target.value ? Number(e.target.value) : '')}
             >
-              {profileType === 'Guardian' && <option value="">— Không liên kết (Gỡ liên kết) —</option>}
-              {profileType === 'Staff' && <option value="">— Chọn hồ sơ nhân sự —</option>}
+              {activeType === 'Guardian' && <option value="">— Không liên kết (Gỡ liên kết) —</option>}
+              {activeType === 'Staff' && <option value="">— Chọn hồ sơ nhân sự —</option>}
               {options.map((opt) => (
                 <option key={opt.profileId} value={opt.profileId}>
                   {opt.fullName} ({opt.codeOrPhone})
@@ -161,7 +167,7 @@ export function ProfileLinkModal({ user, onClose, onSaved }: ProfileLinkModalPro
         )}
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          {profileType === 'Guardian' && overview?.user?.linkedGuardianId && (
+          {overview?.user?.linkedGuardianId && (
             <button
               type="button"
               className="btn btn--secondary btn--sm"

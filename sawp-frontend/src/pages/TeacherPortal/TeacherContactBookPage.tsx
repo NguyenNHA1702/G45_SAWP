@@ -20,12 +20,15 @@ import { contactBookApi } from '../../services/implementations/contactBookApi';
 import { classApi } from '../../services/implementations/classApi';
 import { GeometricModal } from '../../components/common/GeometricModal';
 import { PostAttachmentsRenderer } from '../../components/contactBook/PostAttachmentsRenderer';
-import type {
-  ClassPostDto,
-  StudentEvaluationRosterItemDto,
-  CreateStudentEvaluationDto,
-  PostAttachmentInputDto,
+import {
+  getPostCategoryLabel,
+  POST_CATEGORY_OPTIONS,
+  type ClassPostDto,
+  type StudentEvaluationRosterItemDto,
+  type CreateStudentEvaluationDto,
+  type PostAttachmentInputDto,
 } from '../../types/contactBook.types';
+import { asApiError } from '../../utils/apiError';
 import type { ClassRosterDto } from '../../types/class.types';
 import { getSystemMessage } from '../../constants/messages';
 import { formatViFullDateTime } from '../../utils/date';
@@ -101,10 +104,11 @@ export default function TeacherContactBookPage() {
   const [editingPost, setEditingPost] = useState<ClassPostDto | null>(null);
   const [postTitle, setPostTitle] = useState('');
   const [postContent, setPostContent] = useState('');
-  const [postCategory] = useState('General');
+  const [postCategory, setPostCategory] = useState('General');
   const [postIsPinned, setPostIsPinned] = useState(false);
   const [postAllowComments, setPostAllowComments] = useState(true);
   const [postImageUrl, setPostImageUrl] = useState('');
+  const [postExternalLinks, setPostExternalLinks] = useState<string[]>([]);
   const [postAttachments, setPostAttachments] = useState<PostAttachmentInputDto[]>([]);
   const [uploadingFiles, setUploadingFiles] = useState(false);
   const [submittingPost, setSubmittingPost] = useState(false);
@@ -178,8 +182,8 @@ export default function TeacherContactBookPage() {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    if (postAttachments.length + files.length > 10) {
-      toast.error('Mỗi bài viết chỉ được đính kèm tối đa 10 tệp.');
+    if (postAttachments.length + postExternalLinks.length + files.length > 10) {
+      toast.error('Mỗi bài viết chỉ được đính kèm tối đa 10 tệp hoặc liên kết.');
       e.target.value = '';
       return;
     }
@@ -240,9 +244,11 @@ export default function TeacherContactBookPage() {
     setEditingPost(null);
     setPostTitle('');
     setPostContent('');
+    setPostCategory('General');
     setPostIsPinned(false);
     setPostAllowComments(true);
     setPostImageUrl('');
+    setPostExternalLinks([]);
     setPostAttachments([]);
     setShowCreateModal(true);
   };
@@ -251,10 +257,27 @@ export default function TeacherContactBookPage() {
     setEditingPost(post);
     setPostTitle(post.title);
     setPostContent(post.content);
+    setPostCategory(post.category || 'General');
     setPostIsPinned(post.isPinned);
     setPostAllowComments(post.allowComments);
     setPostImageUrl('');
-    setPostAttachments([]);
+
+    const fileAtts: PostAttachmentInputDto[] = [];
+    const linkUrls: string[] = [];
+    for (const att of post.attachments || []) {
+      if (att.fileSizeBytes > 0 && (att.fileUrl.startsWith('/api/') || att.fileUrl.startsWith('/files/'))) {
+        fileAtts.push({
+          fileUrl: att.fileUrl,
+          fileName: att.fileName,
+          fileType: att.fileType,
+          fileSizeBytes: att.fileSizeBytes,
+        });
+      } else if (att.fileUrl) {
+        linkUrls.push(att.fileUrl);
+      }
+    }
+    setPostAttachments(fileAtts);
+    setPostExternalLinks(linkUrls);
     setShowCreateModal(true);
   };
 
@@ -271,15 +294,22 @@ export default function TeacherContactBookPage() {
     }
     if (!homeroom) return;
 
+    const combinedUrls = [
+      ...postExternalLinks,
+      ...(postImageUrl.trim() ? [postImageUrl.trim()] : []),
+    ];
+
     setSubmittingPost(true);
     try {
       const res = editingPost
         ? await contactBookApi.updateClassPost(editingPost.id, {
             title: trimmedTitle,
             content: trimmedContent,
-            category: editingPost.category || postCategory,
+            category: postCategory,
             isPinned: postIsPinned,
             allowComments: postAllowComments,
+            attachmentUrls: combinedUrls,
+            attachments: postAttachments,
           })
         : await contactBookApi.createClassPost({
             classId: homeroom.classId,
@@ -288,7 +318,7 @@ export default function TeacherContactBookPage() {
             category: postCategory,
             isPinned: postIsPinned,
             allowComments: postAllowComments,
-            attachmentUrls: postImageUrl.trim() ? [postImageUrl.trim()] : undefined,
+            attachmentUrls: combinedUrls.length > 0 ? combinedUrls : undefined,
             attachments: postAttachments.length > 0 ? postAttachments : undefined,
           });
 
@@ -302,14 +332,17 @@ export default function TeacherContactBookPage() {
         setEditingPost(null);
         setPostTitle('');
         setPostContent('');
+        setPostCategory('General');
         setPostImageUrl('');
+        setPostExternalLinks([]);
         setPostAttachments([]);
         loadPosts(homeroom.classId);
       } else {
         toast.error(res.errors?.[0] || res.message || 'Không thể lưu bài viết.');
       }
-    } catch (err: any) {
-      toast.error(err?.response?.data?.errors?.[0] || err?.response?.data?.message || 'Không thể lưu bài viết lên bảng tin.');
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      toast.error(apiErr.errors?.[0] || apiErr.message || 'Không thể lưu bài viết lên bảng tin.');
     } finally {
       setSubmittingPost(false);
     }
@@ -353,11 +386,16 @@ export default function TeacherContactBookPage() {
       return;
     }
     try {
-      await contactBookApi.deleteComment(commentId);
-      toast.success('Đã xóa bình luận.');
-      if (homeroom) loadPosts(homeroom.classId);
-    } catch {
-      toast.error('Lỗi khi xóa bình luận.');
+      const res = await contactBookApi.deleteComment(commentId);
+      if (res.success) {
+        toast.success('Đã xóa bình luận.');
+        if (homeroom) loadPosts(homeroom.classId);
+      } else {
+        toast.error(res.errors?.[0] || res.message || 'Không thể xóa bình luận.');
+      }
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      toast.error(apiErr.errors?.[0] || apiErr.message || 'Lỗi khi xóa bình luận.');
     }
   };
 
@@ -535,7 +573,7 @@ export default function TeacherContactBookPage() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                        <span className="badge badge--yellow">{post.category}</span>
+                        <span className="badge badge--yellow">{getPostCategoryLabel(post.category)}</span>
                         {post.isPinned && (
                           <span
                             style={{
@@ -607,7 +645,7 @@ export default function TeacherContactBookPage() {
                   {/* Reaction & Comments bar */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 16, paddingTop: 10, borderTop: '1px solid var(--color-border)' }}>
                     <span style={{ fontSize: '0.85rem', color: 'var(--color-muted-fg)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <Heart size={15} color="#DC2626" fill="#DC2626" /> {post.reactionCount} lượt thả tim
+                      <Heart size={15} color="#DC2626" fill="#DC2626" /> {post.reactionCount} cảm xúc
                     </span>
                     <span style={{ fontSize: '0.85rem', color: 'var(--color-muted-fg)', display: 'flex', alignItems: 'center', gap: 4 }}>
                       <MessageCircle size={15} /> {post.comments.length} bình luận
@@ -640,20 +678,22 @@ export default function TeacherContactBookPage() {
                             </div>
                             <div style={{ fontSize: '0.875rem', color: '#334155' }}>{c.content}</div>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteComment(c.id)}
-                            style={{
-                              background: 'transparent',
-                              border: 'none',
-                              color: '#94A3B8',
-                              cursor: 'pointer',
-                              padding: 4,
-                            }}
-                            title="Xóa bình luận"
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                          {c.canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteComment(c.id)}
+                              style={{
+                                background: 'transparent',
+                                border: 'none',
+                                color: '#94A3B8',
+                                cursor: 'pointer',
+                                padding: 4,
+                              }}
+                              title="Xóa bình luận của bạn"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -773,7 +813,11 @@ export default function TeacherContactBookPage() {
                             className="btn btn--primary btn--sm"
                             onClick={() => openEvaluationModal(item)}
                           >
-                            {item.evaluation ? 'Sửa nhận xét' : 'Viết nhận xét'}
+                            {item.evaluation
+                              ? item.evaluation.isAcknowledged
+                                ? 'Xem chi tiết'
+                                : 'Sửa nhận xét'
+                              : 'Viết nhận xét'}
                           </button>
                         </td>
                       </tr>
@@ -829,7 +873,11 @@ export default function TeacherContactBookPage() {
                         className="btn btn--primary btn--sm"
                         onClick={() => openEvaluationModal(item)}
                       >
-                        {item.evaluation ? 'Sửa nhận xét' : 'Viết nhận xét'}
+                        {item.evaluation
+                          ? item.evaluation.isAcknowledged
+                            ? 'Xem chi tiết'
+                            : 'Sửa nhận xét'
+                          : 'Viết nhận xét'}
                       </button>
                     </div>
                   </div>
@@ -855,6 +903,23 @@ export default function TeacherContactBookPage() {
         maxWidth="md"
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div>
+            <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 4 }}>
+              Phân loại bài viết (*)
+            </label>
+            <select
+              className="input"
+              value={postCategory}
+              onChange={(e) => setPostCategory(e.target.value)}
+            >
+              {POST_CATEGORY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div>
             <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 4 }}>
               Tiêu đề bài viết (*)
@@ -940,6 +1005,36 @@ export default function TeacherContactBookPage() {
               value={postImageUrl}
               onChange={(e) => setPostImageUrl(e.target.value)}
             />
+            {postExternalLinks.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+                {postExternalLinks.map((url, idx) => (
+                  <div
+                    key={`${url}-${idx}`}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      background: '#F1F5F9',
+                      padding: '6px 12px',
+                      borderRadius: 8,
+                      fontSize: '0.8rem',
+                    }}
+                  >
+                    <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 360 }}>
+                      🔗 {url}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPostExternalLinks((prev) => prev.filter((_, i) => i !== idx))}
+                      style={{ background: 'transparent', border: 'none', color: '#DC2626', cursor: 'pointer', fontWeight: 700 }}
+                      title="Gỡ liên kết"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', gap: 20, marginTop: 4 }}>

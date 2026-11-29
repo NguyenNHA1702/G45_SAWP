@@ -1872,6 +1872,47 @@ public class AttendanceServiceTests : TestBase
             r.StudentId == 1 && r.Status == AttendanceStatus.ExcusedAbsence && r.Remarks == "Xin phép ngoài hệ thống"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task CheckBug2nd_21_ResubmitAlreadyExcusedWithoutApprovedLeaveAndClearedRemarks_FailsMSG01()
+    {
+        var today = new DateTime(2026, 10, 28);
+        _clockMock.Setup(c => c.Today).Returns(today);
+        _clockMock.Setup(c => c.Now).Returns(today.AddHours(8));
+        SetupRepository(new List<Class> { new() { Id = 1, ClassName = "1A", HomeroomTeacherId = 10, Status = "Active" } });
+        SetupRepository(new List<StaffProfile> { new() { Id = 10, UserId = 30 } });
+        SetupRepository(new List<SchoolCalendarDay>());
+        SetupRepository(new List<LunchServiceDay>());
+        SetupRepository(new List<AttendanceReattendanceRequest>());
+        StudentRepoMock.Setup(s => s.GetActiveRosterAsync(1, today, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Student> { new() { Id = 1, StudentCode = "HS001", FullName = "Em A" } });
+        AttendanceRepoMock.Setup(a => a.GetDailyClassAttendanceAsync(1, today, AttendanceSession.Morning, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<AttendanceRecord>
+            {
+                new() { Id = 5, StudentId = 1, ClassId = 1, Date = today, Session = AttendanceSession.Morning, Status = AttendanceStatus.ExcusedAbsence, Remarks = "Xin phép ngoài" }
+            });
+        SetupRepository(new List<AttendanceReattendanceRequest>
+        {
+            new() { Id = 1, ClassId = 1, Date = today, Session = AttendanceSession.Morning, Status = ReattendanceRequestStatus.Unlocked }
+        });
+        AttendanceRepoMock.Setup(a => a.GetActiveLeavesCoveringDateAsync(It.IsAny<IEnumerable<int>>(), today, AttendanceSession.Morning, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, LeaveIndicatorDto>());
+
+        var dto = new SubmitAttendanceSheetDto
+        {
+            Date = today,
+            Session = AttendanceSession.Morning,
+            Entries = new List<DailyAttendanceEntryDto>
+            {
+                new() { StudentId = 1, Status = AttendanceStatus.ExcusedAbsence, Remarks = "" }
+            }
+        };
+
+        var result = await _service.RecordDailyAttendanceAsync(1, dto, 30, new[] { UserRoles.Teacher });
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+    }
+
     // ==================== Additional Coverage: All 7 Attendance Methods (N/A/B) ====================
 
     [Fact]
@@ -2040,7 +2081,19 @@ public class AttendanceServiceTests : TestBase
         // Assert
         result.Success.Should().BeTrue();
         result.Code.Should().Be(SystemMessages.MSG18.Code);
-        AttendanceRepoMock.Verify(a => a.AddAsync(It.Is<AttendanceRecord>(r => r.Date == pastDate && r.Status == AttendanceStatus.Present), It.IsAny<CancellationToken>()), Times.Once);
+        AttendanceRepoMock.Verify(a => a.AddAsync(It.Is<AttendanceRecord>(r =>
+            r.Date == pastDate
+            && r.Status == AttendanceStatus.Present
+            && r.CorrectionReason == "Giáo viên nghỉ ốm, giáo vụ bổ sung điểm danh"), It.IsAny<CancellationToken>()), Times.Once);
+        AuditServiceMock.Verify(a => a.LogActionAsync(
+            10,
+            AuditActions.AttendanceSubmit,
+            nameof(AttendanceRecord),
+            It.IsAny<string>(),
+            It.IsAny<object?>(),
+            It.Is<object?>(nv => nv != null && AuditService.SerializeValues(nv)!.Contains("CorrectionReason")),
+            null,
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -2627,5 +2680,37 @@ public class AttendanceServiceTests : TestBase
 
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG20.Code);
+    }
+
+    [Fact]
+    public async Task RequestReattendance_ErrorResponses_KeepCodeMSG01AndVietnameseMessage()
+    {
+        var today = new DateTime(2026, 11, 25); // Wednesday
+        _clockMock.Setup(c => c.Today).Returns(today);
+        SetupRepository(new List<Class> { new() { Id = 1, ClassName = "1A", HomeroomTeacherId = 10, Status = "Active" } });
+        SetupRepository(new List<StaffProfile> { new() { Id = 10, UserId = 30 } });
+        SetupRepository(new List<SchoolCalendarDay>());
+        SetupRepository(new List<User>());
+
+        var defaultDateRes = await _service.RequestReattendanceAsync(1, new RequestReattendanceDto { Reason = "Lý do hợp lệ" }, 30);
+        defaultDateRes.Code.Should().Be(SystemMessages.MSG01.Code);
+        defaultDateRes.Message.Should().Contain("Ngày điểm danh là bắt buộc");
+
+        var futureRes = await _service.RequestReattendanceAsync(1, new RequestReattendanceDto { Date = today.AddDays(1), Reason = "Lý do hợp lệ" }, 30);
+        futureRes.Code.Should().Be(SystemMessages.MSG01.Code);
+        futureRes.Message.Should().Contain("tương lai");
+
+        var shortReasonRes = await _service.RequestReattendanceAsync(1, new RequestReattendanceDto { Date = today.AddDays(-1), Reason = "abc" }, 30);
+        shortReasonRes.Code.Should().Be(SystemMessages.MSG01.Code);
+        shortReasonRes.Message.Should().Contain("5 đến 500 ký tự");
+
+        var sunday = new DateTime(2026, 11, 22);
+        var nonSchoolRes = await _service.RequestReattendanceAsync(1, new RequestReattendanceDto { Date = sunday, Reason = "Lý do hợp lệ" }, 30);
+        nonSchoolRes.Code.Should().Be(SystemMessages.MSG01.Code);
+        nonSchoolRes.Message.Should().Contain("không phải ngày học");
+
+        var noStaffRes = await _service.RequestReattendanceAsync(1, new RequestReattendanceDto { Date = today.AddDays(-1), Reason = "Lý do hợp lệ" }, 30);
+        noStaffRes.Code.Should().Be(SystemMessages.MSG01.Code);
+        noStaffRes.Message.Should().Contain("Giáo vụ");
     }
 }

@@ -131,32 +131,46 @@ public class EContactBookServiceTests
     }
 
     [Fact]
-    public async Task TC_CTB_14_DeleteComment_ShouldLogAuditAction()
+    public async Task TC_CTB_14_DeleteComment_ShouldAllowOnlyAuthor_AndLogAuditAction()
     {
         // Arrange
         var teacherUserId = 10;
+        var parentUserId = 20;
         var staff = new StaffProfile { Id = 1, UserId = teacherUserId, StaffCode = "GV001" };
         var homeroomClass = new Class { Id = 1, ClassName = "1A", HomeroomTeacherId = staff.Id };
         var post = new ClassPost { Id = 1, ClassId = 1, AuthorUserId = teacherUserId, Title = "Bài viết", Content = "Chi tiết", AllowComments = true };
-        var comment = new PostComment { Id = 100, PostId = 1, UserId = 20, Content = "Bình luận không phù hợp" };
+        var parentComment = new PostComment { Id = 100, PostId = 1, UserId = parentUserId, Content = "Bình luận phụ huynh" };
+        var teacherComment = new PostComment { Id = 101, PostId = 1, UserId = teacherUserId, Content = "Phản hồi của giáo viên" };
 
+        _context.Users.AddRange(
+            new User { Id = teacherUserId, Username = "gv01", Email = "gv01@s.vn", FullName = "GV 1" },
+            new User { Id = parentUserId, Username = "ph01", Email = "ph01@s.vn", FullName = "PH 1" });
         _context.StaffProfiles.Add(staff);
         _context.Classes.Add(homeroomClass);
         _context.ClassPosts.Add(post);
-        _context.PostComments.Add(comment);
+        _context.PostComments.AddRange(parentComment, teacherComment);
         await _context.SaveChangesAsync();
 
-        // Act
-        var result = await _service.DeleteCommentAsync(teacherUserId, 100);
+        // Teacher view: CanDelete is false on parent comment, true on own comment
+        var postsAsTeacher = await _service.GetClassPostsAsync(teacherUserId, 1);
+        postsAsTeacher.Success.Should().BeTrue();
+        postsAsTeacher.Data![0].Comments.Single(c => c.Id == 100).CanDelete.Should().BeFalse();
+        postsAsTeacher.Data![0].Comments.Single(c => c.Id == 101).CanDelete.Should().BeTrue();
 
-        // Assert
+        // Teacher cannot delete parent's comment
+        var teacherAttempt = await _service.DeleteCommentAsync(teacherUserId, 100);
+        teacherAttempt.Success.Should().BeFalse();
+        teacherAttempt.Code.Should().Be(SystemMessages.MSG10.Code);
+
+        // Author (Parent) can delete their own comment and audit log is written
+        var result = await _service.DeleteCommentAsync(parentUserId, 100);
         result.Success.Should().BeTrue();
         _auditServiceMock.Verify(a => a.LogActionAsync(
-            teacherUserId,
+            parentUserId,
             AuditActions.PostCommentDelete,
             nameof(PostComment),
             "100",
-            It.Is<object>(o => AuditValue(o, "Content") == "Bình luận không phù hợp"),
+            It.Is<object>(o => AuditValue(o, "Content") == "Bình luận phụ huynh"),
             null,
             null,
             It.IsAny<CancellationToken>()
@@ -788,5 +802,114 @@ public class EContactBookServiceTests
         (await _service.GetClassPostsAsync(999, 2)).Code.Should().Be(SystemMessages.MSG10.Code);
         (await _service.GetClassEvaluationsRosterAsync(999, 2, 1)).Code.Should().Be(SystemMessages.MSG10.Code);
         (await _service.GetStudentEvaluationsAsync(999, 1)).Code.Should().Be(SystemMessages.MSG10.Code);
+    }
+
+    [Fact]
+    public async Task CheckBug2nd_04_15_25_InactiveYear_UpdateAttachments_PreStartWeek_AndMidWeekTransfer()
+    {
+        var vnToday = DateTime.UtcNow.AddHours(7).Date;
+        var staffA = new StaffProfile { Id = 1, UserId = 10, StaffCode = "GV01" };
+        var staffB = new StaffProfile { Id = 2, UserId = 11, StaffCode = "GV02" };
+        var syArchived = new SchoolYear
+        {
+            Id = 1, YearName = "2024-2025", IsActive = false, Status = SchoolYearStatuses.Archived,
+            StartDate = vnToday.AddDays(-400), EndDate = vnToday.AddDays(-300)
+        };
+        var syFuture = new SchoolYear
+        {
+            Id = 2, YearName = "2099-2100", IsActive = true, Status = SchoolYearStatuses.Active,
+            StartDate = vnToday.AddDays(30), EndDate = vnToday.AddDays(300)
+        };
+        var syActive = new SchoolYear
+        {
+            Id = 3, YearName = "2026-2027", IsActive = true, Status = SchoolYearStatuses.Active,
+            StartDate = vnToday.AddDays(-21), EndDate = vnToday.AddDays(180)
+        };
+
+        var clsArchived = new Class { Id = 1, ClassName = "1A-Old", SchoolYearId = 1, SchoolYear = syArchived, HomeroomTeacherId = 1 };
+        var clsFuture = new Class { Id = 2, ClassName = "1A-Future", SchoolYearId = 2, SchoolYear = syFuture, HomeroomTeacherId = 1 };
+        var clsActiveA = new Class { Id = 3, ClassName = "1A", SchoolYearId = 3, SchoolYear = syActive, HomeroomTeacherId = 1 };
+        var clsActiveB = new Class { Id = 4, ClassName = "1B", SchoolYearId = 3, SchoolYear = syActive, HomeroomTeacherId = 2 };
+        var student = new Student { Id = 1, StudentCode = "HS01", FullName = "Nguyễn Văn An", Status = "Active" };
+
+        _context.StaffProfiles.AddRange(staffA, staffB);
+        _context.SchoolYears.AddRange(syArchived, syFuture, syActive);
+        _context.Classes.AddRange(clsArchived, clsFuture, clsActiveA, clsActiveB);
+        _context.Students.Add(student);
+        _context.ClassAssignments.AddRange(
+            new ClassAssignment { Id = 1, ClassId = 3, StudentId = 1, IsActive = false },
+            new ClassAssignment { Id = 2, ClassId = 4, StudentId = 1, IsActive = true });
+        await _context.SaveChangesAsync();
+
+        // #4: Inactive (Archived) year rejects create post & evaluation roster/write
+        var archivedPost = await _service.CreateClassPostAsync(10, new CreateClassPostDto
+        {
+            ClassId = 1, Title = "Thông báo năm cũ", Content = "Nội dung kiểm tra năm học đã lưu trữ."
+        });
+        archivedPost.Success.Should().BeFalse();
+        archivedPost.Code.Should().Be(SystemMessages.MSG09.Code);
+
+        var archivedRoster = await _service.GetClassEvaluationsRosterAsync(10, 1, 1);
+        archivedRoster.Success.Should().BeFalse();
+        archivedRoster.Code.Should().Be(SystemMessages.MSG09.Code);
+
+        // #25a: Active year that hasn't started yet cannot evaluate future Week 1
+        var preStartEval = await _service.CreateOrUpdateEvaluationAsync(10, new CreateStudentEvaluationDto
+        {
+            StudentId = 1, ClassId = 2, WeekNumber = 1, EvaluationDate = vnToday,
+            Rating = "Good", TeacherNote = "Nhận xét trước ngày khai giảng năm học."
+        });
+        preStartEval.Success.Should().BeFalse();
+        preStartEval.Code.Should().Be(SystemMessages.MSG01.Code);
+
+        // #15: UpdateClassPostAsync updates attachments & attachmentUrls cleanly
+        var created = await _service.CreateClassPostAsync(10, new CreateClassPostDto
+        {
+            ClassId = 3, Title = "Bài viết ban đầu", Content = "Nội dung chi tiết bài viết ban đầu.",
+            Attachments = new List<PostAttachmentInputDto>
+            {
+                new() { FileName = "old.png", FileUrl = "/files/old.png", FileSizeBytes = 1024, FileType = "Image" }
+            }
+        });
+        created.Success.Should().BeTrue();
+        created.Data!.Attachments.Should().HaveCount(1);
+
+        var updated = await _service.UpdateClassPostAsync(10, created.Data.Id, new UpdateClassPostDto
+        {
+            Title = "Bài viết đã cập nhật",
+            Content = "Nội dung chi tiết bài viết sau cập nhật.",
+            Category = "Homework",
+            Attachments = new List<PostAttachmentInputDto>
+            {
+                new() { FileName = "new.pdf", FileUrl = "/files/new.pdf", FileSizeBytes = 2048, FileType = "Document" }
+            },
+            AttachmentUrls = new List<string> { "https://youtu.be/dQw4w9WgXcQ" }
+        });
+        updated.Success.Should().BeTrue();
+        updated.Data!.Attachments.Should().HaveCount(2);
+        updated.Data.Attachments.Should().Contain(a => a.FileName == "new.pdf");
+        updated.Data.Attachments.Should().Contain(a => a.FileType == "Video");
+        updated.Data.Attachments.Should().NotContain(a => a.FileName == "old.png");
+
+        // #25b: Mid-week class transfer — Week 1 eval written in Class 3 is surfaced & editable by Class 4 homeroom teacher
+        _context.StudentEvaluations.Add(new StudentEvaluation
+        {
+            Id = 77, StudentId = 1, ClassId = 3, SchoolYearId = 3, TeacherUserId = 10,
+            WeekNumber = 1, EvaluationDate = vnToday, Rating = "Good", TeacherNote = "GV lớp cũ đã nhận xét đầu tuần."
+        });
+        await _context.SaveChangesAsync();
+
+        var transferRoster = await _service.GetClassEvaluationsRosterAsync(11, 4, 1);
+        transferRoster.Success.Should().BeTrue();
+        transferRoster.Data!.Single(r => r.StudentId == 1).Evaluation.Should().NotBeNull();
+        transferRoster.Data![0].Evaluation!.Id.Should().Be(77);
+
+        var updateAfterTransfer = await _service.CreateOrUpdateEvaluationAsync(11, new CreateStudentEvaluationDto
+        {
+            Id = 77, StudentId = 1, ClassId = 4, WeekNumber = 1, EvaluationDate = vnToday,
+            Rating = "Excellent", TeacherNote = "GV lớp mới cập nhật tiếp nhận xét tuần 1."
+        });
+        updateAfterTransfer.Success.Should().BeTrue();
+        updateAfterTransfer.Data!.ClassId.Should().Be(4);
     }
 }

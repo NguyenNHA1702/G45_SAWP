@@ -110,6 +110,158 @@ public class EContactBookService : IEContactBookService
         return value[..maxLength] + "...";
     }
 
+    private async Task<bool> IsInactiveClassSchoolYearAsync(Class? cls, CancellationToken cancellationToken)
+    {
+        if (cls == null) return false;
+        var sy = cls.SchoolYear;
+        if (sy == null && cls.SchoolYearId > 0)
+        {
+            sy = await _context.SchoolYears
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.Id == cls.SchoolYearId, cancellationToken);
+        }
+
+        if (sy == null)
+        {
+            return cls.SchoolYearId > 0;
+        }
+
+        return !sy.IsActive;
+    }
+
+    private static readonly string[] AllowedAttachmentExts =
+        { ".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx", ".xls", ".xlsx" };
+
+    private ApiResponse<ClassPostDto>? ValidateAndBuildPostAttachments(
+        List<PostAttachmentInputDto>? attachments,
+        List<string>? attachmentUrls,
+        out List<PostAttachment> builtItems)
+    {
+        builtItems = new List<PostAttachment>();
+        var totalAttachmentCount = (attachments?.Count ?? 0)
+            + (attachmentUrls?.Count(u => !string.IsNullOrWhiteSpace(u)) ?? 0);
+        if (totalAttachmentCount > MaxAttachmentsPerPost)
+        {
+            return ApiResponse<ClassPostDto>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { $"Mỗi bài viết chỉ được đính kèm tối đa {MaxAttachmentsPerPost} tệp hoặc liên kết." });
+        }
+
+        if (attachments != null && attachments.Count > 0)
+        {
+            foreach (var att in attachments)
+            {
+                var trimmedUrl = att.FileUrl?.Trim() ?? string.Empty;
+                if (trimmedUrl.Length > UploadValidationHelper.MaxAttachmentUrlLength || !IsSafeInternalAttachmentUrl(trimmedUrl))
+                {
+                    return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG01, new List<string> { "Đường dẫn tệp đính kèm không hợp lệ." });
+                }
+
+                var internalPath = TryExtractInternalContactBookPath(trimmedUrl);
+                if (internalPath != null && _fileStorageService != null && !_fileStorageService.FileExists(internalPath))
+                {
+                    return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG01, new List<string> { "Tệp đính kèm không tồn tại trên hệ thống. Vui lòng tải tệp lên trước khi đăng bài." });
+                }
+
+                if (!UploadValidationHelper.IsSafeFileNameLength(att.FileName))
+                {
+                    return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG01, new List<string> { $"Tên tệp đính kèm không hợp lệ hoặc vượt quá {UploadValidationHelper.MaxFileNameLength} ký tự." });
+                }
+
+                if (att.FileSizeBytes <= 0 || att.FileSizeBytes > 5 * 1024 * 1024)
+                {
+                    return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG41, new List<string> { "Kích thước tệp đính kèm phải lớn hơn 0 và không vượt quá 5MB." });
+                }
+
+                var cleanFileName = UploadValidationHelper.SanitizeFileName(att.FileName);
+                var ext = Path.GetExtension(cleanFileName).ToLowerInvariant();
+                if (!AllowedAttachmentExts.Contains(ext))
+                {
+                    return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG41);
+                }
+
+                builtItems.Add(new PostAttachment
+                {
+                    FileUrl = trimmedUrl,
+                    FileName = cleanFileName,
+                    FileType = att.FileType ?? (ext is ".jpg" or ".jpeg" or ".png" ? "Image" : "Document"),
+                    FileSizeBytes = att.FileSizeBytes,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+        }
+
+        if (attachmentUrls != null && attachmentUrls.Count > 0)
+        {
+            foreach (var rawUrl in attachmentUrls)
+            {
+                if (string.IsNullOrWhiteSpace(rawUrl)) continue;
+
+                var url = rawUrl.Trim();
+                if (url.Length > UploadValidationHelper.MaxAttachmentUrlLength || !IsSafeExternalOrInternalUrl(url))
+                {
+                    return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG01, new List<string> { "Liên kết đính kèm không hợp lệ hoặc không an toàn." });
+                }
+
+                var internalPath = TryExtractInternalContactBookPath(url);
+                if (internalPath != null && _fileStorageService != null && !_fileStorageService.FileExists(internalPath))
+                {
+                    return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG01, new List<string> { "Tệp đính kèm không tồn tại trên hệ thống. Vui lòng tải tệp lên trước khi đăng bài." });
+                }
+
+                var isYouTube = url.Contains("youtube.com", StringComparison.OrdinalIgnoreCase) ||
+                                url.Contains("youtu.be", StringComparison.OrdinalIgnoreCase);
+
+                string fileType;
+                string fileName;
+
+                if (isYouTube)
+                {
+                    fileType = "Video";
+                    fileName = "Video YouTube";
+                }
+                else
+                {
+                    var ext = Path.GetExtension(internalPath ?? url).ToLowerInvariant();
+                    if (!string.IsNullOrEmpty(ext) && ext.Length <= 5 && !AllowedAttachmentExts.Contains(ext))
+                    {
+                        return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG41);
+                    }
+
+                    var isImg = ext is ".jpg" or ".jpeg" or ".png" or ".webp";
+                    fileType = isImg ? "Image" : "Document";
+
+                    try
+                    {
+                        var uri = new Uri(url);
+                        var lastSeg = uri.Segments.LastOrDefault()?.Trim('/');
+                        fileName = !string.IsNullOrWhiteSpace(lastSeg) ? Uri.UnescapeDataString(lastSeg) : "Liên kết đính kèm";
+                    }
+                    catch
+                    {
+                        var fn = Path.GetFileName(internalPath ?? url);
+                        fileName = !string.IsNullOrWhiteSpace(fn) ? fn : "Liên kết đính kèm";
+                    }
+
+                    if (fileName.Length > UploadValidationHelper.MaxFileNameLength)
+                    {
+                        fileName = fileName[..UploadValidationHelper.MaxFileNameLength];
+                    }
+                }
+
+                builtItems.Add(new PostAttachment
+                {
+                    FileUrl = url,
+                    FileName = fileName,
+                    FileType = fileType,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+        }
+
+        return null;
+    }
+
     #region 1. Bảng tin lớp học (UC-61 & UC-62)
 
     private async Task<bool> HasClassAccessAsync(
@@ -272,7 +424,8 @@ public class EContactBookService : IEContactBookService
                         AuthorRoleLabel = roleLabel,
                         Content = c.Content,
                         CreatedAt = UtcDateTimeHelper.Normalize(c.CreatedAt),
-                        CanDelete = c.UserId == currentUserId || p.AuthorUserId == currentUserId
+                        // Only the comment author may delete their own comment (teachers cannot delete parent comments)
+                        CanDelete = c.UserId == currentUserId
                     };
                 }).ToList()
             };
@@ -305,7 +458,7 @@ public class EContactBookService : IEContactBookService
             return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG01, new List<string> { "Phân loại bài viết không hợp lệ." });
         }
 
-        // BR-57: Validate homeroom authority (chỉ GVCN của lớp mới được đăng bài)
+        // BR-57: Validate homeroom authority and active school year
         var homeroomClass = await _context.Classes.FirstOrDefaultAsync(c => c.Id == request.ClassId, cancellationToken);
         if (homeroomClass == null)
         {
@@ -318,6 +471,19 @@ public class EContactBookService : IEContactBookService
             return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG20);
         }
 
+        if (await IsInactiveClassSchoolYearAsync(homeroomClass, cancellationToken))
+        {
+            return ApiResponse<ClassPostDto>.Fail(
+                SystemMessages.MSG09,
+                new List<string> { "Chỉ được đăng bài trên bảng tin của lớp thuộc năm học đang hoạt động (Active)." });
+        }
+
+        var attachErr = ValidateAndBuildPostAttachments(request.Attachments, request.AttachmentUrls, out var builtAttachments);
+        if (attachErr != null)
+        {
+            return attachErr;
+        }
+
         var post = new ClassPost
         {
             ClassId = request.ClassId,
@@ -327,132 +493,9 @@ public class EContactBookService : IEContactBookService
             Category = category,
             IsPinned = request.IsPinned,
             AllowComments = request.AllowComments,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            Attachments = builtAttachments
         };
-
-        var allowedExts = new[] { ".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx", ".xls", ".xlsx" };
-
-        var totalAttachmentCount = (request.Attachments?.Count ?? 0)
-            + (request.AttachmentUrls?.Count(u => !string.IsNullOrWhiteSpace(u)) ?? 0);
-        if (totalAttachmentCount > MaxAttachmentsPerPost)
-        {
-            return ApiResponse<ClassPostDto>.Fail(
-                SystemMessages.MSG01,
-                new List<string> { $"Mỗi bài viết chỉ được đính kèm tối đa {MaxAttachmentsPerPost} tệp hoặc liên kết." });
-        }
-
-        if (request.Attachments != null && request.Attachments.Count > 0)
-        {
-            foreach (var att in request.Attachments)
-            {
-                var trimmedUrl = att.FileUrl?.Trim() ?? string.Empty;
-                if (trimmedUrl.Length > UploadValidationHelper.MaxAttachmentUrlLength || !IsSafeInternalAttachmentUrl(trimmedUrl))
-                {
-                    return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG01, new List<string> { "Đường dẫn tệp đính kèm không hợp lệ." });
-                }
-
-                var internalPath = TryExtractInternalContactBookPath(trimmedUrl);
-                if (internalPath != null && _fileStorageService != null && !_fileStorageService.FileExists(internalPath))
-                {
-                    return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG01, new List<string> { "Tệp đính kèm không tồn tại trên hệ thống. Vui lòng tải tệp lên trước khi đăng bài." });
-                }
-
-                if (!UploadValidationHelper.IsSafeFileNameLength(att.FileName))
-                {
-                    return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG01, new List<string> { $"Tên tệp đính kèm không hợp lệ hoặc vượt quá {UploadValidationHelper.MaxFileNameLength} ký tự." });
-                }
-
-                if (att.FileSizeBytes <= 0 || att.FileSizeBytes > 5 * 1024 * 1024)
-                {
-                    return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG41, new List<string> { "Kích thước tệp đính kèm phải lớn hơn 0 và không vượt quá 5MB." });
-                }
-
-                var cleanFileName = UploadValidationHelper.SanitizeFileName(att.FileName);
-                var ext = System.IO.Path.GetExtension(cleanFileName).ToLowerInvariant();
-                if (!allowedExts.Contains(ext))
-                {
-                    return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG41);
-                }
-
-                post.Attachments.Add(new PostAttachment
-                {
-                    FileUrl = trimmedUrl,
-                    FileName = cleanFileName,
-                    FileType = att.FileType ?? (ext is ".jpg" or ".jpeg" or ".png" ? "Image" : "Document"),
-                    FileSizeBytes = att.FileSizeBytes,
-                    CreatedAt = DateTime.UtcNow
-                });
-            }
-        }
-
-        if (request.AttachmentUrls != null && request.AttachmentUrls.Count > 0)
-        {
-            foreach (var rawUrl in request.AttachmentUrls)
-            {
-                if (!string.IsNullOrWhiteSpace(rawUrl))
-                {
-                    var url = rawUrl.Trim();
-                    if (url.Length > UploadValidationHelper.MaxAttachmentUrlLength || !IsSafeExternalOrInternalUrl(url))
-                    {
-                        return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG01, new List<string> { "Liên kết đính kèm không hợp lệ hoặc không an toàn." });
-                    }
-
-                    var internalPath = TryExtractInternalContactBookPath(url);
-                    if (internalPath != null && _fileStorageService != null && !_fileStorageService.FileExists(internalPath))
-                    {
-                        return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG01, new List<string> { "Tệp đính kèm không tồn tại trên hệ thống. Vui lòng tải tệp lên trước khi đăng bài." });
-                    }
-
-                    var isYouTube = url.Contains("youtube.com", StringComparison.OrdinalIgnoreCase) ||
-                                    url.Contains("youtu.be", StringComparison.OrdinalIgnoreCase);
-
-                    string fileType;
-                    string fileName;
-
-                    if (isYouTube)
-                    {
-                        fileType = "Video";
-                        fileName = "Video YouTube";
-                    }
-                    else
-                    {
-                        var ext = System.IO.Path.GetExtension(internalPath ?? url).ToLowerInvariant();
-                        if (!string.IsNullOrEmpty(ext) && ext.Length <= 5 && !allowedExts.Contains(ext))
-                        {
-                            return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG41);
-                        }
-
-                        var isImg = ext is ".jpg" or ".jpeg" or ".png" or ".webp";
-                        fileType = isImg ? "Image" : "Document";
-
-                        try
-                        {
-                            var uri = new Uri(url);
-                            var lastSeg = uri.Segments.LastOrDefault()?.Trim('/');
-                            fileName = !string.IsNullOrWhiteSpace(lastSeg) ? Uri.UnescapeDataString(lastSeg) : "Liên kết đính kèm";
-                        }
-                        catch
-                        {
-                            var fn = System.IO.Path.GetFileName(internalPath ?? url);
-                            fileName = !string.IsNullOrWhiteSpace(fn) ? fn : "Liên kết đính kèm";
-                        }
-
-                        if (fileName.Length > UploadValidationHelper.MaxFileNameLength)
-                        {
-                            fileName = fileName[..UploadValidationHelper.MaxFileNameLength];
-                        }
-                    }
-
-                    post.Attachments.Add(new PostAttachment
-                    {
-                        FileUrl = url,
-                        FileName = fileName,
-                        FileType = fileType,
-                        CreatedAt = DateTime.UtcNow
-                    });
-                }
-            }
-        }
 
         await _context.ClassPosts.AddAsync(post, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
@@ -551,6 +594,33 @@ public class EContactBookService : IEContactBookService
             return ApiResponse<ClassPostDto>.Fail(SystemMessages.MSG20);
         }
 
+        if (await IsInactiveClassSchoolYearAsync(post.Class, cancellationToken))
+        {
+            return ApiResponse<ClassPostDto>.Fail(
+                SystemMessages.MSG09,
+                new List<string> { "Chỉ được chỉnh sửa bài viết của lớp thuộc năm học đang hoạt động (Active)." });
+        }
+
+        if (request.Attachments != null || request.AttachmentUrls != null)
+        {
+            var attachErr = ValidateAndBuildPostAttachments(request.Attachments, request.AttachmentUrls, out var rebuilt);
+            if (attachErr != null)
+            {
+                return attachErr;
+            }
+
+            if (post.Attachments.Count > 0)
+            {
+                _context.PostAttachments.RemoveRange(post.Attachments);
+                post.Attachments.Clear();
+            }
+
+            foreach (var item in rebuilt)
+            {
+                post.Attachments.Add(item);
+            }
+        }
+
         post.Title = trimmedTitle;
         post.Content = trimmedContent;
         post.Category = category;
@@ -561,6 +631,7 @@ public class EContactBookService : IEContactBookService
         await _context.SaveChangesAsync(cancellationToken);
 
         var authorUser = await _context.Users.FindAsync(new object[] { post.AuthorUserId }, cancellationToken);
+        var userReaction = post.Reactions.FirstOrDefault(r => r.UserId == teacherUserId);
 
         return ApiResponse<ClassPostDto>.Ok(new ClassPostDto
         {
@@ -577,6 +648,8 @@ public class EContactBookService : IEContactBookService
             CreatedAt = UtcDateTimeHelper.Normalize(post.CreatedAt),
             UpdatedAt = UtcDateTimeHelper.Normalize(post.UpdatedAt),
             ReactionCount = post.Reactions.Count,
+            UserHasReacted = userReaction != null,
+            UserReactionType = userReaction?.ReactionType,
             Attachments = post.Attachments.Select(a => new PostAttachmentDto
             {
                 Id = a.Id,
@@ -602,6 +675,11 @@ public class EContactBookService : IEContactBookService
             return ApiResponse<bool>.Fail(SystemMessages.MSG20);
         }
 
+        if (await IsInactiveClassSchoolYearAsync(post.Class, cancellationToken))
+        {
+            return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Không thể ghim/bỏ ghim bài viết của năm học không còn hoạt động." });
+        }
+
         post.IsPinned = !post.IsPinned;
         post.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync(cancellationToken);
@@ -618,6 +696,11 @@ public class EContactBookService : IEContactBookService
         if (staff == null || post.Class.HomeroomTeacherId != staff.Id)
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG20);
+        }
+
+        if (await IsInactiveClassSchoolYearAsync(post.Class, cancellationToken))
+        {
+            return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Không thể khóa/mở bình luận cho năm học không còn hoạt động." });
         }
 
         post.AllowComments = !post.AllowComments;
@@ -639,6 +722,11 @@ public class EContactBookService : IEContactBookService
         if (staff == null || post.Class.HomeroomTeacherId != staff.Id)
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG20);
+        }
+
+        if (await IsInactiveClassSchoolYearAsync(post.Class, cancellationToken))
+        {
+            return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Không thể xóa bài viết của năm học không còn hoạt động." });
         }
 
         _context.ClassPosts.Remove(post);
@@ -664,6 +752,11 @@ public class EContactBookService : IEContactBookService
         if (post == null)
         {
             return ApiResponse<PostCommentDto>.Fail(SystemMessages.MSG43);
+        }
+
+        if (await IsInactiveClassSchoolYearAsync(post.Class, cancellationToken))
+        {
+            return ApiResponse<PostCommentDto>.Fail(SystemMessages.MSG09, new List<string> { "Không thể bình luận trong năm học không còn hoạt động." });
         }
 
         // BR-58: Check if comments are allowed
@@ -745,19 +838,23 @@ public class EContactBookService : IEContactBookService
 
     public async Task<ApiResponse<bool>> DeleteCommentAsync(int currentUserId, int commentId, CancellationToken cancellationToken = default)
     {
-        var comment = await _context.PostComments.Include(c => c.Post).ThenInclude(p => p.Class).FirstOrDefaultAsync(c => c.Id == commentId, cancellationToken);
+        var comment = await _context.PostComments
+            .Include(c => c.Post).ThenInclude(p => p.Class)
+            .FirstOrDefaultAsync(c => c.Id == commentId, cancellationToken);
         if (comment == null)
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG43);
         }
 
-        var staff = await _context.StaffProfiles.FirstOrDefaultAsync(sp => sp.UserId == currentUserId, cancellationToken);
-        bool isHomeroom = staff != null && comment.Post.Class.HomeroomTeacherId == staff.Id;
-        bool isAuthor = comment.UserId == currentUserId;
-
-        if (!isAuthor && !isHomeroom)
+        if (await IsInactiveClassSchoolYearAsync(comment.Post.Class, cancellationToken))
         {
-            return ApiResponse<bool>.Fail(SystemMessages.MSG10);
+            return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Không thể xóa bình luận trong năm học không còn hoạt động." });
+        }
+
+        // Only the author of the comment may delete it (teachers cannot delete parent comments)
+        if (comment.UserId != currentUserId)
+        {
+            return ApiResponse<bool>.Fail(SystemMessages.MSG10, new List<string> { "Bạn chỉ có thể xóa bình luận do chính mình viết." });
         }
 
         var commentContent = comment.Content;
@@ -840,7 +937,7 @@ public class EContactBookService : IEContactBookService
 
     public async Task<ApiResponse<List<StudentEvaluationRosterItemDto>>> GetClassEvaluationsRosterAsync(int teacherUserId, int classId, int weekNumber, CancellationToken cancellationToken = default)
     {
-        var targetClass = await _context.Classes.FindAsync(new object[] { classId }, cancellationToken);
+        var targetClass = await _context.Classes.FirstOrDefaultAsync(c => c.Id == classId, cancellationToken);
         if (targetClass == null)
         {
             return ApiResponse<List<StudentEvaluationRosterItemDto>>.Fail(SystemMessages.MSG43);
@@ -859,6 +956,13 @@ public class EContactBookService : IEContactBookService
             {
                 return ApiResponse<List<StudentEvaluationRosterItemDto>>.Fail(SystemMessages.MSG10);
             }
+
+            if (await IsInactiveClassSchoolYearAsync(targetClass, cancellationToken))
+            {
+                return ApiResponse<List<StudentEvaluationRosterItemDto>>.Fail(
+                    SystemMessages.MSG09,
+                    new List<string> { "Lớp không thuộc năm học đang hoạt động (Active)." });
+            }
         }
 
         var activeStudents = await _context.ClassAssignments
@@ -869,22 +973,51 @@ public class EContactBookService : IEContactBookService
             .OrderBy(s => s.FullName)
             .ToListAsync(cancellationToken);
 
+        var activeStudentIds = activeStudents.Select(s => s.Id).ToList();
+
+        // Include existing week evaluations written before a mid-week class transfer in the same school year (#25)
         var existingEvaluations = await _context.StudentEvaluations
             .AsNoTracking()
-            .Include(se => se.TeacherUser)
-            .Include(se => se.AcknowledgedByGuardian).ThenInclude(g => g!.User)
-            .Where(se => se.ClassId == classId && se.WeekNumber == weekNumber)
+            .Include(se => se.Class)
+            .Where(se => se.WeekNumber == weekNumber
+                         && (se.SchoolYearId ?? se.Class.SchoolYearId) == targetClass.SchoolYearId
+                         && (se.ClassId == classId || activeStudentIds.Contains(se.StudentId)))
             .ToListAsync(cancellationToken);
+
+        var evalTeacherIds = existingEvaluations.Select(e => e.TeacherUserId).Distinct().ToList();
+        var teacherNameMap = evalTeacherIds.Count == 0
+            ? new Dictionary<int, string>()
+            : await _context.Users.AsNoTracking()
+                .Where(u => evalTeacherIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.FullName, cancellationToken);
 
         var result = activeStudents.Select(s =>
         {
-            var eval = existingEvaluations.FirstOrDefault(e => e.StudentId == s.Id);
+            var eval = existingEvaluations
+                .OrderByDescending(e => e.ClassId == classId)
+                .FirstOrDefault(e => e.StudentId == s.Id);
+            if (eval == null)
+            {
+                return new StudentEvaluationRosterItemDto
+                {
+                    StudentId = s.Id,
+                    StudentName = s.FullName,
+                    StudentCode = s.StudentCode,
+                    Evaluation = null
+                };
+            }
+
+            var dto = MapToDto(eval, s.FullName, s.StudentCode, eval.Class?.ClassName ?? targetClass.ClassName);
+            if (teacherNameMap.TryGetValue(eval.TeacherUserId, out var tName) && !string.IsNullOrWhiteSpace(tName))
+            {
+                dto.TeacherName = tName;
+            }
             return new StudentEvaluationRosterItemDto
             {
                 StudentId = s.Id,
                 StudentName = s.FullName,
                 StudentCode = s.StudentCode,
-                Evaluation = eval == null ? null : MapToDto(eval, s.FullName, s.StudentCode, targetClass.ClassName)
+                Evaluation = dto
             };
         }).ToList();
 
@@ -967,16 +1100,24 @@ public class EContactBookService : IEContactBookService
             return ApiResponse<StudentEvaluationDto>.Fail(SystemMessages.MSG01, new List<string> { "Dặn dò riêng tối đa 500 ký tự." });
         }
 
-        var targetClass = await _context.Classes.FindAsync(new object[] { request.ClassId }, cancellationToken);
+        var targetClass = await _context.Classes.FirstOrDefaultAsync(c => c.Id == request.ClassId, cancellationToken);
         var student = await _context.Students.FindAsync(new object[] { request.StudentId }, cancellationToken);
         if (targetClass == null || student == null)
         {
             return ApiResponse<StudentEvaluationDto>.Fail(SystemMessages.MSG11);
         }
 
-        var schoolYear = targetClass.SchoolYearId > 0
-            ? await _context.SchoolYears.FindAsync(new object[] { targetClass.SchoolYearId }, cancellationToken)
-            : null;
+        if (await IsInactiveClassSchoolYearAsync(targetClass, cancellationToken))
+        {
+            return ApiResponse<StudentEvaluationDto>.Fail(
+                SystemMessages.MSG09,
+                new List<string> { "Chỉ được tạo hoặc chỉnh sửa phiếu nhận xét cho lớp thuộc năm học đang hoạt động (Active)." });
+        }
+
+        var schoolYear = targetClass.SchoolYear
+            ?? (targetClass.SchoolYearId > 0
+                ? await _context.SchoolYears.FindAsync(new object[] { targetClass.SchoolYearId }, cancellationToken)
+                : null);
         if (schoolYear != null)
         {
             var start = schoolYear.StartDate.Date;
@@ -989,13 +1130,17 @@ public class EContactBookService : IEContactBookService
             }
 
             var vnToday = DateTime.UtcNow.AddHours(7).Date;
-            if (vnToday >= week1Monday)
+            if (vnToday < week1Monday)
             {
-                var currentWeek = Math.Max(1, (int)((vnToday - week1Monday).TotalDays / 7) + 1);
-                if (request.WeekNumber > currentWeek)
-                {
-                    return ApiResponse<StudentEvaluationDto>.Fail(SystemMessages.MSG01, new List<string> { $"Không thể nhận xét cho tuần tương lai (hiện tại là tuần {currentWeek})." });
-                }
+                return ApiResponse<StudentEvaluationDto>.Fail(
+                    SystemMessages.MSG01,
+                    new List<string> { "Năm học chưa bắt đầu tuần học đầu tiên, không thể nhận xét cho tuần tương lai." });
+            }
+
+            var currentWeek = Math.Max(1, (int)((vnToday - week1Monday).TotalDays / 7) + 1);
+            if (request.WeekNumber > currentWeek)
+            {
+                return ApiResponse<StudentEvaluationDto>.Fail(SystemMessages.MSG01, new List<string> { $"Không thể nhận xét cho tuần tương lai (hiện tại là tuần {currentWeek})." });
             }
         }
 
@@ -1044,6 +1189,8 @@ public class EContactBookService : IEContactBookService
             }
 
             existing.SchoolYearId ??= targetClass.SchoolYearId;
+            existing.ClassId = request.ClassId;
+            existing.TeacherUserId = teacherUserId;
             existing.Rating = rating;
             existing.BadgesJson = JsonSerializer.Serialize(request.Badges ?? new List<string>());
             existing.TeacherNote = request.TeacherNote.Trim();

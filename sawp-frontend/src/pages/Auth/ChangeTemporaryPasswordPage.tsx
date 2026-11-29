@@ -47,9 +47,15 @@ export default function ChangeTemporaryPasswordPage() {
     }
   };
 
-  const handleSignOut = () => {
-    clearAuthSession();
-    navigate('/login', { replace: true });
+  const handleSignOut = async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Clear local session even if the server token already expired.
+    } finally {
+      clearAuthSession();
+      navigate('/login', { replace: true });
+    }
   };
 
   return (

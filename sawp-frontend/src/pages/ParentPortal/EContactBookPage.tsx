@@ -21,14 +21,21 @@ import toast from 'react-hot-toast';
 import { useParentChild } from '../../contexts/ParentChildContext';
 import { contactBookApi } from '../../services/implementations/contactBookApi';
 import { attendanceApi } from '../../services/implementations/attendanceApi';
+import { lunchApi } from '../../services/implementations/lunchApi';
 import { notificationApi } from '../../services/implementations/notificationApi';
 import { PostAttachmentsRenderer } from '../../components/contactBook/PostAttachmentsRenderer';
-import type { ClassPostDto, StudentEvaluationDto } from '../../types/contactBook.types';
+import {
+  getPostCategoryLabel,
+  type ClassPostDto,
+  type StudentEvaluationDto,
+} from '../../types/contactBook.types';
 import type { AttendanceDay } from '../../types/attendance.types';
+import type { DishSummary, MealType, StudentLunchDay } from '../../types/lunch.types';
 import type { AppNotification } from '../../types/notification.types';
 import { LUNCH_CUTOFF_LABEL } from '../../constants/lunch';
 import { getSystemMessage } from '../../constants/messages';
-import { formatDDMMYYYY, formatViFullDateTime, formatViTime } from '../../utils/date';
+import { asApiError } from '../../utils/apiError';
+import { formatDDMMYYYY, formatViFullDateTime, formatViTime, todayIso } from '../../utils/date';
 
 type TabKey = 'feed' | 'evaluation' | 'overview';
 
@@ -87,6 +94,8 @@ export default function EContactBookPage() {
   // Tab 3: Daily overview
   const [todayAttendance, setTodayAttendance] = useState<AttendanceDay | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
+  const [todayLunch, setTodayLunch] = useState<StudentLunchDay | null>(null);
+  const [lunchLoading, setLunchLoading] = useState(false);
 
   // Load feed when child or class changes
   useEffect(() => {
@@ -99,9 +108,11 @@ export default function EContactBookPage() {
     if (activeChild?.studentId) {
       loadEvaluations(activeChild.studentId);
       loadTodayAttendance(activeChild.studentId);
+      loadTodayLunch(activeChild.studentId);
     } else {
       setEvaluations([]);
       setTodayAttendance(null);
+      setTodayLunch(null);
     }
   }, [activeChild?.studentId, activeChild?.currentClassId]);
 
@@ -136,7 +147,7 @@ export default function EContactBookPage() {
   const loadTodayAttendance = async (studentId: number) => {
     setOverviewLoading(true);
     try {
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = todayIso();
       const res = await attendanceApi.getStudentHistory(studentId, todayStr, todayStr);
       if (res && res.days && res.days.length > 0) {
         setTodayAttendance(res.days[0]);
@@ -150,28 +161,53 @@ export default function EContactBookPage() {
     }
   };
 
+  const loadTodayLunch = async (studentId: number) => {
+    setLunchLoading(true);
+    try {
+      const todayStr = todayIso();
+      const monthStr = todayStr.slice(0, 7);
+      const schedule = await lunchApi.getStudentSchedule(studentId, monthStr);
+      const found = (schedule.days || []).find((d) => d.date.slice(0, 10) === todayStr) ?? null;
+      setTodayLunch(found);
+    } catch {
+      setTodayLunch(null);
+    } finally {
+      setLunchLoading(false);
+    }
+  };
+
   // Reactions
   const handleToggleReaction = async (postId: number, reactionType = 'Heart') => {
     try {
-      await contactBookApi.toggleReaction(postId, reactionType);
+      const res = await contactBookApi.toggleReaction(postId, reactionType);
+      if (!res.success) {
+        toast.error(res.errors?.[0] || res.message || 'Không thể thực hiện thao tác.');
+        return;
+      }
       if (activeChild?.currentClassId) {
         loadFeed(activeChild.currentClassId);
       }
-    } catch {
-      toast.error('Không thể thực hiện thao tác.');
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      toast.error(apiErr.errors?.[0] || apiErr.message || 'Không thể thực hiện thao tác.');
     }
   };
 
   const handleDeleteComment = async (commentId: number) => {
     if (!window.confirm('Bạn có chắc chắn muốn xóa bình luận này không?')) return;
     try {
-      await contactBookApi.deleteComment(commentId);
-      toast.success('Đã xóa bình luận.');
-      if (activeChild?.currentClassId) {
-        loadFeed(activeChild.currentClassId);
+      const res = await contactBookApi.deleteComment(commentId);
+      if (res.success) {
+        toast.success('Đã xóa bình luận.');
+        if (activeChild?.currentClassId) {
+          loadFeed(activeChild.currentClassId);
+        }
+      } else {
+        toast.error(res.errors?.[0] || res.message || 'Không thể xóa bình luận.');
       }
-    } catch {
-      toast.error('Không thể xóa bình luận.');
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      toast.error(apiErr.errors?.[0] || apiErr.message || 'Không thể xóa bình luận.');
     }
   };
 
@@ -193,10 +229,11 @@ export default function EContactBookPage() {
           loadFeed(activeChild.currentClassId);
         }
       } else {
-        toast.error(res.message || 'Lỗi khi gửi bình luận');
+        toast.error(res.errors?.[0] || res.message || 'Lỗi khi gửi bình luận');
       }
-    } catch {
-      toast.error('Lỗi khi gửi bình luận');
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      toast.error(apiErr.errors?.[0] || apiErr.message || 'Lỗi khi gửi bình luận');
     } finally {
       setSubmittingComment(null);
     }
@@ -216,10 +253,11 @@ export default function EContactBookPage() {
           loadEvaluations(activeChild.studentId);
         }
       } else {
-        toast.error(res.message || 'Lỗi khi xác nhận');
+        toast.error(res.errors?.[0] || res.message || 'Lỗi khi xác nhận');
       }
-    } catch {
-      toast.error('Lỗi khi xác nhận');
+    } catch (err: unknown) {
+      const apiErr = asApiError(err);
+      toast.error(apiErr.errors?.[0] || apiErr.message || 'Lỗi khi xác nhận');
     } finally {
       setAcknowledgingId(null);
     }
@@ -430,7 +468,7 @@ export default function EContactBookPage() {
                         {formatViFullDateTime(post.createdAt)} · {post.className}
                       </div>
                     </div>
-                    <span className="badge badge--pink">{post.category}</span>
+                    <span className="badge badge--pink">{getPostCategoryLabel(post.category)}</span>
                   </div>
 
                   {/* Post Title & Content */}
@@ -856,15 +894,90 @@ export default function EContactBookPage() {
               </div>
             </div>
 
-            <div style={{ background: '#FFFDF5', border: '1.5px solid #FDE68A', padding: 14, borderRadius: 12 }}>
-              <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: 6 }}>Thực đơn hôm nay:</div>
-              <ul style={{ margin: 0, paddingLeft: 20, fontSize: '0.875rem', lineHeight: 1.6, color: '#475569' }}>
-                <li>Thịt nạc kho tàu cùng trứng cút</li>
-                <li>Canh bí đỏ nấu thịt bằm</li>
-                <li>Rau muống xào tỏi</li>
-                <li>Tráng miệng: Chuối tây / Sữa chua</li>
-              </ul>
-            </div>
+            {lunchLoading ? (
+              <div style={{ textAlign: 'center', padding: 20 }}>Đang tải thực đơn & suất ăn...</div>
+            ) : !todayLunch ? (
+              <div style={{ background: '#F8FAFC', padding: 14, borderRadius: 12, color: '#64748B', fontSize: '0.9rem' }}>
+                Chưa có thông tin phục vụ bán trú cho ngày hôm nay.
+              </div>
+            ) : !todayLunch.isServing ? (
+              <div style={{ background: '#F8FAFC', padding: 14, borderRadius: 12, color: '#64748B', fontSize: '0.9rem' }}>
+                Hôm nay nhà trường không tổ chức phục vụ bữa trưa bán trú
+                {todayLunch.serviceRemarks ? ` (${todayLunch.serviceRemarks})` : '.'}
+              </div>
+            ) : (() => {
+              const mealLabelMap: Record<string, string> = {
+                StandardLunch: 'Suất tiêu chuẩn',
+                '1': 'Suất tiêu chuẩn',
+                VegetarianLunch: 'Suất ăn chay',
+                '2': 'Suất ăn chay',
+                SpecialDiet: 'Chế độ ăn riêng',
+                '3': 'Chế độ ăn riêng',
+              };
+              const mealKey = todayLunch.mealType != null ? String(todayLunch.mealType) : 'StandardLunch';
+              const mealTypeLabel = mealLabelMap[mealKey] ?? 'Suất tiêu chuẩn';
+
+              const selectDishes = (mt?: MealType | null): DishSummary[] => {
+                if (!todayLunch.menus) return [];
+                if (mt === 'VegetarianLunch' || mt === 2) {
+                  return todayLunch.menus.vegetarian?.length ? todayLunch.menus.vegetarian : todayLunch.menus.standard ?? [];
+                }
+                if (mt === 'SpecialDiet' || mt === 3) {
+                  return todayLunch.menus.special?.length ? todayLunch.menus.special : todayLunch.menus.standard ?? [];
+                }
+                return todayLunch.menus.standard ?? [];
+              };
+
+              const dishes = selectDishes(todayLunch.mealType);
+
+              return (
+                <div style={{ background: '#FFFDF5', border: '1.5px solid #FDE68A', padding: 14, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                    {todayLunch.isRegistered ? (
+                      <span className="badge badge--green">Đã đăng ký · {mealTypeLabel}</span>
+                    ) : todayLunch.cancellationSource ? (
+                      <span className="badge badge--pink">Đã hủy suất</span>
+                    ) : (
+                      <span className="badge badge--yellow">Chưa đăng ký suất ăn</span>
+                    )}
+                    <span style={{ fontSize: '0.78rem', color: 'var(--color-muted-fg)' }}>
+                      Giờ chốt: {todayLunch.cutoffTime || LUNCH_CUTOFF_LABEL}
+                    </span>
+                  </div>
+
+                  {todayLunch.cancellationReason && (
+                    <div style={{ fontSize: '0.82rem', color: '#B91C1C' }}>
+                      Lý do hủy: {todayLunch.cancellationReason}
+                    </div>
+                  )}
+
+                  {dishes.length > 0 ? (
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: 6 }}>Thực đơn hôm nay:</div>
+                      <ul style={{ margin: 0, paddingLeft: 20, fontSize: '0.875rem', lineHeight: 1.6, color: '#475569' }}>
+                        {dishes.map((d) => (
+                          <li key={d.id}>{d.name}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : todayLunch.serviceRemarks ? (
+                    <div style={{ fontSize: '0.875rem', color: '#475569' }}>
+                      <strong>Thực đơn / Ghi chú:</strong> {todayLunch.serviceRemarks}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: '0.875rem', color: '#64748B' }}>
+                      Bếp chưa cập nhật chi tiết món ăn cho ngày hôm nay.
+                    </div>
+                  )}
+
+                  {todayLunch.allergyConflicts && todayLunch.allergyConflicts.length > 0 && (
+                    <div style={{ fontSize: '0.8rem', color: '#B45309', background: '#FEF3C7', padding: '6px 10px', borderRadius: 8 }}>
+                      ⚠️ Lưu ý dị ứng: {todayLunch.allergyConflicts.join(', ')}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}
