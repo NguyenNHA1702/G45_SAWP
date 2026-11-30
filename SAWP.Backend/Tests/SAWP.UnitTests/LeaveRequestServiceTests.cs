@@ -2198,10 +2198,10 @@ public class LeaveRequestServiceTests : TestBase
         // Act
         var res = await _service.GetClassLeaveRequestsPagedAsync(30, pageIndex: 1, pageSize: 1);
 
-        // Assert
+        // Assert: ưu tiên đơn Submitted (LR-101) lên trước đơn Approved (LR-102)
         res.Success.Should().BeTrue();
         res.Data!.TotalCount.Should().Be(2);
-        res.Data.Items.Should().ContainSingle(x => x.RequestNumber == "LR-102");
+        res.Data.Items.Should().ContainSingle(x => x.RequestNumber == "LR-101");
         res.Data.Stats.TotalCount.Should().Be(2);
         res.Data.Stats.SubmittedCount.Should().Be(1);
         res.Data.Stats.ApprovedCount.Should().Be(1);
@@ -2815,5 +2815,74 @@ public class LeaveRequestServiceTests : TestBase
         var longNameRes = await _service.UploadAttachmentAsync(pngStream, new string('x', 300) + ".png", pngBytes.Length);
         longNameRes.Success.Should().BeFalse();
         longNameRes.Code.Should().Be(SystemMessages.MSG41.Code);
+    }
+
+    [Fact]
+    public async Task GetMyLeaveRequestsPaged_OrdersByActionableStatusThenStartDateDesc()
+    {
+        // Arrange: tất cả cùng SubmissionDate để đảm bảo sắp xếp theo mức ưu tiên trạng thái -> StartDate DESC -> Id DESC
+        var sameSubmittedAt = new DateTime(2026, 11, 27, 4, 38, 0, DateTimeKind.Utc);
+        var student = new Student { Id = 1, FullName = "Trần Bảo Ngọc", StudentCode = "HS001" };
+        var class1A = new Class { Id = 1, ClassName = "1A", HomeroomTeacherId = 10 };
+
+        SetupRepository(new List<ClassAssignment>
+        {
+            new() { Id = 1, StudentId = 1, ClassId = 1, Class = class1A, IsActive = true, StartDate = DefaultTestDate.AddDays(-30) }
+        });
+        SetupRepository(new List<SchoolCalendarDay>());
+        SetupRepository(new List<LunchServiceDay>());
+        SetupRepository(new List<AuditLog>());
+        SetupRepository(new List<AdministrativeRequest>
+        {
+            new()
+            {
+                Id = 5, RequestNumber = "DON-2026-005", RequesterUserId = 20, StudentId = 1, Student = student,
+                RequestType = RequestTypes.Leave, Status = RequestStatus.Rejected, SubmissionDate = sameSubmittedAt,
+                LeaveRequest = new LeaveRequest { Id = 5, StartDate = DefaultTestDate.AddDays(5), EndDate = DefaultTestDate.AddDays(5), Reason = "Từ chối" }
+            },
+            new()
+            {
+                Id = 4, RequestNumber = "DON-2026-004", RequesterUserId = 20, StudentId = 1, Student = student,
+                RequestType = RequestTypes.Leave, Status = RequestStatus.Submitted, SubmissionDate = sameSubmittedAt,
+                LeaveRequest = new LeaveRequest { Id = 4, StartDate = DefaultTestDate.AddDays(2), EndDate = DefaultTestDate.AddDays(3), Reason = "Chờ GVCN" }
+            },
+            new()
+            {
+                Id = 3, RequestNumber = "DON-2026-003", RequesterUserId = 20, StudentId = 1, Student = student,
+                RequestType = RequestTypes.Leave, Status = RequestStatus.Approved, SubmissionDate = sameSubmittedAt,
+                LeaveRequest = new LeaveRequest { Id = 3, StartDate = DefaultTestDate.AddDays(1), EndDate = DefaultTestDate.AddDays(1), Reason = "Đã duyệt cũ" }
+            },
+            new()
+            {
+                Id = 6, RequestNumber = "DON-2026-006", RequesterUserId = 20, StudentId = 1, Student = student,
+                RequestType = RequestTypes.Leave, Status = RequestStatus.NeedMoreInfo, SubmissionDate = sameSubmittedAt,
+                LeaveRequest = new LeaveRequest { Id = 6, StartDate = DefaultTestDate, EndDate = DefaultTestDate, Reason = "Cần bổ sung" }
+            },
+            new()
+            {
+                Id = 7, RequestNumber = "DON-2026-007", RequesterUserId = 20, StudentId = 1, Student = student,
+                RequestType = RequestTypes.Leave, Status = RequestStatus.Approved, SubmissionDate = sameSubmittedAt,
+                LeaveRequest = new LeaveRequest { Id = 7, StartDate = DefaultTestDate.AddDays(4), EndDate = DefaultTestDate.AddDays(4), Reason = "Đã duyệt mới hơn" }
+            },
+            new()
+            {
+                Id = 8, RequestNumber = "DON-2026-008", RequesterUserId = 20, StudentId = 1, Student = student,
+                RequestType = RequestTypes.Leave, Status = RequestStatus.UnderReview, SubmissionDate = sameSubmittedAt,
+                LeaveRequest = new LeaveRequest { Id = 8, StartDate = DefaultTestDate.AddDays(1), EndDate = DefaultTestDate.AddDays(5), Reason = "Chờ BGH" }
+            },
+            new()
+            {
+                Id = 9, RequestNumber = "DON-2026-009", RequesterUserId = 20, StudentId = 1, Student = student,
+                RequestType = RequestTypes.Leave, Status = RequestStatus.Cancelled, SubmissionDate = sameSubmittedAt,
+                LeaveRequest = new LeaveRequest { Id = 9, StartDate = DefaultTestDate.AddDays(6), EndDate = DefaultTestDate.AddDays(6), Reason = "Đã hủy" }
+            }
+        });
+
+        // Act
+        var res = await _service.GetMyLeaveRequestsPagedAsync(20, pageIndex: 1, pageSize: 20);
+
+        // Assert: NeedMoreInfo (6) -> Submitted (4) -> UnderReview (8) -> Approved mới (7) -> Approved cũ (3) -> Rejected (5) -> Cancelled (9)
+        res.Success.Should().BeTrue();
+        res.Data!.Items.Select(x => x.Id).Should().Equal(6, 4, 8, 7, 3, 5, 9);
     }
 }

@@ -73,7 +73,7 @@ export function PermissionsMatrixTab() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ShieldCheck size={18} color="var(--color-accent)" /> Cấu hình Phân quyền theo Vai trò (UC-54)
+            <ShieldCheck size={18} color="var(--color-accent)" /> Cấu hình Phân quyền theo Vai trò
           </h3>
           <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
             Chọn vai trò và bật/tắt các quyền thao tác chi tiết trong hệ thống.
@@ -203,14 +203,14 @@ export function ReferenceItemsTab() {
     <div className="responsive-split">
       <form onSubmit={handleSave} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BookOpen size={18} color="var(--color-accent)" /> {editingId ? 'Sửa mục danh mục' : 'Thêm mục danh mục (UC-56)'}
+          <BookOpen size={18} color="var(--color-accent)" /> {editingId ? 'Sửa mục danh mục' : 'Thêm mục danh mục'}
         </h3>
         <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
           Nhóm danh mục
           <CustomSelect className="input" style={{ width: '100%', marginTop: 4 }} value={formCategory} onChange={(e) => setFormCategory(e.target.value)}>
-            <option value="DocumentType">Loại giấy tờ (DocumentType)</option>
-            <option value="Relationship">Quan hệ gia đình (Relationship)</option>
-            <option value="Allergen">Chất dị ứng (Allergen)</option>
+            <option value="DocumentType">Loại giấy tờ</option>
+            <option value="Relationship">Quan hệ gia đình</option>
+            <option value="Allergen">Chất dị ứng</option>
           </CustomSelect>
         </label>
         <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
@@ -361,7 +361,7 @@ export function NotificationTemplatesTab() {
     <div className="responsive-split">
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Bell size={18} color="var(--color-accent)" /> Danh sách Mẫu thông báo (UC-57)
+          <Bell size={18} color="var(--color-accent)" /> Danh sách Mẫu thông báo
         </h3>
         {templates.map((tpl) => {
           const isSelected = editing?.id === tpl.id;

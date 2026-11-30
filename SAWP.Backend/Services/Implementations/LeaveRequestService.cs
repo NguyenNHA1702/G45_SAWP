@@ -611,14 +611,28 @@ public class LeaveRequestService : ILeaveRequestService
         return ApiResponse<LeaveRequestItemDto>.Ok(resultDto!, "Đã cập nhật và gửi lại đơn xin nghỉ học thành công.");
     }
 
+    private static IQueryable<AdministrativeRequest> ApplyDefaultLeaveOrder(IQueryable<AdministrativeRequest> query)
+    {
+        return query
+            .OrderBy(ar =>
+                ar.Status == RequestStatus.NeedMoreInfo ? 0 :
+                ar.Status == RequestStatus.Submitted ? 1 :
+                ar.Status == RequestStatus.UnderReview ? 2 :
+                ar.Status == RequestStatus.Approved ? 3 :
+                ar.Status == RequestStatus.Rejected ? 4 :
+                ar.Status == RequestStatus.Cancelled ? 5 : 6)
+            .ThenByDescending(ar => ar.LeaveRequest != null ? ar.LeaveRequest.StartDate : ar.SubmissionDate)
+            .ThenByDescending(ar => ar.SubmissionDate)
+            .ThenByDescending(ar => ar.Id);
+    }
+
     public async Task<ApiResponse<List<LeaveRequestItemDto>>> GetMyLeaveRequestsAsync(int parentUserId, CancellationToken cancellationToken = default)
     {
-        var query = _unitOfWork.Repository<AdministrativeRequest>()
-            .Query()
-            .AsNoTracking()
-            .Where(ar => ar.RequesterUserId == parentUserId && ar.RequestType == RequestTypes.Leave && ar.LeaveRequest != null)
-            .OrderByDescending(ar => ar.SubmissionDate)
-            .ThenByDescending(ar => ar.Id);
+        var query = ApplyDefaultLeaveOrder(
+            _unitOfWork.Repository<AdministrativeRequest>()
+                .Query()
+                .AsNoTracking()
+                .Where(ar => ar.RequesterUserId == parentUserId && ar.RequestType == RequestTypes.Leave && ar.LeaveRequest != null));
 
         var list = await FetchProjectedLeaveRequestsAsync(query, null, null, cancellationToken);
         return ApiResponse<List<LeaveRequestItemDto>>.Ok(list);
@@ -657,7 +671,7 @@ public class LeaveRequestService : ILeaveRequestService
         var items = totalCount == 0 || (pageIndex - 1) * pageSize >= totalCount
             ? new List<LeaveRequestItemDto>()
             : await FetchProjectedLeaveRequestsAsync(
-                filtered.OrderByDescending(ar => ar.SubmissionDate).ThenByDescending(ar => ar.Id),
+                ApplyDefaultLeaveOrder(filtered),
                 pageIndex,
                 pageSize,
                 cancellationToken);
@@ -682,7 +696,7 @@ public class LeaveRequestService : ILeaveRequestService
 
         var reqQuery = ApplyClassLeaveFilters(scope.BaseQuery, scope.IsSchoolBoardOrAdmin, scope.NoHomeroomStudentIdsQuery, status, date, null);
         var list = await FetchProjectedLeaveRequestsAsync(
-            reqQuery.OrderByDescending(ar => ar.SubmissionDate).ThenByDescending(ar => ar.Id),
+            ApplyDefaultLeaveOrder(reqQuery),
             null,
             null,
             cancellationToken);
@@ -726,7 +740,7 @@ public class LeaveRequestService : ILeaveRequestService
         var items = totalCount == 0 || (pageIndex - 1) * pageSize >= totalCount
             ? new List<LeaveRequestItemDto>()
             : await FetchProjectedLeaveRequestsAsync(
-                reqQuery.OrderByDescending(ar => ar.SubmissionDate).ThenByDescending(ar => ar.Id),
+                ApplyDefaultLeaveOrder(reqQuery),
                 pageIndex,
                 pageSize,
                 cancellationToken);

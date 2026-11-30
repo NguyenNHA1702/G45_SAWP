@@ -12,7 +12,7 @@ import {
   UploadCloud,
   FileText,
   Paperclip,
-  ExternalLink,
+  Eye,
   Pencil,
   RotateCcw,
 } from 'lucide-react';
@@ -26,6 +26,7 @@ import { asApiError } from '../../utils/apiError';
 import { GeometricModal } from '../../components/common/GeometricModal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { PaginationBar } from '../../components/common/PaginationBar';
+import { AttachmentPreviewModal } from '../../components/common/AttachmentPreviewModal';
 import { useParentChild } from '../../contexts/ParentChildContext';
 import { CustomSelect } from '../../components/common/CustomSelect';
 
@@ -67,6 +68,7 @@ export default function LeaveRequestPage() {
   // Modal xác nhận hủy đơn (LV-05)
   const [cancellingItem, setCancellingItem] = useState<LeaveRequestItem | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [previewAttachment, setPreviewAttachment] = useState<{ url: string; title: string } | null>(null);
 
   // LV-01: Ngày kết thúc năm học đang hoạt động để giới hạn chọn ngày trên UI khớp Backend
   const [activeSchoolYearEndDate, setActiveSchoolYearEndDate] = useState<string | null>(null);
@@ -175,7 +177,7 @@ export default function LeaveRequestPage() {
 
       const ext = file.name.slice(Math.max(0, file.name.lastIndexOf('.'))).toLowerCase();
       if (!allowedExts.includes(ext)) {
-        toast.error(`Tệp "${file.name}" không đúng định dạng! Theo quy định BR-50 chỉ chấp nhận tệp PDF, JPG hoặc PNG.`);
+        toast.error(`Tệp "${file.name}" không đúng định dạng! Chỉ chấp nhận tệp PDF, JPG hoặc PNG.`);
         continue;
       }
 
@@ -453,7 +455,7 @@ export default function LeaveRequestPage() {
             noHomeroom
               ? 'Đã gửi đơn xin nghỉ thành công! Lớp hiện chưa có GVCN nên đơn đã được chuyển thẳng tới Ban Giám Hiệu xem xét.'
               : actualDays > 3
-                ? 'Đã gửi đơn nghỉ (> 3 ngày học)! GVCN sẽ xác nhận và chuyển Ban Giám Hiệu phê duyệt.'
+                ? 'Đã gửi đơn nghỉ dài ngày! GVCN sẽ xác nhận và chuyển Ban Giám Hiệu phê duyệt.'
                 : res.message || 'Đã gửi đơn xin nghỉ thành công! GVCN sẽ sớm xem xét.',
             { duration: 5000 }
           );
@@ -754,13 +756,12 @@ export default function LeaveRequestPage() {
                             <button
                               key={idx}
                               type="button"
-                              onClick={async () => {
-                                try {
-                                  await leaveRequestApi.openAttachment(urlItem);
-                                } catch {
-                                  toast.error('Không thể mở tệp minh chứng. Vui lòng thử lại.');
-                                }
-                              }}
+                              onClick={() =>
+                                setPreviewAttachment({
+                                  url: urlItem,
+                                  title: `${r.requestNumber} — Minh chứng ${idx + 1}`,
+                                })
+                              }
                               className="btn btn--secondary btn--sm"
                               style={{
                                 display: 'inline-flex',
@@ -773,7 +774,7 @@ export default function LeaveRequestPage() {
                             >
                               <Paperclip size={14} />
                               <span>Xem minh chứng {idx + 1}</span>
-                              <ExternalLink size={12} />
+                              <Eye size={13} />
                             </button>
                           ) : (
                             <div key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--color-accent)' }}>
@@ -1009,7 +1010,7 @@ export default function LeaveRequestPage() {
                 >
                   <ShieldAlert size={18} color="var(--color-accent)" style={{ marginTop: 2, flexShrink: 0 }} />
                   <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)', lineHeight: 1.4 }}>
-                    <strong style={{ color: 'var(--color-accent)' }}>Nghỉ {durationDays} ngày học (&gt; 3 ngày):</strong> GVCN xác nhận &amp; chuyển Ban Giám Hiệu duyệt.
+                    <strong style={{ color: 'var(--color-accent)' }}>Nghỉ {durationDays} ngày học:</strong> GVCN xác nhận &amp; chuyển Ban Giám Hiệu duyệt.
                   </div>
                 </div>
               ) : (
@@ -1030,7 +1031,7 @@ export default function LeaveRequestPage() {
                       {durationDays > 0 ? `Nghỉ ${durationDays} ngày học:` : 'Ngày cuối tuần / nghỉ lễ:'}
                     </strong>{' '}
                     {durationDays > 0
-                      ? 'GVCN trực tiếp xem xét và phê duyệt (≤ 3 ngày học).'
+                      ? 'GVCN trực tiếp xem xét và phê duyệt.'
                       : 'Chỉ được chấp thuận nếu là ngày học bù theo lịch nhà trường.'}
                   </div>
                 </div>
@@ -1053,7 +1054,7 @@ export default function LeaveRequestPage() {
                       onChange={(e) => setKeepLunch(e.target.checked)}
                       style={{ width: 16, height: 16, accentColor: 'var(--color-accent)' }}
                     />
-                    <span>[Ngoại lệ] Nghỉ sáng, trưa vào ăn bán trú để học chiều</span>
+                    <span>Vẫn giữ suất ăn bán trú (nghỉ sáng, trưa vào trường ăn và học chiều)</span>
                   </label>
                   <p style={{ margin: '4px 0 0 24px', fontSize: '11px', color: 'var(--color-muted-fg)' }}>
                     Chỉ áp dụng khi học sinh đã đăng ký suất ăn bán trú trong các ngày xin nghỉ.
@@ -1252,7 +1253,7 @@ export default function LeaveRequestPage() {
                       </span>
                       {attachments.length === 0 && (
                         <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--color-muted-fg)' }}>
-                          Hỗ trợ chọn nhiều tệp PDF hoặc ảnh JPG, PNG (theo BR-50) — Tối đa 10MB/tệp
+                          Hỗ trợ tệp PDF, JPG, PNG — Tối đa 10MB/tệp
                         </p>
                       )}
                     </div>
@@ -1374,6 +1375,12 @@ export default function LeaveRequestPage() {
           </p>
         )}
       </ConfirmDialog>
+
+      <AttachmentPreviewModal
+        url={previewAttachment?.url ?? null}
+        title={previewAttachment?.title}
+        onClose={() => setPreviewAttachment(null)}
+      />
     </div>
   );
 }

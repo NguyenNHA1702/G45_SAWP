@@ -313,7 +313,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                 }}
               >
                 <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--color-accent)', textTransform: 'uppercase' }}>
-                  Cập nhật thông tin liên hệ (UC-11)
+                  Cập nhật thông tin liên hệ
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   <input
@@ -341,7 +341,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                     type="email"
                     placeholder="Email"
                     disabled={!!g.userId}
-                    title={g.userId ? 'Người giám hộ đã có tài khoản — dùng luồng Yêu cầu đổi Email (BR-69).' : undefined}
+                    title={g.userId ? 'Người giám hộ đã có tài khoản — dùng luồng Yêu cầu đổi Email.' : undefined}
                     value={editContact.email}
                     onChange={(e) => setEditContact({ ...editContact, email: e.target.value })}
                   />
@@ -360,7 +360,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                 </div>
                 {g.userId && (
                   <small style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>
-                    Người giám hộ đã có tài khoản đăng nhập nên không sửa trực tiếp Email tại đây (BR-69).
+                    Người giám hộ đã có tài khoản đăng nhập nên không sửa trực tiếp Email tại đây.
                   </small>
                 )}
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>

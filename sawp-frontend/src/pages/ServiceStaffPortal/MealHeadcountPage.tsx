@@ -1297,7 +1297,7 @@ export default function MealHeadcountPage() {
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <h3 style={{ margin: 0, fontSize: 'var(--fs-base)', fontFamily: 'var(--font-heading)' }}>
-                      Quy tắc chốt ăn Tân Lập A: {effectiveCutoffLabel}
+                      Giờ chốt suất ăn trong ngày: {effectiveCutoffLabel}
                     </h3>
                     <span
                       className={`badge ${
@@ -3422,7 +3422,7 @@ export default function MealHeadcountPage() {
               <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--color-muted-fg)' }}>Gợi ý nhanh:</span>
               {[
                 { time: '08:00', label: '08:00' },
-                { time: '08:15', label: '08:15 (Tân Lập A)' },
+                { time: '08:15', label: '08:15 (Mặc định)' },
                 { time: '08:30', label: '08:30' },
                 { time: '09:00', label: '09:00' },
               ].map((preset) => (
@@ -3788,7 +3788,7 @@ export default function MealHeadcountPage() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ padding: 12, borderRadius: 12, background: '#FEF3C7', border: '1.5px solid #F59E0B', fontSize: 'var(--fs-xs)', color: '#92400E', lineHeight: 1.5 }}>
-            Thao tác mở khóa sẽ được ghi lại trong <strong>Nhật ký hệ thống (Audit Log)</strong> kèm người thực hiện và lý do.
+            Thao tác mở khóa sẽ được ghi lại trong <strong>Nhật ký hệ thống</strong> kèm người thực hiện và lý do.
           </div>
 
           <div>

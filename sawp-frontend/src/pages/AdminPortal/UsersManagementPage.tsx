@@ -300,11 +300,11 @@ export default function UsersManagementPage() {
       <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <span className="badge badge--violet" style={{ marginBottom: 8 }}>
-            <UserCog size={13} /> Quản trị hệ thống (UC-53 – UC-57)
+            <UserCog size={13} /> Quản trị hệ thống
           </span>
           <h1 style={{ margin: '4px 0 4px' }}>Quản lý Tài khoản & Phân quyền</h1>
           <p style={{ margin: 0, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
-            Cấp tài khoản mới, phân vai trò RBAC, khóa/mở khóa, đặt lại mật khẩu và nhập nhân sự Excel.
+            Cấp tài khoản mới, phân quyền vai trò, khóa/mở khóa, đặt lại mật khẩu và nhập nhân sự Excel.
           </p>
         </div>
 
@@ -443,7 +443,7 @@ export default function UsersManagementPage() {
                           <button
                             type="button"
                             className="btn btn--secondary btn--sm"
-                            title="Liên kết thủ công với hồ sơ Phụ huynh hoặc Nhân sự (UC-55)"
+                            title="Liên kết thủ công với hồ sơ Phụ huynh hoặc Nhân sự"
                             onClick={() => setLinkingUser(u)}
                           >
                             <Link2 size={14} /> Hồ sơ
@@ -701,7 +701,7 @@ export default function UsersManagementPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {editingRolesUser.roles.includes(UserRole.Parent) ? (
                 <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
-                  Tài khoản Phụ huynh được tạo và quản lý qua luồng Yêu cầu cấp tài khoản (UC-67/68), không thể chuyển sang vai trò khác (BR-66, BR-68).
+                  Tài khoản Phụ huynh được tạo và quản lý qua luồng Yêu cầu cấp tài khoản, không thể chuyển sang vai trò khác.
                 </p>
               ) : (
                 roles
@@ -789,7 +789,7 @@ export default function UsersManagementPage() {
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setEmailChangeUser(null)}><X size={15} /></button>
             </div>
             <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
-              Email hiện tại: <strong>{emailChangeUser.email}</strong>. Hệ thống sẽ gửi link xác nhận tới email mới; email cũ vẫn hoạt động cho đến khi người dùng xác nhận (BR-69).
+              Email hiện tại: <strong>{emailChangeUser.email}</strong>. Hệ thống sẽ gửi link xác nhận tới email mới; email cũ vẫn hoạt động cho đến khi người dùng xác nhận.
             </p>
             <input
               type="email"

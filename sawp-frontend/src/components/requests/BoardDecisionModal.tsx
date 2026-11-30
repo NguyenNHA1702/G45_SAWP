@@ -116,7 +116,7 @@ export function BoardDecisionModal({
                 : 'Đã phê duyệt và phát hành văn bản chính thức!'
           );
         } else {
-          toast.success('Đã từ chối đơn yêu cầu và ghi vết nhật ký kiểm toán (Audit Log).');
+          toast.success('Đã từ chối đơn yêu cầu và lưu vào nhật ký hệ thống.');
         }
         onSuccess();
         onClose();

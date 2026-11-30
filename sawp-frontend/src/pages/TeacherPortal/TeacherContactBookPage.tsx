@@ -624,7 +624,7 @@ export default function TeacherContactBookPage() {
           <Users size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 16px' }} />
           <h3>Bạn chưa được phân công làm Giáo viên chủ nhiệm</h3>
           <p style={{ color: 'var(--color-muted-fg)' }}>
-            Chức năng quản lý Sổ liên lạc lớp học chỉ dành cho Giáo viên chủ nhiệm của lớp trong năm học hiện tại (BR-57).
+            Chức năng quản lý Sổ liên lạc lớp học chỉ dành cho Giáo viên chủ nhiệm của lớp trong năm học hiện tại.
           </p>
         </div>
       </div>
@@ -1202,7 +1202,7 @@ export default function TeacherContactBookPage() {
 
           <div>
             <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 4 }}>
-              Tải lên tệp đính kèm (Ảnh hoặc PDF / Word / Excel ≤ 5MB) (BR-50)
+              Tải lên tệp đính kèm (Ảnh hoặc PDF / Word / Excel ≤ 5MB)
             </label>
             <input
               type="file"
@@ -1358,7 +1358,7 @@ export default function TeacherContactBookPage() {
                       : ''}
                   </div>
                   <div style={{ marginTop: 6, fontSize: '0.75rem', color: '#15803D' }}>
-                    🔒 Theo BR-59, phiếu đánh giá đã khóa (Read-only). Không thể chỉnh sửa sau khi phụ huynh đã xác nhận.
+                    🔒 Phiếu đánh giá đã khóa, không thể chỉnh sửa sau khi phụ huynh đã xác nhận.
                   </div>
                 </div>
               )}

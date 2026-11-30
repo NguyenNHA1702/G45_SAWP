@@ -66,7 +66,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
     }
 
     if (isNaN(capacity) || capacity < 26 || capacity > 39) {
-      toast.error('Sĩ số mỗi lớp phải từ 26 đến 39 học sinh (BR-15: > 25 và < 40).');
+      toast.error('Sĩ số mỗi lớp phải từ 26 đến 39 học sinh.');
       return;
     }
 

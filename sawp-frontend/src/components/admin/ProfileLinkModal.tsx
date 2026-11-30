@@ -85,7 +85,7 @@ export function ProfileLinkModal({ user, onClose, onSaved }: ProfileLinkModalPro
       <div className="card" style={{ width: '100%', maxWidth: 540, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Link2 size={18} /> Liên kết hồ sơ thủ công (UC-55)
+            <Link2 size={18} /> Liên kết hồ sơ thủ công
           </h3>
           <button type="button" className="btn btn--secondary btn--sm" onClick={onClose}>
             <X size={15} />

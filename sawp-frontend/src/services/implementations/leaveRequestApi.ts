@@ -179,6 +179,17 @@ export const leaveRequestApi = {
     return res.data;
   },
 
+  fetchAttachmentBlob: async (url: string): Promise<{ blob: Blob; fileName: string }> => {
+    const endpoint = url.startsWith('/api/') ? url.slice(4) : url;
+    const res = await apiClient.get<Blob>(endpoint, { responseType: 'blob' });
+    const queryIdx = url.indexOf('path=');
+    const rawName = queryIdx >= 0
+      ? decodeURIComponent(url.slice(queryIdx + 5).split('&')[0])
+      : url;
+    const fileName = rawName.split('/').pop() || 'minh-chung';
+    return { blob: res.data, fileName };
+  },
+
   openAttachment: async (url: string) => {
     const endpoint = url.startsWith('/api/') ? url.slice(4) : url;
     const res = await apiClient.get<Blob>(endpoint, { responseType: 'blob' });

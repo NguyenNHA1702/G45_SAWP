@@ -608,7 +608,7 @@ export default function ClassesPage() {
                             setSelectedClass(c);
                             setEditClassModalOpen(true);
                           }}
-                          title="Chỉnh sửa thông tin lớp học (UC-14)"
+                          title="Chỉnh sửa thông tin lớp học"
                         >
                           <Pencil size={12} /> Sửa
                         </button>
