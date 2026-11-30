@@ -472,7 +472,12 @@ export default function AttendancePage() {
               <MessageSquareText size={16} aria-hidden="true" /> Vắng chưa có ghi chú liên hệ
             </button>
           )}
-          {isTeacherOnly && (
+          {isTeacherOnly &&
+            activeTab === 'sheet' &&
+            !canEdit &&
+            !vm.sheet?.isReattendanceUnlocked &&
+            !vm.sheet?.hasPendingReattendanceRequest &&
+            (vm.sheet?.lockReason === 'PastDay' || vm.sheet?.lockReason === 'AlreadySubmitted') && (
             <button
               id="btn-header-request-reattendance"
               type="button"
