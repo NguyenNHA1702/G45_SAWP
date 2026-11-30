@@ -432,10 +432,6 @@ public class RequestsController : ControllerBase
       <td style='padding: 4px 0;'>Lý do / Mục đích:</td>
       <td style='padding: 4px 0;'>{purposeEncoded}</td>
     </tr>
-    <tr>
-      <td style='padding: 4px 0;'>Số bản phát hành:</td>
-      <td style='padding: 4px 0;'>{doc.NumberOfCopies} bản chính có giá trị pháp lý như nhau</td>
-    </tr>
   </table>
 
   <p class='content-p'>
@@ -615,13 +611,12 @@ public class RequestsController : ControllerBase
     [Authorize(Roles = "OfficeStaff")]
     public async Task<IActionResult> ExecuteClassTransfer(
         int id,
-        [FromQuery] bool confirmEarly = false,
         CancellationToken cancellationToken = default)
     {
         var userId = User.GetUserId();
         if (!userId.HasValue) return Unauthorized();
 
-        var result = await _workflowEngine.ExecuteClassTransferAsync(id, userId.Value, confirmEarly, cancellationToken);
+        var result = await _workflowEngine.ExecuteClassTransferAsync(id, userId.Value, cancellationToken);
         if (!result.Success) return BadRequest(result);
         return Ok(result);
     }

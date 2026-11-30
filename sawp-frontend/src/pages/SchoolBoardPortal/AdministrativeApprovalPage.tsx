@@ -670,7 +670,6 @@ export default function AdministrativeApprovalPage() {
                       <div>
                         <div style={{ fontSize: 14, fontWeight: 800, color: '#831843', marginTop: 4 }}>
                           {doc.documentType}
-                          {req.requestType !== 'Other' && ` (${doc.numberOfCopies} bản)`}
                         </div>
                         <div style={{ fontSize: 13, color: '#334155', marginTop: 2 }}>
                           {req.requestType === 'Other' ? 'Nội dung:' : 'Mục đích:'} {doc.purpose}

@@ -93,8 +93,7 @@ public static class DbInitializer
         {
             ("DocumentType", "DOC_XAC_NHAN_HS", "Giấy xác nhận học sinh", 1),
             ("DocumentType", "DOC_BANG_DIEM_REN_LUYEN", "Giấy xác nhận kết quả rèn luyện", 2),
-            ("DocumentType", "DOC_CHUYEN_TRUONG", "Đơn xin chuyển trường", 3),
-            ("DocumentType", "DOC_MIEN_GIAM_HOC_PHI", "Đơn đề nghị miễn, giảm học phí", 4),
+            ("DocumentType", "DOC_MIEN_GIAM_HOC_PHI", "Đơn đề nghị miễn, giảm học phí", 3),
             ("Relationship", "REL_CHA", "Cha", 1),
             ("Relationship", "REL_ME", "Mẹ", 2),
             ("Relationship", "REL_ONG_BA", "Ông/Bà", 3),
