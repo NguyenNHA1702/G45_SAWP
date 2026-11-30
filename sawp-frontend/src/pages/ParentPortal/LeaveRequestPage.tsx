@@ -175,7 +175,7 @@ export default function LeaveRequestPage() {
 
       const ext = file.name.slice(Math.max(0, file.name.lastIndexOf('.'))).toLowerCase();
       if (!allowedExts.includes(ext)) {
-        toast.error(`Tệp "${file.name}" không đúng định dạng! Theo quy định BR-50 chỉ chấp nhận tệp PDF, JPG hoặc PNG.`);
+        toast.error(`Tệp "${file.name}" không đúng định dạng! Chỉ chấp nhận tệp PDF, JPG hoặc PNG.`);
         continue;
       }
 
@@ -453,7 +453,7 @@ export default function LeaveRequestPage() {
             noHomeroom
               ? 'Đã gửi đơn xin nghỉ thành công! Lớp hiện chưa có GVCN nên đơn đã được chuyển thẳng tới Ban Giám Hiệu xem xét.'
               : actualDays > 3
-                ? 'Đã gửi đơn nghỉ (> 3 ngày học)! GVCN sẽ xác nhận và chuyển Ban Giám Hiệu phê duyệt.'
+                ? 'Đã gửi đơn nghỉ dài ngày! GVCN sẽ xác nhận và chuyển Ban Giám Hiệu phê duyệt.'
                 : res.message || 'Đã gửi đơn xin nghỉ thành công! GVCN sẽ sớm xem xét.',
             { duration: 5000 }
           );
@@ -1009,7 +1009,7 @@ export default function LeaveRequestPage() {
                 >
                   <ShieldAlert size={18} color="var(--color-accent)" style={{ marginTop: 2, flexShrink: 0 }} />
                   <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)', lineHeight: 1.4 }}>
-                    <strong style={{ color: 'var(--color-accent)' }}>Nghỉ {durationDays} ngày học (&gt; 3 ngày):</strong> GVCN xác nhận &amp; chuyển Ban Giám Hiệu duyệt.
+                    <strong style={{ color: 'var(--color-accent)' }}>Nghỉ {durationDays} ngày học:</strong> GVCN xác nhận &amp; chuyển Ban Giám Hiệu duyệt.
                   </div>
                 </div>
               ) : (
@@ -1030,7 +1030,7 @@ export default function LeaveRequestPage() {
                       {durationDays > 0 ? `Nghỉ ${durationDays} ngày học:` : 'Ngày cuối tuần / nghỉ lễ:'}
                     </strong>{' '}
                     {durationDays > 0
-                      ? 'GVCN trực tiếp xem xét và phê duyệt (≤ 3 ngày học).'
+                      ? 'GVCN trực tiếp xem xét và phê duyệt.'
                       : 'Chỉ được chấp thuận nếu là ngày học bù theo lịch nhà trường.'}
                   </div>
                 </div>
@@ -1053,7 +1053,7 @@ export default function LeaveRequestPage() {
                       onChange={(e) => setKeepLunch(e.target.checked)}
                       style={{ width: 16, height: 16, accentColor: 'var(--color-accent)' }}
                     />
-                    <span>[Ngoại lệ] Nghỉ sáng, trưa vào ăn bán trú để học chiều</span>
+                    <span>Vẫn giữ suất ăn bán trú (nghỉ sáng, trưa vào trường ăn và học chiều)</span>
                   </label>
                   <p style={{ margin: '4px 0 0 24px', fontSize: '11px', color: 'var(--color-muted-fg)' }}>
                     Chỉ áp dụng khi học sinh đã đăng ký suất ăn bán trú trong các ngày xin nghỉ.
@@ -1252,7 +1252,7 @@ export default function LeaveRequestPage() {
                       </span>
                       {attachments.length === 0 && (
                         <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--color-muted-fg)' }}>
-                          Hỗ trợ chọn nhiều tệp PDF hoặc ảnh JPG, PNG (theo BR-50) — Tối đa 10MB/tệp
+                          Hỗ trợ tệp PDF, JPG, PNG — Tối đa 10MB/tệp
                         </p>
                       )}
                     </div>

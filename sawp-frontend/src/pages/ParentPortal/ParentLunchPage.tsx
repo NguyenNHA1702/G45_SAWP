@@ -359,7 +359,7 @@ export default function ParentLunchPage() {
               Lịch & Đăng Ký <span className="squiggle">Bán Trú Của Con</span>
             </h1>
             <p style={{ color: 'var(--color-muted-fg)', margin: 0, fontSize: 'var(--fs-base)' }}>
-              Chọn một hoặc nhiều ngày còn mở để đăng ký suất ăn độc lập cho từng ngày, xem thực đơn hoặc hủy trực tiếp trước hạn chốt.
+              Chọn một hoặc nhiều ngày mở phục vụ để đăng ký suất ăn, xem thực đơn hoặc hủy trước giờ chốt.
             </p>
           </div>
 
@@ -524,7 +524,7 @@ export default function ParentLunchPage() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <strong style={{ fontSize: 'var(--fs-md)', fontFamily: 'var(--font-heading)' }}>
-                Quy định Chốt suất ăn Bán trú — Trường Tiểu học Tân Lập A
+                Quy định đăng ký &amp; hủy suất ăn bán trú
               </strong>
               <span
                 className="badge badge--amber"
@@ -549,9 +549,8 @@ export default function ParentLunchPage() {
               </span>
             </div>
             <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
-              • <strong>Kỳ đăng ký định kỳ:</strong> Từ ngày <strong>{schedule?.monthlyWindowStartDay ?? 25}–{schedule?.monthlyWindowEndDay ?? 28} cuối tháng</strong> (nhận thông báo qua Sổ liên lạc điện tử).<br />
-              • <strong>Mốc {LUNCH_CUTOFF_LABEL} là hạn cuối</strong> để đăng ký, thay đổi hoặc hủy (báo cắt cơm) suất ăn ngày hôm đó.<br />
-              • <strong>Tích hợp Đơn xin nghỉ (WFL 1.2.3)</strong>: Đơn nghỉ có bữa trưa được duyệt trước giờ chốt ngày áp dụng (không tích &ldquo;Vẫn giữ suất ăn&rdquo;) sẽ tự động hủy suất ăn ngày đó.
+              • Phụ huynh có thể đăng ký, đổi chế độ ăn hoặc hủy suất ăn trước mốc <strong>{LUNCH_CUTOFF_LABEL}</strong> của ngày phục vụ.<br />
+              • Đơn xin nghỉ học có bữa trưa được duyệt trước giờ chốt (không chọn &ldquo;Vẫn giữ suất ăn&rdquo;) sẽ tự động hủy suất ăn ngày đó.
             </p>
           </div>
         </div>
@@ -759,7 +758,7 @@ export default function ParentLunchPage() {
               <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 700, color: '#047857' }}>suất ăn</span>
             </div>
             <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-xs)', color: '#047857', fontWeight: 600 }}>
-              Mỗi ngày là 1 bản ghi đăng ký độc lập
+              Tổng số ngày ăn bán trú trong tháng
             </p>
           </div>
 
@@ -1632,7 +1631,7 @@ export default function ParentLunchPage() {
         open={showRegisterModal}
         onClose={() => setShowRegisterModal(false)}
         title="Xác nhận Đăng ký Bán trú"
-        badgeText="Tạo đăng ký độc lập từng ngày"
+        badgeText="Đăng ký suất ăn"
         badgeColor="mint"
         icon={<UtensilsCrossed size={22} color="var(--color-fg)" />}
         iconBg="var(--color-quaternary)"
@@ -1640,7 +1639,7 @@ export default function ParentLunchPage() {
       >
         <div>
           <p style={{ marginTop: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
-            {SYSTEM_MESSAGES.MSG45.content} Hệ thống sẽ tạo <strong>{selectedDates.length} bản ghi đăng ký độc lập</strong> cho học sinh{' '}
+            {SYSTEM_MESSAGES.MSG45.content} Đăng ký suất ăn bán trú cho <strong>{selectedDates.length} ngày đã chọn</strong> của học sinh{' '}
             <strong>{schedule?.studentName}</strong>:
           </p>
 

@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
 import { classApi } from '../../services/implementations/classApi';
 import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
+import { stripSpecCodes } from '../../utils/apiError';
 import type { SchoolYearDto } from '../../types/class.types';
 import type {
   ClassImportMode,
@@ -172,7 +173,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
       onClose={() => !busy && onClose()}
       title="Nhập xếp lớp từ tệp"
       subtitle={`Năm học ${schoolYear.yearName} (Bản nháp)`}
-      badgeText="UC-69"
+      badgeText="Nhập từ Excel"
       icon={<FileSpreadsheet size={22} />}
       maxWidth="xl"
     >
@@ -272,7 +273,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
               </div>
               <ul style={{ margin: 0, paddingLeft: 18 }}>
                 {preview.warnings.map((w) => (
-                  <li key={w}>{w}</li>
+                  <li key={w}>{stripSpecCodes(w)}</li>
                 ))}
               </ul>
             </div>
@@ -335,7 +336,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
                         <td style={cellStyle}>{r.sheet}</td>
                         <td style={cellStyle}>{r.row}</td>
                         <td style={cellStyle}>{r.content}</td>
-                        <td style={{ ...cellStyle, color: '#B91C1C' }}>{r.errors.join(' ')}</td>
+                        <td style={{ ...cellStyle, color: '#B91C1C' }}>{r.errors.map((e) => stripSpecCodes(e)).join(' ')}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -397,7 +398,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
               <div style={{ fontWeight: 800, marginBottom: 4 }}>{SYSTEM_MESSAGES.MSG49.content}</div>
               <ul style={{ margin: 0, paddingLeft: 18 }}>
                 {result.errors.map((e) => (
-                  <li key={e}>{e}</li>
+                  <li key={e}>{stripSpecCodes(e)}</li>
                 ))}
               </ul>
             </div>

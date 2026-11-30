@@ -804,7 +804,7 @@ export const SYSTEM_MESSAGES = {
     code: "MSG133",
     messageType: "Toast (Error)",
     context: "Guardian profile has no email (BR-64)",
-    content: "Hồ sơ người giám hộ chưa có email (BR-64).",
+    content: "Hồ sơ người giám hộ chưa có email.",
   },
   MSG134: {
     code: "MSG134",
@@ -816,7 +816,7 @@ export const SYSTEM_MESSAGES = {
     code: "MSG135",
     messageType: "Toast (Error)",
     context: "Guardian email belongs to a staff account (BR-68)",
-    content: "Email thuộc một tài khoản nhân sự; tài khoản phụ huynh cần một email khác. Hãy sửa email trong hồ sơ người giám hộ rồi gửi lại (BR-68).",
+    content: "Email thuộc một tài khoản nhân sự; tài khoản phụ huynh cần một email khác. Hãy sửa email trong hồ sơ người giám hộ rồi gửi lại.",
   },
   MSG136: {
     code: "MSG136",
@@ -1302,7 +1302,7 @@ export const SYSTEM_MESSAGES = {
     code: "MSG216",
     messageType: "Toast (Error)",
     context: "Student already has a transfer request in progress (UC-36 E1)",
-    content: "Học sinh hiện đang có một đơn xin chuyển lớp đang trong quá trình xử lý (UC-36 E1).",
+    content: "Học sinh hiện đang có một đơn xin chuyển lớp đang trong quá trình xử lý.",
   },
   MSG217: {
     code: "MSG217",
@@ -1314,7 +1314,7 @@ export const SYSTEM_MESSAGES = {
     code: "MSG218",
     messageType: "Inline / Toast (Error)",
     context: "File exceeds 10MB",
-    content: "Kích thước tệp không được vượt quá 10MB (BR-50).",
+    content: "Kích thước tệp không được vượt quá 10MB.",
   },
   MSG219: {
     code: "MSG219",
@@ -1422,7 +1422,7 @@ export const SYSTEM_MESSAGES = {
     code: "MSG236",
     messageType: "Toast (Success)",
     context: "Request rejected by the Board and logged",
-    content: "Đã từ chối đơn yêu cầu và ghi vết nhật ký kiểm toán (Audit Log).",
+    content: "Đã từ chối đơn yêu cầu và lưu vào nhật ký hệ thống.",
   },
   MSG237: {
     code: "MSG237",

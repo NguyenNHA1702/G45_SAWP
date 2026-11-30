@@ -181,7 +181,7 @@ export default function SystemConfigPage() {
       <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div style={{ minWidth: 0, flex: '1 1 320px' }}>
           <span className="badge badge--amber" style={{ marginBottom: 8 }}>
-            <Settings size={13} /> {isAdmin ? 'Cấu hình hệ thống (UC-54, UC-56 – UC-60)' : 'Cấu hình lịch năm học (UC-58 – UC-60)'}
+            <Settings size={13} /> {isAdmin ? 'Cấu hình hệ thống' : 'Cấu hình lịch năm học'}
           </span>
           <h1 style={{ margin: '4px 0 4px' }}>
             {activeTab === 'permissions'
@@ -195,7 +195,7 @@ export default function SystemConfigPage() {
           <p style={{ margin: 0, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
             {activeTab === 'calendar' || activeTab === 'lunch'
               ? 'Thiết lập ngày học / ngày nghỉ lễ và mốc giờ chốt suất ăn theo ngày.'
-              : 'Quản trị phân quyền RBAC, danh mục tham chiếu dropdown và mẫu thông báo toàn hệ thống.'}
+              : 'Quản trị phân quyền vai trò, danh mục dùng chung và mẫu thông báo toàn hệ thống.'}
           </p>
         </div>
 
@@ -223,28 +223,28 @@ export default function SystemConfigPage() {
               className={activeTab === 'lunch' ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
               onClick={() => setActiveTab('lunch')}
             >
-              <Clock size={15} /> Giờ chốt bán trú (Cutoff)
+              <Clock size={15} /> Giờ chốt bán trú
             </button>
             <button
               type="button"
               className={activeTab === 'permissions' ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
               onClick={() => setActiveTab('permissions')}
             >
-              <ShieldCheck size={15} /> Phân quyền vai trò (UC-54)
+              <ShieldCheck size={15} /> Phân quyền vai trò
             </button>
             <button
               type="button"
               className={activeTab === 'references' ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
               onClick={() => setActiveTab('references')}
             >
-              <BookOpen size={15} /> Danh mục tham chiếu (UC-56)
+              <BookOpen size={15} /> Danh mục tham chiếu
             </button>
             <button
               type="button"
               className={activeTab === 'templates' ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
               onClick={() => setActiveTab('templates')}
             >
-              <Bell size={15} /> Mẫu thông báo (UC-57)
+              <Bell size={15} /> Mẫu thông báo
             </button>
           </>
         )}
@@ -280,7 +280,7 @@ export default function SystemConfigPage() {
             )}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
               <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
-                Từ ngày (dd-mm-yyyy)
+                Từ ngày
                 <DateInput
                   style={{ width: '100%', marginTop: 4 }}
                   value={calStartDate}
@@ -292,7 +292,7 @@ export default function SystemConfigPage() {
                 />
               </label>
               <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
-                Đến ngày (dd-mm-yyyy)
+                Đến ngày
                 <DateInput
                   style={{ width: '100%', marginTop: 4 }}
                   min={calStartDate}
@@ -369,7 +369,7 @@ export default function SystemConfigPage() {
             <h3 style={{ margin: 0 }}>Cập nhật giờ chốt bán trú</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
               <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
-                Từ ngày (dd-mm-yyyy)
+                Từ ngày
                 <DateInput
                   style={{ width: '100%', marginTop: 4 }}
                   value={lunchStartDate}
@@ -381,7 +381,7 @@ export default function SystemConfigPage() {
                 />
               </label>
               <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
-                Đến ngày (dd-mm-yyyy)
+                Đến ngày
                 <DateInput
                   style={{ width: '100%', marginTop: 4 }}
                   min={lunchStartDate}
@@ -397,7 +397,7 @@ export default function SystemConfigPage() {
               </div>
             )}
             <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
-              Giờ chốt suất (HH:mm)
+              Giờ chốt suất
               <input type="time" className="input" style={{ width: '100%', marginTop: 4 }} value={lunchCutoff} onChange={(e) => setLunchCutoff(e.target.value)} />
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-sm)', fontWeight: 700, cursor: 'pointer' }}>

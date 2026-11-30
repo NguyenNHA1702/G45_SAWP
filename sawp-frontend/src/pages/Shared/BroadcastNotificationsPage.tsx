@@ -102,7 +102,7 @@ export default function BroadcastNotificationsPage() {
       <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <span className="badge badge--violet" style={{ marginBottom: 8 }}>
-            <Megaphone size={13} /> Thông báo nhà trường (UC-47 / UC-65)
+            <Megaphone size={13} /> Thông báo nhà trường
           </span>
           <h1 style={{ margin: '4px 0' }}>Phát Thông báo Chung</h1>
           <p style={{ margin: 0, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>

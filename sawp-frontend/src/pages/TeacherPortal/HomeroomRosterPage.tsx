@@ -578,7 +578,7 @@ export default function HomeroomRosterPage() {
                               setSelectedStudentId(s.studentId);
                               setDetailModalOpen(true);
                             }}
-                            title="Xem chi tiết hồ sơ học sinh (chế độ chỉ đọc BR-07)"
+                            title="Xem chi tiết hồ sơ học sinh"
                           >
                             <Eye size={13} /> Chi tiết
                           </button>

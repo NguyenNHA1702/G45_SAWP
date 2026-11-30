@@ -259,8 +259,8 @@ export default function LeaveApprovalPage() {
             </h1>
             <p style={{ color: 'var(--color-muted-fg)', margin: 0, fontSize: 'var(--fs-base)' }}>
               {isSchoolBoard
-                ? 'Phê duyệt các đơn xin nghỉ trên 3 ngày học (> 3 ngày) do Giáo viên chủ nhiệm chuyển tiếp và các đơn từ lớp chưa có GVCN. Tự động đồng bộ điểm danh và suất ăn bán trú.'
-                : 'Đơn từ 1 đến 3 ngày học do GVCN duyệt trực tiếp. Đơn trên 3 ngày học (> 3 ngày) GVCN xác nhận và chuyển Ban Giám Hiệu phê duyệt.'}
+                ? 'Phê duyệt các đơn xin nghỉ trên 3 ngày học do Giáo viên chủ nhiệm chuyển tiếp và các đơn từ lớp chưa có GVCN. Tự động đồng bộ điểm danh và suất ăn bán trú.'
+                : 'Đơn từ 1 đến 3 ngày học do GVCN duyệt trực tiếp. Đơn trên 3 ngày học do GVCN xác nhận và chuyển Ban Giám Hiệu phê duyệt.'}
             </p>
           </div>
         </div>
@@ -414,7 +414,7 @@ export default function LeaveApprovalPage() {
                   >
                     <ShieldAlert size={18} color="var(--color-accent)" style={{ flexShrink: 0 }} />
                     <span>
-                      Đơn xin nghỉ <strong>{r.totalDays} ngày học</strong> (&gt; 3 ngày học) — GVCN cần xác nhận thông tin và chuyển tiếp lên Ban Giám Hiệu.
+                      Đơn xin nghỉ <strong>{r.totalDays} ngày học</strong> — GVCN cần xác nhận thông tin và chuyển tiếp lên Ban Giám Hiệu.
                     </span>
                   </div>
                 )}
@@ -755,7 +755,7 @@ export default function LeaveApprovalPage() {
         open={!!forwardingItem}
         onClose={() => setForwardingItem(null)}
         title="Xác nhận & Chuyển Ban Giám Hiệu"
-        badgeText="Đơn dài ngày (> 3 ngày học)"
+        badgeText="Đơn dài ngày"
         badgeColor="violet"
         icon={<Send size={24} color="#1E293B" />}
         iconBg="var(--color-accent-soft)"
@@ -766,7 +766,7 @@ export default function LeaveApprovalPage() {
             Học sinh: <strong>{forwardingItem?.studentName}</strong> (Nghỉ <strong>{forwardingItem?.totalDays} ngày học</strong>).
           </p>
           <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginBottom: 14 }}>
-            Theo quy định, đơn xin nghỉ trên 3 ngày học (&gt; 3 ngày) sẽ do Ban Giám Hiệu phê duyệt. Vui lòng ghi ý kiến xác nhận của GVCN để chuyển lên BGH:
+            Theo quy định, đơn xin nghỉ trên 3 ngày học sẽ do Ban Giám Hiệu phê duyệt. Vui lòng ghi ý kiến xác nhận của GVCN để chuyển lên BGH:
           </p>
 
           <div className="field" style={{ marginBottom: 16 }}>

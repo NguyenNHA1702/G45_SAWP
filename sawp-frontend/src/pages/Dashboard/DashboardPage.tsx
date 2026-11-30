@@ -301,7 +301,7 @@ export default function DashboardPage() {
             <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
               Tra cứu lịch sử thao tác, thay đổi phân quyền, điều chỉnh điểm danh và cấu hình hệ thống.
             </p>
-            <span className="badge badge--violet">Xem Audit Logs →</span>
+            <span className="badge badge--violet">Xem nhật ký →</span>
           </Link>
         )}
 
@@ -328,7 +328,7 @@ export default function DashboardPage() {
               </div>
               <h3>Quản lý tài khoản</h3>
               <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
-                Tạo tài khoản, phân vai trò RBAC, khóa/mở khóa, đặt lại mật khẩu và nhập nhân sự Excel.
+                Tạo tài khoản, phân quyền vai trò, khóa/mở khóa, đặt lại mật khẩu và nhập nhân sự Excel.
               </p>
               <span className="badge badge--mint">Quản lý người dùng →</span>
             </Link>
@@ -366,9 +366,9 @@ export default function DashboardPage() {
       <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <CheckCircle2 size={32} color="var(--color-quaternary)" />
         <div>
-          <h4 style={{ margin: 0, fontSize: 'var(--fs-base)' }}>Tài khoản đã xác thực thành công</h4>
+          <h4 style={{ margin: 0, fontSize: 'var(--fs-base)' }}>Hướng dẫn sử dụng nhanh</h4>
           <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
-            Phiên làm việc bảo mật với JWT Bearer Token. Menu bên trái hiển thị các chức năng theo đúng vai trò được phân công.
+            Sử dụng thanh menu bên trái để chuyển đổi giữa các chức năng theo vai trò được phân công.
           </p>
         </div>
       </div>

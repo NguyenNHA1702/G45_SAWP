@@ -70,7 +70,7 @@ export default function ConfirmEmailChangePage() {
           <h1 className="login-title">
             Xác nhận <span className="squiggle">đổi email</span>
           </h1>
-          <p className="login-desc">Cập nhật địa chỉ email đăng nhập hệ thống SAWP (BR-69).</p>
+          <p className="login-desc">Cập nhật địa chỉ email đăng nhập hệ thống SAWP.</p>
         </header>
 
         {state === 'checking' && <p className="login-desc">Đang kiểm tra liên kết…</p>}

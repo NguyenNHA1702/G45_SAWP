@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { CheckCheck, Check, Mail, X } from 'lucide-react';
 import { accountRequestApi } from '../../services/implementations/accountRequestApi';
 import { PaginationBar } from '../../components/common/PaginationBar';
-import { asApiError } from '../../utils/apiError';
+import { asApiError, stripSpecCodes } from '../../utils/apiError';
 import { formatViDateTime } from '../../utils/date';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
 import {
@@ -128,7 +128,7 @@ export default function AccountRequestReviewPage() {
       <header>
         <h1 style={{ margin: '0 0 4px' }}>Duyệt yêu cầu tài khoản phụ huynh</h1>
         <p style={{ margin: 0, color: 'var(--color-muted-fg)' }}>
-          Duyệt cấp tài khoản mới hoặc duyệt yêu cầu đổi email đăng nhập cho Phụ huynh từ Phòng Giáo vụ (BR-66, BR-69).
+          Duyệt cấp tài khoản mới hoặc duyệt yêu cầu đổi email đăng nhập cho Phụ huynh từ Phòng Giáo vụ.
         </p>
       </header>
 
@@ -258,7 +258,7 @@ export default function AccountRequestReviewPage() {
                       {i.status === 'Waiting' ? (
                         i.checkResult === 'Passed'
                           ? <span className="badge badge--mint">Hợp lệ</span>
-                          : <span className="badge badge--pink" title={i.checkMessage}>{i.checkMessage}</span>
+                          : <span className="badge badge--pink" title={stripSpecCodes(i.checkMessage)}>{stripSpecCodes(i.checkMessage)}</span>
                       ) : (
                         <>
                           <span className={ITEM_STATUS[i.status].badge}>{ITEM_STATUS[i.status].label}</span>

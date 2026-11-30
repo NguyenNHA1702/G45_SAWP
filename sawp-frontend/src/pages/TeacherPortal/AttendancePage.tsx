@@ -1611,7 +1611,7 @@ export default function AttendancePage() {
               maxLength={500}
               value={correctRemarks}
               onChange={(e) => setCorrectRemarks(e.target.value)}
-              placeholder="Ghi chú kèm theo (bắt buộc >= 5 ký tự nếu Vắng có phép chưa có đơn)..."
+              placeholder="Nhập ghi chú kèm theo (nếu có)..."
             />
           </div>
           <div className="field">
