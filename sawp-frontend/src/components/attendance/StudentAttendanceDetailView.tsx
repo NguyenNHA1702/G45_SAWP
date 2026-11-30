@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
-import { CalendarDays, Filter } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { CalendarDays, ChevronDown, ChevronUp, Filter, Phone } from 'lucide-react';
 import type { AttendanceDay, AttendanceStatus, StudentAttendanceHistory } from '../../types/attendance.types';
 import { AttendanceSummaryBar } from './AttendanceSummaryBar';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
+import { ContactActions } from '../common/ContactActions';
 
 const TONE: Record<AttendanceStatus, string> = {
   Present: 'var(--status-present)',
@@ -77,9 +78,12 @@ interface Props {
   data: StudentAttendanceHistory;
   /** Optional YYYY-MM to render the monthly calendar grid above the daily log table. */
   month?: string;
+  /** Homeroom teacher name & phone for quick contact on unexcused absences (parent view). */
+  teacherName?: string | null;
+  teacherPhone?: string | null;
 }
 
-export function StudentAttendanceDetailView({ data, month }: Props) {
+export function StudentAttendanceDetailView({ data, month, teacherName, teacherPhone }: Props) {
   const [filterMode, setFilterMode] = useState<'all' | 'issues'>('all');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
@@ -311,35 +315,74 @@ export function StudentAttendanceDetailView({ data, month }: Props) {
                       ]
                         .filter(Boolean)
                         .join(' · ');
-                      const isHighlighted = selectedDate === r.date;
+                      const hasUnexcused =
+                        r.morning?.status === 'UnexcusedAbsence' || r.afternoon?.status === 'UnexcusedAbsence';
+                      const canContactTeacher = hasUnexcused && !!teacherPhone;
+                      const isExpanded = selectedDate === r.date;
                       return (
-                        <tr
-                          key={r.date}
-                          id={`att-row-${r.date}`}
-                          style={{
-                            borderBottom: '1px solid var(--color-border)',
-                            background: isHighlighted ? '#EDE9FE' : r.hasIssue ? '#FFFBEB' : 'transparent',
-                          }}
-                        >
-                          <td style={{ padding: '10px 14px', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                            {formatViDate(r.date)}
-                          </td>
-                          <td style={{ padding: '10px 12px', textAlign: 'center', fontWeight: 600 }}>
-                            {weekdayLabel(r.date)}
-                          </td>
-                          <td style={{ padding: '10px 14px', textAlign: 'center' }}>
-                            <StatusChip status={r.morning?.status} />
-                          </td>
-                          <td style={{ padding: '10px 14px', textAlign: 'center' }}>
-                            <StatusChip status={r.afternoon?.status} />
-                          </td>
-                          <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 600, fontSize: 'var(--fs-xs)' }}>
-                            {leave || '—'}
-                          </td>
-                          <td style={{ padding: '10px 14px', color: '#334155', fontSize: 'var(--fs-xs)' }}>
-                            {remarks || '—'}
-                          </td>
-                        </tr>
+                        <React.Fragment key={r.date}>
+                          <tr
+                            id={`att-row-${r.date}`}
+                            onClick={() => {
+                              if (canContactTeacher) {
+                                setSelectedDate(isExpanded ? null : r.date);
+                              }
+                            }}
+                            style={{
+                              borderBottom: isExpanded && canContactTeacher ? 'none' : '1px solid var(--color-border)',
+                              background: isExpanded ? '#EDE9FE' : r.hasIssue ? '#FFFBEB' : 'transparent',
+                              cursor: canContactTeacher ? 'pointer' : 'default',
+                            }}
+                          >
+                            <td style={{ padding: '10px 14px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                              {formatViDate(r.date)}
+                            </td>
+                            <td style={{ padding: '10px 12px', textAlign: 'center', fontWeight: 600 }}>
+                              {weekdayLabel(r.date)}
+                            </td>
+                            <td style={{ padding: '10px 14px', textAlign: 'center' }}>
+                              <StatusChip status={r.morning?.status} />
+                            </td>
+                            <td style={{ padding: '10px 14px', textAlign: 'center' }}>
+                              <StatusChip status={r.afternoon?.status} />
+                            </td>
+                            <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 600, fontSize: 'var(--fs-xs)' }}>
+                              {leave || '—'}
+                            </td>
+                            <td style={{ padding: '10px 14px', color: '#334155', fontSize: 'var(--fs-xs)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                                <span>{remarks || '—'}</span>
+                                {canContactTeacher && (
+                                  <button
+                                    type="button"
+                                    className="btn btn--secondary btn--sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedDate(isExpanded ? null : r.date);
+                                    }}
+                                    style={{ padding: '2px 8px', fontSize: 'var(--fs-xs)', minHeight: 24, borderRadius: 'var(--radius-full)' }}
+                                  >
+                                    <Phone size={11} /> Liên hệ GVCN
+                                    {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                          {isExpanded && canContactTeacher && (
+                            <tr style={{ borderBottom: '1px solid var(--color-border)', background: '#F5F3FF' }}>
+                              <td colSpan={6} style={{ padding: '10px 16px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)' }}>
+                                    <strong>Vắng không phép ngày {formatViDate(r.date)}</strong>
+                                    {teacherName ? ` — Liên hệ GVCN ${teacherName}:` : ' — Liên hệ GVCN:'}
+                                  </div>
+                                  <ContactActions phone={teacherPhone} size="sm" />
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
                       );
                     })}
                   </tbody>

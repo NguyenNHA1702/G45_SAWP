@@ -21,6 +21,7 @@ import { classApi } from '../../services/implementations/classApi';
 import { lunchApi } from '../../services/implementations/lunchApi';
 import { StudentDetailModal } from '../../components/students/StudentDetailModal';
 import { GeometricModal } from '../../components/common/GeometricModal';
+import { ContactActions } from '../../components/common/ContactActions';
 import type { ClassRosterDto } from '../../types/class.types';
 import type { DailyMealBoard, StudentMealOperationItem } from '../../types/lunch.types';
 import { formatDDMMYYYY, todayIso } from '../../utils/date';
@@ -515,25 +516,9 @@ export default function HomeroomRosterPage() {
                         <td style={{ padding: '10px 10px', fontWeight: 600 }}>
                           <div>{s.primaryGuardianName || <span style={{ color: 'var(--color-muted-fg)' }}>Chưa cập nhật</span>}</div>
                           {s.primaryGuardianPhone && (
-                            <a
-                              href={`tel:${s.primaryGuardianPhone}`}
-                              style={{
-                                color: 'var(--color-accent)',
-                                textDecoration: 'none',
-                                fontWeight: 700,
-                                fontSize: 'var(--fs-xs)',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                marginTop: 3,
-                                padding: '2px 7px',
-                                background: '#EDE9FE',
-                                borderRadius: 'var(--radius-full)',
-                                border: '1px solid var(--color-fg)',
-                              }}
-                            >
-                              <Phone size={11} /> {s.primaryGuardianPhone}
-                            </a>
+                            <div style={{ marginTop: 3 }}>
+                              <ContactActions phone={s.primaryGuardianPhone} size="sm" />
+                            </div>
                           )}
                         </td>
                         <td style={{ padding: '10px 8px', textAlign: 'center' }}>
