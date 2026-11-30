@@ -260,23 +260,15 @@ public class AttendanceService : IAttendanceService
         }
         else
         {
-            if (hasTeacherSubmittedAttendance && unlockedReq == null)
+            var (canRecord, reason) = await CanRecordAsync(classId, targetDate, userId, ct);
+            if (!canRecord)
             {
                 canEdit = false;
-                lockReason = "AlreadySubmitted";
+                lockReason = reason ?? "NotAssigned";
             }
             else
             {
-                var (canRecord, reason) = await CanRecordAsync(classId, targetDate, userId, ct);
-                if (!canRecord)
-                {
-                    canEdit = false;
-                    lockReason = reason ?? "NotAssigned";
-                }
-                else
-                {
-                    canEdit = true;
-                }
+                canEdit = true;
             }
         }
 
@@ -512,24 +504,15 @@ public class AttendanceService : IAttendanceService
                 new List<string> { "Bảng điểm danh ngày quá khứ đã có dữ liệu và đã khóa sửa hàng loạt. Vui lòng mở khóa bảng điểm danh cho giáo viên để chỉnh sửa." });
         }
 
-        if (targetDate == _clock.Today && hasSubmittedRecords)
+        if (targetDate == _clock.Today && hasSubmittedRecords && isOfficeStaff)
         {
-            if (isOfficeStaff)
-            {
-                // AT-11: today's sheet was submitted by the teacher -> Office Staff who are not in charge of the class may not overwrite it in bulk
-                var (canRecordToday, _) = await CanRecordAsync(classId, targetDate, userId, ct);
-                if (!canRecordToday)
-                {
-                    return ApiResponse<AttendanceSubmitResultDto>.Fail(
-                        SystemMessages.MSG20,
-                        new List<string> { "Bảng điểm danh hôm nay đã được giáo viên nộp. Vui lòng dùng chức năng điều chỉnh từng bản ghi kèm lý do." });
-                }
-            }
-            else if (activeUnlock == null)
+            // AT-11: today's sheet was submitted by the teacher -> Office Staff who are not in charge of the class may not overwrite it in bulk
+            var (canRecordToday, _) = await CanRecordAsync(classId, targetDate, userId, ct);
+            if (!canRecordToday)
             {
                 return ApiResponse<AttendanceSubmitResultDto>.Fail(
-                    SystemMessages.MSG19,
-                    new List<string> { "Bảng điểm danh hôm nay đã được nộp và đã khóa chỉnh sửa. Vui lòng gửi yêu cầu mở khóa tới Phòng Giáo vụ nếu cần cập nhật lại." });
+                    SystemMessages.MSG20,
+                    new List<string> { "Bảng điểm danh hôm nay đã được giáo viên nộp. Vui lòng dùng chức năng điều chỉnh từng bản ghi kèm lý do." });
             }
         }
 
