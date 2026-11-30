@@ -13,6 +13,7 @@ import {
 import toast from 'react-hot-toast';
 import { guardianApi } from '../../services/implementations/guardianApi';
 import { StudentDetailModal } from '../../components/students/StudentDetailModal';
+import { ContactActions } from '../../components/common/ContactActions';
 import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
 import { asApiError } from '../../utils/apiError';
 import { formatRelationship } from '../../utils/formatters';
@@ -159,10 +160,9 @@ export default function ChildDashboardPage() {
                           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)', marginTop: 4, fontWeight: 600 }}>
                             GVCN: <strong>{child.homeroomTeacherName}</strong>
                             {child.homeroomTeacherPhone && (
-                              <>
-                                {' '}
-                                (<a href={`tel:${child.homeroomTeacherPhone}`} style={{ color: 'var(--color-accent)', textDecoration: 'none', fontWeight: 700 }}>{child.homeroomTeacherPhone}</a>)
-                              </>
+                              <div style={{ marginTop: 4 }}>
+                                <ContactActions phone={child.homeroomTeacherPhone} size="sm" />
+                              </div>
                             )}
                           </div>
                         )}
@@ -214,6 +214,7 @@ export default function ChildDashboardPage() {
         open={historyStudentId !== null}
         onClose={() => setHistoryStudentId(null)}
         studentId={historyStudentId}
+        homeroomTeacherPhone={children.find((c) => c.studentId === historyStudentId)?.homeroomTeacherPhone}
       />
     </div>
   );

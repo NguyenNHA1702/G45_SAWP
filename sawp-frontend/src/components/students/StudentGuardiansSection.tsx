@@ -7,6 +7,7 @@ import { asApiError } from '../../utils/apiError';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
 import type { GuardianRecordDto, StudentGuardianItemDto, StudentProfileDto } from '../../types/student.types';
 import { CustomSelect } from '../common/CustomSelect';
+import { ContactActions } from '../common/ContactActions';
 
 const RELATIONSHIPS: { value: number; label: string }[] = [
   { value: 1, label: 'Bố (Cha)' },
@@ -239,8 +240,13 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                 )}{' '}
                 <span className="badge badge--violet">{g.userId ? 'Có tài khoản' : 'Chưa có tài khoản'}</span>
                 <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
-                  {[g.phoneNumber, g.email || 'Chưa có email', g.identityCardNumber && `CCCD ${g.identityCardNumber}`].filter(Boolean).join(' • ')}
+                  {[g.email || 'Chưa có email', g.identityCardNumber && `CCCD ${g.identityCardNumber}`].filter(Boolean).join(' • ')}
                 </div>
+                {g.phoneNumber && (
+                  <div style={{ marginTop: 4 }}>
+                    <ContactActions phone={g.phoneNumber} size="sm" />
+                  </div>
+                )}
               </div>
               {canManage ? (
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>

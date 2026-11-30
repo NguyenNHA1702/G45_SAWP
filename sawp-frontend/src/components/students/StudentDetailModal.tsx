@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
+import { ContactActions } from '../common/ContactActions';
 import { studentApi } from '../../services/implementations/studentApi';
 import { getAuthUser } from '../../services/apiClient';
 import { StudentGuardiansSection } from './StudentGuardiansSection';
@@ -27,6 +28,7 @@ export interface StudentDetailModalProps {
   onClose: () => void;
   student?: StudentProfileDto | null;
   studentId?: number | null;
+  homeroomTeacherPhone?: string | null;
   onUpdated?: (student: StudentProfileDto) => void;
 }
 
@@ -35,6 +37,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   onClose,
   student,
   studentId,
+  homeroomTeacherPhone,
   onUpdated,
 }) => {
   const [activating, setActivating] = useState(false);
@@ -587,6 +590,11 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
             </div>
             <div style={{ fontWeight: 700, marginTop: 4 }}>
               {activeStudent.homeroomTeacherName || 'Chưa phân công GVCN'}
+              {homeroomTeacherPhone && (
+                <div style={{ marginTop: 4 }}>
+                  <ContactActions phone={homeroomTeacherPhone} size="sm" />
+                </div>
+              )}
             </div>
           </div>
 
@@ -597,9 +605,9 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
             <div style={{ fontWeight: 700, marginTop: 4 }}>
               {activeStudent.primaryGuardianName || 'Chưa có thông tin'}
               {activeStudent.primaryGuardianPhone && (
-                <span style={{ fontWeight: 400, color: 'var(--color-muted-fg)', marginLeft: 8 }}>
-                  (SĐT: {activeStudent.primaryGuardianPhone})
-                </span>
+                <div style={{ marginTop: 4 }}>
+                  <ContactActions phone={activeStudent.primaryGuardianPhone} size="sm" />
+                </div>
               )}
             </div>
           </div>
