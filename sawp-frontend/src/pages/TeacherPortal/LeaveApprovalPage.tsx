@@ -12,7 +12,7 @@ import {
   Sparkles,
   UtensilsCrossed,
   Paperclip,
-  ExternalLink,
+  Eye,
   HelpCircle,
   Clock,
   RotateCcw,
@@ -26,6 +26,7 @@ import { asApiError } from '../../utils/apiError';
 import { GeometricModal } from '../../components/common/GeometricModal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { PaginationBar } from '../../components/common/PaginationBar';
+import { AttachmentPreviewModal } from '../../components/common/AttachmentPreviewModal';
 
 export default function LeaveApprovalPage() {
   const [requests, setRequests] = useState<LeaveRequestItem[]>([]);
@@ -59,6 +60,7 @@ export default function LeaveApprovalPage() {
 
   // Modal Confirm Approve state (đồng bộ ConfirmDialog thay window.confirm)
   const [approvingTarget, setApprovingTarget] = useState<{ item: LeaveRequestItem; isBgh: boolean } | null>(null);
+  const [previewAttachment, setPreviewAttachment] = useState<{ url: string; title: string } | null>(null);
 
   const [processing, setProcessing] = useState(false);
 
@@ -500,13 +502,12 @@ export default function LeaveApprovalPage() {
                             <button
                               key={idx}
                               type="button"
-                              onClick={async () => {
-                                try {
-                                  await leaveRequestApi.openAttachment(urlItem);
-                                } catch {
-                                  toast.error('Không thể mở tệp minh chứng của phụ huynh.');
-                                }
-                              }}
+                              onClick={() =>
+                                setPreviewAttachment({
+                                  url: urlItem,
+                                  title: `${r.requestNumber} — Minh chứng (${idx + 1}/${urls.length})`,
+                                })
+                              }
                               className="btn btn--secondary btn--sm"
                               style={{
                                 display: 'inline-flex',
@@ -519,7 +520,7 @@ export default function LeaveApprovalPage() {
                             >
                               <Paperclip size={14} />
                               <span>{urls.length > 1 ? `Xem minh chứng của phụ huynh (${idx + 1})` : 'Xem minh chứng của phụ huynh'}</span>
-                              <ExternalLink size={12} />
+                              <Eye size={13} />
                             </button>
                           ) : (
                             <div key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--color-accent)' }}>
@@ -884,6 +885,12 @@ export default function LeaveApprovalPage() {
           </p>
         )}
       </ConfirmDialog>
+
+      <AttachmentPreviewModal
+        url={previewAttachment?.url ?? null}
+        title={previewAttachment?.title}
+        onClose={() => setPreviewAttachment(null)}
+      />
     </div>
   );
 }

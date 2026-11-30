@@ -12,7 +12,7 @@ import {
   UploadCloud,
   FileText,
   Paperclip,
-  ExternalLink,
+  Eye,
   Pencil,
   RotateCcw,
 } from 'lucide-react';
@@ -26,6 +26,7 @@ import { asApiError } from '../../utils/apiError';
 import { GeometricModal } from '../../components/common/GeometricModal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { PaginationBar } from '../../components/common/PaginationBar';
+import { AttachmentPreviewModal } from '../../components/common/AttachmentPreviewModal';
 import { useParentChild } from '../../contexts/ParentChildContext';
 import { CustomSelect } from '../../components/common/CustomSelect';
 
@@ -67,6 +68,7 @@ export default function LeaveRequestPage() {
   // Modal xác nhận hủy đơn (LV-05)
   const [cancellingItem, setCancellingItem] = useState<LeaveRequestItem | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [previewAttachment, setPreviewAttachment] = useState<{ url: string; title: string } | null>(null);
 
   // LV-01: Ngày kết thúc năm học đang hoạt động để giới hạn chọn ngày trên UI khớp Backend
   const [activeSchoolYearEndDate, setActiveSchoolYearEndDate] = useState<string | null>(null);
@@ -754,13 +756,12 @@ export default function LeaveRequestPage() {
                             <button
                               key={idx}
                               type="button"
-                              onClick={async () => {
-                                try {
-                                  await leaveRequestApi.openAttachment(urlItem);
-                                } catch {
-                                  toast.error('Không thể mở tệp minh chứng. Vui lòng thử lại.');
-                                }
-                              }}
+                              onClick={() =>
+                                setPreviewAttachment({
+                                  url: urlItem,
+                                  title: `${r.requestNumber} — Minh chứng ${idx + 1}`,
+                                })
+                              }
                               className="btn btn--secondary btn--sm"
                               style={{
                                 display: 'inline-flex',
@@ -773,7 +774,7 @@ export default function LeaveRequestPage() {
                             >
                               <Paperclip size={14} />
                               <span>Xem minh chứng {idx + 1}</span>
-                              <ExternalLink size={12} />
+                              <Eye size={13} />
                             </button>
                           ) : (
                             <div key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--color-accent)' }}>
@@ -1374,6 +1375,12 @@ export default function LeaveRequestPage() {
           </p>
         )}
       </ConfirmDialog>
+
+      <AttachmentPreviewModal
+        url={previewAttachment?.url ?? null}
+        title={previewAttachment?.title}
+        onClose={() => setPreviewAttachment(null)}
+      />
     </div>
   );
 }
