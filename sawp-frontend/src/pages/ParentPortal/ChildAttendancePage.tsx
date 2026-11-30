@@ -7,6 +7,7 @@ import { monthRange, toIsoDate } from '../../utils/date';
 import type { StudentAttendanceHistory } from '../../types/attendance.types';
 import { useParentChild } from '../../contexts/ParentChildContext';
 import { StudentAttendanceDetailView } from '../../components/attendance/StudentAttendanceDetailView';
+import { ContactActions } from '../../components/common/ContactActions';
 
 export default function ChildAttendancePage() {
   const { activeChild, activeChildId } = useParentChild();
@@ -43,6 +44,11 @@ export default function ChildAttendancePage() {
             {activeChild?.homeroomTeacherName && (
               <>
                 {' '}— GVCN: <strong style={{ color: 'var(--color-fg)' }}>{activeChild.homeroomTeacherName}</strong>
+                {activeChild.homeroomTeacherPhone && (
+                  <span style={{ marginLeft: 8 }}>
+                    <ContactActions phone={activeChild.homeroomTeacherPhone} size="sm" />
+                  </span>
+                )}
               </>
             )}
           </p>
@@ -64,7 +70,14 @@ export default function ChildAttendancePage() {
         </div>
       </div>
 
-      {data && <StudentAttendanceDetailView data={data} month={month} />}
+      {data && (
+        <StudentAttendanceDetailView
+          data={data}
+          month={month}
+          teacherName={activeChild?.homeroomTeacherName}
+          teacherPhone={activeChild?.homeroomTeacherPhone}
+        />
+      )}
     </main>
   );
 }
