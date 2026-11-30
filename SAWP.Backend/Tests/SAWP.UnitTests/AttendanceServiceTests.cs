@@ -116,6 +116,8 @@ public class AttendanceServiceTests : TestBase
             .ReturnsAsync(new Dictionary<int, LeaveIndicatorDto>());
         LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, false, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, LunchRegistration>());
+        LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, LunchRegistration>());
 
         // Act
         var result = await _service.GetAttendanceSheetAsync(1, today, AttendanceSession.Morning, 30, new[] { UserRoles.Teacher });
@@ -146,6 +148,8 @@ public class AttendanceServiceTests : TestBase
                 [1] = new LeaveIndicatorDto { LeaveRequestId = 5, RequestNumber = "LR-001", Status = RequestStatus.Approved }
             });
         LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, LunchRegistration>());
+        LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, LunchRegistration>());
 
         // Act
@@ -1439,6 +1443,8 @@ public class AttendanceServiceTests : TestBase
             .ReturnsAsync(new Dictionary<int, LeaveIndicatorDto>());
         LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, false, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, LunchRegistration>());
+        LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, LunchRegistration>());
         SetupRepository(new List<AbsenceContactNote> { NoteBy(30) });
 
         var teacher = await _service.GetAttendanceSheetAsync(1, today, AttendanceSession.Morning, 30, new[] { UserRoles.Teacher });
@@ -1539,6 +1545,8 @@ public class AttendanceServiceTests : TestBase
         AttendanceRepoMock.Setup(a => a.GetActiveLeavesCoveringDateAsync(It.IsAny<IEnumerable<int>>(), today, AttendanceSession.Morning, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, LeaveIndicatorDto>());
         LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, LunchRegistration>());
+        LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, LunchRegistration>());
 
         // Act
@@ -2011,6 +2019,8 @@ public class AttendanceServiceTests : TestBase
             .ReturnsAsync(new Dictionary<int, LeaveIndicatorDto>());
         LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, false, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, LunchRegistration>());
+        LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, LunchRegistration>());
 
         // Act
         var result = await _service.GetAttendanceSheetAsync(1, today, AttendanceSession.Morning, 10, new[] { UserRoles.OfficeStaff });
@@ -2036,6 +2046,8 @@ public class AttendanceServiceTests : TestBase
         AttendanceRepoMock.Setup(a => a.GetActiveLeavesCoveringDateAsync(It.IsAny<IEnumerable<int>>(), today, AttendanceSession.Morning, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, LeaveIndicatorDto>());
         LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, LunchRegistration>());
+        LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, LunchRegistration>());
 
         // Act
@@ -2597,7 +2609,7 @@ public class AttendanceServiceTests : TestBase
     }
 
     [Fact]
-    public async Task BUG_ATT_01_TeacherTodaySubmittedWithoutUnlock_LocksSheetAndBlocksResubmit()
+    public async Task BUG_ATT_01_TeacherTodaySubmitted_AllowsEditSameDay_LocksAfterMidnightNextDay()
     {
         var today = new DateTime(2026, 10, 28);
         _clockMock.Setup(c => c.Today).Returns(today);
@@ -2618,20 +2630,40 @@ public class AttendanceServiceTests : TestBase
             .ReturnsAsync(new Dictionary<int, LeaveIndicatorDto>());
         LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, false, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, LunchRegistration>());
+        LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), today, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, LunchRegistration>());
 
+        // Same day: teacher can edit freely even after submitting
         var sheetResult = await _service.GetAttendanceSheetAsync(1, today, AttendanceSession.Morning, 20, new[] { UserRoles.Teacher });
         sheetResult.Success.Should().BeTrue();
-        sheetResult.Data!.CanEdit.Should().BeFalse();
-        sheetResult.Data.LockReason.Should().Be("AlreadySubmitted");
+        sheetResult.Data!.CanEdit.Should().BeTrue();
+        sheetResult.Data.LockReason.Should().BeNull();
 
-        var submitResult = await _service.RecordDailyAttendanceAsync(1, new SubmitAttendanceSheetDto
+        var sameDaySubmit = await _service.RecordDailyAttendanceAsync(1, new SubmitAttendanceSheetDto
         {
             Date = today,
             Session = AttendanceSession.Morning,
             Entries = new List<DailyAttendanceEntryDto> { new() { StudentId = 1, Status = AttendanceStatus.Late } }
         }, 20, new[] { UserRoles.Teacher });
-        submitResult.Success.Should().BeFalse();
-        submitResult.Code.Should().Be(SystemMessages.MSG19.Code);
+        sameDaySubmit.Success.Should().BeTrue();
+
+        // After 00:00 next day: automatically locked with PastDay
+        _clockMock.Setup(c => c.Today).Returns(today.AddDays(1));
+        _clockMock.Setup(c => c.Now).Returns(today.AddDays(1));
+
+        var nextDaySheet = await _service.GetAttendanceSheetAsync(1, today, AttendanceSession.Morning, 20, new[] { UserRoles.Teacher });
+        nextDaySheet.Success.Should().BeTrue();
+        nextDaySheet.Data!.CanEdit.Should().BeFalse();
+        nextDaySheet.Data.LockReason.Should().Be("PastDay");
+
+        var nextDaySubmit = await _service.RecordDailyAttendanceAsync(1, new SubmitAttendanceSheetDto
+        {
+            Date = today,
+            Session = AttendanceSession.Morning,
+            Entries = new List<DailyAttendanceEntryDto> { new() { StudentId = 1, Status = AttendanceStatus.Late } }
+        }, 20, new[] { UserRoles.Teacher });
+        nextDaySubmit.Success.Should().BeFalse();
+        nextDaySubmit.Code.Should().Be(SystemMessages.MSG19.Code);
     }
 
     [Fact]
