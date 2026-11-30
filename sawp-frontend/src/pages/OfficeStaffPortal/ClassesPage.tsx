@@ -257,26 +257,28 @@ export default function ClassesPage() {
               <span className="badge badge--violet">
                 <Sparkles size={14} /> Quản trị Lớp học & Xếp lớp
               </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', maxWidth: '100%' }}>
-                <Calendar size={14} color="var(--color-tertiary)" />
-                <CustomSelect
-                  className="select"
-                  style={{ minHeight: 32, padding: '2px 10px', fontSize: 'var(--fs-xs)', fontWeight: 700, maxWidth: '100%' }}
-                  value={selectedYearId ?? ''}
-                  onChange={(e) => {
-                    const val = e.target.value ? Number(e.target.value) : undefined;
-                    setSelectedYearId(val);
-                    const matched = schoolYears.find((y) => y.id === val);
-                    if (matched) setActiveSchoolYear(matched);
-                  }}
-                >
-                  {schoolYears.map((y) => (
-                    <option key={y.id} value={y.id}>
-                      Năm học {y.yearName}{' '}
-                      {y.isActive ? '(Hiện tại)' : y.status === 'Draft' ? '(Bản nháp)' : y.status === 'Archived' ? '(Đã lưu trữ)' : ''}
-                    </option>
-                  ))}
-                </CustomSelect>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', maxWidth: '100%' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: '100%' }}>
+                  <Calendar size={14} color="var(--color-tertiary)" style={{ flexShrink: 0 }} />
+                  <CustomSelect
+                    className="select"
+                    style={{ width: 'auto', minHeight: 32, padding: '2px 12px', fontSize: 'var(--fs-xs)', fontWeight: 700, maxWidth: '100%' }}
+                    value={selectedYearId ?? ''}
+                    onChange={(e) => {
+                      const val = e.target.value ? Number(e.target.value) : undefined;
+                      setSelectedYearId(val);
+                      const matched = schoolYears.find((y) => y.id === val);
+                      if (matched) setActiveSchoolYear(matched);
+                    }}
+                  >
+                    {schoolYears.map((y) => (
+                      <option key={y.id} value={y.id}>
+                        Năm học {y.yearName}{' '}
+                        {y.isActive ? '(Hiện tại)' : y.status === 'Draft' ? '(Bản nháp)' : y.status === 'Archived' ? '(Đã lưu trữ)' : ''}
+                      </option>
+                    ))}
+                  </CustomSelect>
+                </div>
                 {canManage && (
                   <>
                     <button
