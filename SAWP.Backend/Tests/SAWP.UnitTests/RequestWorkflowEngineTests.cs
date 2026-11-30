@@ -338,7 +338,7 @@ public class RequestWorkflowEngineTests : TestBase
     }
 
     [Fact]
-    public async Task UTCID05_SubmitDocumentRequest_RejectsZeroNumberOfCopies()
+    public async Task UTCID05_SubmitDocumentRequest_ForcesSingleDigitalCopy()
     {
         // Arrange
         var guardian = new Guardian
@@ -358,8 +358,9 @@ public class RequestWorkflowEngineTests : TestBase
         {
             StudentId = 10,
             DocumentType = "Giấy xác nhận học sinh",
-            Purpose = "Xin visa",
-            NumberOfCopies = 0 // N-07: 0 must be rejected, not coerced to 1
+            Purpose = "Xin visa du học",
+            NumberOfCopies = 5,
+            IsPaperCopyRequested = true
         };
 
         // Act
@@ -367,9 +368,27 @@ public class RequestWorkflowEngineTests : TestBase
 
         // Assert
         result.Should().NotBeNull();
+        result.Success.Should().BeTrue();
+        docDetails.Should().ContainSingle();
+        docDetails[0].NumberOfCopies.Should().Be(1);
+        docDetails[0].IsPaperCopyRequested.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task SubmitDocumentRequest_SchoolTransferDocument_IsRejectedWithMSG01()
+    {
+        var request = new DocumentIssuanceRequestDto
+        {
+            StudentId = 10,
+            DocumentType = "Đơn xin chuyển trường",
+            Purpose = "Gia đình chuyển nơi ở sang tỉnh khác"
+        };
+
+        var result = await _service.SubmitDocumentRequestAsync(20, request);
+
+        result.Should().NotBeNull();
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG01.Code);
-        docDetails.Should().BeEmpty();
     }
 
     [Theory]
@@ -1759,7 +1778,7 @@ public class RequestWorkflowEngineTests : TestBase
         result.Code.Should().Be(SystemMessages.MSG36.Code);
         req.Status.Should().Be(RequestStatus.Completed);
         doc.CertificateNumber.Should().Be("SAWP-2026-DIRECT-01");
-        doc.IsPaperCopyRequested.Should().BeTrue();
+        doc.IsPaperCopyRequested.Should().BeFalse();
     }
 
     [Fact]
@@ -1851,16 +1870,31 @@ public class RequestWorkflowEngineTests : TestBase
         result.Code.Should().Be(SystemMessages.MSG09.Code);
     }
 
-    [Fact]
-    public async Task SubmitDocumentRequest_NegativeCopiesCount_FailsWithMSG01()
+    [Theory]
+    [InlineData(-5)]
+    [InlineData(1000000)]
+    public async Task SubmitDocumentRequest_IgnoresLegacyCopiesInput_AndSavesSingleCopy(int legacyCopies)
     {
         // Arrange
+        var guardian = new Guardian
+        {
+            Id = 1,
+            UserId = 20,
+            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+        };
+        SetupRepository(new List<Guardian> { guardian });
+        StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Student { Id = 10, FullName = "Em A" });
+
+        var docDetails = new List<DocumentRequestDetail>();
+        SetupRepository(docDetails);
+
         var request = new DocumentIssuanceRequestDto
         {
             StudentId = 10,
             DocumentType = "Giấy xác nhận",
-            Purpose = "Mục đích",
-            NumberOfCopies = -5
+            Purpose = "Mục đích hợp lệ",
+            NumberOfCopies = legacyCopies
         };
 
         // Act
@@ -1868,29 +1902,10 @@ public class RequestWorkflowEngineTests : TestBase
 
         // Assert
         result.Should().NotBeNull();
-        result.Success.Should().BeFalse();
-        result.Code.Should().Be(SystemMessages.MSG01.Code);
-    }
-
-    [Fact]
-    public async Task SubmitDocumentRequest_Over10CopiesCount_FailsWithMSG01()
-    {
-        // Arrange
-        var request = new DocumentIssuanceRequestDto
-        {
-            StudentId = 10,
-            DocumentType = "Giấy xác nhận",
-            Purpose = "Mục đích",
-            NumberOfCopies = 1000000
-        };
-
-        // Act
-        var result = await _service.SubmitDocumentRequestAsync(20, request);
-
-        // Assert
-        result.Should().NotBeNull();
-        result.Success.Should().BeFalse();
-        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Success.Should().BeTrue();
+        docDetails.Should().ContainSingle();
+        docDetails[0].NumberOfCopies.Should().Be(1);
+        docDetails[0].IsPaperCopyRequested.Should().BeFalse();
     }
 
     [Fact]
@@ -2121,14 +2136,9 @@ public class RequestWorkflowEngineTests : TestBase
         var result = await _service.ExecuteClassTransferAsync(99, 5);
 
         result.Success.Should().BeFalse();
-        result.Code.Should().Be(SystemMessages.MSG245.Code);
+        result.Code.Should().Be(SystemMessages.MSG09.Code);
         detail.IsExecuted.Should().BeFalse();
         req.Status.Should().Be(RequestStatus.Approved);
-
-        var earlyConfirmResult = await _service.ExecuteClassTransferAsync(99, 5, confirmEarly: true);
-        earlyConfirmResult.Success.Should().BeTrue();
-        detail.IsExecuted.Should().BeTrue();
-        req.Status.Should().Be(RequestStatus.Completed);
     }
 
     [Fact]

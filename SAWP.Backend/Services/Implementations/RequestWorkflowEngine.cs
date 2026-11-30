@@ -249,13 +249,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             return ApiResponse<string>.Fail(SystemMessages.MSG01, new List<string> { purposeError });
         }
         var cleanPurpose = TextValidationHelper.NormalizeWhitespace(request.Purpose);
-
-        if (request.NumberOfCopies < 1 || request.NumberOfCopies > 10)
-        {
-            return ApiResponse<string>.Fail(SystemMessages.MSG01, new List<string> { "Số lượng bản sao phải từ 1 đến 10 bản (không chấp nhận số 0, số âm hoặc vượt quá 10 bản)." });
-        }
-
-        var copies = request.NumberOfCopies;
+        const int copies = 1;
 
         if (ContainsHtmlSyntax(request.DocumentType))
         {
@@ -265,6 +259,10 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
         if (string.IsNullOrWhiteSpace(cleanDocType) || cleanDocType.Length > 150)
         {
             return ApiResponse<string>.Fail(SystemMessages.MSG01, new List<string> { "Loại giấy tờ không hợp lệ (tối đa 150 ký tự)." });
+        }
+        if (cleanDocType.Contains("chuyển trường", StringComparison.OrdinalIgnoreCase))
+        {
+            return ApiResponse<string>.Fail(SystemMessages.MSG01, new List<string> { "Đơn xin chuyển trường không hỗ trợ nộp trực tuyến; vui lòng liên hệ trực tiếp văn phòng nhà trường." });
         }
 
         var guardian = await _unitOfWork.Repository<Guardian>()
@@ -326,7 +324,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                 DocumentType = cleanDocType,
                 NumberOfCopies = copies,
                 Purpose = cleanPurpose,
-                IsPaperCopyRequested = request.IsPaperCopyRequested
+                IsPaperCopyRequested = false
             };
 
             await _unitOfWork.Repository<DocumentRequestDetail>().AddAsync(docDetail, cancellationToken);
@@ -722,14 +720,6 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                     return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { err });
                 }
                 req.DocumentRequestDetail.Purpose = TextValidationHelper.NormalizeWhitespace(request.Purpose);
-            }
-            if (req.RequestType != RequestTypes.Other && request.NumberOfCopies.HasValue)
-            {
-                if (request.NumberOfCopies.Value < 1 || request.NumberOfCopies.Value > 10)
-                {
-                    return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Số lượng bản sao phải từ 1 đến 10 bản (không chấp nhận số 0, số âm hoặc vượt quá 10 bản)." });
-                }
-                req.DocumentRequestDetail.NumberOfCopies = request.NumberOfCopies.Value;
             }
         }
 
@@ -1394,7 +1384,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
 
         req.DocumentRequestDetail.CertificateNumber = certNum;
         req.DocumentRequestDetail.IssuedDate = issueDate;
-        req.DocumentRequestDetail.IsPaperCopyRequested = request.IsPaperCopy;
+        req.DocumentRequestDetail.IsPaperCopyRequested = false;
         if (!string.IsNullOrWhiteSpace(request.DocumentContent))
         {
             req.DocumentRequestDetail.DocumentContentDraft = request.DocumentContent.Trim();
@@ -1454,7 +1444,6 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
     public async Task<ApiResponse<bool>> ExecuteClassTransferAsync(
         int requestId,
         int staffUserId,
-        bool confirmEarly = false,
         CancellationToken cancellationToken = default)
     {
         var req = await _unitOfWork.Repository<AdministrativeRequest>()
@@ -1505,14 +1494,14 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
         }
 
         var requestedEffectiveDate = (req.ClassTransferDetail.EffectiveDate ?? SchoolToday).Date;
-        if (requestedEffectiveDate > SchoolToday && !confirmEarly)
+        if (requestedEffectiveDate > SchoolToday)
         {
             return ApiResponse<bool>.Fail(
-                SystemMessages.MSG245,
-                new List<string> { $"Chưa đến ngày hiệu lực chuyển lớp ({requestedEffectiveDate:dd/MM/yyyy}). Vui lòng xác nhận nếu muốn thực thi chuyển lớp sớm trước ngày hiệu lực." });
+                SystemMessages.MSG09,
+                new List<string> { $"Chưa đến ngày hiệu lực chuyển lớp ({requestedEffectiveDate:dd/MM/yyyy}). Chỉ có thể áp dụng chuyển lớp từ ngày hiệu lực trở đi." });
         }
 
-        var appliedEffectiveDate = requestedEffectiveDate > SchoolToday ? SchoolToday : requestedEffectiveDate;
+        var appliedEffectiveDate = requestedEffectiveDate;
 
         // 1. Deactivate ALL active assignments for this student to prevent duplicate active records (BUG2)
         var activeAssignments = await _unitOfWork.Repository<ClassAssignment>()
@@ -1540,10 +1529,6 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
         // 3. Mark ClassTransferDetail as executed & update status to Completed (BUG9)
         req.ClassTransferDetail.IsExecuted = true;
         req.ClassTransferDetail.ExecutedAt = DateTime.UtcNow;
-        if (requestedEffectiveDate > SchoolToday)
-        {
-            req.ClassTransferDetail.EffectiveDate = appliedEffectiveDate;
-        }
         req.ProcessedDate = DateTime.UtcNow;
         req.Status = RequestStatus.Completed;
 
@@ -1566,7 +1551,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             nameof(AdministrativeRequest),
             req.Id.ToString(),
             new { FromClass = req.ClassTransferDetail.FromClass?.ClassName, RequestedEffectiveDate = requestedEffectiveDate },
-            new { ToClass = req.ClassTransferDetail.ToClass?.ClassName, EffectiveDate = appliedEffectiveDate, ExecutedEarly = requestedEffectiveDate > SchoolToday },
+            new { ToClass = req.ClassTransferDetail.ToClass?.ClassName, EffectiveDate = appliedEffectiveDate },
             null,
             cancellationToken);
 

@@ -52,9 +52,7 @@ export default function AdministrativeRequestsPage() {
 
   // Form Giấy tờ
   const [documentType, setDocumentType] = useState('Giấy xác nhận học sinh đang theo học');
-  const [numberOfCopies, setNumberOfCopies] = useState<number>(1);
   const [documentPurpose, setDocumentPurpose] = useState('');
-  const [isPaperCopyRequested, setIsPaperCopyRequested] = useState(false);
   const [documentAttachment, setDocumentAttachment] = useState('');
 
   // Form Loại đơn khác
@@ -189,19 +187,15 @@ export default function AdministrativeRequestsPage() {
       toast.error(purposeError);
       return;
     }
-    if (isPaperCopyRequested && (!Number.isInteger(numberOfCopies) || numberOfCopies < 1 || numberOfCopies > 10)) {
-      toast.error('Số lượng bản giấy phải là số nguyên từ 1 đến 10 bản.');
-      return;
-    }
 
     try {
       setSubmitting(true);
       const res = await administrativeRequestApi.submitDocument({
         studentId: activeChild.studentId,
         documentType: documentType.trim(),
-        numberOfCopies: isPaperCopyRequested ? Number(numberOfCopies) : 1,
+        numberOfCopies: 1,
         purpose: documentPurpose.trim(),
-        isPaperCopyRequested,
+        isPaperCopyRequested: false,
         attachmentUrl: documentAttachment.trim() || undefined,
       });
 
@@ -209,8 +203,6 @@ export default function AdministrativeRequestsPage() {
         toast.success(res.message || 'Đã gửi đơn xin cấp giấy tờ thành công!');
         setDocumentPurpose('');
         setDocumentAttachment('');
-        setNumberOfCopies(1);
-        setIsPaperCopyRequested(false);
         setActiveTab('list');
         fetchMyRequests();
       } else {
@@ -877,7 +869,6 @@ export default function AdministrativeRequestsPage() {
                           </div>
                           <div style={{ fontWeight: 800, fontSize: 14, color: '#0F172A' }}>
                             {req.documentRequest.documentType}
-                            {req.requestType !== 'Other' && ` (${req.documentRequest.numberOfCopies} bản)`}
                           </div>
                           <div style={{ marginTop: 6, fontSize: 13, color: '#334155' }}>
                             <strong>{req.requestType === 'Other' ? 'Nội dung trình bày:' : 'Mục đích:'}</strong>{' '}
@@ -1370,43 +1361,11 @@ export default function AdministrativeRequestsPage() {
                     <option value="Bản sao Học bạ Tiểu học (có đóng dấu xác nhận của trường)">Bản sao Học bạ Tiểu học (có đóng dấu xác nhận của trường)</option>
                     <option value="Giấy xác nhận hoàn thành chương trình">Giấy xác nhận hoàn thành chương trình</option>
                     <option value="Đơn xin cấp lại / trích lục hồ sơ học tập">Đơn xin cấp lại / trích lục hồ sơ học tập</option>
-                    <option value="Đơn xin chuyển trường">Đơn xin chuyển trường (Chuyển đi tỉnh/trường khác)</option>
                     <option value="Đơn xin phúc khảo bài kiểm tra định kỳ">Đơn xin phúc khảo bài kiểm tra định kỳ</option>
                     <option value="Đơn xin miễn, giảm các khoản đóng góp / hỗ trợ chi phí học tập">Đơn xin miễn, giảm các khoản đóng góp / hỗ trợ chi phí học tập</option>
                     <option value="Giấy xác nhận thuộc đối tượng miễn, giảm học phí / hỗ trợ chi phí học tập">Giấy xác nhận thuộc đối tượng miễn, giảm học phí / hỗ trợ chi phí học tập</option>
                   </optgroup>
                 </CustomSelect>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: 14, marginBottom: 6 }}>
-                  Số lượng bản in (bản giấy): {isPaperCopyRequested && <span style={{ color: '#EF4444' }}>*</span>}
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="10"
-                  step="1"
-                  className="input"
-                  disabled={!isPaperCopyRequested}
-                  style={{
-                    width: '100%',
-                    borderRadius: 10,
-                    padding: '10px 14px',
-                    fontSize: 14,
-                    backgroundColor: isPaperCopyRequested ? undefined : '#F1F5F9',
-                    color: isPaperCopyRequested ? undefined : '#94A3B8',
-                    cursor: isPaperCopyRequested ? undefined : 'not-allowed',
-                  }}
-                  value={isPaperCopyRequested ? numberOfCopies : 1}
-                  onChange={(e) => setNumberOfCopies(Number(e.target.value))}
-                  required={isPaperCopyRequested}
-                />
-                {!isPaperCopyRequested && (
-                  <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
-                    Chỉ chọn số bản in khi tích nhận bản giấy tại văn phòng Giáo vụ.
-                  </div>
-                )}
               </div>
             </div>
 
@@ -1422,35 +1381,6 @@ export default function AdministrativeRequestsPage() {
                 placeholder="Ví dụ: Bổ sung hồ sơ xin trợ cấp phúc lợi tại cơ quan phụ huynh, làm thẻ xe buýt học sinh..."
                 required
               />
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '12px 14px',
-                backgroundColor: '#F8FAFC',
-                borderRadius: 10,
-                border: '1.5px solid #CBD5E1',
-              }}
-            >
-              <input
-                type="checkbox"
-                id="paperCopyCheckbox"
-                checked={isPaperCopyRequested}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  setIsPaperCopyRequested(checked);
-                  if (!checked) {
-                    setNumberOfCopies(1);
-                  }
-                }}
-                style={{ width: 18, height: 18, cursor: 'pointer' }}
-              />
-              <label htmlFor="paperCopyCheckbox" style={{ fontSize: 13, fontWeight: 700, color: '#1E293B', cursor: 'pointer' }}>
-                Yêu cầu nhận thêm bản giấy có đóng dấu mộc đỏ trực tiếp tại văn phòng Giáo vụ
-              </label>
             </div>
 
             <DirectFileUploader

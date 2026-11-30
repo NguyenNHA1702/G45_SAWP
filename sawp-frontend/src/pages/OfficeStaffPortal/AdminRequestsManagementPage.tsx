@@ -82,26 +82,32 @@ export default function AdminRequestsManagementPage() {
     fetchRequests();
   }, [fetchRequests]);
 
-  // Thực thi chuyển lớp (Execute Apply Class Transfer - BUG-REQ-03 hỗ trợ xác nhận sớm MSG245)
-  const handleExecuteTransfer = async (req: AdministrativeRequestSummary) => {
-    const isFuture = Boolean(
-      req.classTransfer?.effectiveDate &&
-      new Date(req.classTransfer.effectiveDate).getTime() > new Date().setHours(23, 59, 59, 999)
-    );
-    const effDateStr = req.classTransfer?.effectiveDate
-      ? new Date(req.classTransfer.effectiveDate).toLocaleDateString('vi-VN')
-      : '';
+  const isBeforeEffectiveDate = (effectiveDate?: string): boolean => {
+    if (!effectiveDate) return false;
+    const effDay = effectiveDate.slice(0, 10);
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return effDay > todayStr;
+  };
 
-    const confirmMsg = isFuture
-      ? `Chưa đến ngày hiệu lực (${effDateStr}). Bạn có chắc chắn muốn thực thi chuyển lớp SỚM cho học sinh ${req.studentName} sang lớp ${req.classTransfer?.toClassName} ngay hôm nay không?`
-      : `Xác nhận thực thi chuyển lớp cho học sinh ${req.studentName} sang lớp ${req.classTransfer?.toClassName}? Hệ thống sẽ tự động gán lớp mới và hoàn tất hồ sơ.`;
+  // Thực thi chuyển lớp (chỉ cho phép khi đã đến ngày hiệu lực)
+  const handleExecuteTransfer = async (req: AdministrativeRequestSummary) => {
+    if (isBeforeEffectiveDate(req.classTransfer?.effectiveDate)) {
+      const effDateStr = req.classTransfer?.effectiveDate
+        ? formatDDMMYYYY(req.classTransfer.effectiveDate)
+        : '';
+      toast.error(`Chưa đến ngày hiệu lực chuyển lớp (${effDateStr}).`);
+      return;
+    }
+
+    const confirmMsg = `Xác nhận thực thi chuyển lớp cho học sinh ${req.studentName} sang lớp ${req.classTransfer?.toClassName}? Hệ thống sẽ tự động gán lớp mới và hoàn tất hồ sơ.`;
     if (!window.confirm(confirmMsg)) {
       return;
     }
 
     try {
       setExecutingId(req.id);
-      const res = await administrativeRequestApi.executeClassTransfer(req.id, isFuture);
+      const res = await administrativeRequestApi.executeClassTransfer(req.id);
       if (res.success) {
         toast.success(res.message || 'Đã áp dụng chuyển lớp thành công cho học sinh!');
         fetchRequests();
@@ -425,7 +431,6 @@ export default function AdminRequestsManagementPage() {
                 {!isTransfer && req.documentRequest && (
                   <div style={{ fontSize: 'var(--fs-sm)', color: '#1E293B' }}>
                     <strong>{req.documentRequest.documentType}</strong>
-                    {!isOther && ` (${req.documentRequest.numberOfCopies} bản)`}
                     <div style={{ fontSize: 'var(--fs-xs)', color: '#64748B' }}>
                       {isOther ? 'Nội dung:' : 'Mục đích:'} &quot;{req.documentRequest.purpose}&quot;
                     </div>
@@ -442,17 +447,26 @@ export default function AdminRequestsManagementPage() {
                   >
                     <History size={13} /> Lịch sử
                   </button>
-                  {isPendingExecution ? (
-                    <button
-                      type="button"
-                      className="btn btn--primary btn--sm"
-                      disabled={executingId === req.id}
-                      onClick={() => handleExecuteTransfer(req)}
-                    >
-                      <UserCheck size={13} />
-                      {executingId === req.id ? 'Đang thực thi...' : 'Áp dụng chuyển lớp'}
-                    </button>
-                  ) : req.status === 'Submitted' || req.status === 'ReturnedToStaff' || req.status === 'NeedMoreInfo' || req.requiresAmendment ? (
+                  {isPendingExecution ? (() => {
+                    const lockedByEffectiveDate = isBeforeEffectiveDate(req.classTransfer?.effectiveDate);
+                    return (
+                      <button
+                        type="button"
+                        className="btn btn--primary btn--sm"
+                        disabled={executingId === req.id || lockedByEffectiveDate}
+                        onClick={() => handleExecuteTransfer(req)}
+                        title={lockedByEffectiveDate ? `Chỉ được áp dụng chuyển lớp từ ngày hiệu lực ${formatDDMMYYYY(req.classTransfer?.effectiveDate)}` : undefined}
+                        style={lockedByEffectiveDate ? { backgroundColor: '#94A3B8', borderColor: '#94A3B8', cursor: 'not-allowed', opacity: 0.75 } : undefined}
+                      >
+                        <UserCheck size={13} />
+                        {executingId === req.id
+                          ? 'Đang thực thi...'
+                          : lockedByEffectiveDate
+                          ? `Chờ hiệu lực (${formatDDMMYYYY(req.classTransfer?.effectiveDate)})`
+                          : 'Áp dụng chuyển lớp'}
+                      </button>
+                    );
+                  })() : req.status === 'Submitted' || req.status === 'ReturnedToStaff' || req.status === 'NeedMoreInfo' || req.requiresAmendment ? (
                     <button
                       type="button"
                       className="btn btn--primary btn--sm"
@@ -608,7 +622,6 @@ export default function AdminRequestsManagementPage() {
                         {!isTransfer && req.documentRequest && (
                           <div style={{ fontSize: 13, color: '#1E293B' }}>
                             <strong>{req.documentRequest.documentType}</strong>
-                            {!isOther && ` (${req.documentRequest.numberOfCopies} bản)`}
                             <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
                               {isOther ? 'Nội dung:' : 'Mục đích:'} "{req.documentRequest.purpose}"
                             </div>
@@ -828,35 +841,41 @@ export default function AdminRequestsManagementPage() {
                             <History size={13} /> Lịch sử
                           </button>
 
-                          {/* Nếu là đơn chuyển lớp đã được BGH duyệt -> Nút ÁP DỤNG CHUYỂN LỚP */}
-                          {isPendingExecution ? (
-                            <button
-                              type="button"
-                              className="btn btn--primary"
-                              onClick={() => handleExecuteTransfer(req)}
-                              disabled={executingId === req.id}
-                              style={{
-                                fontSize: 12,
-                                fontWeight: 700,
-                                padding: '6px 11px',
-                                borderRadius: 8,
-                                backgroundColor: req.classTransfer?.effectiveDate && new Date(req.classTransfer.effectiveDate).getTime() > new Date().setHours(23, 59, 59, 999) ? '#D97706' : '#16A34A',
-                                borderColor: '#15803D',
-                                boxShadow: 'none',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                                whiteSpace: 'nowrap',
-                              }}
-                            >
-                              <UserCheck size={13} />
-                              {executingId === req.id
-                                ? 'Đang thực thi...'
-                                : req.classTransfer?.effectiveDate && new Date(req.classTransfer.effectiveDate).getTime() > new Date().setHours(23, 59, 59, 999)
-                                ? `Thực thi sớm (HL ${formatDDMMYYYY(req.classTransfer.effectiveDate)})`
-                                : 'Áp dụng chuyển lớp'}
-                            </button>
-                          ) : req.requiresAmendment ? (
+                          {/* Nếu là đơn chuyển lớp đã được BGH duyệt -> Nút ÁP DỤNG CHUYỂN LỚP (khóa nếu chưa đến ngày hiệu lực) */}
+                          {isPendingExecution ? (() => {
+                            const lockedByEffectiveDate = isBeforeEffectiveDate(req.classTransfer?.effectiveDate);
+                            return (
+                              <button
+                                type="button"
+                                className="btn btn--primary"
+                                onClick={() => handleExecuteTransfer(req)}
+                                disabled={executingId === req.id || lockedByEffectiveDate}
+                                title={lockedByEffectiveDate ? `Chỉ được áp dụng chuyển lớp từ ngày hiệu lực ${formatDDMMYYYY(req.classTransfer?.effectiveDate)}` : undefined}
+                                style={{
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  padding: '6px 11px',
+                                  borderRadius: 8,
+                                  backgroundColor: lockedByEffectiveDate ? '#94A3B8' : '#16A34A',
+                                  borderColor: lockedByEffectiveDate ? '#94A3B8' : '#15803D',
+                                  cursor: lockedByEffectiveDate ? 'not-allowed' : 'pointer',
+                                  opacity: lockedByEffectiveDate ? 0.75 : 1,
+                                  boxShadow: 'none',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                <UserCheck size={13} />
+                                {executingId === req.id
+                                  ? 'Đang thực thi...'
+                                  : lockedByEffectiveDate
+                                  ? `Chờ hiệu lực (${formatDDMMYYYY(req.classTransfer?.effectiveDate)})`
+                                  : 'Áp dụng chuyển lớp'}
+                              </button>
+                            );
+                          })() : req.requiresAmendment ? (
                             <button
                               type="button"
                               className="btn btn--outline"
