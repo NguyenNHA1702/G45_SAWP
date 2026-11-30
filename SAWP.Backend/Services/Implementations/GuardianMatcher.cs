@@ -36,11 +36,8 @@ public static class GuardianMatcher
     public static string NormalizeEmail(string? value) =>
         string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim().ToLowerInvariant();
 
-    public static bool IsValidEmail(string? value)
-    {
-        var email = value?.Trim() ?? string.Empty;
-        return email.Length is > 0 and <= 256 && MailAddress.TryCreate(email, out var parsed) && parsed.Address == email;
-    }
+    public static bool IsValidEmail(string? value) =>
+        Core.Common.StudentValidationHelper.IsValidEmail(value);
 
     /// <summary>Matches against <paramref name="candidates"/> (existing records plus records created earlier in the same import).</summary>
     public static GuardianMatch Match(string? fullName, string? email, string? identityCard, IEnumerable<Guardian> candidates)

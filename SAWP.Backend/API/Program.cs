@@ -168,42 +168,7 @@ builder.Services.AddControllers()
     })
     .ConfigureApiBehaviorOptions(options =>
     {
-        options.InvalidModelStateResponseFactory = context =>
-        {
-            var errors = new List<string>();
-            foreach (var (key, entry) in context.ModelState)
-            {
-                if (entry.Errors.Count == 0) continue;
-                var fieldName = string.IsNullOrWhiteSpace(key) ? "Dữ liệu" : key.TrimStart('$', '.');
-                foreach (var err in entry.Errors)
-                {
-                    var msg = err.ErrorMessage;
-                    if (string.IsNullOrWhiteSpace(msg)
-                        || msg.Contains("Core.", StringComparison.Ordinal)
-                        || msg.Contains("System.", StringComparison.Ordinal)
-                        || msg.Contains("JSON value could not be converted", StringComparison.OrdinalIgnoreCase)
-                        || msg.Contains("is not valid", StringComparison.OrdinalIgnoreCase))
-                    {
-                        errors.Add($"Giá trị của trường '{fieldName}' không hợp lệ.");
-                    }
-                    else if (msg.EndsWith("field is required.", StringComparison.OrdinalIgnoreCase))
-                    {
-                        errors.Add($"Trường '{fieldName}' là bắt buộc.");
-                    }
-                    else
-                    {
-                        errors.Add(msg);
-                    }
-                }
-            }
-
-            if (errors.Count == 0)
-            {
-                errors.Add("Dữ liệu gửi lên không hợp lệ.");
-            }
-
-            return new BadRequestObjectResult(ApiResponse<object>.Fail(SystemMessages.MSG01, errors.Distinct().ToList()));
-        };
+        options.InvalidModelStateResponseFactory = ApiValidationResponseFactory.Create;
     });
 builder.Services.AddEndpointsApiExplorer();
 

@@ -432,14 +432,8 @@ public class AuthService : IAuthService
         return Interlocked.Increment(ref counter.Count) <= _linkOptions.MaxRequestsPerWindow;
     }
 
-    private static bool IsValidEmail(string email)
-    {
-        if (string.IsNullOrWhiteSpace(email) || email.Length > 256)
-        {
-            return false;
-        }
-        return MailAddress.TryCreate(email, out var parsed) && parsed.Address == email;
-    }
+    private static bool IsValidEmail(string email) =>
+        StudentValidationHelper.IsValidEmail(email);
 
     private static bool IsAdministrator(User user) =>
         user.UserRoles.Any(ur => ur.Role != null && ur.Role.Name.Equals(UserRoles.Admin.ToString(), StringComparison.OrdinalIgnoreCase));
