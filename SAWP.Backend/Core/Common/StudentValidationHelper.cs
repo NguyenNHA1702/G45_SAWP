@@ -17,7 +17,10 @@ public static class StudentValidationHelper
     };
 
     private static readonly Regex StudentCodeRegex = new(@"^[A-Z0-9_-]{3,30}$", RegexOptions.Compiled);
-    private static readonly Regex UsernameRegex = new(@"^[A-Za-z0-9._-]{3,50}$", RegexOptions.Compiled);
+    private static readonly Regex UsernameRegex = new(@"^[A-Za-z0-9][A-Za-z0-9._-]{1,48}[A-Za-z0-9]$", RegexOptions.Compiled);
+    private static readonly Regex EmailLocalPartRegex = new(@"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+$", RegexOptions.Compiled);
+    private static readonly Regex EmailDomainLabelRegex = new(@"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$", RegexOptions.Compiled);
+    private static readonly Regex EmailTldRegex = new(@"^[A-Za-z]{2,}$", RegexOptions.Compiled);
     private static readonly Regex PhoneRegex = new(@"^0\d{9}$", RegexOptions.Compiled);
     private static readonly Regex IdentityCardRegex = new(@"^\d{9}(\d{3})?$", RegexOptions.Compiled);
     private static readonly Regex ValidPersonNameRegex = new(@"^[\p{L}\s'\-.]+$", RegexOptions.Compiled);
@@ -177,8 +180,8 @@ public static class StudentValidationHelper
         if (trimmed.Any(char.IsWhiteSpace))
             return "Tên đăng nhập không được chứa khoảng trắng.";
 
-        if (ContainsHtmlTags(trimmed) || !UsernameRegex.IsMatch(trimmed))
-            return "Tên đăng nhập chỉ được gồm chữ cái không dấu, chữ số và ký tự '.', '_', '-' (từ 3 đến 50 ký tự).";
+        if (ContainsHtmlTags(trimmed) || trimmed.Contains("..") || !UsernameRegex.IsMatch(trimmed))
+            return "Tên đăng nhập phải từ 3 đến 50 ký tự, bắt đầu và kết thúc bằng chữ cái hoặc chữ số, chỉ gồm chữ cái không dấu, chữ số và '.', '_', '-' (không chứa '..').";
 
         return null;
     }
@@ -187,12 +190,43 @@ public static class StudentValidationHelper
     {
         if (string.IsNullOrWhiteSpace(email)) return false;
         var trimmed = email.Trim();
-        if (trimmed.Length > 256 || trimmed.Any(char.IsWhiteSpace) || ContainsHtmlTags(trimmed))
+        if (trimmed.Length > 254 || trimmed.Any(char.IsWhiteSpace) || ContainsHtmlTags(trimmed))
             return false;
-        if (!MailAddress.TryCreate(trimmed, out var parsed) || parsed.Address != trimmed)
+
+        if (!System.Text.Ascii.IsValid(trimmed))
             return false;
-        var host = parsed.Host;
-        return host.Contains('.') && !host.StartsWith('.') && !host.EndsWith('.');
+
+        var atIndex = trimmed.IndexOf('@');
+        if (atIndex <= 0 || atIndex != trimmed.LastIndexOf('@'))
+            return false;
+
+        var localPart = trimmed[..atIndex];
+        var domain = trimmed[(atIndex + 1)..];
+
+        if (localPart.Length is < 1 or > 64)
+            return false;
+        if (localPart.StartsWith('.') || localPart.EndsWith('.') || localPart.Contains(".."))
+            return false;
+        if (!EmailLocalPartRegex.IsMatch(localPart))
+            return false;
+
+        if (domain.Length is < 1 or > 253)
+            return false;
+        if (!domain.Contains('.') || domain.StartsWith('.') || domain.EndsWith('.') || domain.Contains(".."))
+            return false;
+
+        var labels = domain.Split('.');
+        if (labels.Length < 2)
+            return false;
+        foreach (var label in labels)
+        {
+            if (label.Length is < 1 or > 63 || !EmailDomainLabelRegex.IsMatch(label))
+                return false;
+        }
+        if (!EmailTldRegex.IsMatch(labels[^1]))
+            return false;
+
+        return MailAddress.TryCreate(trimmed, out var parsed) && parsed.Address == trimmed;
     }
 
     public static string NormalizeWhitespace(string value) =>
