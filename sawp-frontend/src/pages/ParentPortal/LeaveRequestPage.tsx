@@ -20,7 +20,7 @@ import toast from 'react-hot-toast';
 import { leaveRequestApi, type LeaveRequestItem } from '../../services/implementations/leaveRequestApi';
 import { apiClient } from '../../services/apiClient';
 import { LUNCH_CUTOFF_LABEL, formatDateDDMMYYYY } from '../../constants/lunch';
-import { formatViDateTime } from '../../utils/date';
+import { formatViDateTime, todayIso } from '../../utils/date';
 import { validateFreeText } from '../../utils/textValidation';
 import { asApiError } from '../../utils/apiError';
 import { GeometricModal } from '../../components/common/GeometricModal';
@@ -74,8 +74,7 @@ export default function LeaveRequestPage() {
   // Form states
   const children = contextChildren;
   const [selectedStudentId, setSelectedStudentId] = useState<number>(0);
-  const nowLocal = new Date();
-  const todayStr = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
+  const todayStr = todayIso();
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState(todayStr);
   const [session, setSession] = useState<number>(3); // 1: Sáng, 2: Chiều, 3: Cả ngày

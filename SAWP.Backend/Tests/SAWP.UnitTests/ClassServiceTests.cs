@@ -20,7 +20,7 @@ public class ClassServiceTests : TestBase
 
     public ClassServiceTests()
     {
-        _service = new ClassService(UnitOfWorkMock.Object, AuditServiceMock.Object);
+        _service = new ClassService(UnitOfWorkMock.Object, AuditServiceMock.Object, SchoolClockStub());
         SetupRepository(new List<Notification>());
     }
 
@@ -1647,4 +1647,12 @@ public class ClassServiceTests : TestBase
     }
 
     #endregion
+
+    private static Core.Interfaces.ISchoolClock SchoolClockStub()
+    {
+        var clock = new Moq.Mock<Core.Interfaces.ISchoolClock>();
+        clock.Setup(c => c.Now).Returns(() => DateTime.UtcNow);
+        clock.Setup(c => c.Today).Returns(() => DateTime.UtcNow.Date);
+        return clock.Object;
+    }
 }

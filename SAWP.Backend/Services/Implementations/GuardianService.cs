@@ -11,10 +11,12 @@ namespace Services.Implementations;
 public class GuardianService : IGuardianService
 {
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ISchoolClock? _clock;
 
-    public GuardianService(IUnitOfWork unitOfWork)
+    public GuardianService(IUnitOfWork unitOfWork, ISchoolClock? clock = null)
     {
         _unitOfWork = unitOfWork;
+        _clock = clock;
     }
 
     public async Task<ApiResponse<List<LinkedChildSummaryDto>>> GetMyLinkedChildrenAsync(int parentUserId, CancellationToken cancellationToken = default)
@@ -162,7 +164,7 @@ public class GuardianService : IGuardianService
         };
 
         // Today's Lunch Status
-        var today = DateTime.UtcNow.Date;
+        var today = _clock?.Today ?? DateTime.UtcNow.AddHours(7).Date;
         var lunchReg = await _unitOfWork.Lunch.GetStudentRegistrationForDateAsync(studentId, today, cancellationToken);
         var lunchServiceDay = (await _unitOfWork.Repository<LunchServiceDay>().FindAsync(ls => ls.Date.Date == today, cancellationToken)).FirstOrDefault();
 

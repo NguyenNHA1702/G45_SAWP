@@ -27,6 +27,7 @@ import { ALLERGEN_OPTIONS, getAllergenShortLabel, normalizeMealTypeNumber } from
 import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
 import type { StudentLunchDay, StudentLunchSchedule } from '../../types/lunch.types';
 import { CustomSelect } from '../../components/common/CustomSelect';
+import { schoolNow } from '../../utils/date';
 
 const MEAL_TYPE_LABELS: Record<string, string> = {
   StandardLunch: 'Suất tiêu chuẩn',
@@ -75,7 +76,7 @@ export default function ParentLunchPage() {
   const [month, setMonth] = useState<string>(() => {
     const fromParam = params.get('month');
     if (fromParam && /^\d{4}-\d{2}$/.test(fromParam)) return fromParam;
-    const now = new Date();
+    const now = schoolNow();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
 
@@ -321,7 +322,7 @@ export default function ParentLunchPage() {
   const firstDayOffset = (new Date(y, m - 1, 1).getDay() + 6) % 7; // Thứ 2 = 0 ... CN = 6
 
   const todayCutoffLabel = useMemo(() => {
-    const now = new Date();
+    const now = schoolNow();
     const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const todayDay = schedule?.days.find((d) => toDateKey(d.date) === todayKey);
     return todayDay?.cutoffTime ? todayDay.cutoffTime.replace(':', 'h') : LUNCH_CUTOFF_LABEL;

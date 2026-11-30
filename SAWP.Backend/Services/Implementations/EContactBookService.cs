@@ -5,6 +5,7 @@ using Core.DTOs;
 using Core.DTOs.ContactBook;
 using Core.Entities;
 using Core.Enums;
+using Core.Interfaces;
 using Infrastructure.Data;
 using Infrastructure.ExternalServices;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ public class EContactBookService : IEContactBookService
     private readonly ApplicationDbContext _context;
     private readonly IAuditService _auditService;
     private readonly IFileStorageService? _fileStorageService;
+    private readonly ISchoolClock? _clock;
 
     private static readonly HashSet<string> AllowedCategories = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -38,11 +40,13 @@ public class EContactBookService : IEContactBookService
     public EContactBookService(
         ApplicationDbContext context,
         IAuditService auditService,
-        IFileStorageService? fileStorageService = null)
+        IFileStorageService? fileStorageService = null,
+        ISchoolClock? clock = null)
     {
         _context = context;
         _auditService = auditService;
         _fileStorageService = fileStorageService;
+        _clock = clock;
     }
 
     private static string? TryExtractInternalContactBookPath(string? url)
@@ -1145,7 +1149,7 @@ public class EContactBookService : IEContactBookService
                 return ApiResponse<StudentEvaluationDto>.Fail(SystemMessages.MSG01, new List<string> { $"Tuần học phải nằm trong phạm vi năm học (từ tuần 1 đến tuần {totalWeeks})." });
             }
 
-            var vnToday = DateTime.UtcNow.AddHours(7).Date;
+            var vnToday = _clock?.Today ?? DateTime.UtcNow.AddHours(7).Date;
             if (vnToday < week1Monday)
             {
                 return ApiResponse<StudentEvaluationDto>.Fail(
