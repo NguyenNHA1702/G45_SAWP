@@ -42,6 +42,15 @@ RATINGS = ["Tốt", "Khá", "Xuất sắc", "Tốt", "Tốt", "Khá", "Cần c�
 BADGES = ["Chăm chỉ", "Lễ phép", "Giúp đỡ bạn", "Sáng tạo", "Gọn gàng"]
 NOTES_OK = ["Con học tập tích cực, cần đọc thêm ở nhà.", "Con hòa đồng, tham gia tốt các hoạt động lớp."]
 TODAY_STAMP = "T00:00:00"
+PHONE_NUMBERS = '''
+0973660589
+0965481905
+0363263505
+0325708358
+0973660589
+'''.splitlines()
+PHONE_NUMBERS = [p.strip() for p in PHONE_NUMBERS if p.strip()]
+PHONE_NUMBERS = list(dict.fromkeys(PHONE_NUMBERS))  # deduplicate
 
 
 class Api:
@@ -191,7 +200,7 @@ def main():
             special = rng.random() < 0.03
             guardian_input = {
                 "fullName": guardian_name,
-                "phoneNumber": f"09{id_seq % 100000000:08d}",
+                "phoneNumber": rng.choice(PHONE_NUMBERS),
                 "email": f"guardian{code_no:03d}@example.test" if has_email else None,
                 "identityCardNumber": f"0790{id_seq % 100000000:08d}",
                 "occupation": rng.choice(["Kỹ sư", "Giáo viên", "Kinh doanh", "Công chức", "Y tá"]),
