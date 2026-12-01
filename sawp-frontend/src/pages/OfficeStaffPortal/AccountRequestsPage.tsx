@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { FilePlus2, Mail, RefreshCw, Search, Send, Trash2, UserCheck } from 'lucide-react';
 import { accountRequestApi } from '../../services/implementations/accountRequestApi';
 import { PaginationBar } from '../../components/common/PaginationBar';
-import { asApiError } from '../../utils/apiError';
+import { asApiError, stripSpecCodes } from '../../utils/apiError';
 import { formatViDateTime, formatViDate, todayIso } from '../../utils/date';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
 import {
@@ -185,7 +185,7 @@ export default function AccountRequestsPage() {
     try {
       const res = form.draftId ? await accountRequestApi.updateDraft(form.draftId, payload) : await accountRequestApi.create(payload);
       toast.success(res.message || (submit ? SYSTEM_MESSAGES.MSG60.content : SYSTEM_MESSAGES.MSG08.content));
-      res.data?.excludedRows.forEach((e) => toast.error(`${e.fullName}: ${e.message} – không đưa vào yêu cầu.`, { duration: 8000 }));
+      res.data?.excludedRows.forEach((e) => toast.error(`${e.fullName}: ${stripSpecCodes(e.message)} – không đưa vào yêu cầu.`, { duration: 8000 }));
       setParams({});
       await loadMine();
       if (res.data) await openDetail(res.data.request.id);
@@ -224,7 +224,7 @@ export default function AccountRequestsPage() {
     try {
       const res = await accountRequestApi.resubmit(detail.id, rowSel);
       toast.success(res.message || SYSTEM_MESSAGES.MSG60.content);
-      res.data?.excludedRows.forEach((e) => toast.error(`${e.fullName}: ${e.message}`, { duration: 8000 }));
+      res.data?.excludedRows.forEach((e) => toast.error(`${e.fullName}: ${stripSpecCodes(e.message)}`, { duration: 8000 }));
       await loadMine();
       // Show the new request (linked to the original one, whose rows are now closed)
       await openDetail(res.data?.request.id ?? detail.id);
@@ -319,25 +319,9 @@ export default function AccountRequestsPage() {
                         onChange={(e) => setSelected(e.target.checked ? [...selected, g.guardianId] : selected.filter((x) => x !== g.guardianId))} />
                     </td>
                     <td>{g.fullName}</td>
-                    <td style={{ wordBreak: 'break-all' }}>{g.email || '-'}</td>
+                    <td>{g.email || '-'}</td>
                     <td>{g.students.join(', ')}</td>
-                    <td>
-                      {g.canRequest ? (
-                        <span className="badge badge--mint">Đủ điều kiện</span>
-                      ) : (
-                        // Long check messages are clamped to two lines here; the full text is in the tooltip
-                        // and in the mobile card below.
-                        <span
-                          title={g.checkMessage}
-                          style={{
-                            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                            maxWidth: 260, fontSize: 'var(--fs-sm)', color: '#B45309', lineHeight: 1.4,
-                          }}
-                        >
-                          {g.checkMessage}
-                        </span>
-                      )}
-                    </td>
+                    <td>{g.canRequest ? <span className="badge badge--mint">Đủ điều kiện</span> : <span title={stripSpecCodes(g.checkMessage)}>{stripSpecCodes(g.checkMessage)}</span>}</td>
                   </tr>
                 ))}
                 {guardians.length === 0 && <tr><td colSpan={5}>Không có hồ sơ người giám hộ nào chưa có tài khoản.</td></tr>}
@@ -365,7 +349,7 @@ export default function AccountRequestsPage() {
                   <div style={{ wordBreak: 'break-all' }}><strong>Email:</strong> {g.email || '—'}</div>
                   <div><strong>Học sinh:</strong> {g.students.join(', ') || '—'}</div>
                   {!g.canRequest && g.checkMessage && (
-                    <div style={{ fontSize: 'var(--fs-xs)', color: '#B45309' }}><strong>Kiểm tra:</strong> {g.checkMessage}</div>
+                    <div style={{ fontSize: 'var(--fs-xs)', color: '#B45309' }}><strong>Kiểm tra:</strong> {stripSpecCodes(g.checkMessage)}</div>
                   )}
                 </div>
               </div>
@@ -414,16 +398,10 @@ export default function AccountRequestsPage() {
                 {form.rows.map((r) => (
                   <tr key={r.guardianId}>
                     <td>{r.fullName}</td>
-                    <td style={{ wordBreak: 'break-all' }}>{r.email || '-'}</td>
-                    <td style={{ minWidth: 220 }}>
+                    <td>{r.email || '-'}</td>
+                    <td>
                       {r.passed ? <span className="badge badge--mint">Hợp lệ</span> : (
-                        // A short status pill; the rule text wraps under it instead of stretching the cell.
-                        <div style={{ maxWidth: 300 }}>
-                          <span className="badge badge--pink">Cần sửa</span>
-                          <div title={r.message} style={{ marginTop: 4, fontSize: 'var(--fs-sm)', lineHeight: 1.4, whiteSpace: 'normal' }}>
-                            {r.message}
-                          </div>
-                        </div>
+                        <span className="badge badge--pink" title={stripSpecCodes(r.message)}>{SYSTEM_MESSAGES.MSG01.content} {stripSpecCodes(r.message)}</span>
                       )}
                     </td>
                     <td>
@@ -537,7 +515,7 @@ export default function AccountRequestsPage() {
                       <td>{i.guardianName}</td>
                       <td>{i.currentEmail || i.email}</td>
                       <td><span className={ITEM_STATUS[i.status].badge}>{ITEM_STATUS[i.status].label}</span></td>
-                      <td>{i.reason ?? i.checkMessage ?? ''}</td>
+                      <td>{stripSpecCodes(i.reason ?? i.checkMessage ?? '')}</td>
                       <td>
                         {(i.status === 'AccountCreated' || i.status === 'EmailFailed') && (
                           <button className="btn btn--secondary btn--sm" onClick={() => resend(i.id, i.currentEmail)}>
