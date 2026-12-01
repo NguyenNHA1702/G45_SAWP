@@ -20,7 +20,7 @@ public class StudentServiceTests : TestBase
 
     public StudentServiceTests()
     {
-        _service = new StudentService(UnitOfWorkMock.Object, AuditServiceMock.Object);
+        _service = new StudentService(UnitOfWorkMock.Object, AuditServiceMock.Object, SchoolClockStub());
     }
 
     #region Method 01: GetStudentProfileAsync (UTCID01 - UTCID06)
@@ -1532,4 +1532,12 @@ public class StudentServiceTests : TestBase
     }
 
     #endregion
+
+    private static Core.Interfaces.ISchoolClock SchoolClockStub()
+    {
+        var clock = new Moq.Mock<Core.Interfaces.ISchoolClock>();
+        clock.Setup(c => c.Now).Returns(() => DateTime.UtcNow);
+        clock.Setup(c => c.Today).Returns(() => DateTime.UtcNow.Date);
+        return clock.Object;
+    }
 }

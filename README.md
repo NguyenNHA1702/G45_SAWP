@@ -144,6 +144,21 @@ If no Admin exists and `Seed:Admin` is not set, the log warns `No admin account 
 
 Full procedure, security checklist and lockout recovery: [docs/FIRST_ADMIN_SETUP.md](docs/FIRST_ADMIN_SETUP.md).
 
+### Demo Seed Data (`DbInitializerDemo.cs`)
+
+In `Development` (or when `Seed:DemoData` is `true`), `DbInitializer.SeedDemoDataAsync` invokes `DbInitializerDemo.SeedExtendedDemoDataAsync` (`SAWP.Backend/Infrastructure/Data/DbInitializerDemo.cs`) to populate a deterministic (`new Random(45)`), relative-date **8-week operational dataset** anchored to `DateTime.Today`:
+
+- **Extra Accounts & Family Links:**
+  - `admin2` (`admin2@sawp.edu.vn`) as a second active Admin (`BR-65`).
+  - `teacher2` (`teacher2@sawp.edu.vn`, GVCN `1B`) and `teacher3` (`teacher3@sawp.edu.vn`, GVCN `1C`).
+  - Dual-role teacher + parent (`BR-68`): `parent_gv1b` (`parent.gv1b@gmail.com`) linked to `HS059`.
+  - Multi-child parent (`UC-48 A1`): `parent1` linked to both `HS001` (`1A`) and `HS031` (`1B`).
+  - Unprovisioned guardians (`UC-67`) linked to `HS081`–`HS086` for Account Request demos.
+  - All seeded demo accounts use `Password@123`.
+- **School Years, Calendars & Schedules:** `Archived` (`2025-2026`), `Active` (`2026-2027` with 60-day past + 14-day ahead `SchoolCalendarDay` entries including 1 holiday and 1 Saturday makeup day), `Draft` (`2027-2028` with 2 reviewed + 1 unreviewed classes), and `ClassSchedule` entries for `1A`, `1B`, `1C`.
+- **8-Week Attendance, Leave & Lunch Sync:** Past ~40 school days (up to yesterday; `Today` in `1A` is left editable) with Morning/Afternoon `AttendanceRecord`s, `Approved` `LeaveRequest`s (`DON-DEMO-*`, including morning keep-lunch), `StudentMealProfile`s, `LunchServiceDay`s (past `Locked`, `Today` `Unlocked`), synced `LunchRegistration`s, `AbsenceContactNote`s (with 2 `Superseded` notes and 3 open unexcused absences), 3 Office Staff attendance corrections, and `AttendanceReattendanceRequest`s.
+- **Admin Requests, E-Contact Book & Governance:** Executed class transfer (`REQ-CT-SAMPLE-005`), Weeks 1–8 `StudentEvaluation`s, `ClassPost`s (pinned & comment-locked) with `PostComment` and `PostReaction`, `Notification`s, `AccountRequest` batches (`Submitted` and `Rejected`), and `AuditLog` entries (guarded by `DEMO_SEED_MARKER` so re-runs are idempotent).
+
 ### Frontend Setup
 ```bash
 # Navigate to Frontend folder

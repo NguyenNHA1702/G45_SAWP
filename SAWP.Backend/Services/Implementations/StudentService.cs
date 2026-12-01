@@ -14,10 +14,13 @@ public class StudentService : IStudentService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IAuditService _auditService;
 
-    public StudentService(IUnitOfWork unitOfWork, IAuditService auditService)
+    private readonly ISchoolClock _clock;
+
+    public StudentService(IUnitOfWork unitOfWork, IAuditService auditService, ISchoolClock clock)
     {
         _unitOfWork = unitOfWork;
         _auditService = auditService;
+        _clock = clock;
     }
 
     public async Task<ApiResponse<StudentProfileDto>> GetStudentProfileAsync(
@@ -381,13 +384,13 @@ public class StudentService : IStudentService
             FullName = request.FullName.Trim(),
             DateOfBirth = request.DateOfBirth,
             Gender = request.Gender.Trim(),
-            EnrollmentDate = DateTime.UtcNow,
+            EnrollmentDate = _clock.Now,
             Status = string.IsNullOrWhiteSpace(request.Status) ? "Active" : request.Status,
             AvatarUrl = request.AvatarUrl,
             ResidentialArea = request.ResidentialArea?.Trim(),
             IsSpecialNeeds = request.IsSpecialNeeds,
             SpecialNeedsNotes = request.SpecialNeedsNotes?.Trim(),
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = _clock.Now
         };
 
         await _unitOfWork.Students.AddAsync(student, cancellationToken);
@@ -400,8 +403,8 @@ public class StudentService : IStudentService
             {
                 ClassId = initialTargetClass.Id,
                 StudentId = student.Id,
-                AcademicYear = initialTargetClass.SchoolYear?.YearName ?? DateTime.UtcNow.Year.ToString(),
-                StartDate = DateTime.UtcNow.Date,
+                AcademicYear = initialTargetClass.SchoolYear?.YearName ?? _clock.Now.Year.ToString(),
+                StartDate = _clock.Today,
                 IsActive = !isDraftYearClass,
                 IsDraft = isDraftYearClass
             };
@@ -566,7 +569,7 @@ public class StudentService : IStudentService
                         foreach (var oldCa in activeAssignments)
                         {
                             oldCa.IsActive = false;
-                            oldCa.EndDate = DateTime.UtcNow.Date;
+                            oldCa.EndDate = _clock.Today;
                             await _unitOfWork.Repository<ClassAssignment>().UpdateAsync(oldCa, cancellationToken);
                         }
                     }
@@ -585,8 +588,8 @@ public class StudentService : IStudentService
                     {
                         ClassId = targetClass.Id,
                         StudentId = student.Id,
-                        AcademicYear = targetClass.SchoolYear?.YearName ?? DateTime.UtcNow.Year.ToString(),
-                        StartDate = DateTime.UtcNow.Date,
+                        AcademicYear = targetClass.SchoolYear?.YearName ?? _clock.Now.Year.ToString(),
+                        StartDate = _clock.Today,
                         IsActive = !isDraftYearClass,
                         IsDraft = isDraftYearClass
                     };
@@ -831,8 +834,8 @@ public class StudentService : IStudentService
                 {
                     ClassId = resolveTargetClass.Id,
                     StudentId = existing.Id,
-                    AcademicYear = resolveTargetClass.SchoolYear?.YearName ?? DateTime.UtcNow.Year.ToString(),
-                    StartDate = DateTime.UtcNow.Date,
+                    AcademicYear = resolveTargetClass.SchoolYear?.YearName ?? _clock.Now.Year.ToString(),
+                    StartDate = _clock.Today,
                     IsActive = !resolveIsDraftYear,
                     IsDraft = resolveIsDraftYear
                 };
@@ -1388,7 +1391,7 @@ public class StudentService : IStudentService
             IdentityCardNumber = input.IdentityCardNumber?.Trim() ?? string.Empty,
             Occupation = input.Occupation?.Trim(),
             Address = input.Address?.Trim(),
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = _clock.Now
         };
         await _unitOfWork.Repository<Guardian>().AddAsync(guardian, ct);
         await _unitOfWork.SaveChangesAsync(ct);
