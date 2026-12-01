@@ -297,6 +297,43 @@ public static class DbInitializer
             context.StaffProfiles.Add(staffProfile);
         }
 
+        // 4b. Demo teachers 2-13 (teacher2..teacher13, staff codes GV002..GV013): one homeroom teacher per demo class
+        // (the class-to-teacher map is the same in scripts/demo/seed_demo_via_api.py and make_demo_import_data.py).
+        var demoTeacherNames = new[]
+        {
+            "Thầy Lê Hoàng Nam (GVCN 1B)", "Cô Vũ Thị Lan Anh (GVCN 1C)", "Cô Đỗ Thu Trang (GVCN 2A)",
+            "Thầy Phan Quốc Việt (GVCN 2B)", "Cô Hoàng Thị Ngọc (GVCN 3A)", "Thầy Bùi Anh Tuấn (GVCN 3B)",
+            "Cô Đặng Thanh Hà (GVCN 3C)", "Thầy Trịnh Minh Đức (GVCN 4A)", "Cô Lý Mỹ Linh (GVCN 4B)",
+            "Thầy Ngô Gia Khánh (GVCN 5A)", "Cô Đinh Thùy Dương (GVCN 5B)", "Cô Mai Thanh Thảo (GVCN 5C)",
+        };
+        for (var i = 0; i < demoTeacherNames.Length; i++)
+        {
+            var n = i + 2;
+            var username = $"teacher{n}";
+            if (await context.Users.AnyAsync(u => u.Username == username)) continue;
+            var teacher = new User
+            {
+                Username = username,
+                Email = $"teacher{n}@sawp.edu.vn",
+                FullName = demoTeacherNames[i],
+                PhoneNumber = $"09876543{n:00}",
+                PasswordHash = defaultPasswordHash,
+                Status = AccountStatus.Active
+            };
+            context.Users.Add(teacher);
+            await context.SaveChangesAsync();
+            context.UserRoles.Add(new UserRole { UserId = teacher.Id, RoleId = rolesMap[UserRoles.Teacher.ToString()] });
+            context.StaffProfiles.Add(new StaffProfile
+            {
+                UserId = teacher.Id,
+                StaffCode = $"GV{n:000}",
+                Position = "Giáo viên chủ nhiệm",
+                Department = $"Khối {new[] { 1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5 }[i]}",
+                IsHomeroomTeacher = true
+            });
+            await context.SaveChangesAsync();
+        }
+
         // 5. ServiceStaff
         var kitchenUser = await context.Users.FirstOrDefaultAsync(u => u.Username == "kitchen1");
         if (kitchenUser == null)

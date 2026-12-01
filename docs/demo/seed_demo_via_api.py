@@ -21,6 +21,9 @@ import urllib.error
 import urllib.request
 
 PASSWORD = "Password@123"
+# Homeroom teacher of each class: teacher<N> with staff code GV<NNN> (same map as the bootstrap and make_demo_import_data.py).
+CLASS_TEACHER = {"1A": 1, "1B": 2, "1C": 3, "2A": 4, "2B": 5, "3A": 6, "3B": 7, "3C": 8,
+                 "4A": 9, "4B": 10, "5A": 11, "5B": 12, "5C": 13}
 START = dt.date(2026, 10, 5)
 END = dt.date(2026, 11, 30)
 HOLIDAYS = {dt.date(2026, 11, 20): "Ngày Nhà giáo Việt Nam (nghỉ)"}
@@ -150,6 +153,23 @@ def main():
             if ok:
                 class_ids[name] = cid if isinstance(cid, int) else cid.get("id")
                 api.count("class")
+
+    # Homeroom teachers for the active year: assign the teacher of each class that has none yet.
+    ok, eligible = api.call("GET", "/Classes/eligible-teachers", office)
+    staff_by_code = {t["staffCode"]: t for t in (eligible or [])}
+    homeroom_of = {c["className"]: c.get("homeroomTeacherUserId") for c in classes if c["schoolYearId"] == year_id}
+    teacher_tokens = {}
+    for cname, cid in class_ids.items():
+        n = CLASS_TEACHER.get(cname)
+        if n is None:
+            continue
+        teacher_tokens[cname] = api.login(f"teacher{n}@sawp.edu.vn")
+        staff = staff_by_code.get(f"GV{n:03d}")
+        if staff and homeroom_of.get(cname) is None:
+            ok, _ = api.call("POST", f"/Classes/{cid}/assign-homeroom-teacher", office, {
+                "staffProfileId": staff["staffProfileId"], "teacherUserId": staff["userId"],
+                "effectiveDate": iso(START)})
+            api.count("homeroom_assigned", 1 if ok else 0)
 
     print("Students and guardians ...")
     per_class = {"1A": 26, "1B": 25, "1C": 25, "2A": 22, "3A": 21, "4A": 20, "5A": 20}
@@ -302,23 +322,20 @@ def main():
         api.call("POST", "/Lunch/lock-day", kitchen, {"date": iso(day), "notes": "Khóa suất ăn cuối ngày."})
         api.count("lunch_locked")
 
-        # Weekly evaluations on Friday (BR-61), then the weekly class post (teacher1 for 1A only).
+        # Weekly evaluations on Friday (BR-61), then the weekly class post, by each class's homeroom teacher.
         if day.weekday() == 4 and day != days[-1]:
             for cname, cid in class_ids.items():
+                if cname not in teacher_tokens:
+                    continue
                 for sid in rosters.get(cname, []):
-                    if cname != "1A":
-                        continue
-                    ok, _ = api.call("POST", "/contact-book/evaluations", teacher1, {
+                    ok, _ = api.call("POST", "/contact-book/evaluations", teacher_tokens[cname], {
                         "studentId": sid, "classId": cid, "evaluationDate": iso(day),
                         "weekNumber": week_no, "rating": rng.choice(RATINGS),
                         "badges": rng.sample(BADGES, 2), "teacherNote": rng.choice(NOTES_OK),
                         "privateRemind": None})
                     api.count("evaluation", 1 if ok else 0)
-                # Only 1A has a homeroom teacher account; posts for the other classes need one (see the gaps).
-                if cname != "1A":
-                    continue
-                api.call("POST", f"/contact-book/classes/{cid}/evaluations/finalize-week", teacher1)
-                ok, _ = api.call("POST", "/contact-book/posts", teacher1, {
+                api.call("POST", f"/contact-book/classes/{cid}/evaluations/finalize-week", teacher_tokens[cname])
+                ok, _ = api.call("POST", "/contact-book/posts", teacher_tokens[cname], {
                     "classId": cid, "title": f"Nhận xét tuần {week_no}",
                     "content": f"Lớp {cname} hoàn thành tuần {week_no}: các bạn chăm chỉ, cần nhắc nhở thêm về nề nếp.",
                     "category": "General", "isPinned": week_no == 1, "allowComments": True,
