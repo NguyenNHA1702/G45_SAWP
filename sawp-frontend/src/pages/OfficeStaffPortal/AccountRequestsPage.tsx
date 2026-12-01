@@ -319,9 +319,25 @@ export default function AccountRequestsPage() {
                         onChange={(e) => setSelected(e.target.checked ? [...selected, g.guardianId] : selected.filter((x) => x !== g.guardianId))} />
                     </td>
                     <td>{g.fullName}</td>
-                    <td>{g.email || '-'}</td>
+                    <td style={{ wordBreak: 'break-all' }}>{g.email || '-'}</td>
                     <td>{g.students.join(', ')}</td>
-                    <td>{g.canRequest ? <span className="badge badge--mint">Đủ điều kiện</span> : <span title={g.checkMessage}>{g.checkMessage}</span>}</td>
+                    <td>
+                      {g.canRequest ? (
+                        <span className="badge badge--mint">Đủ điều kiện</span>
+                      ) : (
+                        // Long check messages are clamped to two lines here; the full text is in the tooltip
+                        // and in the mobile card below.
+                        <span
+                          title={g.checkMessage}
+                          style={{
+                            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+                            maxWidth: 260, fontSize: 'var(--fs-sm)', color: '#B45309', lineHeight: 1.4,
+                          }}
+                        >
+                          {g.checkMessage}
+                        </span>
+                      )}
+                    </td>
                   </tr>
                 ))}
                 {guardians.length === 0 && <tr><td colSpan={5}>Không có hồ sơ người giám hộ nào chưa có tài khoản.</td></tr>}
@@ -398,10 +414,16 @@ export default function AccountRequestsPage() {
                 {form.rows.map((r) => (
                   <tr key={r.guardianId}>
                     <td>{r.fullName}</td>
-                    <td>{r.email || '-'}</td>
-                    <td>
+                    <td style={{ wordBreak: 'break-all' }}>{r.email || '-'}</td>
+                    <td style={{ minWidth: 220 }}>
                       {r.passed ? <span className="badge badge--mint">Hợp lệ</span> : (
-                        <span className="badge badge--pink" title={r.message}>{SYSTEM_MESSAGES.MSG01.content} {r.message}</span>
+                        // A short status pill; the rule text wraps under it instead of stretching the cell.
+                        <div style={{ maxWidth: 300 }}>
+                          <span className="badge badge--pink">Cần sửa</span>
+                          <div title={r.message} style={{ marginTop: 4, fontSize: 'var(--fs-sm)', lineHeight: 1.4, whiteSpace: 'normal' }}>
+                            {r.message}
+                          </div>
+                        </div>
                       )}
                     </td>
                     <td>
