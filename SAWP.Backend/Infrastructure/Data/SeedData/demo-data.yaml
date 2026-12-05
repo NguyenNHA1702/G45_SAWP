@@ -1,0 +1,180 @@
+# Demo data shared by the C# DbInitializer (Seed:DemoData) and docs/demo/seed_demo_via_api.py.
+# Both read this file and apply the same rules, so they produce the same students, lunch registrations and
+# attendance. The data is generated from rules (no random numbers): item number `n`, school-day index `d`
+# (0-based over the history period) and session `s` (0 morning, 1 afternoon) feed small formulas.
+#
+# Rule notation used below
+#   pick:   pool[(n * mul + add) % len(pool)]
+#   every:  true when n % every == 0
+#   Dates are quoted ISO strings (YYYY-MM-DD).
+
+password: Password@123
+
+school_year: { name: "2026-2027", start: "2026-09-01", end: "2027-06-30" }
+
+# The demo history: attendance, lunch and leave exist for the school days of this period.
+history:
+  start: "2026-10-05"
+  end: "2026-11-30"
+  demo_time: "2026-12-01T07:30:00"
+  holidays: { "2026-11-20": "Ngày Nhà giáo Việt Nam (nghỉ)" }
+  makeup_saturdays: { "2026-10-17": "Học bù thứ Bảy" }
+
+# Accounts: created by the bootstrap seed (also when the demo data is off).
+accounts:
+  - { username: admin,    email: admin@sawp.edu.vn,      role: Admin,        name: "Quản trị viên Hệ thống" }
+  - { username: board1,   email: hieutruong@sawp.edu.vn, role: SchoolBoard,  name: "Thầy Trần Đức Minh (Hiệu trưởng)", phone: "0901234567", staff: { code: BGH001, position: "Hiệu trưởng", department: "Ban Giám hiệu" } }
+  - { username: office1,  email: giaovu@sawp.edu.vn,     role: OfficeStaff,  name: "Cô Phạm Thu Hà (Giáo vụ)", phone: "0944556677", staff: { code: GVU001, position: "Chuyên viên Giáo vụ", department: "Phòng Giáo vụ" } }
+  - { username: kitchen1, email: kitchen1@sawp.edu.vn,   role: ServiceStaff, name: "Bếp trưởng Lê Thị Bích", phone: "0933221100", staff: { code: NV001, position: "Bếp trưởng", department: "Tổ Bán trú" } }
+  - { username: parent1,  email: parent1@gmail.com,      role: Parent,       name: "Phụ huynh Trần Văn Nam", phone: "0912345678", guardian: { identity_card: "001200123456", occupation: "Kỹ sư", address: "Hà Nội" } }
+
+# Homeroom teachers: teacher<n> / GV<nnn>, one per demo class. `phone` is 09876543<nn> except teacher1.
+teachers:
+  - { n: 1,  grade: 1, name: "Cô Nguyễn Mai Hương (GVCN)",     phone: "0987654321" }
+  - { n: 2,  grade: 1, name: "Thầy Lê Hoàng Nam (GVCN 1B)" }
+  - { n: 3,  grade: 1, name: "Cô Vũ Thị Lan Anh (GVCN 1C)" }
+  - { n: 4,  grade: 2, name: "Cô Đỗ Thu Trang (GVCN 2A)" }
+  - { n: 5,  grade: 2, name: "Thầy Phan Quốc Việt (GVCN 2B)" }
+  - { n: 6,  grade: 3, name: "Cô Hoàng Thị Ngọc (GVCN 3A)" }
+  - { n: 7,  grade: 3, name: "Thầy Bùi Anh Tuấn (GVCN 3B)" }
+  - { n: 8,  grade: 3, name: "Cô Đặng Thanh Hà (GVCN 3C)" }
+  - { n: 9,  grade: 4, name: "Thầy Trịnh Minh Đức (GVCN 4A)" }
+  - { n: 10, grade: 4, name: "Cô Lý Mỹ Linh (GVCN 4B)" }
+  - { n: 11, grade: 5, name: "Thầy Ngô Gia Khánh (GVCN 5A)" }
+  - { n: 12, grade: 5, name: "Cô Đinh Thùy Dương (GVCN 5B)" }
+  - { n: 13, grade: 5, name: "Cô Mai Thanh Thảo (GVCN 5C)" }
+
+# Classes. `bootstrap: true` classes exist before the demo data (bootstrap seed); the others are added with it.
+# `students` is the number of students of the class; they get consecutive student numbers in this order.
+classes:
+  - { name: 1A, grade: 1, room: P101, capacity: 35, teacher: 1, students: 26, bootstrap: true }
+  - { name: 1B, grade: 1, room: P102, capacity: 35, teacher: 2, students: 25, bootstrap: true }
+  - { name: 1C, grade: 1, room: P103, capacity: 35, teacher: 3, students: 25, bootstrap: true }
+  - { name: 2A, grade: 2, room: P201, capacity: 35, teacher: 4, students: 22 }
+  - { name: 3A, grade: 3, room: P301, capacity: 35, teacher: 6, students: 21 }
+  - { name: 4A, grade: 4, room: P401, capacity: 35, teacher: 9, students: 20 }
+  - { name: 5A, grade: 5, room: P501, capacity: 35, teacher: 11, students: 20 }
+
+# Students: student n (1-based) is HS<n:000>, in the class whose cumulative `students` count contains n.
+students:
+  code_format: "HS{0:000}"
+  pools:
+    surnames: [Nguyễn, Trần, Lê, Phạm, Hoàng, Huỳnh, Phan, Vũ, Võ, Đặng, Bùi, Đỗ]
+    middle: [Văn, Thị, Minh, Gia, Ngọc, Thanh, Đức, Khánh, Bảo, Quỳnh]
+    given: [An, Bình, Châu, Dũng, Hà, Huy, Khang, Lan, Linh, Mai, Nam, Nhi, Phúc, Quân, Thảo, Trang, Tú, Vy, Yến, Anh, Đạt, Hải, Hương, Long, Ngân, Sơn, Tâm, Uyên]
+    areas: ["Phường Bến Nghé", "Phường Đa Kao", "Phường Bình Thạnh", "Xã Tân Lập", "Phường Linh Trung", "Phường An Phú"]
+    guardian_prefix: ["Nguyễn Văn", "Trần Thị", "Lê Quốc", "Phạm Thu"]
+    occupations: ["Kỹ sư", "Giáo viên", "Kinh doanh", "Công chức", "Y tá"]
+    phones: ["0973660589", "0965481905", "0363263505", "0325708358"]
+  # Birth year = school-year start year - (grade + 5); month = (n * 5) % 12 + 1; day = (n * 7) % 28 + 1.
+  birth: { month_mul: 5, day_mul: 7 }
+  name: { surname: { mul: 1 }, middle: { mul: 3 }, given: { mul: 7 } }
+  gender_male_if_odd: true            # odd n: Nam, even n: Nữ
+  area: { mul: 1 }
+  special_needs_every: 33             # IsSpecialNeeds + a health note
+  special_needs_note: "Cần theo dõi sức khỏe, có hồ sơ y tế."
+  guardian:
+    name: { prefix: { mul: 1 }, given: { mul: 5 } }
+    phone: { mul: 1 }
+    occupation: { mul: 1 }
+    address: { mul: 1, add: 1 }       # pools.areas
+    relationship_cycle: [1, 2, 3]     # relationship = cycle[n % 3]
+    email_format: "guardian{0:000}@example.test"
+    no_email_every: 10                # no email: UC-67 has guardians without an address
+    identity_format: "0790{0:00000000}"
+  # Student 1 is the child of the parent1 demo account.
+  parent1_student: { n: 1, guardian_name: "Phụ huynh Trần Văn Nam", relationship: 1 }
+  # Existing guardian linked to one more child: `student` also belongs to the guardian of student `guardian_of`.
+  sibling_links:
+    - { student: 31,  guardian_of: 1 }     # second child of parent1, class 1B
+    - { student: 77,  guardian_of: 1 }     # first student of 2A
+    - { student: 99,  guardian_of: 27 }    # first student of 3A, sibling of the first student of 1B
+    - { student: 120, guardian_of: 52 }    # first student of 4A, sibling of the first student of 1C
+
+lunch:
+  cutoff: "08:15"
+  menus:                                   # service-day remark: menus[d % 5]
+    - "Cơm trắng, thịt kho trứng, rau luộc, canh bí đỏ"
+    - "Cơm trắng, cá kho tộ, canh chua, dưa leo"
+    - "Cơm trắng, gà rang sả, rau xào thập cẩm, canh rau ngót"
+    - "Phở bò (bánh phở), rau thơm, sữa chua"
+    - "Cơm trắng, sườn xào chua ngọt, đậu hũ sốt cà, canh khoai mỡ"
+  not_registered_every: 5                  # students with n % 5 == 0 do not register (80% do)
+  special_diet_every: 13                   # SpecialDiet (checked first), then vegetarian
+  vegetarian_every: 9
+  special_diet_remarks: "Dị ứng hải sản, cần món thay thế."
+  lock_history_days: true                  # every day of the history is locked after its afternoon session
+
+attendance:
+  # Absent when (n * 7 + d * 13 + s * 5) % modulus == 0; modulus 12 for students with n % 5 == 4, else 97.
+  frequent_absentee: { n_mod: 5, n_rem: 4, modulus: 12, low_modulus: 97 }
+  excused_if: { mod: 10, below: 7 }        # excused when (n + d) % 10 < 7, else unexcused
+  late_modulus: 31                         # Late when (n * 3 + d * 5 + s * 11) % 31 == 0
+  excused_remarks: "Nghỉ có phép, phụ huynh đã báo trước."
+  late_remarks: "Đến muộn."
+
+# Approved leave requests of the demo child (student 1), by school-day index; the sheet shows those days excused.
+leave:
+  student: 1
+  day_indices: [5, 17, 29]
+  reason: "Con bị sốt nhẹ, phụ huynh xin nghỉ học."
+  reviewer_notes: "Đã xác nhận với phụ huynh."
+
+# Used by the API script only (the C# seed does not create these yet).
+activity:
+  contact_notes: { skip_every: 10, not_reached_every: 5 }
+  ratings: [Tốt, Khá, Xuất sắc, Tốt, Tốt, Khá, "Cần cố gắng"]
+  badges: ["Chăm chỉ", "Lễ phép", "Giúp đỡ bạn", "Sáng tạo", "Gọn gàng"]
+  teacher_notes: ["Con học tập tích cực, cần đọc thêm ở nhà.", "Con hòa đồng, tham gia tốt các hoạt động lớp."]
+  announcements:
+    - { date: "2026-10-08", title: "Lịch học tuần", content: "Trường thông báo lịch học và các hoạt động trong tuần." }
+    - { date: "2026-10-30", title: "Họp phụ huynh", content: "Mời phụ huynh tham dự họp phụ huynh cuối tháng 10." }
+    - { date: "2026-11-20", title: "Nghỉ lễ 20/11", content: "Nhà trường nghỉ ngày 20/11, học sinh học bù thứ Bảy 17/10." }
+  document_request: { date: "2026-11-16", type: "Giấy xác nhận học sinh", purpose: "Nộp cho ngân hàng", certificate: "XN-2026-0001", content: "Học sinh đang theo học lớp 1A." }
+
+# Lunch menu catalog (C# seed). Meals: S = StandardLunch, V = VegetarianLunch, D = SpecialDiet.
+dishes:
+  - { name: "Cơm trắng dẻo", category: Starch, meals: [S, V] }
+  - { name: "Cơm mềm / Cháo dinh dưỡng", category: Starch, meals: [D] }
+  - { name: "Thịt gà kho nấm hương", category: MainDish, meals: [S] }
+  - { name: "Cá basa sốt cà chua", category: MainDish, meals: [S], allergens: seafood }
+  - { name: "Thịt lợn rim tiêu", category: MainDish, meals: [S] }
+  - { name: "Trứng đúc thịt hấp", category: MainDish, meals: [S], allergens: egg }
+  - { name: "Bò hầm khoai tây cà rốt", category: MainDish, meals: [S] }
+  - { name: "Thịt nạc thăn hấp mềm", category: MainDish, meals: [S, D] }
+  - { name: "Đậu phụ sốt cà chua", category: MainDish, meals: [V, S], allergens: soy }
+  - { name: "Nấm đùi gà kho xì dầu", category: MainDish, meals: [V], allergens: soy }
+  - { name: "Rau cải ngọt xào tỏi", category: SideDish, meals: [S, V] }
+  - { name: "Đậu cove xào thịt băm", category: SideDish, meals: [S] }
+  - { name: "Su su xào cà rốt", category: SideDish, meals: [S, V] }
+  - { name: "Rau củ luộc thập cẩm", category: SideDish, meals: [S, V, D] }
+  - { name: "Canh bí đỏ nấu tôm tươi", category: Soup, meals: [S], allergens: seafood }
+  - { name: "Canh cua mồng tơi", category: Soup, meals: [S], allergens: seafood }
+  - { name: "Canh rau ngót thịt băm", category: Soup, meals: [S, D] }
+  - { name: "Canh sườn non hầm củ quả", category: Soup, meals: [S] }
+  - { name: "Canh nấm hạt sen", category: Soup, meals: [V, D] }
+  - { name: "Chuối tiêu tráng miệng", category: Dessert, meals: [S, V, D] }
+  - { name: "Sữa chua men sống", category: Dessert, meals: [S, V, D], allergens: dairy }
+  - { name: "Dưa hấu tươi", category: Dessert, meals: [S, V] }
+  - { name: "Cam tươi", category: Dessert, meals: [S, V, D] }
+  - { name: "Bánh flan caramel", category: Dessert, meals: [S], allergens: "egg,dairy" }
+
+# Weekly menu templates. Template A lists the Monday..Friday standard menus; B is A shifted by one weekday.
+menu_templates:
+  - name: "Thực đơn Tuần A - Cân bằng dinh dưỡng"
+    description: "Thực đơn chuẩn 5 ngày Thứ 2 - Thứ 6, đầy đủ 3 chế độ (Tiêu chuẩn, Ăn chay, Đặc biệt)."
+    shift: 0
+  - name: "Thực đơn Tuần B - Đổi vị nhẹ bụng"
+    description: "Thực đơn tuần luân phiên ưu tiên món hấp, canh thanh mát cho học sinh tiểu học."
+    shift: 1
+
+# Dishes of the weekly menu templates: the standard menu per weekday (Monday..Friday), then the shared menus.
+menu_weeks:
+  standard_week:
+    - ["Cơm trắng dẻo", "Thịt gà kho nấm hương", "Rau cải ngọt xào tỏi", "Canh bí đỏ nấu tôm tươi", "Chuối tiêu tráng miệng"]
+    - ["Cơm trắng dẻo", "Cá basa sốt cà chua", "Đậu cove xào thịt băm", "Canh cua mồng tơi", "Sữa chua men sống"]
+    - ["Cơm trắng dẻo", "Thịt lợn rim tiêu", "Đậu phụ sốt cà chua", "Canh rau ngót thịt băm", "Dưa hấu tươi"]
+    - ["Cơm trắng dẻo", "Trứng đúc thịt hấp", "Su su xào cà rốt", "Canh sườn non hầm củ quả", "Cam tươi"]
+    - ["Cơm trắng dẻo", "Bò hầm khoai tây cà rốt", "Rau củ luộc thập cẩm", "Canh rau ngót thịt băm", "Bánh flan caramel"]
+  vegetarian: ["Cơm trắng dẻo", "Đậu phụ sốt cà chua", "Nấm đùi gà kho xì dầu", "Rau củ luộc thập cẩm", "Canh nấm hạt sen", "Chuối tiêu tráng miệng"]
+  special_diet: ["Cơm mềm / Cháo dinh dưỡng", "Thịt nạc thăn hấp mềm", "Rau củ luộc thập cẩm", "Canh rau ngót thịt băm", "Cam tươi"]

@@ -13,7 +13,7 @@ On every start the API runs these steps in [`Program.cs`](../SAWP.Backend/API/Pr
 
 1. Apply pending EF Core migrations.
 2. Seed the six roles (`SeedRolesAsync`). Every environment.
-3. Seed the demo data (`SeedDemoDataAsync`), only in Development or when `Seed:DemoData` is `true`.
+3. Seed the demo data (`SeedBootstrapAsync`), only in Development or when `Seed:DemoData` is `true`.
    The demo data contains an `admin` account with the shared password `Password@123`; never enable it in
    production.
 4. Create the first Admin from configuration (`SeedFirstAdminAsync` in

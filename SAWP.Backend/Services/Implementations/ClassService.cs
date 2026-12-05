@@ -14,10 +14,13 @@ public class ClassService : IClassService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IAuditService _auditService;
 
-    public ClassService(IUnitOfWork unitOfWork, IAuditService auditService)
+    private readonly ISchoolClock _clock;
+
+    public ClassService(IUnitOfWork unitOfWork, IAuditService auditService, ISchoolClock clock)
     {
         _unitOfWork = unitOfWork;
         _auditService = auditService;
+        _clock = clock;
     }
 
     #region Academic Year
@@ -56,7 +59,7 @@ public class ClassService : IClassService
 
         var expectedStartYear = int.Parse(yearMatch.Groups[1].Value);
         var expectedEndYear = int.Parse(yearMatch.Groups[2].Value);
-        var currentYear = DateTime.UtcNow.Year;
+        var currentYear = _clock.Now.Year;
         var minAllowedYear = currentYear - 5;
         var maxAllowedYear = currentYear + 5;
         if (expectedStartYear < minAllowedYear || expectedStartYear > maxAllowedYear)
@@ -216,7 +219,7 @@ public class ClassService : IClassService
         }
 
         var targetClassIds = targetClasses.Select(c => c.Id).ToList();
-        var now = DateTime.UtcNow;
+        var now = _clock.Now;
         var allYears = await _unitOfWork.Classes.GetAllSchoolYearsAsync(cancellationToken);
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
@@ -1069,7 +1072,7 @@ public class ClassService : IClassService
             }
         }
 
-        var academicYearName = targetClass.SchoolYear?.YearName ?? DateTime.UtcNow.Year.ToString();
+        var academicYearName = targetClass.SchoolYear?.YearName ?? _clock.Now.Year.ToString();
         // UC-16 A1, BR-72: in a Draft school year the assignment does not change the student's current class
         var isDraftYear = IsDraftYear(targetClass.SchoolYear);
 
@@ -1080,7 +1083,7 @@ public class ClassService : IClassService
                 ClassId = classId,
                 StudentId = studentId,
                 AcademicYear = academicYearName,
-                StartDate = isDraftYear ? targetClass.SchoolYear!.StartDate.Date : DateTime.UtcNow.Date,
+                StartDate = isDraftYear ? targetClass.SchoolYear!.StartDate.Date : _clock.Today,
                 IsActive = !isDraftYear,
                 IsDraft = isDraftYear
             };
@@ -1120,7 +1123,7 @@ public class ClassService : IClassService
             return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Học sinh không có trong danh sách lớp này." });
         }
 
-        await EndOrDeleteAssignmentAsync(assignment, DateTime.UtcNow, cancellationToken);
+        await EndOrDeleteAssignmentAsync(assignment, _clock.Now, cancellationToken);
         await ResetReviewIfDraftAsync(classId, assignment.IsDraft, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -1155,7 +1158,7 @@ public class ClassService : IClassService
             return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Không tìm thấy học sinh nào đang phân công trong lớp này." });
         }
 
-        var now = DateTime.UtcNow;
+        var now = _clock.Now;
         foreach (var assignment in list)
         {
             await EndOrDeleteAssignmentAsync(assignment, now, cancellationToken);
@@ -1312,7 +1315,7 @@ public class ClassService : IClassService
         if (!targetClass.IsReviewed)
         {
             targetClass.IsReviewed = true;
-            targetClass.ReviewedAt = DateTime.UtcNow;
+            targetClass.ReviewedAt = _clock.Now;
             targetClass.ReviewedByUserId = actorUserId;
             await _unitOfWork.Classes.UpdateAsync(targetClass, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -1389,13 +1392,13 @@ public class ClassService : IClassService
         await _unitOfWork.Repository<ClassAssignment>().UpdateAsync(assignment, cancellationToken);
     }
 
-    private static Notification BuildHomeroomNotification(int teacherUserId, Class cls, string? yearName) => new()
+    private Notification BuildHomeroomNotification(int teacherUserId, Class cls, string? yearName) => new()
     {
         UserId = teacherUserId,
         Title = "Phân công giáo viên chủ nhiệm",
         Content = $"Bạn đã được phân công làm giáo viên chủ nhiệm lớp {cls.ClassName} năm học {yearName}.",
         LinkUrl = $"/teacher/classes/{cls.Id}",
-        CreatedAt = DateTime.UtcNow,
+        CreatedAt = _clock.Now,
         IsRead = false
     };
 

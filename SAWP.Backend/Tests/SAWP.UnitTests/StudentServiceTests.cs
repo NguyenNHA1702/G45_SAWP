@@ -20,7 +20,7 @@ public class StudentServiceTests : TestBase
 
     public StudentServiceTests()
     {
-        _service = new StudentService(UnitOfWorkMock.Object, AuditServiceMock.Object);
+        _service = new StudentService(UnitOfWorkMock.Object, AuditServiceMock.Object, SchoolClockStub());
     }
 
     #region Method 01: GetStudentProfileAsync (UTCID01 - UTCID06)

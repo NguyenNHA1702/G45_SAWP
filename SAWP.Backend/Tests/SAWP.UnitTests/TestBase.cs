@@ -51,6 +51,18 @@ public abstract class TestBase
         UnitOfWorkMock.Setup(u => u.RollbackTransactionAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
     }
 
+    /// <summary>
+    /// Shared school clock for tests that do not need to control time: Now and Today follow the real UTC clock.
+    /// Tests that need a fixed time set up their own mock.
+    /// </summary>
+    protected static ISchoolClock SchoolClockStub()
+    {
+        var clock = new Mock<ISchoolClock>();
+        clock.Setup(c => c.Now).Returns(() => DateTime.UtcNow);
+        clock.Setup(c => c.Today).Returns(() => DateTime.UtcNow.Date);
+        return clock.Object;
+    }
+
     protected Mock<IRepository<T>> SetupRepository<T>(List<T>? data = null) where T : class
     {
         var list = data ?? new List<T>();
