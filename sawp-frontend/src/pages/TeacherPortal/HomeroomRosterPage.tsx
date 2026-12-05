@@ -138,16 +138,16 @@ export default function HomeroomRosterPage() {
   }, [filteredStudents, pageIndex, pageSize]);
 
   return (
-    <div className="container pop-in" style={{ paddingBottom: 60 }}>
+    <div className="container" style={{ paddingBottom: 60 }}>
       {/* Page Header */}
       <header className="page-header" style={{ marginBottom: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
           <div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
-              <span className="badge badge--violet" style={{ border: '2px solid var(--color-fg)', padding: '5px 14px', borderRadius: 'var(--radius-full)', fontWeight: 800 }}>
+              <span className="badge badge--violet" style={{ border: 'var(--border-subtle)', padding: '5px 14px', borderRadius: 'var(--radius-full)', fontWeight: 800 }}>
                 <GraduationCap size={15} /> Cổng Giáo Viên Chủ Nhiệm
               </span>
-              <span className="badge badge--amber" style={{ border: '2px solid var(--color-fg)', padding: '5px 14px', borderRadius: 'var(--radius-full)', fontWeight: 800 }}>
+              <span className="badge badge--amber" style={{ border: 'var(--border-subtle)', padding: '5px 14px', borderRadius: 'var(--radius-full)', fontWeight: 800 }}>
                 <Calendar size={14} /> Năm học {yearLabel}
               </span>
             </div>
@@ -167,8 +167,8 @@ export default function HomeroomRosterPage() {
                 onClick={() => window.print()}
                 style={{
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: '3px 3px 0 0 var(--color-fg)',
+                  border: 'var(--border-subtle)',
+                  boxShadow: 'var(--shadow-soft)',
                   fontWeight: 800,
                   padding: '8px 18px',
                   display: 'inline-flex',
@@ -184,8 +184,8 @@ export default function HomeroomRosterPage() {
                 style={{
                   textDecoration: 'none',
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: '3px 3px 0 0 var(--color-fg)',
+                  border: 'var(--border-subtle)',
+                  boxShadow: 'var(--shadow-soft)',
                   fontWeight: 800,
                   padding: '8px 18px',
                   display: 'inline-flex',
@@ -201,8 +201,8 @@ export default function HomeroomRosterPage() {
                 style={{
                   textDecoration: 'none',
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: '4px 4px 0 0 var(--color-fg)',
+                  border: 'var(--border-subtle)',
+                  boxShadow: 'var(--shadow-soft)',
                   fontWeight: 800,
                   padding: '8px 22px',
                   background: 'var(--color-accent)',
@@ -220,12 +220,12 @@ export default function HomeroomRosterPage() {
       </header>
 
       {loading ? (
-        <div className="card" style={{ textAlign: 'center', padding: 48, border: '2px solid var(--color-fg)', boxShadow: '4px 4px 0 0 var(--color-fg)', borderRadius: 'var(--radius-lg)' }}>
+        <div className="card" style={{ textAlign: 'center', padding: 48, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-lg)' }}>
           <RefreshCw size={32} className="spin" color="var(--color-accent)" style={{ margin: '0 auto 12px' }} />
           <div style={{ fontWeight: 700 }}>Đang tải danh sách lớp của bạn...</div>
         </div>
       ) : !roster ? (
-        <div className="card empty-state" style={{ textAlign: 'center', padding: 48, border: '2px solid var(--color-fg)', boxShadow: '4px 4px 0 0 var(--color-fg)', borderRadius: 'var(--radius-lg)' }}>
+        <div className="card empty-state" style={{ textAlign: 'center', padding: 48, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-lg)' }}>
           <GraduationCap size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 12px' }} />
           <h3>Bạn chưa được phân công làm Chủ nhiệm lớp nào</h3>
           <p style={{ color: 'var(--color-muted-fg)', maxWidth: 460, margin: '0 auto 16px' }}>
@@ -251,8 +251,8 @@ export default function HomeroomRosterPage() {
               className="card"
               style={{
                 background: '#FFFDF5',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '4px 4px 0 0 var(--color-fg)',
+                border: 'var(--border-subtle)',
+                boxShadow: 'var(--shadow-soft)',
                 borderRadius: 'var(--radius-lg)',
                 padding: '20px 22px',
                 display: 'flex',
@@ -266,8 +266,8 @@ export default function HomeroomRosterPage() {
                   height: 50,
                   borderRadius: '50%',
                   background: '#EDE9FE',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: '2px 2px 0 0 var(--color-fg)',
+                  border: 'var(--border-subtle)',
+                  boxShadow: 'var(--shadow-soft)',
                   display: 'grid',
                   placeItems: 'center',
                   flexShrink: 0,
@@ -291,7 +291,7 @@ export default function HomeroomRosterPage() {
               style={{
                 background: '#ECFDF5',
                 border: '2.5px solid #059669',
-                boxShadow: '4px 4px 0 0 var(--color-fg)',
+                boxShadow: 'var(--shadow-soft)',
                 borderRadius: 'var(--radius-lg)',
                 padding: '20px 22px',
                 display: 'flex',
@@ -305,8 +305,8 @@ export default function HomeroomRosterPage() {
                   height: 50,
                   borderRadius: '50%',
                   background: '#A7F3D0',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: '2px 2px 0 0 var(--color-fg)',
+                  border: 'var(--border-subtle)',
+                  boxShadow: 'var(--shadow-soft)',
                   display: 'grid',
                   placeItems: 'center',
                   flexShrink: 0,
@@ -336,8 +336,8 @@ export default function HomeroomRosterPage() {
               background: '#FFFDF5',
               borderRadius: 'var(--radius-md)',
               marginBottom: 20,
-              border: '2px solid var(--color-fg)',
-              boxShadow: '2px 2px 0 0 var(--color-fg)',
+              border: 'var(--border-subtle)',
+              boxShadow: 'var(--shadow-soft)',
             }}
           >
             {/* Search Input */}
@@ -357,7 +357,7 @@ export default function HomeroomRosterPage() {
                   paddingLeft: 36,
                   fontSize: 'var(--fs-sm)',
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
+                  border: 'var(--border-subtle)',
                 }}
               />
             </div>
@@ -374,7 +374,7 @@ export default function HomeroomRosterPage() {
                   padding: '6px 14px',
                   fontSize: 'var(--fs-sm)',
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
+                  border: 'var(--border-subtle)',
                 }}
               >
                 <option value="ALL">Tất cả giới tính</option>
@@ -393,7 +393,7 @@ export default function HomeroomRosterPage() {
                 padding: '6px 12px',
                 fontSize: 'var(--fs-sm)',
                 borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
+                border: 'var(--border-subtle)',
               }}
             >
               <option value={10}>10 dòng / trang</option>
@@ -423,10 +423,10 @@ export default function HomeroomRosterPage() {
 
           {/* Official Roster Data Table Card */}
           <div
-            className="card pop-in"
+            className="card"
             style={{
-              border: '2px solid var(--color-fg)',
-              boxShadow: '4px 4px 0 0 var(--color-fg)',
+              border: 'var(--border-subtle)',
+              boxShadow: 'var(--shadow-soft)',
               borderRadius: 'var(--radius-lg)',
               padding: 0,
               overflow: 'hidden',
@@ -436,7 +436,7 @@ export default function HomeroomRosterPage() {
             <div className="desktop-table-wrap" style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
                 <thead>
-                  <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
+                  <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
                     <th style={{ padding: '10px 8px', textAlign: 'center', width: 42, whiteSpace: 'nowrap', fontWeight: 800 }}>STT</th>
                     <th style={{ padding: '10px 8px', textAlign: 'left', width: 96, whiteSpace: 'nowrap', fontWeight: 800 }}>Mã HS</th>
                     <th style={{ padding: '10px 10px', textAlign: 'left', minWidth: 145, whiteSpace: 'nowrap', fontWeight: 800 }}>Họ và tên</th>
@@ -661,7 +661,7 @@ export default function HomeroomRosterPage() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   padding: '12px 18px',
-                  borderTop: '2px solid var(--color-fg)',
+                  borderTop: 'var(--border-subtle)',
                   background: '#F8FAFC',
                   fontSize: 'var(--fs-sm)',
                   flexWrap: 'wrap',
@@ -683,7 +683,7 @@ export default function HomeroomRosterPage() {
                     style={{
                       borderRadius: 'var(--radius-full)',
                       border: '1.5px solid var(--color-fg)',
-                      boxShadow: pageIndex > 1 ? '2px 2px 0 0 var(--color-fg)' : 'none',
+                      boxShadow: pageIndex > 1 ? 'var(--shadow-soft)' : 'none',
                       fontWeight: 700,
                     }}
                   >
@@ -700,7 +700,7 @@ export default function HomeroomRosterPage() {
                     style={{
                       borderRadius: 'var(--radius-full)',
                       border: '1.5px solid var(--color-fg)',
-                      boxShadow: pageIndex < totalPages ? '2px 2px 0 0 var(--color-fg)' : 'none',
+                      boxShadow: pageIndex < totalPages ? 'var(--shadow-soft)' : 'none',
                       fontWeight: 700,
                     }}
                   >

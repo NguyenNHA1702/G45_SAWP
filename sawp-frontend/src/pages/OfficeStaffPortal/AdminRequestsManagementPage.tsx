@@ -193,7 +193,7 @@ export default function AdminRequestsManagementPage() {
                 backgroundColor: '#DCFCE7',
                 color: '#16A34A',
                 borderRadius: 12,
-                border: '2px solid #1E293B',
+                border: '1.5px solid #1E293B',
                 boxShadow: '2px 2px 0 #1E293B',
               }}
             >
@@ -229,10 +229,10 @@ export default function AdminRequestsManagementPage() {
         <div
           style={{
             backgroundColor: '#FFFFFF',
-            border: '2px solid #1E293B',
+            border: '1.5px solid #1E293B',
             borderRadius: 14,
             padding: 14,
-            boxShadow: '3px 3px 0 #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
           }}
         >
           <div style={{ fontSize: 12, fontWeight: 700, color: '#64748B' }}>TỔNG SỐ ĐƠN</div>
@@ -244,10 +244,10 @@ export default function AdminRequestsManagementPage() {
         <div
           style={{
             backgroundColor: '#EFF6FF',
-            border: '2px solid #1E293B',
+            border: '1.5px solid #1E293B',
             borderRadius: 14,
             padding: 14,
-            boxShadow: '3px 3px 0 #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
           }}
         >
           <div style={{ fontSize: 12, fontWeight: 700, color: '#1D4ED8' }}>CHỜ THẨM ĐỊNH</div>
@@ -259,10 +259,10 @@ export default function AdminRequestsManagementPage() {
         <div
           style={{
             backgroundColor: '#FEF3C7',
-            border: '2px solid #1E293B',
+            border: '1.5px solid #1E293B',
             borderRadius: 14,
             padding: 14,
-            boxShadow: '3px 3px 0 #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
           }}
         >
           <div style={{ fontSize: 12, fontWeight: 700, color: '#B45309' }}>CẦN BỔ SUNG</div>
@@ -274,10 +274,10 @@ export default function AdminRequestsManagementPage() {
         <div
           style={{
             backgroundColor: '#F3E8FF',
-            border: '2px solid #1E293B',
+            border: '1.5px solid #1E293B',
             borderRadius: 14,
             padding: 14,
-            boxShadow: '3px 3px 0 #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
           }}
         >
           <div style={{ fontSize: 12, fontWeight: 700, color: '#7E22CE' }}>ĐANG TRÌNH BGH</div>
@@ -289,10 +289,10 @@ export default function AdminRequestsManagementPage() {
         <div
           style={{
             backgroundColor: '#D1FAE5',
-            border: '2px solid #1E293B',
+            border: '1.5px solid #1E293B',
             borderRadius: 14,
             padding: 14,
-            boxShadow: '3px 3px 0 #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
           }}
         >
           <div style={{ fontSize: 12, fontWeight: 700, color: '#047857' }}>CHỜ THỰC THI CHUYỂN</div>
@@ -307,8 +307,8 @@ export default function AdminRequestsManagementPage() {
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: 16,
-          border: '2px solid #1E293B',
-          boxShadow: '4px 4px 0 #1E293B',
+          border: '1.5px solid #1E293B',
+          boxShadow: '2px 2px 0 #1E293B',
           padding: 16,
           marginBottom: 20,
           display: 'flex',
@@ -384,7 +384,7 @@ export default function AdminRequestsManagementPage() {
             return (
               <div
                 key={req.id}
-                className="mobile-item-card"
+                className="mobile-item-card request-card-hover"
                 style={{ backgroundColor: isPendingExecution ? '#F0FDF4' : '#FFFFFF' }}
               >
                 <div className="mobile-item-card__head">
@@ -518,15 +518,15 @@ export default function AdminRequestsManagementPage() {
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: 16,
-          border: '2px solid #1E293B',
-          boxShadow: '4px 4px 0 #1E293B',
+          border: '1.5px solid #1E293B',
+          boxShadow: '2px 2px 0 #1E293B',
           overflow: 'hidden',
         }}
       >
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '2px solid #1E293B' }}>
+              <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1.5px solid #1E293B' }}>
                 <th style={{ padding: '12px 16px', fontSize: 13, fontWeight: 800, color: '#1E293B' }}>MÃ ĐƠN & NGÀY</th>
                 <th style={{ padding: '12px 16px', fontSize: 13, fontWeight: 800, color: '#1E293B' }}>HỌC SINH & LỚP</th>
                 <th style={{ padding: '12px 16px', fontSize: 13, fontWeight: 800, color: '#1E293B' }}>LOẠI ĐƠN & CHI TIẾT</th>
@@ -557,8 +557,9 @@ export default function AdminRequestsManagementPage() {
                   return (
                     <tr
                       key={req.id}
+                      className="request-row-hover"
                       style={{
-                        borderBottom: '1.5px solid #F1F5F9',
+                        borderBottom: '1.5px solid #E2E8F0',
                         backgroundColor: isPendingExecution ? '#F0FDF4' : '#FFFFFF',
                       }}
                     >

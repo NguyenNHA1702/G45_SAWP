@@ -529,13 +529,13 @@ export default function ClassesPage() {
               return (
                 <div
                   key={c.id}
-                  className="class-card card"
+                  className="class-card card request-card-hover"
                   style={{
                     background: '#FFFFFF',
-                    border: '2px solid #1E293B',
+                    border: '1.5px solid #1E293B',
                     borderRadius: 16,
-                    boxShadow: '4px 4px 0 0 #1E293B',
-                    padding: '18px 20px',
+                    boxShadow: '3px 3px 0 0 #1E293B',
+                    padding: '16px 18px',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
@@ -666,11 +666,11 @@ export default function ClassesPage() {
                   {/* Homeroom Teacher */}
                   <div
                     style={{
-                      background: 'var(--color-bg)',
-                      border: '1.5px solid var(--color-ink)',
+                      background: '#F8FAFC',
+                      border: '1px solid #CBD5E1',
                       borderRadius: 'var(--radius-md)',
                       padding: '8px 10px',
-                      marginBottom: 14,
+                      marginBottom: 12,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -683,7 +683,6 @@ export default function ClassesPage() {
                           height: 28,
                           borderRadius: 'var(--radius-sm)',
                           background: c.homeroomTeacherName ? 'var(--color-tertiary-soft)' : 'var(--color-muted)',
-                          border: '1px solid var(--color-ink)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
