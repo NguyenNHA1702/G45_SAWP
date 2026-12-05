@@ -101,18 +101,24 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     onClose();
   };
 
-  const validRows = parsedRows.filter((r) => r.isValid && !r.isDuplicate);
-  const hasOverAgeRows = validRows.some((r) => r.allowAgeException);
+  const overAgeRows = parsedRows.filter((r) => r.isValid && !r.isDuplicate && r.allowAgeException);
+  const hasOverAgeRows = overAgeRows.length > 0;
+  const validRows = parsedRows.filter(
+    (r) => r.isValid && !r.isDuplicate && (!r.allowAgeException || allowOverAgeException),
+  );
   const duplicateRows = parsedRows.filter((r) => r.isDuplicate);
   const invalidRows = parsedRows.filter((r) => !r.isValid);
+  const issueRows = parsedRows.filter(
+    (r) => !r.isValid || r.isDuplicate || (r.allowAgeException && !allowOverAgeException),
+  );
 
   const handleConfirmImport = async () => {
     if (validRows.length === 0) {
-      toast.error('Không có bản ghi hợp lệ nào để nhập!');
-      return;
-    }
-    if (hasOverAgeRows && !allowOverAgeException) {
-      toast.error('Vui lòng đánh dấu xác nhận ngoại lệ cho học sinh quá 15 tuổi trước khi nhập!');
+      toast.error(
+        hasOverAgeRows && !allowOverAgeException
+          ? 'Vui lòng đánh dấu xác nhận ngoại lệ quá 15 tuổi để nhập học sinh này!'
+          : 'Không có bản ghi hợp lệ nào để nhập!',
+      );
       return;
     }
 
@@ -199,6 +205,11 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                 <AlertCircle size={14} /> Đã có trong hệ thống: <strong>{duplicateRows.length}</strong>
               </span>
             )}
+            {hasOverAgeRows && !allowOverAgeException && (
+              <span className="badge badge--amber">
+                <AlertCircle size={14} /> Quá tuổi chờ xác nhận: <strong>{overAgeRows.length}</strong>
+              </span>
+            )}
             {invalidRows.length > 0 && (
               <span className="badge badge--amber">
                 <AlertCircle size={14} /> Lỗi / Thiếu dữ liệu: <strong>{invalidRows.length}</strong>
@@ -207,15 +218,15 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
           </div>
         )}
 
-        {/* Parsed Preview Table */}
+        {/* Parsed Preview Table (compact rows, color-coded by status) */}
         {parsedRows.length > 0 && (
-          <div className="data-table-wrapper" style={{ maxHeight: 320 }}>
+          <div className="data-table-wrapper" style={{ maxHeight: 300 }}>
             <table className="data-table">
               <thead>
                 <tr>
                   <th>Dòng</th>
                   <th>Mã HS</th>
-                  <th>Trạng thái &amp; Ghi chú lỗi</th>
+                  <th>Trạng thái</th>
                   <th>Họ và tên</th>
                   <th>Ngày sinh</th>
                   <th>Giới tính</th>
@@ -226,79 +237,100 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {parsedRows.map((r) => (
-                  <tr
-                    key={r.rowNumber}
-                    style={{
-                      backgroundColor: r.isDuplicate
-                        ? 'var(--color-secondary-soft)'
-                        : !r.isValid
-                        ? 'var(--color-tertiary-soft)'
-                        : undefined,
-                    }}
-                  >
-                    <td>{r.rowNumber}</td>
-                    <td style={{ fontWeight: 700 }}>{r.studentCode}</td>
-                    <td style={{ minWidth: 210, maxWidth: 280, whiteSpace: 'normal' }}>
-                      {r.isDuplicate ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                {parsedRows.map((r) => {
+                  const isUnconfirmedOverAge = r.isValid && !r.isDuplicate && r.allowAgeException && !allowOverAgeException;
+                  return (
+                    <tr
+                      key={r.rowNumber}
+                      style={{
+                        backgroundColor: r.isDuplicate
+                          ? 'var(--color-secondary-soft)'
+                          : !r.isValid || isUnconfirmedOverAge
+                          ? 'var(--color-tertiary-soft)'
+                          : undefined,
+                      }}
+                    >
+                      <td>{r.rowNumber}</td>
+                      <td style={{ fontWeight: 700 }}>{r.studentCode}</td>
+                      <td>
+                        {r.isDuplicate ? (
                           <span className="badge badge--pink">
                             {r.errorMessage?.includes('tệp Excel') ? 'Trùng trong file' : 'Đã có trong hệ thống'}
                           </span>
-                          {r.errorMessage && (
-                            <span style={{ fontSize: 'var(--fs-xs)', color: '#9D174D', lineHeight: 1.35 }}>
-                              {r.errorMessage}
-                            </span>
-                          )}
-                        </div>
-                      ) : !r.isValid ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                        ) : !r.isValid ? (
                           <span className="badge badge--amber">Không hợp lệ</span>
-                          {r.errorMessage && (
-                            <span style={{ fontSize: 'var(--fs-xs)', color: '#92400E', lineHeight: 1.35 }}>
-                              {r.errorMessage}
-                            </span>
-                          )}
-                        </div>
-                      ) : r.allowAgeException ? (
-                        <span className="badge badge--amber" title="Học sinh vượt quá 15 tuổi — cần xác nhận ngoại lệ trước khi nhập">
-                          Hợp lệ (Quá tuổi - Ngoại lệ)
-                        </span>
-                      ) : (
-                        <span className="badge badge--mint">Hợp lệ</span>
-                      )}
-                    </td>
-                    <td>{r.fullName}</td>
-                    <td>{formatDDMMYYYY(r.dateOfBirth)}</td>
-                    <td>{r.gender}</td>
-                    <td>{r.residentialArea || '-'}</td>
-                    <td>
-                      {r.className ? (
-                        <span className="badge badge--mint">Lớp {r.className}</span>
-                      ) : (
-                        <span className="badge badge--muted">Chưa xếp lớp</span>
-                      )}
-                    </td>
-                    <td>
-                      {r.guardianName ? (
-                        <>
-                          {r.guardianName}
-                          {r.guardianPhone ? ` (${r.guardianPhone})` : ''}
-                          {r.guardianEmail && (
-                            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>{r.guardianEmail}</div>
-                          )}
-                        </>
-                      ) : (
-                        '-'
-                      )}
-                    </td>
-                    <td>
-                      <GuardianMatchBadge row={r} />
-                    </td>
-                  </tr>
-                ))}
+                        ) : r.allowAgeException ? (
+                          <span className="badge badge--amber">
+                            {allowOverAgeException ? 'Hợp lệ (Ngoại lệ quá tuổi)' : 'Quá tuổi (Chờ xác nhận)'}
+                          </span>
+                        ) : (
+                          <span className="badge badge--mint">Hợp lệ</span>
+                        )}
+                      </td>
+                      <td>{r.fullName}</td>
+                      <td>{formatDDMMYYYY(r.dateOfBirth)}</td>
+                      <td>{r.gender}</td>
+                      <td>{r.residentialArea || '-'}</td>
+                      <td>
+                        {r.className ? (
+                          <span className="badge badge--mint">Lớp {r.className}</span>
+                        ) : (
+                          <span className="badge badge--muted">Chưa xếp lớp</span>
+                        )}
+                      </td>
+                      <td>
+                        {r.guardianName ? (
+                          <>
+                            {r.guardianName}
+                            {r.guardianPhone ? ` (${r.guardianPhone})` : ''}
+                            {r.guardianEmail && (
+                              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>{r.guardianEmail}</div>
+                            )}
+                          </>
+                        ) : (
+                          '-'
+                        )}
+                      </td>
+                      <td>
+                        <GuardianMatchBadge row={r} />
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* Specific error / warning details listed below table so rows stay compact */}
+        {issueRows.length > 0 && importResult === null && (
+          <div
+            className="card"
+            style={{
+              padding: '10px 14px',
+              backgroundColor: '#FFFBEB',
+              borderColor: '#F59E0B',
+              maxHeight: 150,
+              overflowY: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4,
+            }}
+          >
+            <strong style={{ fontSize: 'var(--fs-sm)', color: '#92400E' }}>
+              Chi tiết lỗi &amp; cảnh báo theo dòng ({issueRows.length} dòng):
+            </strong>
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 'var(--fs-xs)', color: '#78350F', display: 'flex', flexDirection: 'column', gap: 3 }}>
+              {issueRows.map((r) => (
+                <li key={r.rowNumber}>
+                  <strong>Dòng {r.rowNumber}{r.studentCode ? ` (${r.studentCode})` : ''}:</strong>{' '}
+                  {r.errorMessage ||
+                    (r.allowAgeException && !allowOverAgeException
+                      ? 'Học sinh quá 15 tuổi — cần tích xác nhận ngoại lệ bên dưới để đưa vào danh sách nhập.'
+                      : 'Dữ liệu không hợp lệ.')}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
