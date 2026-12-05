@@ -30,15 +30,15 @@ function renderContactStatus(e: AttendanceSheetEntry) {
   const count = notesInEffect(e);
   if (count > 0) {
     return (
-      <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 700 }}>
+      <span className="badge badge--mint" style={{ fontWeight: 700 }}>
         Đã liên hệ ({count})
       </span>
     );
   }
   if (e.status === ATTENDANCE_STATUS.UnexcusedAbsence) {
     return (
-      <span className="badge badge--pink" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 700 }}>
-        Chưa có ghi chú
+      <span className="badge badge--pink" style={{ fontWeight: 700 }}>
+        Chưa liên hệ
       </span>
     );
   }
@@ -53,14 +53,14 @@ const initials = (name: string) => {
 function renderLunchBadge(e: AttendanceSheetEntry) {
   if (e.hasLunch) {
     return (
-      <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 700 }}>
-        <Utensils size={13} aria-hidden="true" /> Có
+      <span className="badge badge--mint" style={{ fontWeight: 700 }}>
+        <Utensils size={12} aria-hidden="true" /> Có ăn
       </span>
     );
   }
   if (e.lunchCancelledBy === LUNCH_CANCELLATION_SOURCE.Attendance) {
     return (
-      <span className="badge badge--pink" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 700 }} title="Đã trừ do vắng">
+      <span className="badge badge--pink" style={{ fontWeight: 700 }} title="Suất ăn đã trừ do học sinh vắng">
         Đã trừ
       </span>
     );
@@ -70,18 +70,17 @@ function renderLunchBadge(e: AttendanceSheetEntry) {
       <span
         className="badge"
         style={{
-          border: '1.5px solid var(--color-fg)',
-          fontWeight: 700,
+          fontWeight: 600,
           background: '#F1F5F9',
-          color: '#334155',
+          color: '#475569',
         }}
         title={
           e.lunchCancelledBy === LUNCH_CANCELLATION_SOURCE.Leave
-            ? 'Không ăn (suất ăn đã được hủy do đơn xin nghỉ được duyệt)'
+            ? 'Không ăn (suất ăn đã hủy theo đơn xin nghỉ được duyệt)'
             : 'Không ăn (đã hủy suất ăn bán trú)'
         }
       >
-        Không
+        Không ăn
       </span>
     );
   }
@@ -103,11 +102,11 @@ export function AttendanceRosterTable({
   return (
     <>
       <div
-        className="card roster-card roster-desktop-wrap pop-in"
+        className="card roster-card roster-desktop-wrap"
         style={{
-          border: '2px solid var(--color-fg)',
-          boxShadow: '4px 4px 0 0 var(--color-fg)',
-          borderRadius: 'var(--radius-lg)',
+          border: 'var(--border-subtle)',
+          boxShadow: 'var(--shadow-soft)',
+          borderRadius: 'var(--radius-md)',
           background: 'var(--color-card)',
           padding: 0,
           overflow: 'hidden',
@@ -117,7 +116,7 @@ export function AttendanceRosterTable({
         <div style={{ overflowX: 'auto' }}>
         <table className="table roster-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
           <thead>
-            <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
+            <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
               <th scope="col" style={{ padding: '10px 6px', textAlign: 'center', width: 34, fontWeight: 800 }}>#</th>
               <th scope="col" style={{ padding: '10px 8px', textAlign: 'left', minWidth: 160, fontWeight: 800 }}>Học sinh</th>
               <th scope="col" style={{ padding: '10px 6px', textAlign: 'center', width: 82, fontWeight: 800 }}>Đơn nghỉ</th>
@@ -139,12 +138,6 @@ export function AttendanceRosterTable({
                 <tr
                   key={e.studentId}
                   className={row?.status ? '' : 'is-unmarked'}
-                  style={{
-                    borderBottom: '1px solid var(--color-border)',
-                    transition: 'background 0.15s ease',
-                  }}
-                  onMouseEnter={(ev) => (ev.currentTarget.style.background = '#FFFDF5')}
-                  onMouseLeave={(ev) => (ev.currentTarget.style.background = 'transparent')}
                 >
                   <td style={{ padding: '10px 6px', textAlign: 'center', fontWeight: 600 }}>{rowOffset + i + 1}</td>
                   <td style={{ padding: '10px 8px' }}>
@@ -156,13 +149,13 @@ export function AttendanceRosterTable({
                           width: 30,
                           height: 30,
                           borderRadius: '50%',
-                          border: '1.5px solid var(--color-fg)',
-                          boxShadow: '1.5px 1.5px 0 0 var(--color-fg)',
+                          border: '1px solid #C4B5FD',
                           display: 'grid',
                           placeItems: 'center',
-                          fontWeight: 800,
+                          fontWeight: 700,
                           fontSize: '0.78rem',
                           background: '#EDE9FE',
+                          color: '#5B21B6',
                           flexShrink: 0,
                         }}
                       >
@@ -197,7 +190,7 @@ export function AttendanceRosterTable({
                       aria-label={`Ghi chú cho ${e.fullName}`}
                       style={{
                         borderRadius: 'var(--radius-sm)',
-                        border: '1.5px solid var(--color-fg)',
+                        border: '1.5px solid var(--color-input-border)',
                         fontSize: 'var(--fs-xs)',
                         padding: '6px 8px',
                         width: '100%',
@@ -213,13 +206,11 @@ export function AttendanceRosterTable({
                           onClick={() => onCorrect(e)}
                           style={{
                             borderRadius: 'var(--radius-full)',
-                            border: '1.5px solid var(--color-fg)',
-                            boxShadow: '2px 2px 0 0 var(--color-fg)',
-                            fontWeight: 700,
+                            fontWeight: 600,
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 4,
-                            padding: '4px 8px',
+                            padding: '4px 10px',
                             whiteSpace: 'nowrap',
                           }}
                         >
@@ -244,8 +235,7 @@ export function AttendanceRosterTable({
                             aria-label={`Ghi chú liên hệ của ${e.fullName}`}
                             style={{
                               borderRadius: 'var(--radius-full)',
-                              border: '1.5px solid var(--color-fg)',
-                              fontWeight: 700,
+                              fontWeight: 600,
                               fontSize: 'var(--fs-xs)',
                               padding: '4px 10px',
                               display: 'inline-flex',
@@ -320,7 +310,7 @@ export function AttendanceRosterTable({
                 aria-label={`Ghi chú cho ${e.fullName}`}
                 style={{
                   borderRadius: 'var(--radius-sm)',
-                  border: '1.5px solid var(--color-fg)',
+                  border: '1.5px solid var(--color-input-border)',
                   fontSize: 'var(--fs-xs)',
                   padding: '6px 10px',
                   flex: 1,

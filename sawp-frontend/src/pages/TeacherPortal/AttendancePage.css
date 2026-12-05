@@ -33,6 +33,30 @@
   transition: box-shadow 0.2s ease;
 }
 
+.roster-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f8fafc;
+}
+
+.roster-table tbody td {
+  border-bottom: 1px solid var(--color-border);
+  transition: background-color 120ms ease;
+}
+
+.roster-table tbody tr:nth-child(even) td {
+  background-color: #fafaf9;
+}
+
+.roster-table tbody tr:hover td {
+  background-color: #fffbeb;
+}
+
+.roster-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
 .roster-table tbody tr.is-unmarked td:first-child {
   box-shadow: inset 4px 0 0 var(--color-secondary);
 }
@@ -70,34 +94,17 @@
     margin-bottom: 20px;
   }
 
-  .status-toggle {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr;
-    width: 100%;
-    border-radius: 14px !important;
-    padding: 6px !important;
-    gap: 6px !important;
-    box-sizing: border-box;
-  }
-
-  .status-toggle > button {
-    justify-content: center;
-    padding: 8px 6px !important;
-    width: 100%;
-    white-space: nowrap;
-  }
-
   .roster-mobile-card {
     display: flex;
     flex-direction: column;
     gap: 10px;
     padding: 12px 14px !important;
-    border: 2px solid var(--color-fg);
-    box-shadow: 3px 3px 0 0 var(--color-fg) !important;
+    border: var(--border-subtle);
+    box-shadow: var(--shadow-soft) !important;
   }
 
   .roster-mobile-card--unmarked {
-    border-left: 6px solid var(--color-secondary);
+    border-left: 5px solid var(--color-secondary);
   }
 
   .roster-mobile-card__head {
@@ -141,12 +148,14 @@
     border-radius: var(--radius-md) !important;
     padding: 5px !important;
     gap: 6px !important;
+    box-sizing: border-box;
   }
 
   .status-toggle__btn {
     justify-content: center;
     padding: 8px 6px !important;
     width: 100%;
+    white-space: nowrap;
   }
 
   .sticky-footer {

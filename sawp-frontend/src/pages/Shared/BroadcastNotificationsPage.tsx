@@ -98,7 +98,7 @@ export default function BroadcastNotificationsPage() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <span className="badge badge--violet" style={{ marginBottom: 8 }}>

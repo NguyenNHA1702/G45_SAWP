@@ -74,8 +74,8 @@ export const GeometricModal: React.FC<GeometricModalProps> = ({
               height: 50,
               borderRadius: '50%',
               background: iconBg,
-              border: '2px solid var(--color-fg)',
-              boxShadow: '3px 3px 0 0 var(--color-fg)',
+              border: '1.5px solid var(--color-fg)',
+              boxShadow: '2px 2px 0 0 var(--color-fg)',
               display: 'grid',
               placeItems: 'center',
               zIndex: 10,
@@ -115,11 +115,10 @@ export const GeometricModal: React.FC<GeometricModalProps> = ({
             onClick={onClose}
             aria-label="Đóng hộp thoại"
             style={{
-              width: 36,
-              height: 36,
+              width: 40,
+              height: 40,
               borderRadius: '50%',
-              border: '2px solid var(--color-fg)',
-              boxShadow: '2px 2px 0 0 var(--color-fg)',
+              border: '1.5px solid var(--color-input-border)',
               background: 'var(--color-card)',
               display: 'grid',
               placeItems: 'center',

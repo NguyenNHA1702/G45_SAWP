@@ -320,7 +320,7 @@ export default function SystemConfigPage() {
             </button>
           </form>
 
-          <div className="card" style={{ padding: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <div className="card table-scroll-cue" style={{ padding: 0 }}>
             {loading ? (
               <div style={{ padding: 30, textAlign: 'center' }}>Đang tải lịch năm học...</div>
             ) : calendarDays.length === 0 ? (
@@ -328,9 +328,9 @@ export default function SystemConfigPage() {
                 {getSystemMessage('MSG43')?.content || 'Không có dữ liệu phù hợp để hiển thị.'}
               </div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+              <table className="roster-table" style={{ width: '100%', minWidth: 460, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
                 <thead>
-                  <tr style={{ background: 'var(--color-muted)', borderBottom: 'var(--border)' }}>
+                  <tr style={{ background: 'var(--color-muted)', borderBottom: 'var(--border-subtle)' }}>
                     <th style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 800 }}>Ngày</th>
                     <th style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 800 }}>Trạng thái</th>
                     <th style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 800 }}>Ghi chú</th>
@@ -413,7 +413,7 @@ export default function SystemConfigPage() {
             </button>
           </form>
 
-          <div className="card" style={{ padding: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <div className="card table-scroll-cue" style={{ padding: 0 }}>
             {loading ? (
               <div style={{ padding: 30, textAlign: 'center' }}>Đang tải danh sách ngày bán trú...</div>
             ) : lunchDays.length === 0 ? (
@@ -421,9 +421,9 @@ export default function SystemConfigPage() {
                 {getSystemMessage('MSG43')?.content || 'Không có dữ liệu phù hợp để hiển thị.'}
               </div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+              <table className="roster-table" style={{ width: '100%', minWidth: 480, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
                 <thead>
-                  <tr style={{ background: 'var(--color-muted)', borderBottom: 'var(--border)' }}>
+                  <tr style={{ background: 'var(--color-muted)', borderBottom: 'var(--border-subtle)' }}>
                     <th style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 800 }}>Ngày</th>
                     <th style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 800 }}>Phục vụ</th>
                     <th style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 800 }}>Giờ chốt</th>

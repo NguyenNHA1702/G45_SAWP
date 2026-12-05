@@ -22,6 +22,7 @@ import { contactBookApi } from '../../services/implementations/contactBookApi';
 import { classApi } from '../../services/implementations/classApi';
 import { GeometricModal } from '../../components/common/GeometricModal';
 import { PostAttachmentsRenderer } from '../../components/contactBook/PostAttachmentsRenderer';
+import '../../components/contactBook/ContactBook.css';
 import {
   getPostCategoryLabel,
   POST_CATEGORY_OPTIONS,
@@ -103,6 +104,8 @@ export default function TeacherContactBookPage() {
   // Tab 1: Posts
   const [posts, setPosts] = useState<ClassPostDto[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [pinnedCollapsed, setPinnedCollapsed] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingPost, setEditingPost] = useState<ClassPostDto | null>(null);
   const [postTitle, setPostTitle] = useState('');
@@ -632,7 +635,7 @@ export default function TeacherContactBookPage() {
   }
 
   return (
-    <div className="container pop-in">
+    <div className="container">
       {/* Decorative Memphis shapes */}
       <span className="decor decor--circle" style={{ top: -20, right: 30 }} aria-hidden="true" />
       <span className="decor decor--triangle" style={{ bottom: 20, left: 10 }} aria-hidden="true" />
@@ -666,19 +669,19 @@ export default function TeacherContactBookPage() {
 
       {/* Navigation Tabs */}
       <div
+        className="responsive-tabs"
         style={{
           display: 'flex',
-          flexWrap: 'wrap',
           gap: 10,
           marginBottom: 24,
-          borderBottom: '2px solid var(--color-border)',
+          borderBottom: '1px solid var(--color-border)',
           paddingBottom: 10,
           maxWidth: '100%',
         }}
       >
         <button
           type="button"
-          className={`btn ${activeTab === 'feed' ? 'btn--primary' : 'btn--outline'}`}
+          className={`btn ${activeTab === 'feed' ? 'btn--primary' : 'btn--secondary'}`}
           style={{ maxWidth: '100%', minWidth: 0, whiteSpace: 'normal', textAlign: 'left' }}
           onClick={() => setActiveTab('feed')}
         >
@@ -686,245 +689,314 @@ export default function TeacherContactBookPage() {
         </button>
         <button
           type="button"
-          className={`btn ${activeTab === 'evaluations' ? 'btn--primary' : 'btn--outline'}`}
-          style={{ maxWidth: '100%', minWidth: 0, whiteSpace: 'normal', textAlign: 'left' }}
+          className={`btn ${activeTab === 'evaluations' ? 'btn--primary' : 'btn--secondary'}`}
+          style={{ maxWidth: '100%', minWidth: 0, textAlign: 'center' }}
           onClick={() => setActiveTab('evaluations')}
         >
-          <Award size={16} style={{ flexShrink: 0 }} /> <span>Sổ nhận xét học sinh (Tuần {weekNumber})</span>
+          <Award size={16} style={{ flexShrink: 0 }} /> <span>Sổ nhận xét (T{weekNumber})</span>
         </button>
       </div>
 
       {/* TAB 1: BẢNG TIN LỚP */}
-      {activeTab === 'feed' && (
-        <div>
-          {loadingPosts ? (
-            <div className="card" style={{ textAlign: 'center', padding: 48 }}>
-              <RefreshCw size={28} className="spin" color="var(--color-accent)" style={{ margin: '0 auto 12px' }} />
-              <div>Đang tải bài viết...</div>
-            </div>
-          ) : posts.length === 0 ? (
-            <div className="card" style={{ textAlign: 'center', padding: 48 }}>
-              <Newspaper size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 16px' }} />
-              <h3>Lớp chưa có bài đăng nào</h3>
-              <p style={{ color: 'var(--color-muted-fg)', maxWidth: 460, margin: '0 auto 16px' }}>
-                Hãy đăng thông báo dặn dò chuẩn bị đồ dùng học tập hoặc ảnh hoạt động để phụ huynh nắm bắt thông tin.
-              </p>
-              <button
-                type="button"
-                className="btn btn--primary btn--sm"
-                onClick={openCreatePostModal}
-              >
-                <Plus size={16} /> Đăng bài viết đầu tiên
-              </button>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              {posts.map((post) => (
-                <div key={post.id} className="card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                        <span className="badge badge--yellow">{getPostCategoryLabel(post.category)}</span>
-                        {post.isPinned && (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              background: '#FEF08A',
-                              color: '#854D0E',
-                              padding: '2px 8px',
-                              borderRadius: 999,
-                              fontSize: '0.75rem',
-                              fontWeight: 700,
-                            }}
-                          >
-                            <Pin size={12} /> Đã ghim
-                          </span>
-                        )}
-                      </div>
-                      <h3 style={{ margin: '4px 0 2px' }}>{post.title}</h3>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--color-muted-fg)' }}>
-                        Đăng lúc: {formatViFullDateTime(post.createdAt)}
-                      </div>
-                    </div>
+      {activeTab === 'feed' && (() => {
+        const pinnedPosts = posts.filter((p) => p.isPinned);
+        const allRegularPosts = posts.filter((p) => !p.isPinned);
+        const regularPosts = allRegularPosts.filter(
+          (p) => categoryFilter === 'ALL' || p.category.toLowerCase() === categoryFilter.toLowerCase()
+        );
 
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        className="btn btn--outline btn--sm"
-                        onClick={() => openEditPostModal(post)}
-                        title="Chỉnh sửa bài viết"
-                      >
-                        <Pencil size={14} /> Sửa
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn--outline btn--sm"
-                        onClick={() => handleTogglePin(post.id)}
-                        title={post.isPinned ? 'Gỡ ghim' : 'Ghim lên đầu'}
-                      >
-                        <Pin size={14} /> {post.isPinned ? 'Gỡ ghim' : 'Ghim'}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn--outline btn--sm"
-                        onClick={() => handleToggleCommentsLock(post.id)}
-                        title={post.allowComments ? 'Khóa bình luận' : 'Mở bình luận'}
-                      >
-                        {post.allowComments ? 'Khóa BL' : 'Mở BL'}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn--outline btn--sm"
-                        style={{ color: '#DC2626', borderColor: '#FCA5A5' }}
-                        onClick={() => handleDeletePost(post.id)}
-                        title="Xóa bài viết"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <p style={{ whiteSpace: 'pre-line', lineHeight: 1.6, color: '#334155', margin: '0 0 16px' }}>
-                    {post.content}
-                  </p>
-
-                  {/* Attachments */}
-                  <PostAttachmentsRenderer attachments={post.attachments} />
-
-                  {/* Reaction & Comments bar */}
-                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingTop: 12, borderTop: '1px solid var(--color-border)' }}>
-                    {[
-                      { type: 'Heart', emoji: '❤️', label: 'Thả tim', activeBg: '#FEE2E2', activeColor: '#DC2626' },
-                      { type: 'Like', emoji: '👍', label: 'Thích', activeBg: '#DBEAFE', activeColor: '#1D4ED8' },
-                      { type: 'Clap', emoji: '👏', label: 'Vỗ tay', activeBg: '#FEF3C7', activeColor: '#B45309' },
-                      { type: 'Smile', emoji: '😊', label: 'Vui', activeBg: '#DCFCE7', activeColor: '#15803D' },
-                    ].map((rx) => {
-                      const isActive =
-                        post.userHasReacted &&
-                        (post.userReactionType?.toLowerCase() === rx.type.toLowerCase() ||
-                          (!post.userReactionType && rx.type === 'Heart'));
-                      return (
-                        <button
-                          key={rx.type}
-                          type="button"
-                          onClick={() => handleToggleReaction(post.id, rx.type)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 5,
-                            background: isActive ? rx.activeBg : '#F1F5F9',
-                            color: isActive ? rx.activeColor : '#475569',
-                            border: isActive ? `1.5px solid ${rx.activeColor}` : '1.5px solid #CBD5E1',
-                            borderRadius: 999,
-                            padding: '4px 10px',
-                            cursor: 'pointer',
-                            fontWeight: 700,
-                            fontSize: '0.8rem',
-                          }}
-                        >
-                          <span>{rx.emoji}</span>
-                          <span>{rx.label}</span>
-                        </button>
-                      );
-                    })}
-                    <span style={{ fontSize: '0.85rem', color: 'var(--color-muted-fg)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <Heart size={15} color="#DC2626" fill="#DC2626" /> {post.reactionCount} cảm xúc
-                    </span>
-                    <span style={{ fontSize: '0.85rem', color: 'var(--color-muted-fg)', display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
-                      <MessageCircle size={15} /> {post.comments.length} bình luận
-                    </span>
-                    {!post.allowComments && (
-                      <span style={{ fontSize: '0.75rem', color: '#B45309', fontWeight: 600 }}>
-                        (Đã tắt bình luận)
+        const renderPostCard = (post: ClassPostDto) => (
+          <article key={post.id} className={`cb-post-card ${post.isPinned ? 'cb-post-card--pinned' : ''}`}>
+            <div className="cb-post-header">
+              <div className="cb-post-author">
+                <div className={`cb-post-avatar ${post.isPinned ? 'cb-post-avatar--pinned' : ''}`} aria-hidden="true">
+                  {(post.authorName?.trim().split(/\s+/).at(-1)?.[0] ?? 'G').toUpperCase()}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 }}>
+                    <span className="badge badge--violet">{getPostCategoryLabel(post.category)}</span>
+                    {post.isPinned && (
+                      <span className="badge badge--amber" style={{ fontWeight: 700 }}>
+                        <Pin size={12} /> Đã ghim
                       </span>
                     )}
                   </div>
+                  <div className="cb-post-meta">
+                    <span>Đăng lúc: {formatViFullDateTime(post.createdAt)}</span>
+                  </div>
+                </div>
+              </div>
 
-                  {/* Comments list with delete action */}
-                  {post.comments.length > 0 && (
-                    <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      {post.comments.map((c) => (
-                        <div
-                          key={c.id}
-                          style={{
-                            background: '#F8FAFC',
-                            padding: '8px 12px',
-                            borderRadius: 10,
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <div>
-                            <div style={{ fontSize: '0.8rem', fontWeight: 700 }}>
-                              {c.authorName} <span style={{ fontWeight: 400, color: 'var(--color-muted-fg)' }}>({c.authorRoleLabel})</span>
-                            </div>
-                            <div style={{ fontSize: '0.875rem', color: '#334155' }}>{c.content}</div>
-                          </div>
-                          {c.canDelete && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteComment(c.id)}
-                              style={{
-                                background: 'transparent',
-                                border: 'none',
-                                color: '#94A3B8',
-                                cursor: 'pointer',
-                                padding: 4,
-                              }}
-                              title="Xóa bình luận của bạn"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          )}
-                        </div>
-                      ))}
+              <div className="cb-post-actions">
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => openEditPostModal(post)}
+                  title="Chỉnh sửa bài viết"
+                >
+                  <Pencil size={14} /> Sửa
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => handleTogglePin(post.id)}
+                  title={post.isPinned ? 'Gỡ ghim' : 'Ghim lên đầu'}
+                  style={post.isPinned ? { background: '#FEF3C7', borderColor: '#F59E0B', color: '#92400E' } : undefined}
+                >
+                  <Pin size={14} /> {post.isPinned ? 'Gỡ ghim' : 'Ghim'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => handleToggleCommentsLock(post.id)}
+                  title={post.allowComments ? 'Khóa bình luận' : 'Mở bình luận'}
+                >
+                  {post.allowComments ? 'Khóa BL' : 'Mở BL'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  style={{ color: '#DC2626', borderColor: '#FCA5A5' }}
+                  onClick={() => handleDeletePost(post.id)}
+                  title="Xóa bài viết"
+                  aria-label="Xóa bài viết"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </div>
+
+            <h3 className="cb-post-title">{post.title}</h3>
+            <p className="cb-post-content">{post.content}</p>
+
+            {/* Attachments */}
+            <PostAttachmentsRenderer attachments={post.attachments} />
+
+            {/* Reaction & Comments bar */}
+            <div className="cb-reaction-bar">
+              {[
+                { type: 'Heart', emoji: '❤️', label: 'Thả tim', activeBg: '#FEE2E2', activeColor: '#DC2626' },
+                { type: 'Like', emoji: '👍', label: 'Thích', activeBg: '#DBEAFE', activeColor: '#1D4ED8' },
+                { type: 'Clap', emoji: '👏', label: 'Vỗ tay', activeBg: '#FEF3C7', activeColor: '#B45309' },
+                { type: 'Smile', emoji: '😊', label: 'Vui', activeBg: '#DCFCE7', activeColor: '#15803D' },
+              ].map((rx) => {
+                const isActive =
+                  post.userHasReacted &&
+                  (post.userReactionType?.toLowerCase() === rx.type.toLowerCase() ||
+                    (!post.userReactionType && rx.type === 'Heart'));
+                return (
+                  <button
+                    key={rx.type}
+                    type="button"
+                    className="cb-reaction-btn"
+                    onClick={() => handleToggleReaction(post.id, rx.type)}
+                    style={{
+                      background: isActive ? rx.activeBg : '#F8FAFC',
+                      color: isActive ? rx.activeColor : '#475569',
+                      border: isActive ? `1.5px solid ${rx.activeColor}` : '1px solid #CBD5E1',
+                    }}
+                  >
+                    <span>{rx.emoji}</span>
+                    <span>{rx.label}</span>
+                  </button>
+                );
+              })}
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Heart size={14} color="#DC2626" fill="#DC2626" /> {post.reactionCount} cảm xúc
+              </span>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
+                <MessageCircle size={14} /> {post.comments.length} bình luận
+              </span>
+              {!post.allowComments && (
+                <span style={{ fontSize: '0.75rem', color: '#B45309', fontWeight: 600 }}>
+                  (Đã tắt bình luận)
+                </span>
+              )}
+            </div>
+
+            {/* Comments list with delete action */}
+            {post.comments.length > 0 && (
+              <div className="cb-comments-list">
+                {post.comments.map((c) => (
+                  <div
+                    key={c.id}
+                    className="cb-comment-item"
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700 }}>
+                        {c.authorName} <span style={{ fontWeight: 400, color: 'var(--color-muted-fg)' }}>({c.authorRoleLabel})</span>
+                      </div>
+                      <div style={{ fontSize: 'var(--fs-sm)', color: '#334155', overflowWrap: 'break-word' }}>{c.content}</div>
                     </div>
-                  )}
-
-                  {/* Teacher comment input */}
-                  {post.allowComments && (
-                    <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                      <input
-                        type="text"
-                        className="input"
-                        placeholder="Viết bình luận / phản hồi phụ huynh..."
-                        value={commentInputs[post.id] || ''}
-                        onChange={(e) => setCommentInputs((prev) => ({ ...prev, [post.id]: e.target.value }))}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleAddComment(post.id);
-                        }}
-                        style={{ flex: 1 }}
-                      />
+                    {c.canDelete && (
                       <button
                         type="button"
-                        className="btn btn--primary btn--sm"
-                        disabled={submittingComment === post.id}
-                        onClick={() => handleAddComment(post.id)}
+                        onClick={() => handleDeleteComment(c.id)}
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: '#DC2626',
+                          cursor: 'pointer',
+                          padding: 4,
+                          flexShrink: 0,
+                        }}
+                        title="Xóa bình luận của bạn"
                       >
-                        <Send size={15} /> Gửi
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Teacher comment input */}
+            {post.allowComments && (
+              <div className="cb-comment-form">
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="Viết bình luận / phản hồi phụ huynh..."
+                  value={commentInputs[post.id] || ''}
+                  onChange={(e) => setCommentInputs((prev) => ({ ...prev, [post.id]: e.target.value }))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleAddComment(post.id);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn--primary btn--sm"
+                  disabled={submittingComment === post.id}
+                  onClick={() => handleAddComment(post.id)}
+                >
+                  <Send size={15} /> Gửi
+                </button>
+              </div>
+            )}
+          </article>
+        );
+
+        return (
+          <div>
+            {loadingPosts ? (
+              <div className="card" style={{ textAlign: 'center', padding: 48, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)' }}>
+                <RefreshCw size={28} className="spin" color="var(--color-accent)" style={{ margin: '0 auto 12px' }} />
+                <div>Đang tải bài viết...</div>
+              </div>
+            ) : posts.length === 0 ? (
+              <div className="card" style={{ textAlign: 'center', padding: 48, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)' }}>
+                <Newspaper size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 16px' }} />
+                <h3>Lớp chưa có bài đăng nào</h3>
+                <p style={{ color: 'var(--color-muted-fg)', maxWidth: 460, margin: '0 auto 16px' }}>
+                  Hãy đăng thông báo dặn dò chuẩn bị đồ dùng học tập hoặc ảnh hoạt động để phụ huynh nắm bắt thông tin.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn--primary btn--sm"
+                  onClick={openCreatePostModal}
+                >
+                  <Plus size={16} /> Đăng bài viết đầu tiên
+                </button>
+              </div>
+            ) : (
+              <>
+                {pinnedPosts.length > 0 && (
+                  <section className="cb-pinned-zone" aria-label="Tin quan trọng đã ghim">
+                    <div className="cb-section-head">
+                      <h2 className="cb-section-title">
+                        <Pin size={17} color="#B45309" />
+                        <span>Tin quan trọng đã ghim</span>
+                        <span className="badge badge--amber">{pinnedPosts.length}</span>
+                      </h2>
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        onClick={() => setPinnedCollapsed((prev) => !prev)}
+                      >
+                        {pinnedCollapsed ? `Hiện (${pinnedPosts.length})` : 'Thu gọn'}
                       </button>
                     </div>
+                    {!pinnedCollapsed && (
+                      <div className="cb-post-list">
+                        {pinnedPosts.map(renderPostCard)}
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                <section aria-label="Bảng tin gần đây">
+                  <div className="cb-section-head">
+                    <h2 className="cb-section-title">
+                      <Newspaper size={17} color="var(--color-accent)" />
+                      <span>Bảng tin gần đây</span>
+                      <span className="badge badge--violet">{regularPosts.length}</span>
+                    </h2>
+                  </div>
+
+                  {allRegularPosts.length > 0 && (
+                    <div className="cb-filter-bar" role="group" aria-label="Lọc theo loại bài viết">
+                      <button
+                        type="button"
+                        className={`cb-filter-pill ${categoryFilter === 'ALL' ? 'cb-filter-pill--active' : ''}`}
+                        onClick={() => setCategoryFilter('ALL')}
+                      >
+                        Tất cả ({allRegularPosts.length})
+                      </button>
+                      {POST_CATEGORY_OPTIONS.map((opt) => {
+                        const count = allRegularPosts.filter(
+                          (p) => p.category.toLowerCase() === opt.value.toLowerCase()
+                        ).length;
+                        if (count === 0) return null;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            className={`cb-filter-pill ${categoryFilter === opt.value ? 'cb-filter-pill--active' : ''}`}
+                            onClick={() => setCategoryFilter(opt.value)}
+                          >
+                            {opt.label} ({count})
+                          </button>
+                        );
+                      })}
+                    </div>
                   )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+
+                  {regularPosts.length === 0 ? (
+                    <div className="card" style={{ textAlign: 'center', padding: 32, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)' }}>
+                      <p style={{ margin: 0, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+                        {allRegularPosts.length === 0
+                          ? 'Hiện tại toàn bộ thông báo của lớp đều đang được ghim ở phía trên.'
+                          : 'Không có bài viết nào thuộc danh mục đã chọn.'}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="cb-post-list">
+                      {regularPosts.map(renderPostCard)}
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+          </div>
+        );
+      })()}
 
       {/* TAB 2: SỔ NHẬN XÉT HỌC SINH */}
       {activeTab === 'evaluations' && (
         <div>
           {/* Week Selector */}
           <div className="card" style={{ marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontWeight: 700 }}>Chọn tuần học:</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flex: '1 1 260px', minWidth: 0 }}>
+              <span style={{ fontWeight: 700, fontSize: 'var(--fs-sm)', whiteSpace: 'nowrap' }}>Chọn tuần học:</span>
               <CustomSelect
                 className="input"
-                style={{ width: 240 }}
+                style={{ flex: '1 1 200px', minWidth: 0, maxWidth: 280 }}
                 value={weekNumber}
                 onChange={(e) => {
                   const w = Number(e.target.value);
@@ -1042,7 +1114,7 @@ export default function TeacherContactBookPage() {
                             {item.evaluation && item.evaluation.isLocked && !item.evaluation.isAcknowledged && (
                               <button
                                 type="button"
-                                className="btn btn--outline btn--sm"
+                                className="btn btn--secondary btn--sm"
                                 disabled={finalizingId === item.evaluation.id}
                                 onClick={() => handleUnlockEvaluation(item.evaluation!.id)}
                                 style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
@@ -1053,7 +1125,7 @@ export default function TeacherContactBookPage() {
                             {item.evaluation && !item.evaluation.isLocked && (
                               <button
                                 type="button"
-                                className="btn btn--outline btn--sm"
+                                className="btn btn--secondary btn--sm"
                                 disabled={finalizingId === item.evaluation.id}
                                 onClick={() => handleFinalizeEvaluation(item.evaluation!.id)}
                                 style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
@@ -1125,6 +1197,7 @@ export default function TeacherContactBookPage() {
                       <button
                         type="button"
                         className="btn btn--primary btn--sm"
+                        style={{ flex: '1 1 140px', justifyContent: 'center' }}
                         onClick={() => openEvaluationModal(item)}
                       >
                         {item.evaluation
@@ -1313,7 +1386,7 @@ export default function TeacherContactBookPage() {
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
             <button
               type="button"
-              className="btn btn--outline"
+              className="btn btn--secondary"
               onClick={() => {
                 setShowCreateModal(false);
                 setEditingPost(null);
@@ -1375,7 +1448,7 @@ export default function TeacherContactBookPage() {
                   </div>
                   <button
                     type="button"
-                    className="btn btn--outline btn--sm"
+                    className="btn btn--secondary btn--sm"
                     disabled={finalizingId === selectedStudent.evaluation.id}
                     onClick={() => handleUnlockEvaluation(selectedStudent.evaluation!.id)}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#FFFFFF' }}
@@ -1390,23 +1463,13 @@ export default function TeacherContactBookPage() {
                 <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 6 }}>
                   Đánh giá nề nếp chung (*)
                 </label>
-                <div style={{ display: 'flex', gap: 10 }}>
+                <div className="cb-rating-grid">
                   <button
                     type="button"
                     disabled={isEvalLocked}
                     onClick={() => setEvalRating('Excellent')}
-                    style={{
-                      flex: 1,
-                      padding: '10px 8px',
-                      borderRadius: 12,
-                      border: '2px solid',
-                      borderColor: evalRating === 'Excellent' ? 'var(--color-accent)' : '#E2E8F0',
-                      background: evalRating === 'Excellent' ? '#EDE9FE' : '#FFFFFF',
-                      fontWeight: 700,
-                      cursor: isEvalLocked ? 'not-allowed' : 'pointer',
-                      fontSize: '0.8rem',
-                      opacity: isEvalLocked ? 0.75 : 1,
-                    }}
+                    className={`cb-rating-btn ${evalRating === 'Excellent' ? 'cb-rating-btn--active' : ''}`}
+                    style={{ opacity: isEvalLocked ? 0.75 : 1, cursor: isEvalLocked ? 'not-allowed' : 'pointer' }}
                   >
                     ⭐⭐⭐ Tích cực
                   </button>
@@ -1414,18 +1477,8 @@ export default function TeacherContactBookPage() {
                     type="button"
                     disabled={isEvalLocked}
                     onClick={() => setEvalRating('Good')}
-                    style={{
-                      flex: 1,
-                      padding: '10px 8px',
-                      borderRadius: 12,
-                      border: '2px solid',
-                      borderColor: evalRating === 'Good' ? 'var(--color-accent)' : '#E2E8F0',
-                      background: evalRating === 'Good' ? '#EDE9FE' : '#FFFFFF',
-                      fontWeight: 700,
-                      cursor: isEvalLocked ? 'not-allowed' : 'pointer',
-                      fontSize: '0.8rem',
-                      opacity: isEvalLocked ? 0.75 : 1,
-                    }}
+                    className={`cb-rating-btn ${evalRating === 'Good' ? 'cb-rating-btn--active' : ''}`}
+                    style={{ opacity: isEvalLocked ? 0.75 : 1, cursor: isEvalLocked ? 'not-allowed' : 'pointer' }}
                   >
                     ⭐⭐ Đạt yêu cầu
                   </button>
@@ -1433,18 +1486,8 @@ export default function TeacherContactBookPage() {
                     type="button"
                     disabled={isEvalLocked}
                     onClick={() => setEvalRating('NeedsAttention')}
-                    style={{
-                      flex: 1,
-                      padding: '10px 8px',
-                      borderRadius: 12,
-                      border: '2px solid',
-                      borderColor: evalRating === 'NeedsAttention' ? 'var(--color-accent)' : '#E2E8F0',
-                      background: evalRating === 'NeedsAttention' ? '#EDE9FE' : '#FFFFFF',
-                      fontWeight: 700,
-                      cursor: isEvalLocked ? 'not-allowed' : 'pointer',
-                      fontSize: '0.8rem',
-                      opacity: isEvalLocked ? 0.75 : 1,
-                    }}
+                    className={`cb-rating-btn ${evalRating === 'NeedsAttention' ? 'cb-rating-btn--active' : ''}`}
+                    style={{ opacity: isEvalLocked ? 0.75 : 1, cursor: isEvalLocked ? 'not-allowed' : 'pointer' }}
                   >
                     ⭐ Cần nhắc nhở
                   </button>
@@ -1518,10 +1561,10 @@ export default function TeacherContactBookPage() {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
+              <div className="cb-modal-footer">
                 <button
                   type="button"
-                  className="btn btn--outline"
+                  className="btn btn--secondary"
                   onClick={() => setSelectedStudent(null)}
                 >
                   {isEvalLocked ? 'Đóng' : 'Hủy'}

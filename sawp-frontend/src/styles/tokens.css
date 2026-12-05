@@ -32,7 +32,7 @@
   --font-heading: 'Outfit', system-ui, sans-serif;
   --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
   --fs-xs: 0.75rem;
-  --fs-sm: 0.8rem;
+  --fs-sm: 0.875rem;
   --fs-base: 1rem;
   --fs-md: 1.25rem;
   --fs-lg: 1.563rem;
@@ -46,13 +46,15 @@
   --radius-full: 9999px;
   --border-w: 2px;
   --border: var(--border-w) solid var(--color-fg);
+  --border-subtle: 1.5px solid var(--color-input-border);
 
-  /* ===== Shadows (hard, no blur) ===== */
+  /* ===== Shadows (hard, no blur + subtle working surface) ===== */
   --shadow-pop: 4px 4px 0 0 var(--color-fg);
   --shadow-pop-hover: 6px 6px 0 0 var(--color-fg);
   --shadow-pop-active: 2px 2px 0 0 var(--color-fg);
-  --shadow-card: 8px 8px 0 0 var(--color-border);
-  --shadow-card-featured: 8px 8px 0 0 var(--color-secondary);
+  --shadow-card: 6px 6px 0 0 var(--color-border);
+  --shadow-card-featured: 6px 6px 0 0 var(--color-secondary);
+  --shadow-soft: 0 2px 6px rgb(30 41 59 / 0.06);
 
   /* ===== Spacing ===== */
   --space-1: 4px;
@@ -68,5 +70,5 @@
   --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur: 300ms;
 
-  --container: 72rem; /* max-w-6xl */
+  --container: 82rem; /* ~1312px for comfortable laptop tables */
 }

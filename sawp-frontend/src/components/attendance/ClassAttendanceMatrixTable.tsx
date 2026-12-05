@@ -63,7 +63,7 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
           marginBottom: 14,
         }}
       >
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 'var(--fs-xs)', fontWeight: 700 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 'var(--fs-xs)', fontWeight: 700 }}>
           {(['Present', 'Late', 'ExcusedAbsence', 'UnexcusedAbsence'] as AttendanceStatus[]).map((st) => (
             <span
               key={st}
@@ -71,9 +71,9 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 5,
-                padding: '3px 9px',
+                padding: '3px 10px',
                 borderRadius: 'var(--radius-full)',
-                border: '1.5px solid var(--color-fg)',
+                border: '1px solid rgba(30, 41, 59, 0.2)',
                 background: CELL_STYLE[st].bg,
                 color: CELL_STYLE[st].color,
               }}
@@ -81,34 +81,35 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
               <strong>{SHORT_CODE[st]}</strong> {FULL_LABEL[st]}
             </span>
           ))}
-          <span style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--color-muted-fg)' }}>
-            (Sáng/Chiều khác nhau hiển thị dạng S/C · Bấm vào tên HS để xem chi tiết)
+          <span style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--color-muted-fg)', fontWeight: 500 }}>
+            S/C: Sáng/Chiều khác nhau · Bấm tên HS để xem chi tiết
           </span>
         </div>
       </div>
 
       <div
-        className="card pop-in"
+        className="card"
         style={{
-          border: '2px solid var(--color-fg)',
-          boxShadow: '4px 4px 0 0 var(--color-fg)',
-          borderRadius: 'var(--radius-lg)',
+          border: 'var(--border-subtle)',
+          boxShadow: 'var(--shadow-soft)',
+          borderRadius: 'var(--radius-md)',
           background: 'var(--color-card)',
           padding: 0,
           overflow: 'hidden',
         }}
       >
-        <div style={{ overflowX: 'auto' }}>
+        <span className="mobile-only-hint" style={{ padding: '10px 14px 0' }}>← Vuốt ngang ma trận để xem các ngày →</span>
+        <div className="table-scroll-cue">
           <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-xs)' }}>
             <thead>
-              <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
+              <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
                 <th
                   scope="col"
                   style={{
                     padding: '10px 10px',
                     textAlign: 'center',
                     width: 40,
-                    fontWeight: 800,
+                    fontWeight: 700,
                     position: 'sticky',
                     left: 0,
                     background: '#F8FAFC',
@@ -122,12 +123,12 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
                   style={{
                     padding: '10px 12px',
                     textAlign: 'left',
-                    minWidth: 180,
-                    fontWeight: 800,
+                    minWidth: 165,
+                    fontWeight: 700,
                     position: 'sticky',
                     left: 40,
                     background: '#F8FAFC',
-                    borderRight: '2px solid var(--color-fg)',
+                    borderRight: '1.5px solid var(--color-input-border)',
                     zIndex: 2,
                   }}
                 >
@@ -159,8 +160,8 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
                   style={{
                     padding: '10px 10px',
                     textAlign: 'center',
-                    fontWeight: 800,
-                    borderLeft: '2px solid var(--color-fg)',
+                    fontWeight: 700,
+                    borderLeft: '1.5px solid var(--color-input-border)',
                     whiteSpace: 'nowrap',
                   }}
                 >
@@ -201,7 +202,7 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
                         position: 'sticky',
                         left: 40,
                         background: '#FFFFFF',
-                        borderRight: '2px solid var(--color-fg)',
+                        borderRight: '1.5px solid var(--color-input-border)',
                         zIndex: 1,
                       }}
                     >
@@ -266,7 +267,7 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
                               minWidth: 26,
                               padding: '2px 5px',
                               borderRadius: 6,
-                              border: '1px solid var(--color-fg)',
+                              border: '1px solid rgba(30, 41, 59, 0.16)',
                               background: style.bg,
                               color: style.color,
                               fontWeight: 800,
@@ -282,7 +283,7 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
                         padding: '8px 10px',
                         textAlign: 'center',
                         fontWeight: 800,
-                        borderLeft: '2px solid var(--color-fg)',
+                        borderLeft: '1.5px solid var(--color-input-border)',
                         whiteSpace: 'nowrap',
                       }}
                     >

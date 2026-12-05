@@ -38,7 +38,8 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
         padding: '12px 16px',
         marginTop: 12,
         backgroundColor: '#FFFFFF',
-        border: '2px solid #1E293B',
+        border: 'var(--border-subtle)',
+        boxShadow: 'var(--shadow-soft)',
         borderRadius: 12,
       }}
     >

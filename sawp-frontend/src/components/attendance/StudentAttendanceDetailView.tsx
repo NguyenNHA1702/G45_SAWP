@@ -57,7 +57,7 @@ function StatusChip({ status }: { status?: AttendanceStatus }) {
       style={{
         background: st.bg,
         color: st.color,
-        border: '1.5px solid var(--color-fg)',
+        border: '1px solid rgba(30, 41, 59, 0.18)',
         fontWeight: 700,
         fontSize: 'var(--fs-xs)',
       }}
@@ -124,9 +124,9 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
           className="card"
           style={{
             marginTop: 16,
-            border: '2px solid var(--color-fg)',
-            boxShadow: '4px 4px 0 0 var(--color-fg)',
-            borderRadius: 'var(--radius-lg)',
+            border: 'var(--border-subtle)',
+            boxShadow: 'var(--shadow-soft)',
+            borderRadius: 'var(--radius-md)',
           }}
         >
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8 }}>
@@ -175,9 +175,9 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                     placeItems: 'center',
                     fontWeight: 700,
                     fontSize: 'var(--fs-base)',
-                    border: isSelected ? '3px solid var(--color-accent)' : '2px solid var(--color-fg)',
-                    borderRadius: 12,
-                    boxShadow: rec ? '2px 2px 0 0 var(--color-fg)' : 'none',
+                    border: isSelected ? '2.5px solid var(--color-accent)' : '1px solid rgba(30, 41, 59, 0.18)',
+                    borderRadius: 10,
+                    boxShadow: isSelected ? '0 0 0 2px var(--color-accent-soft)' : 'none',
                     background: rec ? TONE[rec.status] : 'var(--color-muted)',
                     color: isDarkBg ? '#ffffff' : 'var(--color-fg)',
                     cursor: rec ? 'pointer' : 'default',
@@ -245,9 +245,9 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
               marginTop: 20,
               padding: 0,
               overflow: 'hidden',
-              border: '2px solid var(--color-fg)',
-              boxShadow: '4px 4px 0 0 var(--color-fg)',
-              borderRadius: 'var(--radius-lg)',
+              border: 'var(--border-subtle)',
+              boxShadow: 'var(--shadow-soft)',
+              borderRadius: 'var(--radius-md)',
             }}
           >
             <div
@@ -258,11 +258,11 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                 justifyContent: 'space-between',
                 gap: 12,
                 padding: '14px 18px',
-                borderBottom: '2px solid var(--color-fg)',
+                borderBottom: 'var(--border-subtle)',
                 background: '#F8FAFC',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 'var(--fs-sm)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 'var(--fs-sm)' }}>
                 <CalendarDays size={18} />
                 <span>Nhật ký chuyên cần từng ngày</span>
               </div>
@@ -270,19 +270,17 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                 <button
                   type="button"
-                  className={`btn btn--sm ${filterMode === 'all' ? 'btn--primary' : 'btn--outline'}`}
+                  className={`btn btn--sm ${filterMode === 'all' ? 'btn--primary' : 'btn--secondary'}`}
                   onClick={() => setFilterMode('all')}
-                  style={{ borderRadius: 'var(--radius-full)' }}
                 >
                   <Filter size={13} /> Tất cả ({dayRows.length} ngày)
                 </button>
                 <button
                   type="button"
-                  className={`btn btn--sm ${filterMode === 'issues' ? 'btn--primary' : 'btn--outline'}`}
+                  className={`btn btn--sm ${filterMode === 'issues' ? 'btn--primary' : 'btn--secondary'}`}
                   onClick={() => setFilterMode('issues')}
-                  style={{ borderRadius: 'var(--radius-full)' }}
                 >
-                  Ngày nghỉ / Đi muộn ({issueCount})
+                  Nghỉ / Muộn ({issueCount})
                 </button>
               </div>
             </div>
@@ -293,17 +291,16 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
               </div>
             ) : (
               <>
-                <span className="mobile-only-hint" style={{ padding: '10px 14px 0' }}>← Vuốt ngang bảng để xem đủ các cột →</span>
-                <div className="table-scroll-cue">
+                <div className="desktop-only-table table-scroll-cue">
                   <table className="table" style={{ width: '100%', minWidth: 620, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
                     <thead>
-                      <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#FFFFFF', whiteSpace: 'nowrap' }}>
-                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 800 }}>Ngày</th>
-                        <th scope="col" style={{ padding: '10px 12px', textAlign: 'center', fontWeight: 800 }}>Thứ</th>
-                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 800 }}>Buổi sáng</th>
-                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 800 }}>Buổi chiều</th>
-                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'center', minWidth: 100, fontWeight: 800 }}>Đơn nghỉ</th>
-                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'left', minWidth: 160, fontWeight: 800 }}>Ghi chú</th>
+                      <tr style={{ borderBottom: 'var(--border-subtle)', background: '#FFFFFF', whiteSpace: 'nowrap' }}>
+                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 700 }}>Ngày</th>
+                        <th scope="col" style={{ padding: '10px 12px', textAlign: 'center', fontWeight: 700 }}>Thứ</th>
+                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700 }}>Buổi sáng</th>
+                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700 }}>Buổi chiều</th>
+                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'center', minWidth: 100, fontWeight: 700 }}>Đơn nghỉ</th>
+                        <th scope="col" style={{ padding: '10px 14px', textAlign: 'left', minWidth: 160, fontWeight: 700 }}>Ghi chú</th>
                       </tr>
                     </thead>
                   <tbody>
@@ -388,6 +385,69 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                   </tbody>
                 </table>
               </div>
+
+                {/* Mobile Daily Cards (<= 768px) */}
+                <div className="mobile-only-cards" style={{ padding: 12 }}>
+                  {filteredRows.map((r) => {
+                    const leave = r.morning?.leaveRequestNumber || r.afternoon?.leaveRequestNumber;
+                    const remarks = [
+                      r.morning?.remarks ? `Sáng: ${r.morning.remarks}` : '',
+                      r.afternoon?.remarks ? `Chiều: ${r.afternoon.remarks}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+                    const hasUnexcused =
+                      r.morning?.status === 'UnexcusedAbsence' || r.afternoon?.status === 'UnexcusedAbsence';
+                    const canContactTeacher = hasUnexcused && !!teacherPhone;
+                    const isExpanded = selectedDate === r.date;
+                    return (
+                      <div
+                        key={`mob-${r.date}`}
+                        style={{
+                          padding: 12,
+                          borderRadius: 'var(--radius-sm)',
+                          border: '1px solid var(--color-border)',
+                          background: isExpanded ? '#F5F3FF' : r.hasIssue ? '#FFFBEB' : '#FFFFFF',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                          <strong style={{ fontSize: 'var(--fs-sm)' }}>
+                            {weekdayLabel(r.date)}, {formatViDate(r.date)}
+                          </strong>
+                          {leave && <span className="badge badge--violet">Đơn {leave}</span>}
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', fontSize: 'var(--fs-xs)' }}>
+                          <span>Sáng: <StatusChip status={r.morning?.status} /></span>
+                          <span>Chiều: <StatusChip status={r.afternoon?.status} /></span>
+                        </div>
+                        {remarks && (
+                          <div style={{ fontSize: 'var(--fs-xs)', color: '#334155', lineHeight: 1.4 }}>{remarks}</div>
+                        )}
+                        {canContactTeacher && (
+                          <div>
+                            <button
+                              type="button"
+                              className="btn btn--secondary btn--sm"
+                              onClick={() => setSelectedDate(isExpanded ? null : r.date)}
+                              style={{ width: '100%' }}
+                            >
+                              <Phone size={13} /> Liên hệ GVCN {teacherName || ''}
+                              {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                            </button>
+                            {isExpanded && (
+                              <div style={{ marginTop: 8 }}>
+                                <ContactActions phone={teacherPhone} size="sm" />
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </>
             )}
           </div>

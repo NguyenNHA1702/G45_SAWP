@@ -3,7 +3,8 @@
 **Capstone Project:** SEP490 - Group 45  
 **Topic:** Primary School Administrative and Boarding Welfare Management Platform  
 **Live Demo / Repository Reference:** [https://github.com/NguyenNHA1702/SAWP-Demo](https://github.com/NguyenNHA1702/SAWP-Demo)  
-**Detailed Developer Documentation:** See [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)
+**Detailed Developer Documentation:** See [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)  
+**UI/UX & Mobile Guidelines (For Developers & AI Agents):** Before modifying any frontend UI, read [docs/UI_IMPROVEMENT_PLAN.md](docs/UI_IMPROVEMENT_PLAN.md) (keep the Playful Geometric theme, follow the calm border/contrast & mandatory **Mobile-Friendly UI** rules, and update the `[x]` checklist for your Workflow).
 
 ---
 
@@ -37,6 +38,7 @@
 - **HTTP Client:** Axios with centralized interceptors (Bearer token handling)
 - **Icons:** Lucide React
 - **Design System:** Playful Geometric (Memphis Modern Pop style tailored for primary educational platforms)
+- **UI Improvement & Mobile Plan (AI/Dev Note):** See [docs/UI_IMPROVEMENT_PLAN.md](docs/UI_IMPROVEMENT_PLAN.md) — **Part 1**, **WF 2**, and **WF 6** are completed (`[x]`); owners/AI agents working on **WF 1, WF 3, WF 4, WF 5** must follow the Mobile-Friendly UI rules and mark their items `[x]` after verifying `npm run lint` and `npm run build`.
 
 ---
 

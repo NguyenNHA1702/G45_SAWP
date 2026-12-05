@@ -24,8 +24,10 @@ import { attendanceApi } from '../../services/implementations/attendanceApi';
 import { lunchApi } from '../../services/implementations/lunchApi';
 import { notificationApi } from '../../services/implementations/notificationApi';
 import { PostAttachmentsRenderer } from '../../components/contactBook/PostAttachmentsRenderer';
+import '../../components/contactBook/ContactBook.css';
 import {
   getPostCategoryLabel,
+  POST_CATEGORY_OPTIONS,
   type ClassPostDto,
   type StudentEvaluationDto,
 } from '../../types/contactBook.types';
@@ -82,6 +84,8 @@ export default function EContactBookPage() {
   // Tab 1: Class Feed
   const [posts, setPosts] = useState<ClassPostDto[]>([]);
   const [postsLoading, setPostsLoading] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [pinnedCollapsed, setPinnedCollapsed] = useState(false);
   const [commentInputs, setCommentInputs] = useState<Record<number, string>>({});
   const [submittingComment, setSubmittingComment] = useState<number | null>(null);
 
@@ -336,13 +340,13 @@ export default function EContactBookPage() {
       {/* Thông báo đăng ký suất ăn bán trú (25–28 cuối tháng) từ chuông thông báo */}
       {(resolvedLunchMonth || lunchWindowNotice) && (
         <div
-          className="card pop-in"
+          className="card"
           style={{
             marginBottom: 20,
             padding: '16px 20px',
-            border: '2.5px solid var(--color-fg)',
-            boxShadow: '4px 4px 0 0 var(--color-fg)',
-            borderRadius: 'var(--radius-lg)',
+            border: '1.5px solid #F59E0B',
+            boxShadow: 'var(--shadow-soft)',
+            borderRadius: 'var(--radius-md)',
             background: '#FFFBEB',
             display: 'flex',
             justifyContent: 'space-between',
@@ -351,38 +355,38 @@ export default function EContactBookPage() {
             gap: 16,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flex: '1 1 320px' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flex: '1 1 280px' }}>
             <div
               style={{
-                width: 42,
-                height: 42,
-                borderRadius: 'var(--radius-md)',
-                border: '2px solid var(--color-fg)',
-                background: '#FDE68A',
+                width: 40,
+                height: 40,
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid #F59E0B',
+                background: '#FEF3C7',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
               }}
             >
-              <Bell size={20} color="var(--color-fg)" />
+              <Bell size={20} color="#B45309" />
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
-                <span className="badge badge--amber" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
+                <span className="badge badge--amber" style={{ fontWeight: 700 }}>
                   Kỳ đăng ký 25–28 cuối tháng
                 </span>
-                <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
-                  Hạn cuối thay đổi trong ngày: {LUNCH_CUTOFF_LABEL}
+                <span className="badge badge--mint" style={{ fontWeight: 700 }}>
+                  Chốt suất trong ngày: {LUNCH_CUTOFF_LABEL}
                 </span>
               </div>
-              <div style={{ fontWeight: 900, fontSize: 'var(--fs-md)', color: 'var(--color-fg)', marginBottom: 4 }}>
+              <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', color: 'var(--color-fg)', marginBottom: 4 }}>
                 {lunchWindowNotice?.title ||
-                  `Thông báo đăng ký suất ăn bán trú${formattedLunchMonthLabel ? ` tháng ${formattedLunchMonthLabel}` : ''} (25–28 cuối tháng)`}
+                  `Đăng ký suất ăn bán trú${formattedLunchMonthLabel ? ` tháng ${formattedLunchMonthLabel}` : ''}`}
               </div>
-              <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)', lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: '#475569', lineHeight: 1.5 }}>
                 {lunchWindowNotice?.content ||
-                  `Kính gửi Quý Phụ huynh, kỳ đăng ký suất ăn bán trú${formattedLunchMonthLabel ? ` tháng ${formattedLunchMonthLabel}` : ''} diễn ra từ ngày 25 đến ngày 28 cuối tháng. Phụ huynh vui lòng chuyển sang đơn đăng ký để chọn ngày ăn, chế độ ăn và khai báo dị ứng (nếu có). Lưu ý: Mốc ${LUNCH_CUTOFF_LABEL} là hạn cuối để thay đổi hoặc hủy suất ăn ngày hôm đó.`}
+                  `Phụ huynh vui lòng đăng ký ngày ăn, chế độ ăn hoặc khai báo dị ứng từ ngày 25–28 cuối tháng. Lưu ý hạn cuối thay đổi trong ngày là ${LUNCH_CUTOFF_LABEL}.`}
               </p>
             </div>
           </div>
@@ -398,43 +402,38 @@ export default function EContactBookPage() {
               navigate(`/parent/lunch?${target.toString()}`);
             }}
             style={{
-              borderRadius: 'var(--radius-full)',
-              border: '2px solid var(--color-fg)',
-              boxShadow: '3px 3px 0 0 var(--color-fg)',
-              fontWeight: 800,
-              padding: '10px 20px',
+              fontWeight: 700,
+              padding: '9px 18px',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
-              background: 'var(--color-accent)',
-              color: '#FFFFFF',
               flexShrink: 0,
             }}
           >
-            <UtensilsCrossed size={16} /> Mở form đăng ký bán trú <ArrowRight size={16} />
+            <UtensilsCrossed size={16} /> Đăng ký bán trú <ArrowRight size={16} />
           </button>
         </div>
       )}
 
       {/* Navigation Tabs */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 24, borderBottom: '2px solid var(--color-border)', paddingBottom: 8, flexWrap: 'wrap' }}>
+      <div className="responsive-tabs" style={{ display: 'flex', gap: 10, marginBottom: 24, borderBottom: '1px solid var(--color-border)', paddingBottom: 10 }}>
         <button
           type="button"
-          className={`btn ${activeTab === 'feed' ? 'btn--primary' : 'btn--outline'}`}
+          className={`btn ${activeTab === 'feed' ? 'btn--primary' : 'btn--secondary'}`}
           onClick={() => setActiveTab('feed')}
         >
           <Newspaper size={16} /> Bảng tin lớp ({posts.length})
         </button>
         <button
           type="button"
-          className={`btn ${activeTab === 'evaluation' ? 'btn--primary' : 'btn--outline'}`}
+          className={`btn ${activeTab === 'evaluation' ? 'btn--primary' : 'btn--secondary'}`}
           onClick={() => setActiveTab('evaluation')}
         >
-          <Award size={16} /> Sổ nhận xét của con ({evaluations.length})
+          <Award size={16} /> Sổ nhận xét ({evaluations.length})
         </button>
         <button
           type="button"
-          className={`btn ${activeTab === 'overview' ? 'btn--primary' : 'btn--outline'}`}
+          className={`btn ${activeTab === 'overview' ? 'btn--primary' : 'btn--secondary'}`}
           onClick={() => setActiveTab('overview')}
         >
           <CalendarCheck2 size={16} /> Tổng quan hôm nay
@@ -442,64 +441,43 @@ export default function EContactBookPage() {
       </div>
 
       {/* TAB 1: BẢNG TIN LỚP HỌC */}
-      {activeTab === 'feed' && (
-        <div>
-          {postsLoading ? (
-            <div className="card" style={{ textAlign: 'center', padding: 48 }}>
-              <RefreshCw size={28} className="spin" color="var(--color-accent)" style={{ margin: '0 auto 12px' }} />
-              <div>Đang tải bài viết lớp...</div>
-            </div>
-          ) : posts.length === 0 ? (
-            <div className="card" style={{ textAlign: 'center', padding: 48 }}>
-              <Newspaper size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 16px' }} />
-              <h3>Chưa có bài viết nào trên bảng tin</h3>
-              <p style={{ color: 'var(--color-muted-fg)' }}>
-                Khi giáo viên chủ nhiệm đăng thông báo dặn dò hoặc ảnh hoạt động lớp, thông tin sẽ xuất hiện tại đây.
-              </p>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-              {posts.map((post) => (
-                <div key={post.id} className="card" style={{ position: 'relative' }}>
-                  {/* Pinned badge */}
-                  {post.isPinned && (
-                    <div
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        background: '#FEF08A',
-                        color: '#854D0E',
-                        padding: '4px 10px',
-                        borderRadius: 999,
-                        fontSize: '0.8rem',
-                        fontWeight: 700,
-                        marginBottom: 12,
-                        border: '1.5px solid #854D0E',
-                      }}
-                    >
-                      <Pin size={13} /> Đã ghim
-                    </div>
-                  )}
+      {activeTab === 'feed' && (() => {
+        const pinnedPosts = posts.filter((p) => p.isPinned);
+        const allRegularPosts = posts.filter((p) => !p.isPinned);
+        const regularPosts = allRegularPosts.filter(
+          (p) => categoryFilter === 'ALL' || p.category.toLowerCase() === categoryFilter.toLowerCase()
+        );
 
-                  {/* Post header */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <div>
-                      <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--color-foreground)' }}>
-                        {post.authorName}
-                      </div>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--color-muted-fg)' }}>
-                        {formatViFullDateTime(post.createdAt)} · {post.className}
-                      </div>
-                    </div>
-                    <span className="badge badge--pink">{getPostCategoryLabel(post.category)}</span>
+        const renderPostCard = (post: ClassPostDto) => (
+          <article key={post.id} className={`cb-post-card ${post.isPinned ? 'cb-post-card--pinned' : ''}`}>
+            <div className="cb-post-header">
+              <div className="cb-post-author">
+                <div className={`cb-post-avatar ${post.isPinned ? 'cb-post-avatar--pinned' : ''}`} aria-hidden="true">
+                  {(post.authorName?.trim().split(/\s+/).at(-1)?.[0] ?? 'G').toUpperCase()}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
+                    {post.authorName}
                   </div>
+                  <div className="cb-post-meta">
+                    <span>{formatViFullDateTime(post.createdAt)}</span>
+                    <span>·</span>
+                    <span>{post.className}</span>
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                {post.isPinned && (
+                  <span className="badge badge--amber" style={{ fontWeight: 700 }}>
+                    <Pin size={12} /> Đã ghim
+                  </span>
+                )}
+                <span className="badge badge--violet">{getPostCategoryLabel(post.category)}</span>
+              </div>
+            </div>
 
-                  {/* Post Title & Content */}
-                  <h3 style={{ margin: '8px 0 10px', fontSize: '1.25rem', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{post.title}</h3>
-                  <p style={{ whiteSpace: 'pre-line', lineHeight: 1.6, color: '#334155', margin: '0 0 16px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-                    {post.content}
-                  </p>
+            <h3 className="cb-post-title">{post.title}</h3>
+            <p className="cb-post-content">{post.content}</p>
 
                   {/* Attachments / Images / Video Gallery */}
                   <PostAttachmentsRenderer attachments={post.attachments} />
@@ -602,7 +580,7 @@ export default function EContactBookPage() {
                               )}
                             </div>
                           </div>
-                          <div style={{ fontSize: '0.9rem', color: '#334155', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{cm.content}</div>
+                          <div style={{ fontSize: '0.9rem', color: '#334155', overflowWrap: 'break-word' }}>{cm.content}</div>
                         </div>
                       ))}
                     </div>
@@ -610,7 +588,7 @@ export default function EContactBookPage() {
 
                   {/* Comment Form */}
                   {post.allowComments ? (
-                    <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+                    <div className="cb-comment-form">
                       <input
                         type="text"
                         className="input"
@@ -620,7 +598,6 @@ export default function EContactBookPage() {
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') handleAddComment(post.id);
                         }}
-                        style={{ flex: 1 }}
                       />
                       <button
                         type="button"
@@ -636,12 +613,106 @@ export default function EContactBookPage() {
                       🔒 Bài viết này hiện đã tắt tính năng bình luận.
                     </div>
                   )}
+                </article>
+              );
+
+              return (
+                <div>
+                  {postsLoading ? (
+                    <div className="card" style={{ textAlign: 'center', padding: 48, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)' }}>
+                      <RefreshCw size={28} className="spin" color="var(--color-accent)" style={{ margin: '0 auto 12px' }} />
+                      <div>Đang tải bài viết lớp...</div>
+                    </div>
+                  ) : posts.length === 0 ? (
+                    <div className="card" style={{ textAlign: 'center', padding: 48, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)' }}>
+                      <Newspaper size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 16px' }} />
+                      <h3>Chưa có bài viết nào trên bảng tin</h3>
+                      <p style={{ color: 'var(--color-muted-fg)' }}>
+                        Khi giáo viên chủ nhiệm đăng thông báo dặn dò hoặc ảnh hoạt động lớp, thông tin sẽ xuất hiện tại đây.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      {pinnedPosts.length > 0 && (
+                        <section className="cb-pinned-zone" aria-label="Tin quan trọng đã ghim">
+                          <div className="cb-section-head">
+                            <h2 className="cb-section-title">
+                              <Pin size={17} color="#B45309" />
+                              <span>Tin quan trọng đã ghim</span>
+                              <span className="badge badge--amber">{pinnedPosts.length}</span>
+                            </h2>
+                            <button
+                              type="button"
+                              className="btn btn--secondary btn--sm"
+                              onClick={() => setPinnedCollapsed((prev) => !prev)}
+                            >
+                              {pinnedCollapsed ? `Hiện (${pinnedPosts.length})` : 'Thu gọn'}
+                            </button>
+                          </div>
+                          {!pinnedCollapsed && (
+                            <div className="cb-post-list">
+                              {pinnedPosts.map(renderPostCard)}
+                            </div>
+                          )}
+                        </section>
+                      )}
+
+                      <section aria-label="Bảng tin gần đây">
+                        <div className="cb-section-head">
+                          <h2 className="cb-section-title">
+                            <Newspaper size={17} color="var(--color-accent)" />
+                            <span>Bảng tin gần đây</span>
+                            <span className="badge badge--violet">{regularPosts.length}</span>
+                          </h2>
+                        </div>
+
+                        {allRegularPosts.length > 0 && (
+                          <div className="cb-filter-bar" role="group" aria-label="Lọc theo loại bài viết">
+                            <button
+                              type="button"
+                              className={`cb-filter-pill ${categoryFilter === 'ALL' ? 'cb-filter-pill--active' : ''}`}
+                              onClick={() => setCategoryFilter('ALL')}
+                            >
+                              Tất cả ({allRegularPosts.length})
+                            </button>
+                            {POST_CATEGORY_OPTIONS.map((opt) => {
+                              const count = allRegularPosts.filter(
+                                (p) => p.category.toLowerCase() === opt.value.toLowerCase()
+                              ).length;
+                              if (count === 0) return null;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  className={`cb-filter-pill ${categoryFilter === opt.value ? 'cb-filter-pill--active' : ''}`}
+                                  onClick={() => setCategoryFilter(opt.value)}
+                                >
+                                  {opt.label} ({count})
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {regularPosts.length === 0 ? (
+                          <div className="card" style={{ textAlign: 'center', padding: 32, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)' }}>
+                            <p style={{ margin: 0, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+                              {allRegularPosts.length === 0
+                                ? 'Hiện tại toàn bộ thông báo của lớp đều đang được ghim ở phía trên.'
+                                : 'Không có bài viết nào thuộc danh mục đã chọn.'}
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="cb-post-list">
+                            {regularPosts.map(renderPostCard)}
+                          </div>
+                        )}
+                      </section>
+                    </>
+                  )}
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+              );
+            })()}
 
       {/* TAB 2: SỔ NHẬN XÉT CỦA CON */}
       {activeTab === 'evaluation' && (
@@ -662,7 +733,7 @@ export default function EContactBookPage() {
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
               {evaluations.map((ev) => (
-                <div key={ev.id} className="card" style={{ borderLeft: '6px solid var(--color-accent)' }}>
+                <div key={ev.id} className="card" style={{ border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', borderLeft: '5px solid var(--color-accent)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
                     <div>
                       <span className="badge badge--yellow" style={{ marginBottom: 6 }}>

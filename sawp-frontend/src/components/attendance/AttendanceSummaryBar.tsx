@@ -13,7 +13,7 @@ export function AttendanceSummaryBar({ summary, totalLabel = 'Sĩ số' }: { sum
   return (
     <div className="summary-bar" aria-live="polite">
       {items.map((i) => (
-        <div key={i.key} className={`chip pop-in ${i.tone}`}>
+        <div key={i.key} className={`chip ${i.tone}`}>
           <span className="chip__value">{i.value}</span>
           <span className="chip__label">{i.label}</span>
         </div>

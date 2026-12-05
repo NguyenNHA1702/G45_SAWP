@@ -393,19 +393,19 @@ export default function AttendancePage() {
   };
 
   return (
-    <main className="container attendance-page" style={{ paddingBottom: 60 }}>
+    <div className="container attendance-page" style={{ paddingBottom: 60 }}>
       {/* Header */}
       <header className="page-header" style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
-          <span className="badge badge--violet" style={{ border: '2px solid var(--color-fg)', padding: '5px 14px', fontWeight: 800, borderRadius: 'var(--radius-full)' }}>
-            <GraduationCap size={15} /> Quản lý Điểm danh &amp; Chuyên cần
+          <span className="badge badge--violet" style={{ padding: '4px 12px', fontWeight: 700 }}>
+            <GraduationCap size={14} /> Quản lý Điểm danh &amp; Chuyên cần
           </span>
         </div>
         <h1 style={{ margin: '4px 0 8px' }}>
           Điểm Danh <span className="squiggle">Hằng Ngày</span>
         </h1>
-        <p style={{ color: 'var(--color-muted-fg)', margin: 0, fontSize: 'var(--fs-base)', maxWidth: '68ch' }}>
-          Ghi nhận chuyên cần từng buổi của học sinh. Học sinh vắng có phép trước giờ cắt cơm sẽ tự động hủy suất ăn. Với mỗi buổi vắng không phép, giáo viên chủ nhiệm liên hệ gia đình và lưu ghi chú liên hệ.
+        <p style={{ color: 'var(--color-muted-fg)', margin: 0, fontSize: 'var(--fs-sm)', lineHeight: 1.55, maxWidth: '64ch' }}>
+          Điểm danh theo từng buổi học. Học sinh vắng có phép trước giờ chốt cơm sẽ tự động hủy suất ăn; nếu vắng không phép, giáo viên chủ nhiệm liên hệ phụ huynh và ghi chú lại.
         </p>
 
         {/* ATT-14: Chuyển đổi giữa Điểm danh theo ngày & Tổng hợp chuyên cần lớp */}
@@ -418,16 +418,13 @@ export default function AttendancePage() {
               className={`btn ${activeTab === 'sheet' ? 'btn--primary' : 'btn--secondary'}`}
               onClick={() => setActiveTab('sheet')}
               style={{
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                boxShadow: activeTab === 'sheet' ? '3px 3px 0 0 var(--color-fg)' : 'none',
-                fontWeight: 800,
+                fontWeight: 700,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
               }}
             >
-              <CalendarCheck2 size={16} aria-hidden="true" /> Điểm danh theo ngày
+              <CalendarCheck2 size={16} aria-hidden="true" /> Điểm danh ngày
             </button>
           )}
           <button
@@ -439,16 +436,13 @@ export default function AttendancePage() {
               if (guardDirty()) setActiveTab('summary');
             }}
             style={{
-              borderRadius: 'var(--radius-full)',
-              border: '2px solid var(--color-fg)',
-              boxShadow: activeTab === 'summary' ? '3px 3px 0 0 var(--color-fg)' : 'none',
-              fontWeight: 800,
+              fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
             }}
           >
-            <BarChart3 size={16} aria-hidden="true" /> Tổng hợp chuyên cần
+            <BarChart3 size={16} aria-hidden="true" /> Thống kê chuyên cần
           </button>
           {isOfficeStaff && (
             <button
@@ -460,16 +454,13 @@ export default function AttendancePage() {
                 if (guardDirty()) setActiveTab('followup');
               }}
               style={{
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                boxShadow: activeTab === 'followup' ? '3px 3px 0 0 var(--color-fg)' : 'none',
-                fontWeight: 800,
+                fontWeight: 700,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
               }}
             >
-              <MessageSquareText size={16} aria-hidden="true" /> Vắng chưa có ghi chú liên hệ
+              <MessageSquareText size={16} aria-hidden="true" /> Chưa liên hệ phụ huynh
             </button>
           )}
           {isTeacherOnly &&
@@ -488,19 +479,17 @@ export default function AttendancePage() {
                 setReattendOpen(true);
               }}
               style={{
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                boxShadow: classId === null ? 'none' : '3px 3px 0 0 var(--color-fg)',
-                fontWeight: 800,
-                background: 'var(--color-tertiary)',
-                color: 'var(--color-fg)',
+                fontWeight: 700,
+                background: 'var(--color-tertiary-soft)',
+                borderColor: '#F59E0B',
+                color: '#92400E',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
                 marginLeft: 'auto',
               }}
             >
-              <RotateCcw size={16} aria-hidden="true" /> Yêu cầu Giáo vụ điểm danh lại
+              <RotateCcw size={16} aria-hidden="true" /> Xin mở khóa điểm danh lại
             </button>
           )}
         </div>
@@ -513,15 +502,15 @@ export default function AttendancePage() {
         const pendingCount = activeReqs.filter((r) => r.status === 'Pending').length;
         return (
           <section
-            className="card pop-in"
+            className="card"
             aria-label="Yêu cầu mở khóa điểm danh từ Giáo viên"
             style={{
               marginBottom: 20,
               padding: '16px 20px',
               background: '#FFFBEB',
-              border: '2px solid var(--color-fg)',
-              boxShadow: '4px 4px 0 0 var(--color-fg)',
-              borderRadius: 'var(--radius-lg)',
+              border: '1.5px solid #F59E0B',
+              boxShadow: 'var(--shadow-soft)',
+              borderRadius: 'var(--radius-md)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
@@ -529,8 +518,8 @@ export default function AttendancePage() {
                 <Unlock size={18} color="#B45309" />
                 <strong style={{ fontSize: 'var(--fs-base)' }}>Yêu cầu mở khóa điểm danh từ Giáo viên</strong>
                 {pendingCount > 0 && (
-                  <span className="badge badge--pink" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
-                    {pendingCount} chờ mở khóa
+                  <span className="badge badge--pink" style={{ fontWeight: 700 }}>
+                    {pendingCount} chờ duyệt
                   </span>
                 )}
               </div>
@@ -554,8 +543,8 @@ export default function AttendancePage() {
                     key={req.id}
                     style={{
                       background: '#FFFFFF',
-                      border: '1.5px solid var(--color-fg)',
-                      borderRadius: 'var(--radius-md)',
+                      border: '1px solid var(--color-input-border)',
+                      borderRadius: 'var(--radius-sm)',
                       padding: '12px 14px',
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -566,15 +555,15 @@ export default function AttendancePage() {
                   >
                     <div style={{ flex: '1 1 300px', minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
-                        <span className="badge badge--violet" style={{ border: '1px solid var(--color-fg)', fontWeight: 800 }}>
+                        <span className="badge badge--violet" style={{ fontWeight: 700 }}>
                           Lớp {req.className}
                         </span>
-                        <span className="badge badge--amber" style={{ border: '1px solid var(--color-fg)', fontWeight: 700 }}>
+                        <span className="badge badge--amber" style={{ fontWeight: 600 }}>
                           {sessionLabel} · {formatDateDDMMYYYY(reqDateIso)}
                         </span>
                         <span
                           className={`badge ${isUnlocked ? 'badge--mint' : 'badge--pink'}`}
-                          style={{ border: '1px solid var(--color-fg)', fontWeight: 800 }}
+                          style={{ fontWeight: 700 }}
                         >
                           {isUnlocked ? 'Đang mở khóa cho GV' : 'Chờ mở khóa'}
                         </span>
@@ -650,23 +639,23 @@ export default function AttendancePage() {
       {/* Toolbar */}
       {activeTab !== 'followup' && (
       <section
-        className="card card--toolbar pop-in"
+        className="card card--toolbar"
         style={{
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'flex-end',
           gap: 16,
-          padding: '18px 24px',
-          background: '#FFFDF5',
-          border: '2px solid var(--color-fg)',
-          boxShadow: '4px 4px 0 0 var(--color-fg)',
-          borderRadius: 'var(--radius-lg)',
+          padding: '16px 20px',
+          background: '#FFFFFF',
+          border: 'var(--border-subtle)',
+          boxShadow: 'var(--shadow-soft)',
+          borderRadius: 'var(--radius-md)',
           marginBottom: 20,
         }}
         aria-label="Bộ lọc"
       >
         <div className="field" style={{ minWidth: 0, flex: '1 1 220px', maxWidth: '100%' }}>
-          <label id="attendance-class-label" className="label" htmlFor="attendance-class" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
+          <label id="attendance-class-label" className="label" htmlFor="attendance-class" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
             LỚP HỌC
           </label>
           <CustomSelect
@@ -681,8 +670,8 @@ export default function AttendancePage() {
             }}
             style={{
               borderRadius: 'var(--radius-full)',
-              border: '2px solid var(--color-fg)',
-              fontWeight: 700,
+              border: '1.5px solid var(--color-input-border)',
+              fontWeight: 600,
               padding: '8px 14px',
             }}
           >
@@ -704,7 +693,7 @@ export default function AttendancePage() {
         {activeTab === 'sheet' ? (
           <>
             <div className="field" style={{ minWidth: 165 }}>
-              <label className="label" htmlFor="attendance-date" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
+              <label className="label" htmlFor="attendance-date" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
                 NGÀY ĐIỂM DANH
               </label>
               <DateInput
@@ -717,15 +706,15 @@ export default function AttendancePage() {
                 }}
                 inputStyle={{
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                  fontWeight: 700,
+                  border: '1.5px solid var(--color-input-border)',
+                  fontWeight: 600,
                   padding: '8px 36px 8px 16px',
                 }}
               />
             </div>
 
             <div className="field" style={{ minWidth: 150 }}>
-              <label className="label" htmlFor="attendance-session" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
+              <label className="label" htmlFor="attendance-session" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
                 BUỔI HỌC
               </label>
               <CustomSelect
@@ -737,8 +726,8 @@ export default function AttendancePage() {
                 }}
                 style={{
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                  fontWeight: 700,
+                  border: '1.5px solid var(--color-input-border)',
+                  fontWeight: 600,
                   padding: '8px 16px',
                 }}
               >
@@ -754,29 +743,28 @@ export default function AttendancePage() {
                 className="btn btn--secondary"
                 onClick={vm.fillSuggested}
                 disabled={!canEdit || vm.summary.notMarked === 0}
+                title="Đánh dấu 'Có mặt' cho tất cả học sinh chưa điểm danh"
                 style={{
-                  borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: (!canEdit || vm.summary.notMarked === 0) ? 'none' : '3px 3px 0 0 var(--color-fg)',
-                  fontWeight: 800,
-                  padding: '10px 20px',
-                  background: (!canEdit || vm.summary.notMarked === 0) ? 'var(--color-muted)' : 'var(--color-tertiary)',
-                  color: 'var(--color-fg)',
+                  fontWeight: 700,
+                  padding: '9px 18px',
+                  background: (!canEdit || vm.summary.notMarked === 0) ? 'var(--color-muted)' : 'var(--color-tertiary-soft)',
+                  borderColor: (!canEdit || vm.summary.notMarked === 0) ? 'var(--color-border)' : '#F59E0B',
+                  color: (!canEdit || vm.summary.notMarked === 0) ? 'var(--color-muted-fg)' : '#92400E',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
                   cursor: (!canEdit || vm.summary.notMarked === 0) ? 'not-allowed' : 'pointer',
                 }}
               >
-                <CheckCheck size={18} aria-hidden="true" />
-                Điền &quot;Có mặt&quot; cho HS còn lại
+                <CheckCheck size={17} aria-hidden="true" />
+                Điền nhanh: Có mặt
               </button>
             </div>
           </>
         ) : (
           <>
             <div className="field" style={{ minWidth: 165 }}>
-              <label className="label" htmlFor="summary-from" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
+              <label className="label" htmlFor="summary-from" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
                 TỪ NGÀY
               </label>
               <DateInput
@@ -787,15 +775,15 @@ export default function AttendancePage() {
                 onChange={(val) => val && setSummaryFrom(val)}
                 inputStyle={{
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                  fontWeight: 700,
+                  border: '1.5px solid var(--color-input-border)',
+                  fontWeight: 600,
                   padding: '8px 36px 8px 16px',
                 }}
               />
             </div>
 
             <div className="field" style={{ minWidth: 165 }}>
-              <label className="label" htmlFor="summary-to" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
+              <label className="label" htmlFor="summary-to" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
                 ĐẾN NGÀY
               </label>
               <DateInput
@@ -807,8 +795,8 @@ export default function AttendancePage() {
                 onChange={(val) => val && setSummaryTo(val)}
                 inputStyle={{
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                  fontWeight: 700,
+                  border: '1.5px solid var(--color-input-border)',
+                  fontWeight: 600,
                   padding: '8px 36px 8px 16px',
                 }}
               />
@@ -838,7 +826,7 @@ export default function AttendancePage() {
                 type="button"
                 className={`btn btn--sm ${summaryViewMode === 'table' ? 'btn--primary' : 'btn--secondary'}`}
                 onClick={() => setSummaryViewMode('table')}
-                style={{ borderRadius: 'var(--radius-full)', border: '2px solid var(--color-fg)', fontWeight: 700 }}
+                style={{ fontWeight: 700 }}
               >
                 <Table2 size={14} /> Bảng thống kê
               </button>
@@ -846,18 +834,18 @@ export default function AttendancePage() {
                 type="button"
                 className={`btn btn--sm ${summaryViewMode === 'matrix' ? 'btn--primary' : 'btn--secondary'}`}
                 onClick={() => setSummaryViewMode('matrix')}
-                style={{ borderRadius: 'var(--radius-full)', border: '2px solid var(--color-fg)', fontWeight: 700 }}
+                style={{ fontWeight: 700 }}
               >
                 <CalendarRange size={14} /> Ma trận theo ngày
               </button>
             </div>
 
             {summaryViewMode === 'table' && classSummary && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                <div style={{ position: 'relative' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, flex: '1 1 200px', maxWidth: 280 }}>
+                <div style={{ position: 'relative', width: '100%' }}>
                   <Search
                     size={14}
-                    style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted-fg)' }}
+                    style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted-fg)' }}
                   />
                   <input
                     type="text"
@@ -867,14 +855,13 @@ export default function AttendancePage() {
                     placeholder="Tìm tên hoặc mã HS..."
                     aria-label="Tìm học sinh trong báo cáo"
                     style={{
-                      paddingLeft: 30,
+                      paddingLeft: 34,
                       paddingRight: 12,
-                      paddingTop: 6,
-                      paddingBottom: 6,
+                      minHeight: 38,
                       borderRadius: 'var(--radius-full)',
-                      border: '2px solid var(--color-fg)',
+                      border: '1.5px solid var(--color-input-border)',
                       fontSize: 'var(--fs-xs)',
-                      width: 210,
+                      width: '100%',
                     }}
                   />
                 </div>
@@ -892,7 +879,7 @@ export default function AttendancePage() {
                 </div>
               )}
               {!matrixLoading && matrixError && (
-                <div className="card empty-state" style={{ border: '2px solid var(--color-fg)', boxShadow: '4px 4px 0 0 var(--color-fg)', borderRadius: 'var(--radius-lg)' }}>
+                <div className="card empty-state" style={{ border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-md)' }}>
                   <CalendarRange size={36} aria-hidden="true" />
                   <p style={{ margin: 0, fontWeight: 600 }}>{matrixError}</p>
                 </div>
@@ -915,7 +902,7 @@ export default function AttendancePage() {
               )}
 
               {!summaryLoading && summaryError && (
-                <div className="card empty-state" style={{ border: '2px solid var(--color-fg)', boxShadow: '4px 4px 0 0 var(--color-fg)', borderRadius: 'var(--radius-lg)' }}>
+                <div className="card empty-state" style={{ border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-md)' }}>
                   <BarChart3 size={36} aria-hidden="true" />
                   <p style={{ margin: 0, fontWeight: 600 }}>{summaryError}</p>
                 </div>
@@ -923,18 +910,18 @@ export default function AttendancePage() {
 
               {!summaryLoading && !summaryError && classSummary && (
                 <>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, marginBottom: 16 }}>
-                    <div className="card" style={{ padding: '14px 18px', border: '2px solid var(--color-fg)', boxShadow: '3px 3px 0 0 var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, color: 'var(--color-muted-fg)' }}>SỐ NGÀY HỌC</div>
-                      <div style={{ fontSize: '1.5rem', fontWeight: 800 }}>{classSummary.schoolDays}</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 16 }}>
+                    <div className="card" style={{ padding: '14px 16px', border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-md)' }}>
+                      <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--color-muted-fg)' }}>SỐ NGÀY HỌC</div>
+                      <div style={{ fontSize: '1.5rem', fontWeight: 800, marginTop: 2 }}>{classSummary.schoolDays}</div>
                     </div>
-                    <div className="card" style={{ padding: '14px 18px', border: '2px solid var(--color-fg)', boxShadow: '3px 3px 0 0 var(--color-fg)', borderRadius: 'var(--radius-md)', background: '#ECFDF5' }}>
-                      <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, color: '#065F46' }}>TỈ LỆ CHUYÊN CẦN</div>
-                      <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#059669' }}>{classSummary.attendanceRate}%</div>
+                    <div className="card" style={{ padding: '14px 16px', border: '1.5px solid #6EE7B7', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-md)', background: '#ECFDF5' }}>
+                      <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: '#065F46' }}>TỈ LỆ CHUYÊN CẦN</div>
+                      <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#059669', marginTop: 2 }}>{classSummary.attendanceRate}%</div>
                     </div>
-                    <div className="card" style={{ padding: '14px 18px', border: '2px solid var(--color-fg)', boxShadow: '3px 3px 0 0 var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, color: 'var(--color-muted-fg)' }}>KHOẢNG THỜI GIAN</div>
-                      <div style={{ fontSize: 'var(--fs-sm)', fontWeight: 800, marginTop: 6 }}>
+                    <div className="card" style={{ padding: '14px 16px', border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-md)' }}>
+                      <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--color-muted-fg)' }}>KHOẢNG THỜI GIAN</div>
+                      <div style={{ fontSize: 'var(--fs-sm)', fontWeight: 700, marginTop: 6 }}>
                         {formatDashDate(classSummary.from)} – {formatDashDate(classSummary.to)}
                       </div>
                     </div>
@@ -943,30 +930,29 @@ export default function AttendancePage() {
                   <AttendanceSummaryBar summary={classSummary.totals} totalLabel="Tổng lượt điểm danh" />
 
                   <div
-                    className="card pop-in"
+                    className="card desktop-only-table"
                     style={{
-                      border: '2px solid var(--color-fg)',
-                      boxShadow: '4px 4px 0 0 var(--color-fg)',
-                      borderRadius: 'var(--radius-lg)',
+                      border: 'var(--border-subtle)',
+                      boxShadow: 'var(--shadow-soft)',
+                      borderRadius: 'var(--radius-md)',
                       background: 'var(--color-card)',
                       padding: 0,
                       overflow: 'hidden',
                     }}
                   >
-                    <span className="mobile-only-hint" style={{ padding: '10px 14px 0' }}>← Vuốt ngang bảng để xem đủ các cột →</span>
                     <div className="table-scroll-cue">
-                      <table className="table" style={{ width: '100%', minWidth: 780, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+                      <table className="table roster-table" style={{ width: '100%', minWidth: 780, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
                         <thead>
-                          <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC', whiteSpace: 'nowrap' }}>
-                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', width: 48, fontWeight: 800 }}>#</th>
-                            <th scope="col" style={{ padding: '12px 16px', textAlign: 'left', minWidth: 160, fontWeight: 800 }}>Học sinh</th>
-                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Có mặt</th>
-                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Đi muộn</th>
-                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Vắng có phép</th>
-                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Vắng không phép</th>
-                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Chưa điểm danh</th>
-                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Tỉ lệ</th>
-                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Chi tiết</th>
+                          <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC', whiteSpace: 'nowrap' }}>
+                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', width: 48, fontWeight: 700 }}>#</th>
+                            <th scope="col" style={{ padding: '12px 16px', textAlign: 'left', minWidth: 160, fontWeight: 700 }}>Học sinh</th>
+                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700 }}>Có mặt</th>
+                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700 }}>Đi muộn</th>
+                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700 }}>Vắng có phép</th>
+                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700 }}>Vắng K.phép</th>
+                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700 }}>Chưa ĐD</th>
+                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700 }}>Tỉ lệ</th>
+                            <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700 }}>Chi tiết</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -981,7 +967,7 @@ export default function AttendancePage() {
                               const rateDisplay =
                                 total > 0 ? `${Math.round(((st.present + st.late) * 10000) / total) / 100}%` : '—';
                               return (
-                                <tr key={st.studentId} style={{ borderBottom: '1px solid var(--color-border)' }}>
+                                <tr key={st.studentId}>
                                   <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 600 }}>{idx + 1}</td>
                                   <td style={{ padding: '10px 16px' }}>
                                     <strong style={{ display: 'block' }}>{st.fullName}</strong>
@@ -989,16 +975,16 @@ export default function AttendancePage() {
                                   </td>
                                   <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: '#059669' }}>{st.present}</td>
                                   <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: '#D97706' }}>{st.late}</td>
-                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: '#2563EB' }}>{st.excusedAbsence}</td>
-                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: '#DC2626' }}>{st.unexcusedAbsence}</td>
-                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: '#64748B' }}>{st.notMarked ?? 0}</td>
+                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: '#5B21B6' }}>{st.excusedAbsence}</td>
+                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: '#9D174D' }}>{st.unexcusedAbsence}</td>
+                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 600, color: '#64748B' }}>{st.notMarked ?? 0}</td>
                                   <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 800 }}>{rateDisplay}</td>
                                   <td style={{ padding: '10px 14px', textAlign: 'center' }}>
                                     <button
                                       type="button"
                                       className="btn btn--secondary btn--sm"
                                       onClick={() => openStudentDetail(st.studentId, st.fullName, st.studentCode)}
-                                      style={{ borderRadius: 'var(--radius-full)', border: '1.5px solid var(--color-fg)', fontWeight: 700 }}
+                                      style={{ fontWeight: 600 }}
                                     >
                                       <Eye size={13} /> Xem
                                     </button>
@@ -1009,6 +995,74 @@ export default function AttendancePage() {
                         </tbody>
                       </table>
                     </div>
+                  </div>
+
+                  {/* Mobile Summary Cards (<= 768px) */}
+                  <div className="mobile-only-cards">
+                    {classSummary.students
+                      .filter((st) => {
+                        const q = summarySearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return st.fullName.toLowerCase().includes(q) || st.studentCode.toLowerCase().includes(q);
+                      })
+                      .map((st) => {
+                        const total = st.present + st.late + st.excusedAbsence + st.unexcusedAbsence;
+                        const rateDisplay =
+                          total > 0 ? `${Math.round(((st.present + st.late) * 10000) / total) / 100}%` : '—';
+                        return (
+                          <div
+                            key={`mob-sum-${st.studentId}`}
+                            className="card"
+                            style={{
+                              padding: '12px 14px',
+                              border: 'var(--border-subtle)',
+                              boxShadow: 'var(--shadow-soft)',
+                              borderRadius: 'var(--radius-md)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 10,
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                              <div>
+                                <strong style={{ fontSize: 'var(--fs-sm)', display: 'block' }}>{st.fullName}</strong>
+                                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 600 }}>{st.studentCode}</span>
+                              </div>
+                              <span className="badge badge--mint" style={{ fontWeight: 800 }}>
+                                {rateDisplay}
+                              </span>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, textAlign: 'center', fontSize: 'var(--fs-xs)' }}>
+                              <div style={{ background: '#D1FAE5', color: '#065F46', borderRadius: 8, padding: '6px 4px', fontWeight: 700 }}>
+                                <div style={{ fontSize: '0.95rem', fontWeight: 800 }}>{st.present}</div>
+                                <div>Có mặt</div>
+                              </div>
+                              <div style={{ background: '#FEF3C7', color: '#92400E', borderRadius: 8, padding: '6px 4px', fontWeight: 700 }}>
+                                <div style={{ fontSize: '0.95rem', fontWeight: 800 }}>{st.late}</div>
+                                <div>Muộn</div>
+                              </div>
+                              <div style={{ background: '#EDE9FE', color: '#5B21B6', borderRadius: 8, padding: '6px 4px', fontWeight: 700 }}>
+                                <div style={{ fontSize: '0.95rem', fontWeight: 800 }}>{st.excusedAbsence}</div>
+                                <div>Có phép</div>
+                              </div>
+                              <div style={{ background: '#FCE7F3', color: '#9D174D', borderRadius: 8, padding: '6px 4px', fontWeight: 700 }}>
+                                <div style={{ fontSize: '0.95rem', fontWeight: 800 }}>{st.unexcusedAbsence}</div>
+                                <div>K.phép</div>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              className="btn btn--secondary btn--sm"
+                              onClick={() => openStudentDetail(st.studentId, st.fullName, st.studentCode)}
+                              style={{ width: '100%' }}
+                            >
+                              <Eye size={14} /> Xem chi tiết chuyên cần
+                            </button>
+                          </div>
+                        );
+                      })}
                   </div>
                 </>
               )}
@@ -1022,7 +1076,7 @@ export default function AttendancePage() {
           {/* Trạng thái mở khóa cả lớp / yêu cầu mở khóa */}
           {vm.sheet?.isReattendanceUnlocked && (
             <div
-              className="banner pop-in"
+              className="banner"
               role="status"
               style={{
                 display: 'flex',
@@ -1030,10 +1084,10 @@ export default function AttendancePage() {
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
                 gap: 12,
-                padding: '14px 20px',
+                padding: '12px 18px',
                 background: '#ECFDF5',
-                border: '2px solid #059669',
-                boxShadow: '3px 3px 0 0 var(--color-fg)',
+                border: '1.5px solid #10B981',
+                boxShadow: 'var(--shadow-soft)',
                 borderRadius: 'var(--radius-md)',
                 marginBottom: 20,
                 fontSize: 'var(--fs-sm)',
@@ -1180,20 +1234,20 @@ export default function AttendancePage() {
           )}
 
           {!vm.loading && vm.error && (
-            <div className="card empty-state" style={{ border: '2px solid var(--color-fg)', boxShadow: '4px 4px 0 0 var(--color-fg)', borderRadius: 'var(--radius-lg)' }}>
+            <div className="card empty-state" style={{ border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-md)' }}>
               <TriangleAlert size={40} aria-hidden="true" />
               <p>{vm.error.code === 'MSG43' ? SYSTEM_MESSAGES.MSG43.content : vm.error.message}</p>
-              <button type="button" className="btn btn--secondary" onClick={vm.reload} style={{ borderRadius: 'var(--radius-full)' }}>
+              <button type="button" className="btn btn--secondary" onClick={vm.reload}>
                 Thử lại
               </button>
             </div>
           )}
 
           {!vm.loading && !vm.error && vm.sheet && vm.sheet.entries.length === 0 && (
-            <div className="card empty-state" style={{ border: '2px solid var(--color-fg)', boxShadow: '4px 4px 0 0 var(--color-fg)', borderRadius: 'var(--radius-lg)' }}>
+            <div className="card empty-state" style={{ border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-md)' }}>
               <Users size={38} aria-hidden="true" />
               <p style={{ margin: 0, fontWeight: 700 }}>
-                Lớp {vm.sheet.className} hiện chưa có học sinh nào được xếp vào ngày {formatDashDate(date)}.
+                Lớp {vm.sheet.className} chưa có học sinh vào ngày {formatDashDate(date)}.
               </p>
               <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
                 Hãy chọn lớp khác hoặc kiểm tra lại danh sách xếp lớp của Phòng Giáo vụ.
@@ -1231,11 +1285,11 @@ export default function AttendancePage() {
 
           {canEdit && isSupplementingPastDay && vm.sheet && vm.sheet.entries.length > 0 && (
             <div
-              className="card pop-in"
+              className="card"
               style={{
                 padding: '14px 18px',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '3px 3px 0 0 var(--color-fg)',
+                border: '1.5px solid #F59E0B',
+                boxShadow: 'var(--shadow-soft)',
                 borderRadius: 'var(--radius-md)',
                 background: '#FFFBEB',
                 marginTop: 16,
@@ -1251,7 +1305,7 @@ export default function AttendancePage() {
                 maxLength={500}
                 value={supplementReason}
                 onChange={(e) => setSupplementReason(e.target.value)}
-                placeholder="Ví dụ: Giáo viên nghỉ ốm đột xuất, Phòng Giáo vụ bổ sung điểm danh ngày..."
+                placeholder="Ví dụ: Giáo viên nghỉ ốm đột xuất, Phòng Giáo vụ bổ sung điểm danh..."
                 style={{ width: '100%' }}
               />
             </div>
@@ -1259,7 +1313,7 @@ export default function AttendancePage() {
 
           {canEdit && vm.sheet && vm.sheet.entries.length > 0 && (
             <footer
-              className="sticky-footer pop-in"
+              className="sticky-footer"
               style={{
                 position: 'sticky',
                 bottom: 20,
@@ -1268,30 +1322,30 @@ export default function AttendancePage() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: 16,
-                padding: '14px 24px',
+                padding: '12px 20px',
                 background: '#FFFFFF',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '4px 4px 0 0 var(--color-fg)',
+                border: '1.5px solid var(--color-input-border)',
+                boxShadow: '0 6px 20px rgb(30 41 59 / 0.1)',
                 borderRadius: 'var(--radius-full)',
                 marginTop: 24,
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 {vm.isDirty ? (
-                  <span className="badge badge--pink" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
-                    ● Có thay đổi chưa lưu
+                  <span className="badge badge--pink" style={{ fontWeight: 700 }}>
+                    ● Chưa lưu thay đổi
                   </span>
                 ) : (
-                  <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
-                    ✓ Dữ liệu khớp sổ
+                  <span className="badge badge--mint" style={{ fontWeight: 700 }}>
+                    ✓ Đã lưu khớp sổ
                   </span>
                 )}
-                <span style={{ fontWeight: 700, fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
+                <span style={{ fontWeight: 600, fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
                   {session === 'Morning' ? 'Buổi sáng' : 'Buổi chiều'} · {formatDashDate(date)}
                 </span>
               </div>
 
-              <div style={{ display: 'flex', gap: 12 }}>
+              <div style={{ display: 'flex', gap: 10 }}>
                 <button
                   id="btn-reset"
                   type="button"
@@ -1299,14 +1353,11 @@ export default function AttendancePage() {
                   onClick={vm.reset}
                   disabled={!vm.isDirty || vm.saving}
                   style={{
-                    borderRadius: 'var(--radius-full)',
-                    border: '2px solid var(--color-fg)',
-                    boxShadow: vm.isDirty ? '2px 2px 0 0 var(--color-fg)' : 'none',
-                    fontWeight: 700,
-                    padding: '8px 18px',
+                    fontWeight: 600,
+                    padding: '8px 16px',
                   }}
                 >
-                  <RotateCcw size={16} aria-hidden="true" /> Hoàn tác
+                  <RotateCcw size={15} aria-hidden="true" /> Hoàn tác
                 </button>
                 <button
                   id="btn-save-attendance"
@@ -1315,19 +1366,14 @@ export default function AttendancePage() {
                   onClick={handleSaveClick}
                   disabled={vm.saving || (!vm.isDirty && !!vm.sheet.submittedAt)}
                   style={{
-                    borderRadius: 'var(--radius-full)',
-                    border: '2px solid var(--color-fg)',
-                    boxShadow: '4px 4px 0 0 var(--color-fg)',
-                    fontWeight: 800,
-                    padding: '8px 24px',
-                    background: 'var(--color-accent)',
-                    color: '#FFFFFF',
+                    fontWeight: 700,
+                    padding: '8px 22px',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 8,
                   }}
                 >
-                  <Save size={16} aria-hidden="true" />
+                  <Save size={15} aria-hidden="true" />
                   {vm.saving ? 'Đang lưu…' : 'Lưu điểm danh'}
                 </button>
               </div>
@@ -1336,14 +1382,14 @@ export default function AttendancePage() {
 
           {result && (
             <section
-              className="card pop-in"
+              className="card"
               style={{
                 marginTop: 24,
-                padding: '20px 24px',
+                padding: '18px 22px',
                 background: '#ECFDF5',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '4px 4px 0 0 var(--color-fg)',
-                borderRadius: 'var(--radius-lg)',
+                border: '1.5px solid #10B981',
+                boxShadow: 'var(--shadow-soft)',
+                borderRadius: 'var(--radius-md)',
               }}
               aria-label="Kết quả lưu"
             >
@@ -1677,6 +1723,6 @@ export default function AttendancePage() {
           </div>
         </div>
       </GeometricModal>
-    </main>
+    </div>
   );
 }

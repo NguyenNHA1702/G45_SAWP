@@ -35,7 +35,7 @@ export default function ChildAttendancePage() {
   }, [studentId, month]);
 
   return (
-    <main className="container">
+    <div className="container">
       <div className="page-header" style={{ marginBottom: 20 }}>
         <h1>Chuyên cần của con</h1>
         {data && (
@@ -78,6 +78,6 @@ export default function ChildAttendancePage() {
           teacherPhone={activeChild?.homeroomTeacherPhone}
         />
       )}
-    </main>
+    </div>
   );
 }

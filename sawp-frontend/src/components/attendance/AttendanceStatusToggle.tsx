@@ -33,10 +33,10 @@ export function AttendanceStatusToggle({ label, value, excusedAllowed, disabled 
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        background: '#F1F5F9',
+        background: '#F8FAFC',
         padding: 3,
         borderRadius: 'var(--radius-full)',
-        border: '2px solid var(--color-fg)',
+        border: '1.5px solid var(--color-input-border)',
         gap: 3,
         userSelect: 'none',
       }}
@@ -51,23 +51,24 @@ export function AttendanceStatusToggle({ label, value, excusedAllowed, disabled 
         let bg = 'transparent';
         let color = '#475569';
         let border = '1.5px solid transparent';
-        let shadow = 'none';
 
         if (isSelected) {
-          border = '1.5px solid var(--color-fg)';
-          shadow = '2px 2px 0 0 var(--color-fg)';
           if (o.tone === 'present') {
-            bg = '#34D399';
-            color = '#064E3B';
+            bg = '#D1FAE5';
+            color = '#065F46';
+            border = '1.5px solid #10B981';
           } else if (o.tone === 'late') {
-            bg = '#FBBF24';
-            color = '#78350F';
+            bg = '#FEF3C7';
+            color = '#92400E';
+            border = '1.5px solid #F59E0B';
           } else if (o.tone === 'excused') {
-            bg = '#8B5CF6';
-            color = '#FFFFFF';
+            bg = '#EDE9FE';
+            color = '#5B21B6';
+            border = '1.5px solid #8B5CF6';
           } else if (o.tone === 'unexcused') {
-            bg = '#F472B6';
-            color = '#FFFFFF';
+            bg = '#FCE7F3';
+            color = '#9D174D';
+            border = '1.5px solid #EC4899';
           }
         }
 
@@ -91,20 +92,18 @@ export function AttendanceStatusToggle({ label, value, excusedAllowed, disabled 
               display: 'inline-flex',
               alignItems: 'center',
               gap: 4,
-              padding: '4px 8px',
+              padding: '5px 10px',
               borderRadius: 'var(--radius-full)',
               border,
               background: bg,
               color: isSelected ? color : '#334155',
-              boxShadow: shadow,
-              fontSize: 'var(--fs-xs)',
-              fontWeight: isSelected ? 800 : 600,
+              fontSize: '0.8rem',
+              fontWeight: isSelected ? 800 : 700,
               whiteSpace: 'nowrap',
               flexShrink: 0,
               cursor: off ? 'not-allowed' : 'pointer',
               opacity: off ? 0.35 : 1,
-              transition: 'all 0.12s cubic-bezier(0.34, 1.56, 0.64, 1)',
-              transform: isSelected ? 'scale(1.02)' : 'none',
+              transition: 'background-color 140ms ease, border-color 140ms ease, color 140ms ease',
             }}
           >
             <Icon size={14} strokeWidth={isSelected ? 2.5 : 2} />

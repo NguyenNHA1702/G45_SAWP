@@ -1,9 +1,7 @@
 .layout-root {
   display: flex;
-  min-height: 100vh;
-  background-color: var(--color-bg);
-  background-image: radial-gradient(var(--color-border) 1.5px, transparent 1.5px);
-  background-size: 22px 22px;
+  min-height: 100dvh;
+  background-color: #faf9f5;
 }
 
 /* ================= SIDEBAR ================= */
@@ -16,7 +14,7 @@
   flex-direction: column;
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100dvh;
   z-index: 20;
 }
 
