@@ -976,6 +976,10 @@ public class StudentService : IStudentService
             // E1: duplicate relationship
             return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Người giám hộ này đã được liên kết với học sinh." });
         }
+        if (links.Count >= 1)
+        {
+            return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Mỗi học sinh chỉ được liên kết tối đa 1 người giám hộ." });
+        }
 
         // BR-13: a student without a primary guardian gets this one as primary
         var isPrimary = request.IsPrimaryContact || !links.Any(sg => sg.IsPrimaryContact);
