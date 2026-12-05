@@ -139,7 +139,7 @@ export default function AdministrativeApprovalPage() {
                 backgroundColor: '#F3E8FF',
                 color: '#7E22CE',
                 borderRadius: 12,
-                border: '2px solid #1E293B',
+                border: '1.5px solid #1E293B',
                 boxShadow: '2px 2px 0 #1E293B',
               }}
             >
@@ -176,10 +176,10 @@ export default function AdministrativeApprovalPage() {
           onClick={() => setStatusFilter('UnderReview')}
           style={{
             backgroundColor: statusFilter === 'UnderReview' ? '#F3E8FF' : '#FFFFFF',
-            border: statusFilter === 'UnderReview' ? '2px solid #7E22CE' : '2px solid #1E293B',
+            border: statusFilter === 'UnderReview' ? '2px solid #7E22CE' : '1.5px solid #1E293B',
             borderRadius: 14,
             padding: 16,
-            boxShadow: '3px 3px 0 #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
             display: 'flex',
             alignItems: 'center',
             gap: 14,
@@ -197,7 +197,7 @@ export default function AdministrativeApprovalPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '2px solid #1E293B',
+              border: '1.5px solid #1E293B',
             }}
           >
             <Clock size={22} />
@@ -212,10 +212,10 @@ export default function AdministrativeApprovalPage() {
           onClick={() => setStatusFilter('Approved')}
           style={{
             backgroundColor: statusFilter === 'Approved' ? '#D1FAE5' : '#ECFDF5',
-            border: statusFilter === 'Approved' ? '2px solid #059669' : '2px solid #1E293B',
+            border: statusFilter === 'Approved' ? '2px solid #059669' : '1.5px solid #1E293B',
             borderRadius: 14,
             padding: 16,
-            boxShadow: '3px 3px 0 #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
             display: 'flex',
             alignItems: 'center',
             gap: 14,
@@ -233,7 +233,7 @@ export default function AdministrativeApprovalPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '2px solid #1E293B',
+              border: '1.5px solid #1E293B',
             }}
           >
             <CheckCircle2 size={22} />
@@ -248,10 +248,10 @@ export default function AdministrativeApprovalPage() {
           onClick={() => setStatusFilter('Rejected')}
           style={{
             backgroundColor: statusFilter === 'Rejected' ? '#FEE2E2' : '#FEF2F2',
-            border: statusFilter === 'Rejected' ? '2px solid #DC2626' : '2px solid #1E293B',
+            border: statusFilter === 'Rejected' ? '2px solid #DC2626' : '1.5px solid #1E293B',
             borderRadius: 14,
             padding: 16,
-            boxShadow: '3px 3px 0 #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
             display: 'flex',
             alignItems: 'center',
             gap: 14,
@@ -269,7 +269,7 @@ export default function AdministrativeApprovalPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '2px solid #1E293B',
+              border: '1.5px solid #1E293B',
             }}
           >
             <XCircle size={22} />
@@ -284,10 +284,10 @@ export default function AdministrativeApprovalPage() {
           onClick={() => setStatusFilter('ALL')}
           style={{
             backgroundColor: statusFilter === 'ALL' ? '#E2E8F0' : '#FFFFFF',
-            border: statusFilter === 'ALL' ? '2px solid #475569' : '2px solid #1E293B',
+            border: statusFilter === 'ALL' ? '2px solid #475569' : '1.5px solid #1E293B',
             borderRadius: 14,
             padding: 16,
-            boxShadow: '3px 3px 0 #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
             display: 'flex',
             alignItems: 'center',
             gap: 14,
@@ -305,7 +305,7 @@ export default function AdministrativeApprovalPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '2px solid #1E293B',
+              border: '1.5px solid #1E293B',
             }}
           >
             <ShieldCheck size={22} />
@@ -364,8 +364,8 @@ export default function AdministrativeApprovalPage() {
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: 16,
-          border: '2px solid #1E293B',
-          boxShadow: '4px 4px 0 #1E293B',
+          border: '1.5px solid #1E293B',
+          boxShadow: '2px 2px 0 #1E293B',
           padding: 16,
           marginBottom: 20,
           display: 'flex',
@@ -407,8 +407,8 @@ export default function AdministrativeApprovalPage() {
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: 16,
-            border: '2px solid #1E293B',
-            boxShadow: '4px 4px 0 #1E293B',
+            border: '1.5px solid #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
             padding: '48px 24px',
             textAlign: 'center',
             color: '#64748B',
@@ -457,6 +457,7 @@ export default function AdministrativeApprovalPage() {
             return (
               <div
                 key={req.id}
+                className="request-card-hover"
                 style={{
                   backgroundColor: '#FFFFFF',
                   borderRadius: 16,
@@ -466,14 +467,14 @@ export default function AdministrativeApprovalPage() {
                     ? '2px solid #EA580C'
                     : isRejected
                     ? '2px solid #DC2626'
-                    : '2px solid #1E293B',
+                    : '1.5px solid #1E293B',
                   boxShadow: isApproved
                     ? '4px 4px 0 #D1FAE5'
                     : isReturnedToStaff
                     ? '4px 4px 0 #FFEDD5'
                     : isRejected
                     ? '4px 4px 0 #FEE2E2'
-                    : '4px 4px 0 #1E293B',
+                    : '2px 2px 0 #1E293B',
                   padding: 22,
                   display: 'flex',
                   flexDirection: 'column',

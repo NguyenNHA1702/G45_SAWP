@@ -10,10 +10,9 @@ import { CustomSelect } from '../common/CustomSelect';
 import { ContactActions } from '../common/ContactActions';
 
 const RELATIONSHIPS: { value: number; label: string }[] = [
-  { value: 1, label: 'Bố (Cha)' },
+  { value: 1, label: 'Bố' },
   { value: 2, label: 'Mẹ' },
   { value: 3, label: 'Người giám hộ' },
-  { value: 4, label: 'Người thân khác' },
 ];
 
 interface Props {
@@ -77,8 +76,8 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
       return;
     }
     const cccd = editContact.identityCardNumber.trim();
-    if (cccd && !/^\d{9}(\d{3})?$/.test(cccd)) {
-      toast.error('Số CCCD/CMND phải gồm 9 hoặc 12 chữ số.');
+    if (cccd && !/^\d{12}$/.test(cccd)) {
+      toast.error('Số CCCD phải gồm đúng 12 chữ số.');
       return;
     }
     const email = editContact.email.trim();
@@ -175,8 +174,8 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
         return;
       }
       const cccd = newGuardian.identityCardNumber.trim();
-      if (cccd && !/^\d{9}(\d{3})?$/.test(cccd)) {
-        toast.error('Số CCCD/CMND phải gồm 9 hoặc 12 chữ số!');
+      if (cccd && !/^\d{12}$/.test(cccd)) {
+        toast.error('Số CCCD phải gồm đúng 12 chữ số!');
         return;
       }
     }
@@ -216,9 +215,9 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
     <div className="card" style={{ padding: 12 }} aria-label="Người giám hộ">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)', textTransform: 'uppercase', fontWeight: 700 }}>
-          <Users size={14} /> Người giám hộ ({guardians.length})
+          <Users size={14} /> Người giám hộ ({guardians.length}/1)
         </div>
-        {canManage && !adding && (
+        {canManage && !adding && guardians.length === 0 && (
           <button id="btn-add-guardian" type="button" className="btn btn--secondary btn--sm" onClick={() => setAdding(true)} disabled={busy}>
             <Plus size={14} /> Thêm người giám hộ
           </button>

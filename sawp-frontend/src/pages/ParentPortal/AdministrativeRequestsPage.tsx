@@ -393,7 +393,7 @@ export default function AdministrativeRequestsPage() {
                 backgroundColor: '#E0E7FF',
                 color: '#4F46E5',
                 borderRadius: 12,
-                border: '2px solid #1E293B',
+                border: '1.5px solid #1E293B',
                 boxShadow: '2px 2px 0 #1E293B',
               }}
             >
@@ -415,8 +415,8 @@ export default function AdministrativeRequestsPage() {
           backgroundColor: '#F1F5F9',
           padding: 6,
           borderRadius: 16,
-          border: '2px solid #1E293B',
-          boxShadow: '4px 4px 0 #1E293B',
+          border: '1.5px solid #1E293B',
+          boxShadow: '2px 2px 0 #1E293B',
           marginBottom: 24,
           flexWrap: 'wrap',
         }}
@@ -429,7 +429,7 @@ export default function AdministrativeRequestsPage() {
             minWidth: 180,
             padding: '10px 16px',
             borderRadius: 12,
-            border: activeTab === 'list' ? '2px solid #1E293B' : '2px solid transparent',
+            border: activeTab === 'list' ? '1.5px solid #1E293B' : '2px solid transparent',
             backgroundColor: activeTab === 'list' ? '#FFFFFF' : 'transparent',
             boxShadow: activeTab === 'list' ? '2px 2px 0 #1E293B' : 'none',
             fontWeight: 700,
@@ -469,7 +469,7 @@ export default function AdministrativeRequestsPage() {
             minWidth: 180,
             padding: '10px 16px',
             borderRadius: 12,
-            border: activeTab === 'transfer' ? '2px solid #1E293B' : '2px solid transparent',
+            border: activeTab === 'transfer' ? '1.5px solid #1E293B' : '2px solid transparent',
             backgroundColor: activeTab === 'transfer' ? '#ECFDF5' : 'transparent',
             boxShadow: activeTab === 'transfer' ? '2px 2px 0 #1E293B' : 'none',
             fontWeight: 700,
@@ -495,7 +495,7 @@ export default function AdministrativeRequestsPage() {
             minWidth: 180,
             padding: '10px 16px',
             borderRadius: 12,
-            border: activeTab === 'document' ? '2px solid #1E293B' : '2px solid transparent',
+            border: activeTab === 'document' ? '1.5px solid #1E293B' : '2px solid transparent',
             backgroundColor: activeTab === 'document' ? '#FDF2F8' : 'transparent',
             boxShadow: activeTab === 'document' ? '2px 2px 0 #1E293B' : 'none',
             fontWeight: 700,
@@ -521,7 +521,7 @@ export default function AdministrativeRequestsPage() {
             minWidth: 160,
             padding: '10px 16px',
             borderRadius: 12,
-            border: activeTab === 'other' ? '2px solid #1E293B' : '2px solid transparent',
+            border: activeTab === 'other' ? '1.5px solid #1E293B' : '2px solid transparent',
             backgroundColor: activeTab === 'other' ? '#EDE9FE' : 'transparent',
             boxShadow: activeTab === 'other' ? '2px 2px 0 #1E293B' : 'none',
             fontWeight: 700,
@@ -565,8 +565,8 @@ export default function AdministrativeRequestsPage() {
               style={{
                 backgroundColor: '#FFFFFF',
                 borderRadius: 16,
-                border: '2px solid #1E293B',
-                boxShadow: '4px 4px 0 #1E293B',
+                border: '1.5px solid #1E293B',
+                boxShadow: '2px 2px 0 #1E293B',
                 padding: '48px 24px',
                 textAlign: 'center',
                 color: '#64748B',
@@ -619,11 +619,12 @@ export default function AdministrativeRequestsPage() {
                 return (
                   <div
                     key={req.id}
+                    className="request-card-hover"
                     style={{
                       backgroundColor: '#FFFFFF',
                       borderRadius: 16,
-                      border: '2px solid #1E293B',
-                      boxShadow: '4px 4px 0 #1E293B',
+                      border: '1.5px solid #1E293B',
+                      boxShadow: '2px 2px 0 #1E293B',
                       padding: 20,
                       position: 'relative',
                     }}
@@ -1101,8 +1102,8 @@ export default function AdministrativeRequestsPage() {
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: 16,
-            border: '2px solid #1E293B',
-            boxShadow: '4px 4px 0 #1E293B',
+            border: '1.5px solid #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
             padding: 28,
           }}
         >
@@ -1274,8 +1275,8 @@ export default function AdministrativeRequestsPage() {
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: 16,
-            border: '2px solid #1E293B',
-            boxShadow: '4px 4px 0 #1E293B',
+            border: '1.5px solid #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
             padding: 28,
           }}
         >
@@ -1426,8 +1427,8 @@ export default function AdministrativeRequestsPage() {
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: 16,
-            border: '2px solid #1E293B',
-            boxShadow: '4px 4px 0 #1E293B',
+            border: '1.5px solid #1E293B',
+            boxShadow: '2px 2px 0 #1E293B',
             padding: 28,
           }}
         >

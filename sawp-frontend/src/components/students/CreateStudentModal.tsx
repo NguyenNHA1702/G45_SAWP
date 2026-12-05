@@ -123,8 +123,8 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
     }
 
     const code = formData.studentCode.trim().toUpperCase();
-    if (!/^[A-Z0-9_-]{3,30}$/.test(code)) {
-      toast.error('Mã học sinh chỉ được chứa chữ cái, chữ số, dấu gạch ngang (-) và gạch dưới (_) từ 3 đến 30 ký tự!');
+    if (!/^HS[A-Z0-9_-]{1,28}$/.test(code)) {
+      toast.error('Mã học sinh phải bắt đầu bằng "HS", dài 3-30 ký tự, chỉ gồm chữ cái in hoa, chữ số, dấu (-) và gạch dưới (_).');
       return;
     }
 
@@ -216,8 +216,8 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
       return;
     }
 
-    if (cccd && !/^\d{9}(\d{3})?$/.test(cccd)) {
-      toast.error('Số CCCD/CMND phụ huynh phải gồm 9 hoặc 12 chữ số!');
+    if (cccd && !/^\d{12}$/.test(cccd)) {
+      toast.error('Số CCCD phụ huynh phải gồm đúng 12 chữ số!');
       return;
     }
 

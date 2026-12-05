@@ -1098,23 +1098,23 @@ public class StudentServiceTests : TestBase
     }
 
     [Fact]
-    public async Task UTCID01_LinkGuardian_ExistingRecord_AddsNonPrimaryLink()
+    public async Task UTCID01_LinkGuardian_WhenStudentAlreadyHasGuardian_ReturnsMSG01()
     {
         var (_, links, _) = SetupStudentWithGuardians();
 
         var result = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto { GuardianId = 7, Relationship = 3 }, 10);
 
-        result.Code.Should().Be(SystemMessages.MSG08.Code);
-        links.Should().ContainSingle(l => l.GuardianId == 7).Which.IsPrimaryContact.Should().BeFalse();
-        links.Single(l => l.GuardianId == 5).IsPrimaryContact.Should().BeTrue();
-        AuditServiceMock.Verify(a => a.LogActionAsync(10, AuditActions.StudentGuardianLink, It.IsAny<string>(), "1:7",
-            It.IsAny<object?>(), It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        links.Should().HaveCount(2);
     }
 
     [Fact]
     public async Task UTCID02_LinkGuardian_NewGuardianWithKnownEmail_ReusesRecord_NoAccount()
     {
-        var (guardians, links, _) = SetupStudentWithGuardians();
+        var (guardians, links, student) = SetupStudentWithGuardians();
+        links.Clear();
+        student.StudentGuardians.Clear();
         var users = new List<User>();
         SetupRepository(users);
 
@@ -1122,24 +1122,28 @@ public class StudentServiceTests : TestBase
         {
             NewGuardian = new GuardianInputDto { FullName = "Le Van Chu", Email = "CHU@example.com", PhoneNumber = "0999999999" },
             Relationship = 3
-        });
+        }, 10);
 
         result.Success.Should().BeTrue();
         guardians.Should().HaveCount(3, "the record with the same email is reused");
-        links.Should().Contain(l => l.GuardianId == 7);
+        links.Should().ContainSingle(l => l.GuardianId == 7 && l.IsPrimaryContact);
         guardians.Single(g => g.Id == 7).PhoneNumber.Should().Be("0999999999", "only an empty field is filled");
         users.Should().BeEmpty();
+        AuditServiceMock.Verify(a => a.LogActionAsync(10, AuditActions.StudentGuardianLink, It.IsAny<string>(), "1:7",
+            It.IsAny<object?>(), It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     public async Task UTCID03_LinkGuardian_SamePhoneOnly_CreatesNewRecord()
     {
-        var (guardians, _, _) = SetupStudentWithGuardians();
+        var (guardians, links, student) = SetupStudentWithGuardians();
+        links.Clear();
+        student.StudentGuardians.Clear();
 
         var result = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
         {
             NewGuardian = new GuardianInputDto { FullName = "Nguoi Khac", PhoneNumber = "0902222222" },
-            Relationship = 4
+            Relationship = 3
         });
 
         result.Success.Should().BeTrue();

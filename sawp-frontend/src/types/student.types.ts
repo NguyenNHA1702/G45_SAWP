@@ -100,6 +100,7 @@ export interface ImportStudentRowDto {
   dateOfBirth: string;
   gender: string;
   className?: string;
+  residentialArea?: string;
   guardianName?: string;
   guardianPhone?: string;
   guardianIdentityCard?: string;

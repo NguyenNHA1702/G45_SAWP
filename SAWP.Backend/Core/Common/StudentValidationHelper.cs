@@ -16,24 +16,29 @@ public static class StudentValidationHelper
         "yyyy/MM/dd"
     };
 
-    private static readonly Regex StudentCodeRegex = new(@"^[A-Z0-9_-]{3,30}$", RegexOptions.Compiled);
+    private static readonly string[] ExcelSlashDateFormats =
+    {
+        "dd/MM/yyyy",
+        "d/M/yyyy"
+    };
+
+    private static readonly Regex StudentCodeRegex = new(@"^HS[A-Z0-9_-]{1,28}$", RegexOptions.Compiled);
     private static readonly Regex UsernameRegex = new(@"^[A-Za-z0-9][A-Za-z0-9._-]{1,48}[A-Za-z0-9]$", RegexOptions.Compiled);
     private static readonly Regex EmailLocalPartRegex = new(@"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+$", RegexOptions.Compiled);
     private static readonly Regex EmailDomainLabelRegex = new(@"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$", RegexOptions.Compiled);
     private static readonly Regex EmailTldRegex = new(@"^[A-Za-z]{2,}$", RegexOptions.Compiled);
     private static readonly Regex PhoneRegex = new(@"^0\d{9}$", RegexOptions.Compiled);
-    private static readonly Regex IdentityCardRegex = new(@"^\d{9}(\d{3})?$", RegexOptions.Compiled);
-    private static readonly Regex ValidPersonNameRegex = new(@"^[\p{L}\s'\-.]+$", RegexOptions.Compiled);
+    private static readonly Regex IdentityCardRegex = new(@"^\d{12}$", RegexOptions.Compiled);
+    private static readonly Regex ValidPersonNameRegex = new(@"^[\p{L}\s]+$", RegexOptions.Compiled);
     private static readonly Regex ContainsLetterRegex = new(@"\p{L}", RegexOptions.Compiled);
     private static readonly Regex HtmlTagRegex = new(@"<[^>]*>", RegexOptions.Compiled);
     private static readonly Regex SectionSuffixRegex = new(@"^[A-Za-z]$", RegexOptions.Compiled);
 
     private static readonly HashSet<string> ValidRelationships = new(StringComparer.OrdinalIgnoreCase)
     {
-        "bố", "cha", "father",
-        "mẹ", "mother",
-        "người giám hộ", "phụ huynh", "guardian",
-        "ông", "bà"
+        "bố",
+        "mẹ",
+        "người giám hộ"
     };
 
     public static bool TryParseStrictDate(string? raw, out DateTime parsed)
@@ -44,6 +49,22 @@ public static class StudentValidationHelper
         return DateTime.TryParseExact(
             trimmed,
             StrictDateFormats,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out parsed);
+    }
+
+    /// <summary>
+    /// Strict Excel date parser: only accepts dd/MM/yyyy or d/M/yyyy (rejects dd-MM-yyyy and non-slash formats).
+    /// </summary>
+    public static bool TryParseExcelDateSlashOnly(string? raw, out DateTime parsed)
+    {
+        parsed = default;
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+        var trimmed = raw.Trim();
+        return DateTime.TryParseExact(
+            trimmed,
+            ExcelSlashDateFormats,
             CultureInfo.InvariantCulture,
             DateTimeStyles.None,
             out parsed);
@@ -68,7 +89,7 @@ public static class StudentValidationHelper
             return $"Trường {fieldLabel} không được chứa thẻ HTML.";
 
         if (!ValidPersonNameRegex.IsMatch(cleaned) || !ContainsLetterRegex.IsMatch(cleaned))
-            return $"Trường {fieldLabel} chỉ được chứa chữ cái, khoảng trắng và dấu (' - .), không được chứa chữ số hoặc ký tự đặc biệt.";
+            return $"Trường {fieldLabel} chỉ được chứa chữ cái và khoảng trắng, không được chứa chữ số hoặc ký tự đặc biệt.";
 
         return null;
     }
@@ -106,6 +127,25 @@ public static class StudentValidationHelper
             return true;
         }
         if (trimmed.Equals("Nữ", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("Nu", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("Female", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = "Nữ";
+            return true;
+        }
+        return false;
+    }
+
+    public static bool TryNormalizeStrictGender(string? raw, out string normalized)
+    {
+        normalized = string.Empty;
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+
+        var trimmed = raw.Trim();
+        if (trimmed.Equals("Nam", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = "Nam";
+            return true;
+        }
+        if (trimmed.Equals("Nữ", StringComparison.OrdinalIgnoreCase))
         {
             normalized = "Nữ";
             return true;
@@ -241,7 +281,7 @@ public static class StudentValidationHelper
 
     public static bool IsValidRelationship(string? relationship)
     {
-        if (string.IsNullOrWhiteSpace(relationship)) return true;
+        if (string.IsNullOrWhiteSpace(relationship)) return false;
         return ValidRelationships.Contains(relationship.Trim());
     }
 }
