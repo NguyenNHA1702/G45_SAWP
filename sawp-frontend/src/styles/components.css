@@ -246,6 +246,15 @@
 .data-table tbody tr:nth-child(even) td {
   background-color: #fafaf9;
 }
+.data-table tbody tr.import-row--duplicate td {
+  background-color: #fce7f3;
+}
+.data-table tbody tr.import-row--invalid td {
+  background-color: #fee2e2;
+}
+.data-table tbody tr.import-row--overage td {
+  background-color: #fef3c7;
+}
 .data-table tbody tr:last-child td {
   border-bottom: none;
 }

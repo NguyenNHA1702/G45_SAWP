@@ -211,7 +211,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
               </span>
             )}
             {invalidRows.length > 0 && (
-              <span className="badge badge--amber">
+              <span className="badge" style={{ backgroundColor: '#FEE2E2', color: '#991B1B', borderColor: '#F87171' }}>
                 <AlertCircle size={14} /> Lỗi / Thiếu dữ liệu: <strong>{invalidRows.length}</strong>
               </span>
             )}
@@ -239,17 +239,15 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
               <tbody>
                 {parsedRows.map((r) => {
                   const isUnconfirmedOverAge = r.isValid && !r.isDuplicate && r.allowAgeException && !allowOverAgeException;
+                  const rowClass = r.isDuplicate
+                    ? 'import-row--duplicate'
+                    : !r.isValid
+                    ? 'import-row--invalid'
+                    : isUnconfirmedOverAge
+                    ? 'import-row--overage'
+                    : undefined;
                   return (
-                    <tr
-                      key={r.rowNumber}
-                      style={{
-                        backgroundColor: r.isDuplicate
-                          ? 'var(--color-secondary-soft)'
-                          : !r.isValid || isUnconfirmedOverAge
-                          ? 'var(--color-tertiary-soft)'
-                          : undefined,
-                      }}
-                    >
+                    <tr key={r.rowNumber} className={rowClass}>
                       <td>{r.rowNumber}</td>
                       <td style={{ fontWeight: 700 }}>{r.studentCode}</td>
                       <td>
@@ -258,7 +256,9 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                             {r.errorMessage?.includes('tệp Excel') ? 'Trùng trong file' : 'Đã có trong hệ thống'}
                           </span>
                         ) : !r.isValid ? (
-                          <span className="badge badge--amber">Không hợp lệ</span>
+                          <span className="badge" style={{ backgroundColor: '#FEE2E2', color: '#991B1B', borderColor: '#F87171' }}>
+                            Không hợp lệ
+                          </span>
                         ) : r.allowAgeException ? (
                           <span className="badge badge--amber">
                             {allowOverAgeException ? 'Hợp lệ (Ngoại lệ quá tuổi)' : 'Quá tuổi (Chờ xác nhận)'}
