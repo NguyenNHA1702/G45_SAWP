@@ -1,0 +1,85 @@
+using FluentAssertions;
+using Infrastructure.Data;
+
+namespace SAWP.UnitTests;
+
+/// <summary>
+/// The demo data rules of SeedData/demo-data.yaml. docs/demo/seed_demo_via_api.py applies the same rules;
+/// Dump_matches_the_python_script (run with SAWP_SEED_DUMP=path) writes the lines that
+/// `python3 docs/demo/seed_demo_via_api.py --dump-rules` prints, so the two can be compared with diff.
+/// </summary>
+public class DemoSeedDataTests
+{
+    private readonly DemoSeedData _data = DemoSeedData.Load();
+
+    [Fact]
+    public void Yaml_describes_all_classes_and_students()
+    {
+        _data.Classes.Should().HaveCount(7);
+        _data.StudentCount.Should().Be(159);
+        _data.Accounts.Select(a => a.Username).Should().Contain(new[] { "admin", "board1", "office1", "kitchen1", "parent1" });
+        _data.Teachers.Should().HaveCount(13);
+    }
+
+    [Fact]
+    public void Demo_child_belongs_to_parent1_and_the_sibling_links_point_at_existing_students()
+    {
+        var first = _data.Student(1);
+        first.ClassName.Should().Be("1A");
+        first.GuardianEmail.Should().Be("parent1@gmail.com");
+        foreach (var link in _data.Students.SiblingLinks)
+        {
+            link.Student.Should().BeInRange(1, _data.StudentCount);
+            link.GuardianOf.Should().BeInRange(1, _data.StudentCount);
+        }
+        _data.Student(31).ClassName.Should().Be("1B");
+    }
+
+    [Fact]
+    public void Generated_students_are_unique_and_valid()
+    {
+        var rows = Enumerable.Range(1, _data.StudentCount).Select(_data.Student).ToList();
+        rows.Select(r => r.Code).Should().OnlyHaveUniqueItems();
+        rows.Select(r => r.GuardianIdentityCard).Should().OnlyHaveUniqueItems();
+        rows.Where(r => r.GuardianEmail != null).Select(r => r.GuardianEmail).Should().OnlyHaveUniqueItems();
+        foreach (var r in rows) r.FullName.Replace(" ", "").All(char.IsLetter).Should().BeTrue(r.FullName);
+    }
+
+    [Fact]
+    public void School_days_skip_holidays_and_include_makeup_saturdays()
+    {
+        var days = _data.SchoolDays();
+        days.Should().NotContain(new DateTime(2026, 11, 20));
+        days.Should().Contain(new DateTime(2026, 10, 17));
+        days.Should().OnlyContain(d => d >= new DateTime(2026, 10, 5) && d <= new DateTime(2026, 11, 30));
+    }
+
+    [Fact]
+    public void Leave_days_are_excused_for_the_demo_child()
+    {
+        foreach (var d in _data.Leave.DayIndices)
+        {
+            _data.AttendanceStatus(_data.Leave.Student, d, 0).Should().Be("ExcusedAbsence");
+            _data.AttendanceStatus(_data.Leave.Student, d, 1).Should().Be("ExcusedAbsence");
+        }
+    }
+
+    [Fact]
+    public void Dump_matches_the_python_script()
+    {
+        var path = Environment.GetEnvironmentVariable("SAWP_SEED_DUMP");
+        if (string.IsNullOrEmpty(path)) return;
+        var days = _data.SchoolDays();
+        var lines = new List<string> { $"days|{days.Count}|{days[0]:yyyy-MM-dd}|{days[^1]:yyyy-MM-dd}" };
+        var letter = new Dictionary<string, string> { ["Present"] = "P", ["ExcusedAbsence"] = "E", ["UnexcusedAbsence"] = "U", ["Late"] = "L" };
+        for (var n = 1; n <= _data.StudentCount; n++)
+        {
+            var r = _data.Student(n);
+            var att = string.Concat(Enumerable.Range(0, days.Count).SelectMany(d => new[] { 0, 1 }.Select(s => letter[_data.AttendanceStatus(n, d, s)])));
+            lines.Add(string.Join("|", n, r.Code, r.FullName, r.BirthDate.ToString("yyyy-MM-dd"), r.Gender, r.Area, r.SpecialNeeds.ToString().ToLowerInvariant(),
+                r.GuardianName, r.GuardianPhone, r.GuardianEmail ?? "-", r.GuardianIdentityCard, r.GuardianOccupation, r.GuardianAddress, r.Relationship, r.ClassName,
+                _data.LunchRegistered(n).ToString().ToLowerInvariant(), _data.LunchMeal(n), att));
+        }
+        File.WriteAllLines(path, lines);
+    }
+}

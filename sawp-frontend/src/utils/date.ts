@@ -1,10 +1,51 @@
 const pad = (n: number) => String(n).padStart(2, '0');
 
+let clockOffsetMs = 0;
+
+/** Returns the current school Date, shifted by any active /api/dev/clock override. */
+export const schoolNow = (): Date => new Date(Date.now() + clockOffsetMs);
+
+/**
+ * Syncs the frontend clock offset with the backend /api/dev/clock endpoint (dev only).
+ * Silently no-ops if the endpoint is disabled (404) or unreachable.
+ */
+export const syncDevClock = async (): Promise<void> => {
+  try {
+    const base = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
+    const url = `${base.replace(/\/$/, '')}/dev/clock`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 800);
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return;
+    const data = (await res.json()) as { schoolNow?: string; isOverridden?: boolean };
+    if (data.isOverridden && data.schoolNow) {
+      const targetMs = new Date(data.schoolNow).getTime();
+      if (!Number.isNaN(targetMs)) {
+        clockOffsetMs = targetMs - Date.now();
+        return;
+      }
+    }
+    clockOffsetMs = 0;
+  } catch {
+    // Ignore when backend is offline or dev clock is disabled
+  }
+};
+
+/**
+ * Keeps the frontend clock offset in step with runtime changes to /api/dev/clock (dev only).
+ * Polls every few seconds, so a clock change in the backend reaches open pages without a reload.
+ */
+export const startDevClockSync = (intervalMs = 5000): void => {
+  if (!import.meta.env.DEV) return;
+  setInterval(() => void syncDevClock(), intervalMs);
+};
+
 /** Date -> "yyyy-MM-dd" theo giờ máy (không dùng toISOString vì bị lệch UTC) */
 export const toIsoDate = (d: Date): string =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-export const todayIso = (): string => toIsoDate(new Date());
+export const todayIso = (): string => toIsoDate(schoolNow());
 
 export const toLocalDateIso = (dateInput: string | Date | null | undefined): string => {
   if (!dateInput) return '';
@@ -103,7 +144,7 @@ export const formatViTime = (iso: string): string => {
 };
 
 /** Tính ngày Thứ Hai của tuần kế tiếp (dạng YYYY-MM-DD theo giờ máy) */
-export const getNextMondayIso = (baseDate: Date = new Date()): string => {
+export const getNextMondayIso = (baseDate: Date = schoolNow()): string => {
   const d = new Date(baseDate);
   const day = d.getDay(); // 0 is Sunday, 1 is Monday, ..., 6 is Saturday
   const diff = day === 0 ? 1 : 8 - day;

@@ -237,17 +237,24 @@ app.UseResponseCompression();
 app.UseCors("AllowAll");
 
 // Auto apply pending migrations and seed reference data.
-// Demo data (accounts with a shared default password, sample students) is seeded only in
+// Demo accounts (shared default password), the school year and the bootstrap classes are seeded only in
 // Development, or when Seed:DemoData is true (e.g. a demo server); never enable it in production.
+// Seed:DemoData = true also seeds the demo students, lunch, attendance and menu catalog from
+// Infrastructure/Data/SeedData/demo-data.yaml. appsettings.Development.json turns it on; a developer who fills the
+// data with docs/demo/seed_demo_via_api.py instead sets "Seed": { "DemoData": false } in appsettings.Local.json.
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     await dbContext.Database.MigrateAsync();
     await DbInitializer.SeedRolesAsync(dbContext);
 
-    if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Seed:DemoData"))
+    if (app.Configuration.GetValue<bool>("Seed:DemoData"))
     {
-        await DbInitializer.SeedDemoDataAsync(dbContext);
+        await DbInitializer.SeedFullDemoAsync(dbContext);
+    }
+    else if (app.Environment.IsDevelopment())
+    {
+        await DbInitializer.SeedBootstrapAsync(dbContext);
     }
 
     var firstAdmin = app.Configuration.GetSection(FirstAdminOptions.SectionName).Get<FirstAdminOptions>();

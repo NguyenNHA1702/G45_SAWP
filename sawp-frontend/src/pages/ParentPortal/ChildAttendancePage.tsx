@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { attendanceApi } from '../../services/implementations/attendanceApi';
 import { asApiError } from '../../utils/apiError';
-import { monthRange, toIsoDate } from '../../utils/date';
+import { monthRange, schoolNow, toIsoDate } from '../../utils/date';
 import type { StudentAttendanceHistory } from '../../types/attendance.types';
 import { useParentChild } from '../../contexts/ParentChildContext';
 import { StudentAttendanceDetailView } from '../../components/attendance/StudentAttendanceDetailView';
@@ -14,7 +14,7 @@ export default function ChildAttendancePage() {
   const [params, setParams] = useSearchParams();
   const queryStudentId = Number(params.get('studentId'));
   const studentId = activeChildId || queryStudentId || 1;
-  const month = params.get('month') ?? toIsoDate(new Date()).slice(0, 7);
+  const month = params.get('month') ?? toIsoDate(schoolNow()).slice(0, 7);
   const [data, setData] = useState<StudentAttendanceHistory | null>(null);
 
   // Đồng bộ studentId vào URL nếu đổi con trên Header

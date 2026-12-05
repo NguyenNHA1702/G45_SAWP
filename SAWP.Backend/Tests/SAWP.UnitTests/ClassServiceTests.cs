@@ -20,7 +20,7 @@ public class ClassServiceTests : TestBase
 
     public ClassServiceTests()
     {
-        _service = new ClassService(UnitOfWorkMock.Object, AuditServiceMock.Object);
+        _service = new ClassService(UnitOfWorkMock.Object, AuditServiceMock.Object, SchoolClockStub());
         SetupRepository(new List<Notification>());
     }
 
