@@ -201,7 +201,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
             )}
             {invalidRows.length > 0 && (
               <span className="badge badge--amber">
-                <AlertCircle size={14} /> Thiếu dữ liệu: <strong>{invalidRows.length}</strong>
+                <AlertCircle size={14} /> Lỗi / Thiếu dữ liệu: <strong>{invalidRows.length}</strong>
               </span>
             )}
           </div>
@@ -215,13 +215,14 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                 <tr>
                   <th>Dòng</th>
                   <th>Mã HS</th>
+                  <th>Trạng thái &amp; Ghi chú lỗi</th>
                   <th>Họ và tên</th>
                   <th>Ngày sinh</th>
                   <th>Giới tính</th>
+                  <th>Địa chỉ thường trú</th>
                   <th>Lớp học</th>
                   <th>Phụ huynh</th>
                   <th>Hồ sơ phụ huynh</th>
-                  <th>Trạng thái</th>
                 </tr>
               </thead>
               <tbody>
@@ -238,9 +239,39 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   >
                     <td>{r.rowNumber}</td>
                     <td style={{ fontWeight: 700 }}>{r.studentCode}</td>
+                    <td style={{ minWidth: 210, maxWidth: 280, whiteSpace: 'normal' }}>
+                      {r.isDuplicate ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                          <span className="badge badge--pink">
+                            {r.errorMessage?.includes('tệp Excel') ? 'Trùng trong file' : 'Đã có trong hệ thống'}
+                          </span>
+                          {r.errorMessage && (
+                            <span style={{ fontSize: 'var(--fs-xs)', color: '#9D174D', lineHeight: 1.35 }}>
+                              {r.errorMessage}
+                            </span>
+                          )}
+                        </div>
+                      ) : !r.isValid ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+                          <span className="badge badge--amber">Không hợp lệ</span>
+                          {r.errorMessage && (
+                            <span style={{ fontSize: 'var(--fs-xs)', color: '#92400E', lineHeight: 1.35 }}>
+                              {r.errorMessage}
+                            </span>
+                          )}
+                        </div>
+                      ) : r.allowAgeException ? (
+                        <span className="badge badge--amber" title="Học sinh vượt quá 15 tuổi — cần xác nhận ngoại lệ trước khi nhập">
+                          Hợp lệ (Quá tuổi - Ngoại lệ)
+                        </span>
+                      ) : (
+                        <span className="badge badge--mint">Hợp lệ</span>
+                      )}
+                    </td>
                     <td>{r.fullName}</td>
                     <td>{formatDDMMYYYY(r.dateOfBirth)}</td>
                     <td>{r.gender}</td>
+                    <td>{r.residentialArea || '-'}</td>
                     <td>
                       {r.className ? (
                         <span className="badge badge--mint">Lớp {r.className}</span>
@@ -263,23 +294,6 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                     </td>
                     <td>
                       <GuardianMatchBadge row={r} />
-                    </td>
-                    <td>
-                      {r.isDuplicate ? (
-                        <span className="badge badge--pink" title={r.errorMessage || 'Mã học sinh đã tồn tại trong cơ sở dữ liệu hệ thống'}>
-                          {r.errorMessage?.includes('tệp Excel') ? 'Trùng trong file' : 'Đã có trong hệ thống'}
-                        </span>
-                      ) : !r.isValid ? (
-                        <span className="badge badge--amber" title={r.errorMessage}>
-                          Không hợp lệ
-                        </span>
-                      ) : r.allowAgeException ? (
-                        <span className="badge badge--amber" title="Học sinh vượt quá 15 tuổi — cần xác nhận ngoại lệ trước khi nhập">
-                          Hợp lệ (Quá tuổi - Ngoại lệ)
-                        </span>
-                      ) : (
-                        <span className="badge badge--mint">Hợp lệ</span>
-                      )}
                     </td>
                   </tr>
                 ))}
