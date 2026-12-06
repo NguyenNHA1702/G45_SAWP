@@ -8,7 +8,6 @@ public class GuardianInputDto
     /// <summary>Contact email of the guardian record; needed for an account later (BR-64).</summary>
     public string? Email { get; set; }
 
-    public string? IdentityCardNumber { get; set; }
     public string? Occupation { get; set; }
     public string? Address { get; set; }
     public int Relationship { get; set; } = 3; // RelationshipTypes.Guardian = 3
@@ -54,7 +53,6 @@ public class StudentGuardianItemDto
     public string FullName { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
     public string? Email { get; set; }
-    public string? IdentityCardNumber { get; set; }
     public string? Occupation { get; set; }
     public string? Address { get; set; }
     public int Relationship { get; set; }
@@ -123,6 +121,8 @@ public class ResolveDuplicateStudentDto
     public CreateStudentDto? NewStudentData { get; set; }
 }
 
+// Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+// validation messages or its result model unless the team agreed on the task; keep the rules listed there.
 public class ImportStudentRowDto
 {
     public int RowNumber { get; set; }
@@ -137,9 +137,8 @@ public class ImportStudentRowDto
     public string? SpecialNeedsNotes { get; set; }
     public string GuardianName { get; set; } = string.Empty;
     public string GuardianPhone { get; set; } = string.Empty;
-    public string GuardianIdentityCard { get; set; } = string.Empty;
     public string? GuardianEmail { get; set; }
-    public string Relationship { get; set; } = "Phụ huynh";
+    public string Relationship { get; set; } = string.Empty;
 
     /// <summary>Preview only (UC-09 step 3): "New", "Reused", "Conflict" or "None"; recomputed when the import is confirmed.</summary>
     public string GuardianMatch { get; set; } = "None";
@@ -152,6 +151,8 @@ public class ImportStudentRowDto
     public bool IsValid { get; set; } = true;
     public bool IsDuplicate { get; set; } = false;
     public string? ErrorMessage { get; set; }
+    /// <summary>Every check the row failed, one message each (ErrorMessage joins them).</summary>
+    public List<string> Errors { get; set; } = new();
 }
 
 public class ImportStudentsConfirmDto
@@ -187,7 +188,6 @@ public class GuardianRecordDto
     public string FullName { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
     public string? Email { get; set; }
-    public string? IdentityCardNumber { get; set; }
     public bool HasAccount { get; set; }
     public int LinkedStudentCount { get; set; }
 }
@@ -214,7 +214,6 @@ public class UpdateGuardianContactDto
     public string FullName { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
     public string? Email { get; set; }
-    public string? IdentityCardNumber { get; set; }
     public string? Occupation { get; set; }
     public string? Address { get; set; }
 }

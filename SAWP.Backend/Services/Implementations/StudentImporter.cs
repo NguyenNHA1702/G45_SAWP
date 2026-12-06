@@ -10,6 +10,8 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+// Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+// validation messages or its result model unless the team agreed on the task; keep the rules listed there.
 public class StudentImporter : IStudentImporter
 {
     private readonly IUnitOfWork _unitOfWork;
@@ -48,6 +50,17 @@ public class StudentImporter : IStudentImporter
                     new List<string> { $"Tệp Excel vượt quá giới hạn tối đa {MaxRowsPerSheet} dòng mỗi lần nhập." });
             }
 
+            // The template no longer has the guardian ID number column (column 7 was "CCCD phụ huynh"); an old file
+            // would shift every later column, so it is refused instead of misread
+            if (worksheet.Row(1).CellsUsed().Any(c => c.GetString().Contains("CCCD", StringComparison.OrdinalIgnoreCase)
+                                                   || c.GetString().Contains("CMND", StringComparison.OrdinalIgnoreCase)))
+            {
+                return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG41, new List<string>
+                {
+                    "Tệp Excel theo mẫu cũ (có cột CCCD phụ huynh). Hệ thống không còn lưu CCCD/CMND phụ huynh: vui lòng tải Mẫu Excel mới và nhập lại dữ liệu."
+                });
+            }
+
             var existingStudents = (await _unitOfWork.Repository<Student>().GetAllAsync(cancellationToken)).ToList();
             var existingStudentByCode = existingStudents
                 .GroupBy(s => s.StudentCode.ToUpperInvariant())
@@ -80,20 +93,18 @@ public class StudentImporter : IStudentImporter
             for (int r = 2; r <= range.RowCount(); r++)
             {
                 var row = worksheet.Row(r);
-                var rawCode = row.Cell(1).GetString()?.Trim() ?? string.Empty;
-                var studentCode = rawCode.ToUpperInvariant();
-                var rawFullName = row.Cell(2).GetString()?.Trim() ?? string.Empty;
-                var fullName = CapitalizeWords(rawFullName);
+                // Values are kept as typed, only leading/trailing spaces removed: a value that fails a check is
+                // reported for the user to correct, never changed to pass it
+                var studentCode = row.Cell(1).GetString()?.Trim() ?? string.Empty;
+                var fullName = row.Cell(2).GetString()?.Trim() ?? string.Empty;
                 var dobCell = row.Cell(3);
                 var dobRaw = dobCell.GetString()?.Trim() ?? string.Empty;
                 var rawGender = row.Cell(4).GetString()?.Trim() ?? string.Empty;
-                var rawGuardianName = row.Cell(5).GetString()?.Trim() ?? string.Empty;
-                var guardianName = CapitalizeWords(rawGuardianName);
+                var guardianName = row.Cell(5).GetString()?.Trim() ?? string.Empty;
                 var guardianPhone = row.Cell(6).GetString()?.Trim() ?? string.Empty;
-                var guardianIdCard = row.Cell(7).GetString()?.Trim() ?? string.Empty;
-                var relationship = row.Cell(8).GetString()?.Trim() ?? string.Empty;
-                var guardianEmail = row.Cell(9).GetString()?.Trim() ?? string.Empty;
-                var residentialArea = row.Cell(10).GetString()?.Trim() ?? string.Empty;
+                var relationship = row.Cell(7).GetString()?.Trim() ?? string.Empty;
+                var guardianEmail = row.Cell(8).GetString()?.Trim() ?? string.Empty;
+                var residentialArea = row.Cell(9).GetString()?.Trim() ?? string.Empty;
 
                 // Check if row is entirely empty
                 if (string.IsNullOrWhiteSpace(studentCode)
@@ -102,159 +113,69 @@ public class StudentImporter : IStudentImporter
                     && string.IsNullOrWhiteSpace(rawGender)
                     && string.IsNullOrWhiteSpace(guardianName)
                     && string.IsNullOrWhiteSpace(guardianPhone)
+                    && string.IsNullOrWhiteSpace(relationship)
+                    && string.IsNullOrWhiteSpace(guardianEmail)
                     && string.IsNullOrWhiteSpace(residentialArea))
                 {
                     continue;
                 }
 
-                var dobParsedOk = TryParseExcelBirthDate(dobCell, out var parsedDob);
-                var genderOk = StudentValidationHelper.TryNormalizeStrictGender(rawGender, out var normalizedGender);
+                // A date cell is read as its date; a text cell is checked as typed
+                var dobText = dobCell.DataType == XLDataType.DateTime && TryParseExcelBirthDate(dobCell, out var cellDate)
+                    ? cellDate.ToString("dd/MM/yyyy")
+                    : dobRaw;
 
                 var item = new ImportStudentRowDto
                 {
                     RowNumber = r,
                     StudentCode = studentCode,
                     FullName = fullName,
-                    DateOfBirth = dobParsedOk ? parsedDob.ToString("yyyy-MM-dd") : dobRaw,
-                    Gender = genderOk ? normalizedGender : rawGender,
+                    DateOfBirth = dobText,
+                    Gender = rawGender,
                     ClassName = string.Empty,
                     ResidentialArea = string.IsNullOrWhiteSpace(residentialArea) ? null : residentialArea,
                     GuardianName = guardianName,
                     GuardianPhone = guardianPhone,
-                    GuardianIdentityCard = guardianIdCard,
                     GuardianEmail = string.IsNullOrWhiteSpace(guardianEmail) ? null : guardianEmail,
                     Relationship = relationship,
                     IsValid = true,
                     IsDuplicate = false
                 };
 
-                var rowErrors = new List<string>();
+                var rowErrors = ValidateRowFields(item, schoolYearStartYear, allowOverAge: true, out var previewDob, out var overAge,
+                    phoneIsNumberCell: IsNumberCell(row.Cell(6)));
+                item.AllowAgeException = overAge;
+                if (previewDob != default)
+                {
+                    // The same date in one unambiguous form for the preview table and the confirm step
+                    item.DateOfBirth = previewDob.ToString("yyyy-MM-dd");
+                }
 
-                // 1. Validate Student Code (must start with HS)
-                if (string.IsNullOrWhiteSpace(studentCode))
+                // Duplicates are checked only for a well-formed code
+                if (StudentValidationHelper.IsValidStudentCode(studentCode))
                 {
-                    rowErrors.Add("Thiếu mã học sinh.");
-                }
-                else if (!StudentValidationHelper.IsValidStudentCode(studentCode))
-                {
-                    rowErrors.Add($"Mã học sinh '{studentCode}' không hợp lệ (bắt buộc bắt đầu bằng 'HS', chỉ gồm chữ, số, '-', '_', không khoảng trắng, dài 3-30 ký tự).");
-                }
-                else if (seenCodesInFile.Contains(studentCode))
-                {
-                    item.IsDuplicate = true;
-                    rowErrors.Add($"Mã học sinh '{studentCode}' bị trùng lặp trong tệp Excel.");
-                }
-                else if (existingCodesInDb.Contains(studentCode))
-                {
-                    item.IsDuplicate = true;
-                    if (existingStudentByCode.TryGetValue(studentCode, out var existingStudent))
+                    if (seenCodesInFile.Contains(studentCode))
                     {
-                        if (activeClassNameByStudentId.TryGetValue(existingStudent.Id, out var activeClsName))
-                        {
-                            item.ClassName = activeClsName;
-                        }
-                        else
-                        {
-                            item.ClassName = existingStudent.ClassAssignments?.FirstOrDefault(ca => ca.IsActive)?.Class?.ClassName ?? string.Empty;
-                        }
+                        item.IsDuplicate = true;
+                        rowErrors.Add($"Mã học sinh '{studentCode}' bị trùng lặp trong tệp Excel.");
                     }
-                    rowErrors.Add($"Mã học sinh '{studentCode}' đã tồn tại trong cơ sở dữ liệu hệ thống.");
-                }
-
-                // 2. Validate Full Name
-                var nameError = StudentValidationHelper.ValidateFullName(rawFullName, "họ và tên học sinh");
-                if (nameError != null)
-                {
-                    rowErrors.Add(nameError);
-                }
-
-                // 3. Validate Date of Birth (strict dd/MM/yyyy, reject dd-MM-yyyy)
-                if (!dobParsedOk)
-                {
-                    rowErrors.Add(string.IsNullOrWhiteSpace(dobRaw)
-                        ? "Thiếu ngày sinh học sinh."
-                        : $"Ngày sinh '{dobRaw}' không đúng định dạng bắt buộc dd/MM/yyyy (không dùng dd-MM-yyyy hoặc chữ).");
-                }
-                else
-                {
-                    var ageError = StudentValidationHelper.ValidateBirthDateAndAge(parsedDob, schoolYearStartYear, allowAgeException: false);
-                    if (ageError != null)
+                    else if (existingCodesInDb.Contains(studentCode.ToUpperInvariant()))
                     {
-                        if (StudentValidationHelper.IsOverPrimaryAge(parsedDob, schoolYearStartYear))
+                        item.IsDuplicate = true;
+                        if (existingStudentByCode.TryGetValue(studentCode.ToUpperInvariant(), out var existingStudent))
                         {
-                            item.AllowAgeException = true;
+                            item.ClassName = activeClassNameByStudentId.TryGetValue(existingStudent.Id, out var activeClsName)
+                                ? activeClsName
+                                : existingStudent.ClassAssignments?.FirstOrDefault(ca => ca.IsActive)?.Class?.ClassName ?? string.Empty;
                         }
-                        else
-                        {
-                            rowErrors.Add(ageError);
-                        }
+                        rowErrors.Add($"Mã học sinh '{studentCode}' đã tồn tại trong cơ sở dữ liệu hệ thống.");
                     }
-                }
-
-                // 4. Validate Gender (strict Nam / Nữ)
-                if (!genderOk)
-                {
-                    rowErrors.Add(string.IsNullOrWhiteSpace(rawGender)
-                        ? "Thiếu giới tính (chỉ chấp nhận 'Nam' hoặc 'Nữ')."
-                        : $"Giới tính '{rawGender}' không hợp lệ (chỉ chấp nhận 'Nam' hoặc 'Nữ').");
-                }
-
-                // 5. Validate Guardian Info (all required in Excel import)
-                if (string.IsNullOrWhiteSpace(rawGuardianName))
-                {
-                    rowErrors.Add("Thiếu Họ tên phụ huynh.");
-                }
-                else
-                {
-                    var gNameErr = StudentValidationHelper.ValidateFullName(rawGuardianName, "Họ tên phụ huynh");
-                    if (gNameErr != null)
-                    {
-                        rowErrors.Add(gNameErr);
-                    }
-                }
-
-                if (string.IsNullOrWhiteSpace(guardianPhone) || !StudentValidationHelper.IsValidPhone(guardianPhone))
-                {
-                    rowErrors.Add(string.IsNullOrWhiteSpace(guardianPhone)
-                        ? "Thiếu SĐT phụ huynh (bắt buộc đúng 10 chữ số, bắt đầu bằng 0)."
-                        : $"SĐT phụ huynh '{guardianPhone}' không hợp lệ (bắt buộc đúng 10 chữ số, bắt đầu bằng 0).");
-                }
-
-                if (string.IsNullOrWhiteSpace(guardianIdCard) || !StudentValidationHelper.IsValidIdentityCard(guardianIdCard))
-                {
-                    rowErrors.Add(string.IsNullOrWhiteSpace(guardianIdCard)
-                        ? "Thiếu số CCCD phụ huynh (bắt buộc đúng 12 chữ số)."
-                        : $"Số CCCD phụ huynh '{guardianIdCard}' không hợp lệ (bắt buộc đúng 12 chữ số).");
-                }
-
-                if (string.IsNullOrWhiteSpace(guardianEmail) || !GuardianMatcher.IsValidEmail(guardianEmail))
-                {
-                    rowErrors.Add(string.IsNullOrWhiteSpace(guardianEmail)
-                        ? "Thiếu Email phụ huynh (phải có đuôi @...)."
-                        : $"Email phụ huynh '{guardianEmail}' không hợp lệ.");
-                }
-
-                if (!StudentValidationHelper.IsValidRelationship(relationship))
-                {
-                    rowErrors.Add(string.IsNullOrWhiteSpace(relationship)
-                        ? "Thiếu mối quan hệ (chỉ chấp nhận: Bố, Mẹ, Người giám hộ)."
-                        : $"Mối quan hệ '{relationship}' không hợp lệ (chỉ chấp nhận: Bố, Mẹ, Người giám hộ).");
-                }
-
-                // 6. Validate Residential Area (Địa chỉ thường trú - required)
-                if (string.IsNullOrWhiteSpace(residentialArea))
-                {
-                    rowErrors.Add("Thiếu địa chỉ thường trú.");
-                }
-                else if (StudentValidationHelper.ContainsHtmlTags(residentialArea) || residentialArea.Length > 250)
-                {
-                    rowErrors.Add("Địa chỉ thường trú không hợp lệ (tối đa 250 ký tự, không chứa thẻ HTML).");
                 }
 
                 if (rowErrors.Count > 0)
                 {
                     // Existing DB duplicate with no other errors keeps IsValid=true, IsDuplicate=true for duplicate resolution UI
-                    if (item.IsDuplicate && rowErrors.Count == 1 && existingCodesInDb.Contains(studentCode) && !seenCodesInFile.Contains(studentCode))
+                    if (item.IsDuplicate && rowErrors.Count == 1 && existingCodesInDb.Contains(studentCode.ToUpperInvariant()) && !seenCodesInFile.Contains(studentCode))
                     {
                         item.IsValid = true;
                     }
@@ -262,6 +183,7 @@ public class StudentImporter : IStudentImporter
                     {
                         item.IsValid = false;
                     }
+                    item.Errors = rowErrors;
                     item.ErrorMessage = string.Join(" ", rowErrors);
                 }
                 else
@@ -330,7 +252,7 @@ public class StudentImporter : IStudentImporter
         bool checkCodeWithRepo = existingStudents == null;
 
         // UC-09: guardian records only, never user accounts. Existing records plus the ones created by this import,
-        // so that siblings in one file share a record (matched by identity card number or email, never phone).
+        // so that siblings in one file share a record (matched by the guardian-record email, never phone).
         var knownGuardians = (await _unitOfWork.Repository<Guardian>().GetAllAsync(cancellationToken)).ToList();
         var eligibleIds = new HashSet<Guardian>(ReferenceEqualityComparer.Instance);
 
@@ -349,109 +271,44 @@ public class StudentImporter : IStudentImporter
                 // 1. Thêm danh sách Student trong chunk
                 foreach (var row in chunk)
                 {
-                    var code = (row.StudentCode ?? string.Empty).Trim().ToUpperInvariant();
-                    if (!StudentValidationHelper.IsValidStudentCode(code))
-                    {
-                        result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: Mã học sinh '{code}' không hợp lệ (3-30 ký tự, không khoảng trắng).");
-                        continue;
-                    }
-
-                    var nameErr = StudentValidationHelper.ValidateFullName(row.FullName, "Họ và tên học sinh");
-                    if (nameErr != null)
-                    {
-                        result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: {nameErr}");
-                        continue;
-                    }
-
-                    if (!StudentValidationHelper.TryParseStrictDate(row.DateOfBirth, out var parsedDob))
-                    {
-                        result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: Ngày sinh '{row.DateOfBirth}' không hợp lệ (định dạng yêu cầu dd/MM/yyyy hoặc yyyy-MM-dd).");
-                        continue;
-                    }
-
+                    var code = (row.StudentCode ?? string.Empty).Trim();
                     var schoolYearStartYear = schoolYear?.StartDate.Year ?? DateTime.UtcNow.Year;
-                    var allowRowAgeException = request.AllowAgeException;
-                    var ageErr = StudentValidationHelper.ValidateBirthDateAndAge(parsedDob, schoolYearStartYear, allowRowAgeException);
-                    if (ageErr != null)
-                    {
-                        result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: {ageErr}");
-                        continue;
-                    }
+                    var rowErrors = ValidateRowFields(row, schoolYearStartYear, request.AllowAgeException, out var parsedDob, out _,
+                        confirmStep: true);
 
-                    if (!StudentValidationHelper.TryNormalizeGender(row.Gender, out var normalizedGender))
+                    if (rowErrors.Count == 0)
                     {
-                        result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: Giới tính '{row.Gender}' không hợp lệ (chỉ chấp nhận 'Nam' hoặc 'Nữ').");
-                        continue;
-                    }
-
-                    var hasAnyGuardianContact = !string.IsNullOrWhiteSpace(row.GuardianPhone)
-                        || !string.IsNullOrWhiteSpace(row.GuardianEmail)
-                        || !string.IsNullOrWhiteSpace(row.GuardianIdentityCard);
-                    if (hasAnyGuardianContact && string.IsNullOrWhiteSpace(row.GuardianName))
-                    {
-                        result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: Thiếu Họ tên phụ huynh khi đã nhập SĐT/Email/CCCD.");
-                        continue;
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(row.GuardianName))
-                    {
-                        var gNameErr = StudentValidationHelper.ValidateFullName(row.GuardianName, "Họ tên phụ huynh");
-                        if (gNameErr != null)
+                        var isCodeExisting = existingCodesInDb.Contains(code.ToUpperInvariant())
+                            || (checkCodeWithRepo && await _unitOfWork.Students.ExistsByStudentCodeAsync(code, null, cancellationToken));
+                        if (isCodeExisting)
                         {
-                            result.SkippedCount++;
-                            result.Errors.Add($"Dòng {row.RowNumber}: {gNameErr}");
-                            continue;
+                            rowErrors.Add($"Mã {code} đã tồn tại trong hệ thống, bỏ qua.");
                         }
                     }
 
-                    if (!StudentValidationHelper.IsValidPhone(row.GuardianPhone))
-                    {
-                        result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: SĐT phụ huynh '{row.GuardianPhone}' không hợp lệ (bắt buộc 10 chữ số, bắt đầu bằng 0).");
-                        continue;
-                    }
-
-                    if (!StudentValidationHelper.IsValidIdentityCard(row.GuardianIdentityCard))
-                    {
-                        result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: Số CCCD phụ huynh '{row.GuardianIdentityCard}' không hợp lệ (bắt buộc 12 chữ số).");
-                        continue;
-                    }
-
-                    var isCodeExisting = existingCodesInDb.Contains(code) || (checkCodeWithRepo && await _unitOfWork.Students.ExistsByStudentCodeAsync(code, null, cancellationToken));
-                    if (isCodeExisting)
-                    {
-                        result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: Mã {code} đã tồn tại trong hệ thống, bỏ qua.");
-                        continue;
-                    }
-
                     // Matching is recomputed here; the preview sent by the client is not trusted
-                    var match = GuardianMatcher.Match(row.GuardianName, row.GuardianEmail, row.GuardianIdentityCard, knownGuardians);
+                    var match = rowErrors.Count == 0
+                        ? GuardianMatcher.Match(row.GuardianName, row.GuardianEmail, knownGuardians)
+                        : new GuardianMatch(GuardianMatchKind.None, null, null);
                     if (match.Kind == GuardianMatchKind.Conflict)
                     {
-                        result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: {match.Note} Học sinh {code} chưa được nhập.");
-                        continue;
+                        rowErrors.Add($"{match.Note} Học sinh {code} chưa được nhập.");
                     }
-                    if (!string.IsNullOrWhiteSpace(row.GuardianEmail) && !GuardianMatcher.IsValidEmail(row.GuardianEmail))
+
+                    if (rowErrors.Count > 0)
                     {
                         result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: email phụ huynh không hợp lệ. Học sinh {code} chưa được nhập.");
+                        result.Errors.Add($"Dòng {row.RowNumber}: {string.Join(" ", rowErrors)}");
                         continue;
                     }
-                    existingCodesInDb.Add(code);
+
+                    StudentValidationHelper.TryNormalizeGender(row.Gender, out var normalizedGender);
+                    existingCodesInDb.Add(code.ToUpperInvariant());
 
                     var student = new Student
                     {
                         StudentCode = code,
-                        FullName = CapitalizeWords(row.FullName),
+                        FullName = row.FullName.Trim(),
                         DateOfBirth = parsedDob,
                         Gender = normalizedGender,
                         EnrollmentDate = DateTime.UtcNow,
@@ -471,17 +328,16 @@ public class StudentImporter : IStudentImporter
                     if (match.Kind == GuardianMatchKind.Reused)
                     {
                         guardian = match.Record!;
-                        GuardianMatcher.FillEmptyFields(guardian, row.GuardianPhone, row.GuardianEmail, row.GuardianIdentityCard);
+                        GuardianMatcher.FillEmptyFields(guardian, row.GuardianPhone, row.GuardianEmail);
                         result.GuardiansReused++;
                     }
                     else if (match.Kind == GuardianMatchKind.New)
                     {
                         guardian = new Guardian
                         {
-                            FullName = CapitalizeWords(row.GuardianName),
+                            FullName = row.GuardianName.Trim(),
                             PhoneNumber = string.IsNullOrWhiteSpace(row.GuardianPhone) ? null : row.GuardianPhone.Trim(),
                             Email = string.IsNullOrWhiteSpace(row.GuardianEmail) ? null : row.GuardianEmail.Trim(),
-                            IdentityCardNumber = row.GuardianIdentityCard?.Trim() ?? string.Empty,
                             CreatedAt = DateTime.UtcNow
                         };
                         await _unitOfWork.Repository<Guardian>().AddAsync(guardian, cancellationToken);
@@ -521,7 +377,9 @@ public class StudentImporter : IStudentImporter
                         {
                             StudentId = student.Id,
                             GuardianId = guardian.Id,
-                            Relationship = ParseRelationship(row.Relationship),
+                            Relationship = StudentValidationHelper.TryParseRelationship(row.Relationship, out var relationshipType)
+                                ? relationshipType
+                                : RelationshipTypes.Guardian,
                             IsPrimaryContact = true
                         }, cancellationToken);
                     }
@@ -572,7 +430,6 @@ public class StudentImporter : IStudentImporter
             "Giới tính (Nam/Nữ) (*)",
             "Họ tên phụ huynh (*)",
             "SĐT phụ huynh (10 số) (*)",
-            "CCCD phụ huynh (12 số) (*)",
             "Quan hệ (Bố/Mẹ/Người giám hộ) (*)",
             "Email phụ huynh (*)",
             "Địa chỉ thường trú (*)"
@@ -591,9 +448,9 @@ public class StudentImporter : IStudentImporter
         // Sample Data Rows
         var sampleRows = new[]
         {
-            new[] { "HS2026001", "Nguyễn Văn An", "15/05/2020", "Nam", "Nguyễn Văn Nam", "0912345678", "001200123456", "Bố", "nguyenvannam@example.com", "Số 12 Phố Huế, Hai Bà Trưng, Hà Nội" },
-            new[] { "HS2026002", "Trần Thị Mai", "22/08/2020", "Nữ", "Trần Đình Khang", "0987654321", "001200987654", "Bố", "trandinhkhang@example.com", "Số 45 Cầu Giấy, Cầu Giấy, Hà Nội" },
-            new[] { "HS2026003", "Lê Gia Bảo", "10/03/2020", "Nam", "Phạm Thu Hương", "0944556677", "001200334455", "Mẹ", "phamthuhuong@example.com", "Số 88 Nguyễn Trãi, Thanh Xuân, Hà Nội" }
+            new[] { "HS2026001", "Nguyễn Văn An", "15/05/2020", "Nam", "Nguyễn Văn Nam", "0912345678", "Bố", "nguyenvannam@example.com", "Số 12 Phố Huế, Hai Bà Trưng, Hà Nội" },
+            new[] { "HS2026002", "Trần Thị Mai", "22/08/2020", "Nữ", "Trần Đình Khang", "0987654321", "Bố", "trandinhkhang@example.com", "Số 45 Cầu Giấy, Cầu Giấy, Hà Nội" },
+            new[] { "HS2026003", "Lê Gia Bảo", "10/03/2020", "Nam", "Phạm Thu Hương", "0944556677", "Mẹ", "phamthuhuong@example.com", "Số 88 Nguyễn Trãi, Thanh Xuân, Hà Nội" }
         };
 
         for (int r = 0; r < sampleRows.Length; r++)
@@ -604,6 +461,12 @@ public class StudentImporter : IStudentImporter
             }
         }
 
+        // Code and phone columns are Text, so a typed "0912345678" keeps its leading zero
+        foreach (var textColumn in new[] { 1, 6 })
+        {
+            worksheet.Column(textColumn).Style.NumberFormat.Format = "@";
+        }
+
         worksheet.Columns().AdjustToContents();
 
         using var memoryStream = new MemoryStream();
@@ -612,26 +475,157 @@ public class StudentImporter : IStudentImporter
     }
 
     /// <summary>
+    /// The field checks of one import row, shared by the preview and the confirm step (one rule per field). Values are
+    /// checked as typed, only leading/trailing spaces ignored, and every failing check is reported, not only the
+    /// first. <paramref name="allowOverAge"/>: an over-age student (BR-01 exception) is flagged in
+    /// <paramref name="overAge"/> instead of reported. The number-cell flag comes from the preview, which sees the cells.
+    /// The date of birth is dd/MM/yyyy in the file; at the confirm step it comes back as the preview's yyyy-MM-dd.
+    /// </summary>
+    private static List<string> ValidateRowFields(
+        ImportStudentRowDto row, int schoolYearStartYear, bool allowOverAge, out DateTime dob, out bool overAge,
+        bool phoneIsNumberCell = false, bool confirmStep = false)
+    {
+        var errors = new List<string>();
+        dob = default;
+        overAge = false;
+
+        var code = row.StudentCode?.Trim() ?? string.Empty;
+        if (code.Length == 0)
+        {
+            errors.Add("Thiếu mã học sinh.");
+        }
+        else if (!StudentValidationHelper.IsValidStudentCode(code))
+        {
+            errors.Add($"Mã học sinh '{code}' không hợp lệ ({StudentValidationHelper.StudentCodeRule}).");
+        }
+
+        var nameError = StudentValidationHelper.ValidateFullName(row.FullName, "họ và tên học sinh");
+        if (nameError != null)
+        {
+            errors.Add(nameError);
+        }
+
+        var dobText = row.DateOfBirth?.Trim() ?? string.Empty;
+        if (dobText.Length == 0)
+        {
+            errors.Add("Thiếu ngày sinh học sinh.");
+        }
+        else if (!StudentValidationHelper.TryParseExcelDateSlashOnly(dobText, out dob)
+                 && !(confirmStep && DateTime.TryParseExact(dobText, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                     System.Globalization.DateTimeStyles.None, out dob)))
+        {
+            errors.Add($"Ngày sinh '{dobText}' không đúng định dạng bắt buộc dd/MM/yyyy (không dùng dd-MM-yyyy hoặc chữ).");
+        }
+        else
+        {
+            var ageError = StudentValidationHelper.ValidateBirthDateAndAge(dob, schoolYearStartYear, allowAgeException: false);
+            if (ageError != null)
+            {
+                if (StudentValidationHelper.IsOverPrimaryAge(dob, schoolYearStartYear))
+                {
+                    overAge = true;
+                    if (!allowOverAge) errors.Add(ageError);
+                }
+                else
+                {
+                    errors.Add(ageError);
+                }
+            }
+        }
+
+        var gender = row.Gender?.Trim() ?? string.Empty;
+        if (!StudentValidationHelper.TryNormalizeGender(gender, out _))
+        {
+            errors.Add(gender.Length == 0
+                ? "Thiếu giới tính (chỉ chấp nhận 'Nam' hoặc 'Nữ')."
+                : $"Giới tính '{gender}' không hợp lệ (chỉ chấp nhận đúng 'Nam' hoặc 'Nữ').");
+        }
+
+        // Guardian (UC-09 A3): every import row has one guardian with all contact fields (one guardian per student)
+        var guardianName = row.GuardianName?.Trim() ?? string.Empty;
+        var phone = row.GuardianPhone?.Trim() ?? string.Empty;
+        var email = row.GuardianEmail?.Trim() ?? string.Empty;
+        var relationship = row.Relationship?.Trim() ?? string.Empty;
+
+        if (guardianName.Length == 0)
+        {
+            errors.Add("Thiếu Họ tên phụ huynh.");
+        }
+        else if (StudentValidationHelper.ValidateFullName(guardianName, "họ tên phụ huynh") is { } guardianNameError)
+        {
+            errors.Add(guardianNameError);
+        }
+
+        if (!StudentValidationHelper.TryParseRelationship(relationship, out _))
+        {
+            var allowed = string.Join(", ", StudentValidationHelper.ImportRelationships.Keys);
+            errors.Add(relationship.Length == 0
+                ? $"Thiếu Quan hệ với học sinh (chấp nhận: {allowed})."
+                : $"Quan hệ '{relationship}' không hợp lệ (chấp nhận: {allowed}).");
+        }
+
+        // An invalid phone from a cell Excel stored as a number has most likely lost its leading zero: say so
+        // instead of the plain format message
+        if (phone.Length == 0)
+        {
+            errors.Add($"Thiếu SĐT phụ huynh ({SystemMessages.MSG122.Content})");
+        }
+        else if (!StudentValidationHelper.IsValidPhone(phone))
+        {
+            errors.Add(phoneIsNumberCell
+                ? NumberCellError("SĐT phụ huynh", phone)
+                : $"SĐT phụ huynh '{phone}': {SystemMessages.MSG122.Content}");
+        }
+
+        if (email.Length == 0)
+        {
+            errors.Add("Thiếu Email phụ huynh.");
+        }
+        else if (!GuardianMatcher.IsValidEmail(email))
+        {
+            errors.Add($"Email phụ huynh '{email}': {SystemMessages.MSG123.Content}");
+        }
+
+        // Permanent address of the student (required in the import)
+        var address = row.ResidentialArea?.Trim() ?? string.Empty;
+        if (address.Length == 0)
+        {
+            errors.Add("Thiếu địa chỉ thường trú.");
+        }
+        else if (TextValidationHelper.ValidateOptionalText(address, "địa chỉ thường trú", 250) is { } addressError)
+        {
+            errors.Add(addressError);
+        }
+
+        return errors;
+    }
+
+    private static bool IsNumberCell(IXLCell cell) => cell.DataType == XLDataType.Number;
+
+    private static string NumberCellError(string fieldLabel, string value) =>
+        $"{fieldLabel} '{value}' được Excel lưu dạng số nên có thể đã mất số 0 ở đầu. Hãy định dạng cột là Văn bản (Text) và nhập lại.";
+
+    /// <summary>
     /// Fills the guardian columns of the preview: new / reused / conflict and account eligibility. A guardian that a
     /// previous row of the same file creates is added to <paramref name="knownGuardians"/>, so siblings show "Reused".
     /// </summary>
     private static void PreviewGuardian(ImportStudentRowDto item, List<Guardian> knownGuardians)
     {
-        var match = GuardianMatcher.Match(item.GuardianName, item.GuardianEmail, item.GuardianIdentityCard, knownGuardians);
+        var match = GuardianMatcher.Match(item.GuardianName, item.GuardianEmail, knownGuardians);
         item.GuardianMatch = match.Kind.ToString();
         item.GuardianMatchNote = match.Note;
         switch (match.Kind)
         {
             case GuardianMatchKind.Conflict:
                 item.IsValid = false;
+                item.Errors = new List<string> { match.Note! };
                 item.ErrorMessage = match.Note;
                 break;
             case GuardianMatchKind.New:
                 knownGuardians.Add(new Guardian
                 {
                     FullName = item.GuardianName,
-                    Email = item.GuardianEmail,
-                    IdentityCardNumber = item.GuardianIdentityCard
+                    Email = item.GuardianEmail
                 });
                 item.GuardianEligibleForAccount = GuardianMatch.IsEligibleForAccount(item.GuardianEmail, null);
                 break;
@@ -639,15 +633,6 @@ public class StudentImporter : IStudentImporter
                 item.GuardianEligibleForAccount = GuardianMatch.IsEligibleForAccount(item.GuardianEmail, match.Record);
                 break;
         }
-    }
-
-    private static RelationshipTypes ParseRelationship(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text)) return RelationshipTypes.Guardian;
-        var lower = text.Trim().ToLowerInvariant();
-        if (lower == "bố") return RelationshipTypes.Father;
-        if (lower == "mẹ") return RelationshipTypes.Mother;
-        return RelationshipTypes.Guardian;
     }
 
     private static bool TryParseExcelBirthDate(IXLCell cell, out DateTime parsed)
@@ -665,18 +650,4 @@ public class StudentImporter : IStudentImporter
         return StudentValidationHelper.TryParseExcelDateSlashOnly(raw, out parsed);
     }
 
-    private static string CapitalizeWords(string? input)
-    {
-        if (string.IsNullOrWhiteSpace(input)) return string.Empty;
-        var words = input.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        for (int i = 0; i < words.Length; i++)
-        {
-            var w = words[i].ToLower();
-            if (w.Length > 0)
-            {
-                words[i] = char.ToUpper(w[0]) + (w.Length > 1 ? w.Substring(1) : string.Empty);
-            }
-        }
-        return string.Join(" ", words);
-    }
 }

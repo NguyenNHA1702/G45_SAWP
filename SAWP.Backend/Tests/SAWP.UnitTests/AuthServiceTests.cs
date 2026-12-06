@@ -146,7 +146,6 @@ public class AuthServiceTests : TestBase
             Guardian = new Guardian
             {
                 Id = 3,
-                IdentityCardNumber = "0123456789",
                 Occupation = "Kỹ sư",
                 Address = "123 Nguyen Trai, Ha Noi",
                 StudentGuardians = new List<StudentGuardian>
@@ -188,7 +187,6 @@ public class AuthServiceTests : TestBase
 
         // Guardian profile assertions
         result.Data.GuardianProfile.Should().NotBeNull();
-        result.Data.GuardianProfile!.IdentityCardNumber.Should().Be("0123456789");
         result.Data.GuardianProfile.Occupation.Should().Be("Kỹ sư");
         result.Data.GuardianProfile.Address.Should().Be("123 Nguyen Trai, Ha Noi");
         result.Data.GuardianProfile.Children.Should().HaveCount(1);
@@ -257,7 +255,6 @@ public class AuthServiceTests : TestBase
             Guardian = new Guardian
             {
                 Id = 12,
-                IdentityCardNumber = "0987654321",
                 Address = "Dia Chi Cu",
                 Occupation = "Nghe Cu"
             }

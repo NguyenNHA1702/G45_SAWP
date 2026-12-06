@@ -2,7 +2,7 @@ using Core.Enums;
 
 namespace Core.Entities;
 
-/// <summary>One guardian record in an account request (priv ERD row 29). Each row is decided on its own (BR-67).</summary>
+/// <summary>One guardian record in an account request. Each row is decided on its own (BR-67).</summary>
 public class AccountRequestItem
 {
     public int Id { get; set; }

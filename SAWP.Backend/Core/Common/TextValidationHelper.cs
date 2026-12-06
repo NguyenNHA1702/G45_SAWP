@@ -92,4 +92,28 @@ public static class TextValidationHelper
 
         return null;
     }
+
+    /// <summary>
+    /// Validates an optional text field: empty is allowed; otherwise no HTML or script and at most
+    /// <paramref name="maxLength"/> characters after trimming (the column length), so a long value gets a message
+    /// instead of a database error. Returns null if valid, or a Vietnamese error message.
+    /// </summary>
+    public static string? ValidateOptionalText(string? input, string fieldLabel, int maxLength)
+    {
+        var trimmed = input?.Trim();
+        if (string.IsNullOrEmpty(trimmed)) return null;
+
+        var label = $"{char.ToUpperInvariant(fieldLabel[0])}{fieldLabel[1..]}";
+        if (ContainsUnsafeHtmlOrScript(trimmed))
+        {
+            return $"{label} không được chứa thẻ HTML, ký tự '<', '>' hoặc mã kịch bản.";
+        }
+
+        if (trimmed.Length > maxLength)
+        {
+            return $"{label} không được vượt quá {maxLength} ký tự.";
+        }
+
+        return null;
+    }
 }

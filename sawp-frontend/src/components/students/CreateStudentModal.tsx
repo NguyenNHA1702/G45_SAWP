@@ -6,6 +6,8 @@ import { studentApi } from '../../services/implementations/studentApi';
 import type { CreateStudentDto, StudentProfileDto } from '../../types/student.types';
 import type { ClassSummaryDto } from '../../types/class.types';
 import { CustomSelect } from '../common/CustomSelect';
+import { STUDENT_CODE_REGEX, STUDENT_CODE_RULE, guardianFieldErrors, validatePersonFullName } from '../../utils/validation';
+import { toastErrors } from '../../utils/errorToast';
 
 /** What the form edits; sent to the API with the backend's field names (toCreateStudentPayload). */
 interface StudentFormState {
@@ -18,7 +20,6 @@ interface StudentFormState {
   parentFullName?: string;
   parentPhone?: string;
   parentEmail?: string;
-  parentIdentityCard?: string;
   parentRelationship?: string;
 }
 
@@ -31,7 +32,7 @@ const RELATIONSHIP_VALUE: Record<string, number> = { 'Bố': 1, 'Mẹ': 2, 'Ngư
 const toCreateStudentPayload = (f: StudentFormState): CreateStudentDto => {
   const guardianName = f.parentFullName?.trim();
   return {
-    studentCode: f.studentCode.trim().toUpperCase(),
+    studentCode: f.studentCode.trim(),
     fullName: f.fullName.trim(),
     dateOfBirth: f.dateOfBirth,
     gender: f.gender,
@@ -42,7 +43,6 @@ const toCreateStudentPayload = (f: StudentFormState): CreateStudentDto => {
           fullName: guardianName,
           phoneNumber: f.parentPhone?.trim() || undefined,
           email: f.parentEmail?.trim() || undefined,
-          identityCardNumber: f.parentIdentityCard?.trim() || undefined,
           relationship: RELATIONSHIP_VALUE[f.parentRelationship ?? ''] ?? 3,
           isPrimaryContact: true,
         }
@@ -68,12 +68,9 @@ const createInitialFormState = (): StudentFormState => ({
   parentFullName: '',
   parentPhone: '',
   parentEmail: '',
-  parentIdentityCard: '',
   parentRelationship: 'Bố',
 });
 
-const PERSON_NAME_REGEX = /^[\p{L}\s'\-.]+$/u;
-const HAS_LETTER_REGEX = /\p{L}/u;
 
 export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
   open,
@@ -100,7 +97,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
     setDupChecking(true);
     setDupWarning(null);
     try {
-      const res = await studentApi.checkDuplicate(code.trim().toUpperCase());
+      const res = await studentApi.checkDuplicate(code.trim());
       if (res.data?.isDuplicate) {
         setDupWarning(res.data.message || 'Mã học sinh đã tồn tại!');
       }
@@ -117,28 +114,23 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.studentCode.trim() || !formData.fullName.trim()) {
-      toast.error('Vui lòng điền đầy đủ Mã học sinh và Họ tên!');
-      return;
-    }
-
-    const code = formData.studentCode.trim().toUpperCase();
-    if (!/^HS[A-Z0-9_-]{1,28}$/.test(code)) {
-      toast.error('Mã học sinh phải bắt đầu bằng "HS", dài 3-30 ký tự, chỉ gồm chữ cái in hoa, chữ số, dấu (-) và gạch dưới (_).');
-      return;
-    }
-
-    const name = formData.fullName.trim().replace(/\s+/g, ' ');
-    if (name.length < 2 || name.length > 100) {
-      toast.error('Họ và tên học sinh phải có độ dài từ 2 đến 100 ký tự.');
-      return;
-    }
-    if (name.includes('<') || name.includes('>')) {
-      toast.error('Họ và tên học sinh không được chứa thẻ HTML!');
-      return;
-    }
-    if (!PERSON_NAME_REGEX.test(name) || !HAS_LETTER_REGEX.test(name)) {
-      toast.error("Họ và tên học sinh chỉ được chứa chữ cái, khoảng trắng và dấu (' - .), không được chứa chữ số hoặc ký tự đặc biệt!");
+    // Values are checked as typed (only leading/trailing spaces ignored) and every field error is shown together
+    const errors: string[] = [];
+    const code = formData.studentCode.trim();
+    if (!code) errors.push('Vui lòng nhập Mã học sinh.');
+    else if (!STUDENT_CODE_REGEX.test(code)) errors.push(`Mã học sinh '${code}' không hợp lệ (${STUDENT_CODE_RULE}).`);
+    const nameErr = validatePersonFullName(formData.fullName, 'Họ và tên học sinh');
+    if (nameErr) errors.push(nameErr);
+    if (!formData.dateOfBirth) errors.push('Vui lòng chọn ngày sinh của học sinh!');
+    errors.push(
+      ...guardianFieldErrors({
+        fullName: formData.parentFullName ?? '',
+        phoneNumber: formData.parentPhone ?? '',
+        email: formData.parentEmail ?? '',
+      }),
+    );
+    if (errors.length > 0) {
+      toastErrors(errors);
       return;
     }
 
@@ -149,11 +141,6 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
         toast.error(`Lớp ${targetCls.className} đã đủ sĩ số (${enrolled}/${targetCls.capacity}). Vui lòng chọn lớp khác hoặc chọn "Chưa xếp lớp"!`);
         return;
       }
-    }
-
-    if (!formData.dateOfBirth) {
-      toast.error('Vui lòng chọn ngày sinh của học sinh!');
-      return;
     }
 
     const birthDate = new Date(formData.dateOfBirth);
@@ -182,45 +169,6 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
       ageExceptionReason = `Xác nhận ngoại lệ học sinh quá tuổi (${age} tuổi) khi tạo hồ sơ.`;
     }
 
-    const phone = formData.parentPhone?.trim();
-    const email = formData.parentEmail?.trim();
-    const cccd = formData.parentIdentityCard?.trim();
-    const parentName = formData.parentFullName?.trim();
-
-    if ((phone || email || cccd) && !parentName) {
-      toast.error('Vui lòng nhập Họ tên phụ huynh khi cung cấp thông tin liên hệ (SĐT / Email / CCCD)!');
-      return;
-    }
-
-    if (parentName) {
-      const cleanedParentName = parentName.replace(/\s+/g, ' ');
-      if (cleanedParentName.includes('<') || cleanedParentName.includes('>')) {
-        toast.error('Họ tên phụ huynh không được chứa thẻ HTML!');
-        return;
-      }
-      if (!PERSON_NAME_REGEX.test(cleanedParentName) || !HAS_LETTER_REGEX.test(cleanedParentName)) {
-        toast.error("Họ tên phụ huynh chỉ được chứa chữ cái, khoảng trắng và dấu (' - .), không được chứa chữ số hoặc ký tự đặc biệt!");
-        return;
-      }
-    }
-
-    if (phone) {
-      if (!/^0\d{9}$/.test(phone)) {
-        toast.error('Số điện thoại liên hệ phải gồm đúng 10 chữ số (bắt đầu bằng số 0, ví dụ: 0912345678)!');
-        return;
-      }
-    }
-
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      toast.error('Email phụ huynh không đúng định dạng (ví dụ: phuhuynh@gmail.com)!');
-      return;
-    }
-
-    if (cccd && !/^\d{12}$/.test(cccd)) {
-      toast.error('Số CCCD phụ huynh phải gồm đúng 12 chữ số!');
-      return;
-    }
-
     setLoading(true);
     const payload: CreateStudentDto = {
       ...toCreateStudentPayload(formData),
@@ -235,21 +183,21 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
         onCreated(res.data);
         onClose();
       } else {
-        toast.error(res.message || 'Tạo hồ sơ thất bại.');
+        toastErrors(res.errors ?? [], res.message || 'Tạo hồ sơ thất bại.');
       }
     } catch (err: any) {
       // 409 Conflict - MSG12 duplicate detection
       if (err.response?.status === 409) {
         toast.error('Mã học sinh đã tồn tại trong hệ thống. Đang chuyển sang màn hình giải quyết trùng lặp.');
         // fetch existing info
-        const dupRes = await studentApi.checkDuplicate(formData.studentCode.trim().toUpperCase());
+        const dupRes = await studentApi.checkDuplicate(formData.studentCode.trim());
         if (dupRes.data?.existingStudent) {
           onDuplicateDetected(payload, dupRes.data.existingStudent);
           onClose();
         }
       } else {
         // e.g. MSG01 with the reason (invalid email, conflicting identity card / email of guardian records)
-        toast.error(err.response?.data?.errors?.[0] || err.response?.data?.message || 'Lỗi khi tạo hồ sơ học sinh.');
+        toastErrors(err.response?.data?.errors ?? [], err.response?.data?.message || 'Lỗi khi tạo hồ sơ học sinh.');
       }
     } finally {
       setLoading(false);
@@ -283,7 +231,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
                 required
                 value={formData.studentCode}
                 onChange={(e) => {
-                  setFormData({ ...formData, studentCode: e.target.value.toUpperCase() });
+                  setFormData({ ...formData, studentCode: e.target.value });
                   setDupWarning(null);
                 }}
                 onBlur={(e) => checkCodeDuplicate(e.target.value)}
@@ -418,17 +366,6 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
               <small style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>
                 Không bắt buộc. Cần có email để sau này cấp tài khoản phụ huynh.
               </small>
-            </div>
-
-            <div className="field">
-              <label className="label">Số CCCD / CMND phụ huynh</label>
-              <input
-                type="text"
-                className="input"
-                placeholder="001200123456"
-                value={formData.parentIdentityCard || ''}
-                onChange={(e) => setFormData({ ...formData, parentIdentityCard: e.target.value })}
-              />
             </div>
 
             <div className="field">

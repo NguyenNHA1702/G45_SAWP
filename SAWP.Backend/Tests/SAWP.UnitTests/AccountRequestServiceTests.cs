@@ -363,4 +363,39 @@ public class AccountRequestServiceTests : TestBase
         user.Email.Should().Be("old_ph@example.com");
         g.Email.Should().Be("old_ph@example.com");
     }
+
+    #region Free-text length limits
+
+    [Fact]
+    public async Task Rule_RejectReasonAndCloseNote_TooLong_MessageNotException()
+    {
+        var request = AddSubmittedRequest(1, AddGuardian(10, "a@example.com"));
+        var row = request.Items.Single();
+
+        (await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { RejectAll = true, RejectReason = new string('a', 501) }))
+            .Code.Should().Be(SystemMessages.MSG01.Code);
+        row.Status.Should().NotBe(AccountRequestItemStatus.Rejected);
+
+        await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { RejectAll = true, RejectReason = new string('r', 500) });
+        (await _service.CloseRowsAsync(OfficeId, 1, new AccountRequestRowsDto { ItemIds = { row.Id }, Note = new string('n', 201) }))
+            .Code.Should().Be(SystemMessages.MSG01.Code);
+
+        (await _service.CloseRowsAsync(OfficeId, 1, new AccountRequestRowsDto { ItemIds = { row.Id }, Note = new string('n', 200) }))
+            .Success.Should().BeTrue();
+        row.Reason!.Length.Should().BeLessThanOrEqualTo(500, "the row reason column holds 500 characters");
+        row.Reason.Should().EndWith("Đóng: " + new string('n', 200));
+    }
+
+    [Fact]
+    public async Task Rule_RequestNote_Over1000_Refused()
+    {
+        AddGuardian(10, "a@example.com");
+        var draft = Submit(10);
+        draft.Note = new string('a', 1001);
+
+        (await _service.CreateRequestAsync(OfficeId, draft)).Code.Should().Be(SystemMessages.MSG01.Code);
+        _requests.Should().BeEmpty();
+    }
+
+    #endregion
 }

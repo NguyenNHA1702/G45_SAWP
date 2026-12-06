@@ -40,7 +40,6 @@ public class DemoSeedDataTests
     {
         var rows = Enumerable.Range(1, _data.StudentCount).Select(_data.Student).ToList();
         rows.Select(r => r.Code).Should().OnlyHaveUniqueItems();
-        rows.Select(r => r.GuardianIdentityCard).Should().OnlyHaveUniqueItems();
         rows.Where(r => r.GuardianEmail != null).Select(r => r.GuardianEmail).Should().OnlyHaveUniqueItems();
         foreach (var r in rows) r.FullName.Replace(" ", "").All(char.IsLetter).Should().BeTrue(r.FullName);
     }
@@ -77,7 +76,7 @@ public class DemoSeedDataTests
             var r = _data.Student(n);
             var att = string.Concat(Enumerable.Range(0, days.Count).SelectMany(d => new[] { 0, 1 }.Select(s => letter[_data.AttendanceStatus(n, d, s)])));
             lines.Add(string.Join("|", n, r.Code, r.FullName, r.BirthDate.ToString("yyyy-MM-dd"), r.Gender, r.Area, r.SpecialNeeds.ToString().ToLowerInvariant(),
-                r.GuardianName, r.GuardianPhone, r.GuardianEmail ?? "-", r.GuardianIdentityCard, r.GuardianOccupation, r.GuardianAddress, r.Relationship, r.ClassName,
+                r.GuardianName, r.GuardianPhone, r.GuardianEmail ?? "-", r.GuardianOccupation, r.GuardianAddress, r.Relationship, r.ClassName,
                 _data.LunchRegistered(n).ToString().ToLowerInvariant(), _data.LunchMeal(n), att));
         }
         File.WriteAllLines(path, lines);

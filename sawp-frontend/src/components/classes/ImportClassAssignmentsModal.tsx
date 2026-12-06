@@ -32,6 +32,8 @@ const errorOf = (err: any, fallback: string): string => {
 const cellStyle: React.CSSProperties = { padding: '6px 10px', borderBottom: '1px solid #E2E8F0', textAlign: 'left', verticalAlign: 'top' };
 const headStyle: React.CSSProperties = { ...cellStyle, fontWeight: 800, background: '#F8FAFC', fontSize: '0.75rem', textTransform: 'uppercase' };
 
+// Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+// validation messages or its result model unless the team agreed on the task; keep the rules listed there.
 /** UC-69 Import Class Assignments: select the file, preview (A2 Replace / Merge), confirm, totals. */
 export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalProps> = ({
   open,

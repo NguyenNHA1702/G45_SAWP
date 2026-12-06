@@ -1,7 +1,7 @@
 namespace Core.Entities;
 
 /// <summary>
-/// A parent / guardian of one or more students (priv ERD row 6). The record exists on its own: it may have no
+/// A parent / guardian of one or more students. The record exists on its own: it may have no
 /// user account, and its contact details belong to the record, not to an account (BR-64, BR-66).
 /// </summary>
 public class Guardian
@@ -18,7 +18,6 @@ public class Guardian
     /// <summary>Contact email of the guardian; without it the guardian cannot receive an account (BR-64).</summary>
     public string? Email { get; set; }
 
-    public string IdentityCardNumber { get; set; } = string.Empty;
     public string? Occupation { get; set; }
     public string? Address { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

@@ -18,6 +18,25 @@ namespace Services.Implementations;
 /// </summary>
 public class AccountRequestService : IAccountRequestService
 {
+    // Column lengths (EntityConfigurations): request note 1000, row reason 500. The close note is shorter, so that
+    // appending it to an existing reason still fits.
+    private const int MaxRequestNoteLength = 1000;
+    private const int MaxRowReasonLength = 500;
+    private const int MaxCloseNoteLength = 200;
+
+    /// <summary>Appends a follow-up text to a row reason; the earlier text is shortened if the whole would not fit.</summary>
+    private static string AppendReason(string? existing, string addition)
+    {
+        const string separator = " | ";
+        var earlier = existing?.Trim() ?? string.Empty;
+        if (earlier.Length == 0) return addition.Length <= MaxRowReasonLength ? addition : addition[..MaxRowReasonLength];
+
+        var room = MaxRowReasonLength - separator.Length - addition.Length;
+        if (room <= 1) return addition.Length <= MaxRowReasonLength ? addition : addition[..MaxRowReasonLength];
+        if (earlier.Length > room) earlier = earlier[..(room - 1)] + "…";
+        return earlier + separator + addition;
+    }
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly IAuditService _auditService;
     private readonly IAccountLinkService _accountLinks;
@@ -210,6 +229,11 @@ public class AccountRequestService : IAccountRequestService
         {
             return ApiResponse<AccountRequestDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng nhập ghi chú khi đóng dòng." });
         }
+        var closeNoteErr = TextValidationHelper.ValidateOptionalText(note, "ghi chú đóng dòng", MaxCloseNoteLength);
+        if (closeNoteErr != null)
+        {
+            return ApiResponse<AccountRequestDto>.Fail(SystemMessages.MSG01, new List<string> { closeNoteErr });
+        }
 
         var entity = await RequestQuery().FirstOrDefaultAsync(r => r.Id == requestId, ct);
         if (entity == null || entity.RequestedByUserId != userId)
@@ -226,7 +250,7 @@ public class AccountRequestService : IAccountRequestService
         foreach (var row in rows)
         {
             row.Status = AccountRequestItemStatus.Closed;
-            row.Reason = $"{row.Reason} | Đóng: {note}".Trim(' ', '|');
+            row.Reason = AppendReason(row.Reason, $"Đóng: {note}");
         }
 
         await _auditService.LogActionAsync(userId, AuditActions.AccountRequestCloseRows, nameof(AccountRequest), entity.Id.ToString(),
@@ -267,7 +291,7 @@ public class AccountRequestService : IAccountRequestService
             foreach (var row in rows.Where(r => resubmitted.Contains(r.GuardianId)))
             {
                 row.Status = AccountRequestItemStatus.Closed;
-                row.Reason = $"{row.Reason} | Đã gửi lại trong yêu cầu #{result.Data.Request.Id}".Trim(' ', '|');
+                row.Reason = AppendReason(row.Reason, $"Đã gửi lại trong yêu cầu #{result.Data.Request.Id}");
             }
             await _auditService.LogActionAsync(userId, AuditActions.AccountRequestResubmit, nameof(AccountRequest), original.Id.ToString(),
                 null, new { NewRequestId = result.Data.Request.Id, GuardianIds = resubmitted }, null, ct);
@@ -357,6 +381,11 @@ public class AccountRequestService : IAccountRequestService
         if (!Enum.TryParse<AccountRequestReason>(request.Reason, true, out var reason) || !Enum.IsDefined(reason))
         {
             return ApiResponse<SaveAccountRequestResultDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng chọn lý do của yêu cầu." });
+        }
+        var noteErr = TextValidationHelper.ValidateOptionalText(request.Note, "ghi chú", MaxRequestNoteLength);
+        if (noteErr != null)
+        {
+            return ApiResponse<SaveAccountRequestResultDto>.Fail(SystemMessages.MSG01, new List<string> { noteErr });
         }
         var ids = request.GuardianIds.Distinct().ToList();
         if (ids.Count == 0)
@@ -537,6 +566,11 @@ public class AccountRequestService : IAccountRequestService
         if (toReject.Count > 0 && string.IsNullOrWhiteSpace(reason))
         {
             return ApiResponse<AccountRequestDecisionResultDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng nhập lý do từ chối." });
+        }
+        var rejectErr = TextValidationHelper.ValidateOptionalText(reason, "lý do từ chối", MaxRowReasonLength);
+        if (rejectErr != null)
+        {
+            return ApiResponse<AccountRequestDecisionResultDto>.Fail(SystemMessages.MSG01, new List<string> { rejectErr });
         }
         if (toReject.Count == 0 && toApprove.Count == 0
             && !decision.ApproveAllValid && decision.ApproveItemIds.Count == 0)

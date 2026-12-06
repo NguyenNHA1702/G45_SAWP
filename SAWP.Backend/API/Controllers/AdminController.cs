@@ -129,6 +129,8 @@ public class AdminController : BaseApiController
         return ToActionResult(result);
     }
 
+    // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+    // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
     [HttpPost("staff/import")]
     [Authorize(Roles = "Admin")]
     [RequestSizeLimit(10 * 1024 * 1024)]

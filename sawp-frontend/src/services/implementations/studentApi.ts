@@ -54,6 +54,8 @@ export const studentApi = {
     return res.data;
   },
 
+  // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+  // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
   async parseExcel(file: File): Promise<ApiResponse<ImportStudentRowDto[]>> {
     const formData = new FormData();
     formData.append('file', file);
@@ -102,7 +104,6 @@ export const studentApi = {
       fullName: string;
       phoneNumber?: string;
       email?: string;
-      identityCardNumber?: string;
       occupation?: string;
       address?: string;
     },

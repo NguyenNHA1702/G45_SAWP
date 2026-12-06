@@ -89,7 +89,6 @@ def student_rows():
             "fullName": f"{pick('guardian_prefix', g['name']['prefix'], n)} {pick('given', g['name']['given'], n)}",
             "phoneNumber": pick("phones", g["phone"], n),
             "email": None if n % g["no_email_every"] == 0 else fmt(g["email_format"], n),
-            "identityCardNumber": fmt(g["identity_format"], n),
             "occupation": pick("occupations", g["occupation"], n),
             "address": pick("areas", g["address"], n),
             "relationship": g["relationship_cycle"][n % len(g["relationship_cycle"])],
@@ -98,7 +97,7 @@ def student_rows():
         if n == rules["parent1_student"]["n"]:
             guardian.update({
                 "fullName": rules["parent1_student"]["guardian_name"], "phoneNumber": PARENT["phone"], "email": PARENT_EMAIL,
-                "identityCardNumber": PARENT["guardian"]["identity_card"], "occupation": PARENT["guardian"]["occupation"],
+                "occupation": PARENT["guardian"]["occupation"],
                 "address": PARENT["guardian"]["address"], "relationship": rules["parent1_student"]["relationship"]})
         rows[n] = {
             "code": fmt(rules["code_format"], n),
@@ -224,7 +223,7 @@ def dump_rules():
         b, g = row["body"], row["body"]["initialGuardian"]
         att = "".join(letter[attendance_status(n, d, s)] for d in range(len(days)) for s in (0, 1))
         print("|".join([str(n), b["studentCode"], b["fullName"], b["dateOfBirth"][:10], b["gender"], b["residentialArea"],
-                        str(b["isSpecialNeeds"]).lower(), g["fullName"], g["phoneNumber"], g["email"] or "-", g["identityCardNumber"],
+                        str(b["isSpecialNeeds"]).lower(), g["fullName"], g["phoneNumber"], g["email"] or "-",
                         g["occupation"], g["address"], str(g["relationship"]), row["class"],
                         str(lunch_registered(n)).lower(), lunch_meal(n), att]))
 

@@ -373,3 +373,11 @@ docs/superpowers/
 **/Storage/
 
 appsettings.Local.json
+
+# Binary office files are never committed (README.md, "Test data and binary files"): keep the source (YAML, CSV,
+# Markdown) and the script that generates the file instead, so changes show in git diff.
+*.xlsx
+*.xlsm
+*.xlsb
+*.xls
+docs/CAPSTONE_TEST_DOCS/out/

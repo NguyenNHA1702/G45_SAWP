@@ -199,7 +199,6 @@ public class GuardianService : IGuardianService
                 FullName = sg.Guardian.FullName,
                 PhoneNumber = sg.Guardian.PhoneNumber,
                 Email = sg.Guardian.Email,
-                IdentityCardNumber = sg.Guardian.IdentityCardNumber,
                 Occupation = sg.Guardian.Occupation,
                 Address = sg.Guardian.Address,
                 Relationship = (int)sg.Relationship,

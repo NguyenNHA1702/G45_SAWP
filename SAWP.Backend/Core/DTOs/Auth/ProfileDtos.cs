@@ -26,7 +26,6 @@ public class StaffProfileDetailDto
 
 public class GuardianProfileDetailDto
 {
-    public string IdentityCardNumber { get; set; } = string.Empty;
     public string? Occupation { get; set; }
     public string? Address { get; set; }
     public List<LinkedChildSummaryDto> Children { get; set; } = new();

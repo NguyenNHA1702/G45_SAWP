@@ -217,3 +217,41 @@ For the complete catalog of all 50 codes, contexts, and messages, consult [docs/
 ## 5. Documentation & Guidelines
 For in-depth project structure, file locations, coding conventions, and standard AI UI generation prompt, refer to:
 - 📖 [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)
+- 📥 [docs/import-workflow-redesign.md](docs/import-workflow-redesign.md) – planned redesign of the batch imports
+  (students, class placement, staff). Read it before touching any import code.
+- 🪪 [docs/guardian-id-number-removal.md](docs/guardian-id-number-removal.md) – why SAWP keeps no guardian ID number.
+- 📌 [docs/srs-overrides.md](docs/srs-overrides.md) – what each `OVR-xx` decision cited in code comments means.
+
+---
+
+## 6. Test Data and Binary Files
+
+**Never commit binary Excel files** (`.xlsx`, `.xlsm`, `.xlsb`, `.xls`) or other binary office files to this
+repository, including test data and demo data. A binary file shows no change in `git diff`, so nobody can review what
+was added or changed, and generated or AI-written data slips in unread. `.gitignore` ignores these files; do not
+force-add them (`git add -f`).
+
+Instead, commit the **source** and the **script** that generates the file:
+
+- Write the data as text (YAML, CSV or JSON) with the rules it tests: a valid base row, the fields each case changes,
+  and the expected result. Every change then shows in `git diff` and can be reviewed line by line.
+- Generate the workbook with a script into an ignored folder, and test the expectations in a unit test so the data
+  stays true when the rules change.
+- Review the generated files before you commit: check `git status` and `git diff --cached` for files you did not mean
+  to add (an AI agent may create test files on its own).
+
+Example – the student import test files (UC-09):
+
+| File | Role |
+|---|---|
+| `docs/CAPSTONE_TEST_DOCS/import_test_cases.yaml` | Source: columns of the import template, each test file's rows and expected preview result |
+| `docs/CAPSTONE_TEST_DOCS/make_import_test_files.py` | Generator: writes `docs/CAPSTONE_TEST_DOCS/out/*.xlsx` (ignored) and prints each row's expected result |
+| `StudentImporterTests.ImportTestCasesYaml_*` | Unit tests: the columns equal the app's template; every row gets its expected result |
+
+```bash
+pip install pyyaml openpyxl
+python3 docs/CAPSTONE_TEST_DOCS/make_import_test_files.py
+```
+
+Then upload a file from `docs/CAPSTONE_TEST_DOCS/out/` in **Học sinh → Nhập Excel**. To add a test case, add a row
+to the YAML file (with its `expect`), run the unit tests and the generator.

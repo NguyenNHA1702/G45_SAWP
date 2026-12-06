@@ -83,6 +83,8 @@ export const adminApi: IAdminApi = {
     return res.data;
   },
 
+  // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+  // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
   importStaff: async (file: File): Promise<ApiResponse<number>> => {
     const formData = new FormData();
     formData.append('file', file);

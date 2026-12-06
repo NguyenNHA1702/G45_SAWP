@@ -129,6 +129,8 @@ public class StudentsController : BaseApiController
 
     #region Excel Bulk Import (UC-09)
 
+    // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+    // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
     private const long MaxImportFileBytes = 5 * 1024 * 1024;
 
     [HttpPost("import/parse")]
@@ -242,6 +244,8 @@ public class StudentsController : BaseApiController
 
     #endregion
 
+    // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+    // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
     [HttpGet("import/template")]
     [Authorize(Roles = "OfficeStaff")]
     [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]

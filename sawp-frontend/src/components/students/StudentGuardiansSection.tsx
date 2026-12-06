@@ -8,6 +8,8 @@ import { SYSTEM_MESSAGES } from '../../constants/messages';
 import type { GuardianRecordDto, StudentGuardianItemDto, StudentProfileDto } from '../../types/student.types';
 import { CustomSelect } from '../common/CustomSelect';
 import { ContactActions } from '../common/ContactActions';
+import { guardianFieldErrors } from '../../utils/validation';
+import { toastErrors } from '../../utils/errorToast';
 
 const RELATIONSHIPS: { value: number; label: string }[] = [
   { value: 1, label: 'Bố' },
@@ -35,7 +37,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<GuardianRecordDto[]>([]);
   const [selected, setSelected] = useState<GuardianRecordDto | null>(null);
-  const [newGuardian, setNewGuardian] = useState({ fullName: '', phoneNumber: '', email: '', identityCardNumber: '' });
+  const [newGuardian, setNewGuardian] = useState({ fullName: '', phoneNumber: '', email: '' });
   const [relationship, setRelationship] = useState(3);
   const [isPrimary, setIsPrimary] = useState(false);
 
@@ -45,7 +47,6 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
     fullName: '',
     phoneNumber: '',
     email: '',
-    identityCardNumber: '',
     occupation: '',
     address: '',
   });
@@ -56,7 +57,6 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
       fullName: g.fullName || '',
       phoneNumber: g.phoneNumber || '',
       email: g.email || '',
-      identityCardNumber: g.identityCardNumber || '',
       occupation: g.occupation || '',
       address: g.address || '',
     });
@@ -65,26 +65,22 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
   const handleSaveContact = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingGuardian) return;
-    const cleanedName = editContact.fullName.trim().replace(/\s+/g, ' ');
-    if (cleanedName.length < 2 || cleanedName.length > 100) {
-      toast.error('Họ tên người giám hộ phải có độ dài từ 2 đến 100 ký tự.');
+    // Values are checked as typed (only leading/trailing spaces ignored) and every error is shown together
+    const errors = guardianFieldErrors(
+      {
+        fullName: editContact.fullName,
+        phoneNumber: editContact.phoneNumber,
+        email: editingGuardian.userId ? '' : editContact.email,
+      },
+      true,
+    );
+    if (errors.length > 0) {
+      toastErrors(errors);
       return;
     }
+    const cleanedName = editContact.fullName.trim();
     const phone = editContact.phoneNumber.trim();
-    if (phone && !/^0\d{9}$/.test(phone)) {
-      toast.error('Số điện thoại phải gồm đúng 10 chữ số (bắt đầu bằng số 0).');
-      return;
-    }
-    const cccd = editContact.identityCardNumber.trim();
-    if (cccd && !/^\d{12}$/.test(cccd)) {
-      toast.error('Số CCCD phải gồm đúng 12 chữ số.');
-      return;
-    }
     const email = editContact.email.trim();
-    if (!editingGuardian.userId && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      toast.error('Email người giám hộ không đúng định dạng!');
-      return;
-    }
 
     setBusy(true);
     try {
@@ -92,7 +88,6 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
         fullName: cleanedName,
         phoneNumber: phone || undefined,
         email: editingGuardian.userId ? editingGuardian.email : (email || undefined),
-        identityCardNumber: cccd || undefined,
         occupation: editContact.occupation.trim() || undefined,
         address: editContact.address.trim() || undefined,
       });
@@ -104,11 +99,11 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
         }
         setEditingGuardian(null);
       } else {
-        toast.error(res.errors?.[0] || res.message || 'Cập nhật thất bại.');
+        toastErrors(res.errors ?? [], res.message || 'Cập nhật thất bại.');
       }
     } catch (err) {
       const apiErr = asApiError(err);
-      toast.error(apiErr.errors?.[0] || apiErr.message);
+      toastErrors(apiErr.errors, apiErr.message);
     } finally {
       setBusy(false);
     }
@@ -123,7 +118,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
       done?.();
     } catch (err) {
       const apiErr = asApiError(err);
-      toast.error(apiErr.errors?.[0] || apiErr.message);
+      toastErrors(apiErr.errors, apiErr.message);
     } finally {
       setBusy(false);
     }
@@ -134,7 +129,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
     setSearch('');
     setResults([]);
     setSelected(null);
-    setNewGuardian({ fullName: '', phoneNumber: '', email: '', identityCardNumber: '' });
+    setNewGuardian({ fullName: '', phoneNumber: '', email: '' });
     setRelationship(3);
     setIsPrimary(false);
   };
@@ -159,23 +154,9 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
       return;
     }
     if (mode === 'new') {
-      if (!newGuardian.fullName.trim()) {
-        toast.error('Vui lòng nhập họ tên người giám hộ.');
-        return;
-      }
-      const phone = newGuardian.phoneNumber.trim();
-      if (phone && !/^0\d{9}$/.test(phone)) {
-        toast.error('Số điện thoại phải gồm đúng 10 chữ số (bắt đầu bằng số 0, ví dụ: 0912345678).');
-        return;
-      }
-      const email = newGuardian.email.trim();
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        toast.error('Email người giám hộ không đúng định dạng!');
-        return;
-      }
-      const cccd = newGuardian.identityCardNumber.trim();
-      if (cccd && !/^\d{12}$/.test(cccd)) {
-        toast.error('Số CCCD phải gồm đúng 12 chữ số!');
+      const errors = guardianFieldErrors(newGuardian, true);
+      if (errors.length > 0) {
+        toastErrors(errors);
         return;
       }
     }
@@ -189,7 +170,6 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                   fullName: newGuardian.fullName.trim(),
                   phoneNumber: newGuardian.phoneNumber.trim() || undefined,
                   email: newGuardian.email.trim() || undefined,
-                  identityCardNumber: newGuardian.identityCardNumber.trim() || undefined,
                   relationship,
                 }
               : undefined,
@@ -239,7 +219,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                 )}{' '}
                 <span className="badge badge--violet">{g.userId ? 'Có tài khoản' : 'Chưa có tài khoản'}</span>
                 <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
-                  {[g.email || 'Chưa có email', g.identityCardNumber && `CCCD ${g.identityCardNumber}`].filter(Boolean).join(' • ')}
+                  {g.email || 'Chưa có email'}
                 </div>
                 {g.phoneNumber && (
                   <div style={{ marginTop: 4 }}>
@@ -331,12 +311,6 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                   />
                   <input
                     className="input input--sm"
-                    placeholder="Số CCCD/CMND (9 hoặc 12 số)"
-                    value={editContact.identityCardNumber}
-                    onChange={(e) => setEditContact({ ...editContact, identityCardNumber: e.target.value })}
-                  />
-                  <input
-                    className="input input--sm"
                     type="email"
                     placeholder="Email"
                     disabled={!!g.userId}
@@ -393,7 +367,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                 <input
                   id="guardian-search"
                   className="input"
-                  placeholder="Họ tên, email, CCCD hoặc SĐT"
+                  placeholder="Họ tên, email hoặc SĐT"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => {
@@ -411,7 +385,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                 <label key={r.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-sm)', cursor: 'pointer' }}>
                   <input type="radio" name="guardian-pick" checked={selected?.id === r.id} onChange={() => setSelected(r)} />
                   <span>
-                    <strong>{r.fullName}</strong> — {[r.email, r.identityCardNumber && `CCCD ${r.identityCardNumber}`, r.phoneNumber].filter(Boolean).join(' • ')}{' '}
+                    <strong>{r.fullName}</strong> — {[r.email, r.phoneNumber].filter(Boolean).join(' • ')}{' '}
                     ({r.linkedStudentCount} học sinh{r.hasAccount ? ', có tài khoản' : ''})
                   </span>
                 </label>
@@ -422,7 +396,6 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
               <input id="new-guardian-name" className="input" placeholder="Họ tên *" value={newGuardian.fullName} onChange={(e) => setNewGuardian({ ...newGuardian, fullName: e.target.value })} />
               <input id="new-guardian-phone" className="input" placeholder="Số điện thoại" value={newGuardian.phoneNumber} onChange={(e) => setNewGuardian({ ...newGuardian, phoneNumber: e.target.value })} />
               <input id="new-guardian-email" className="input" type="email" placeholder="Email (cần để cấp tài khoản)" value={newGuardian.email} onChange={(e) => setNewGuardian({ ...newGuardian, email: e.target.value })} />
-              <input id="new-guardian-idcard" className="input" placeholder="Số CCCD" value={newGuardian.identityCardNumber} onChange={(e) => setNewGuardian({ ...newGuardian, identityCardNumber: e.target.value })} />
             </div>
           )}
 
