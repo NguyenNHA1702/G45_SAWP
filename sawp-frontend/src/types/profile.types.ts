@@ -18,7 +18,6 @@ export interface StaffProfileDetail {
 }
 
 export interface GuardianProfileDetail {
-  identityCardNumber: string;
   occupation?: string;
   address?: string;
   children: LinkedChildSummary[];

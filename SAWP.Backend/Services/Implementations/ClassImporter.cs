@@ -13,6 +13,8 @@ using Services.Interfaces;
 
 namespace Services.Implementations;
 
+// Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+// validation messages or its result model unless the team agreed on the task; keep the rules listed there.
 /// <summary>
 /// UC-69 Import Class Assignments: creates the classes of a Draft school year, their homeroom teachers and the
 /// students' class assignments from a school-provided Excel file (sheets "Classes" and "Students"), with a preview

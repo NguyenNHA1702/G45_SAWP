@@ -117,8 +117,8 @@ Known gaps (not implemented yet):
 
 - Parent accounts created with a student, by the student import, and staff imported without a password all
   get the same default password `Password@123`.
-- No "change password at next login" option, which the SRS requires for temporary passwords (pub:BR-02,
-  pub:UC-60 A1). Until it exists, tell every user to change a default or reset password at once.
+- No "change password at next login" option, which the SRS requires for temporary passwords (BR-02,
+  UC-60 A1). Until it exists, tell every user to change a default or reset password at once.
 - No lockout or rate limit on failed logins.
 
 A password stored as plain text (e.g. written to `Users.PasswordHash` by hand) never works: the login and the

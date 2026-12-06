@@ -422,7 +422,8 @@ public class StudentServiceTests : TestBase
         {
             StudentCode = "HS001",
             FullName = "Nguyen Van Duplicate",
-            Gender = "Nam"
+            Gender = "Nam",
+            DateOfBirth = new DateTime(2019, 1, 1) // the duplicate check runs once the fields are valid
         };
         StudentRepoMock.Setup(r => r.ExistsByStudentCodeAsync("HS001", null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
@@ -1072,9 +1073,9 @@ public class StudentServiceTests : TestBase
     private (List<Guardian> Guardians, List<StudentGuardian> Links, Student Student) SetupStudentWithGuardians(string status = "Active")
     {
         var student = new Student { Id = 1, StudentCode = "HS001", FullName = "Nguyen Van A", Status = status };
-        var mother = new Guardian { Id = 5, FullName = "Tran Thi Me", Email = "me@example.com", IdentityCardNumber = "001100000005" };
+        var mother = new Guardian { Id = 5, FullName = "Tran Thi Me", Email = "me@example.com" };
         var father = new Guardian { Id = 6, FullName = "Nguyen Van Bo", PhoneNumber = "0902222222" };
-        var other = new Guardian { Id = 7, FullName = "Le Van Chu", Email = "chu@example.com", IdentityCardNumber = "001100000007" };
+        var other = new Guardian { Id = 7, FullName = "Le Van Chu", Email = "chu@example.com" };
         var guardians = new List<Guardian> { mother, father, other };
         var links = new List<StudentGuardian>
         {
@@ -1161,18 +1162,20 @@ public class StudentServiceTests : TestBase
     }
 
     [Fact]
-    public async Task UTCID05_LinkGuardian_IdentityCardAndEmailOfDifferentRecords_ReturnsMSG01()
+    public async Task UTCID05_LinkGuardian_EmailSharedByTwoRecords_ReturnsMSG112()
     {
         var (guardians, _, _) = SetupStudentWithGuardians();
+        guardians.Add(new Guardian { Id = 8, FullName = "Le Van Chu Hai", Email = "CHU@example.com" });
 
         var result = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
         {
-            NewGuardian = new GuardianInputDto { FullName = "Phu Huynh X", IdentityCardNumber = "001100000005", Email = "chu@example.com" },
+            NewGuardian = new GuardianInputDto { FullName = "Phu Huynh X", Email = "chu@example.com" },
             Relationship = 3
         });
 
         result.Code.Should().Be(SystemMessages.MSG01.Code);
-        guardians.Should().HaveCount(3);
+        result.Errors.Should().Contain(SystemMessages.MSG112.Content);
+        guardians.Should().HaveCount(4, "no record is created when the match is ambiguous");
     }
 
     [Fact]
@@ -1470,24 +1473,23 @@ public class StudentServiceTests : TestBase
     }
 
     [Fact]
-    public async Task BUG_STU_04_GuardianInvalidCccdFails_And_UpdateGuardianContactWorks()
+    public async Task BUG_STU_04_GuardianInvalidPhoneFails_And_UpdateGuardianContactWorks()
     {
         var (guardians, _, _) = SetupStudentWithGuardians();
 
-        var badCccd = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
+        var badPhone = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
         {
-            NewGuardian = new GuardianInputDto { FullName = "Le Van B", IdentityCardNumber = "12345" },
+            NewGuardian = new GuardianInputDto { FullName = "Le Van B", PhoneNumber = "12345" },
             Relationship = 3
         });
-        badCccd.Success.Should().BeFalse();
-        badCccd.Code.Should().Be(SystemMessages.MSG01.Code);
+        badPhone.Success.Should().BeFalse();
+        badPhone.Code.Should().Be(SystemMessages.MSG01.Code);
 
         var updated = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto
         {
             FullName = "Nguyen Van Chu Updated",
             PhoneNumber = "0912345678",
-            Email = "chu.new@example.com",
-            IdentityCardNumber = "001200999888"
+            Email = "chu.new@example.com"
         }, 10);
 
         updated.Success.Should().BeTrue();
@@ -1533,6 +1535,98 @@ public class StudentServiceTests : TestBase
         var okOffice = await _service.GetStudentHistoryAsync(70, 10, UserRoles.OfficeStaff.ToString());
         okOffice.Success.Should().BeTrue();
         okOffice.Data!.AuditLogs.Should().HaveCount(1);
+    }
+
+    #endregion
+
+    #region Guardian contact checks in the forms
+
+    [Fact]
+    public async Task Rule_UpdateGuardianContact_NameTrimmedOnly_DuplicateRefused()
+    {
+        var (guardians, _, _) = SetupStudentWithGuardians();
+
+        var dup = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { FullName = "Nguyen Van Bo", Email = "me@example.com" }, 10);
+        dup.Success.Should().BeFalse();
+        dup.Errors.Should().ContainSingle().Which.Should().Contain("hồ sơ người giám hộ khác");
+
+        var ok = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { FullName = "  Nguyen van bo " }, 10);
+        ok.Success.Should().BeTrue();
+        guardians.Single(g => g.Id == 6).FullName.Should().Be("Nguyen van bo", "trimmed only, never re-capitalized");
+    }
+
+    [Fact]
+    public async Task Rule_UpdateGuardianContact_ReportsEveryFieldError()
+    {
+        SetupStudentWithGuardians();
+
+        var result = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto
+        {
+            FullName = "Nguyen  Van Bo", PhoneNumber = "12345", Email = "x", Address = new string('a', 251)
+        }, 10);
+
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().HaveCount(4);
+        result.Errors.Should().Contain(SystemMessages.MSG122.Content).And.Contain(SystemMessages.MSG123.Content);
+    }
+
+    [Fact]
+    public async Task Rule_UpdateGuardianContact_InvalidFields_UseMSG122_MSG123()
+    {
+        SetupStudentWithGuardians();
+
+        (await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { FullName = "Nguyen Van Bo", PhoneNumber = "12345" }, 10))
+            .Code.Should().Be(SystemMessages.MSG122.Code);
+        (await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { FullName = "Nguyen Van Bo", Email = "not-an-email" }, 10))
+            .Code.Should().Be(SystemMessages.MSG123.Code);
+    }
+
+    [Fact]
+    public async Task Rule_UpdateGuardianContact_OccupationOrAddressTooLong_MessageNotException()
+    {
+        var (guardians, _, _) = SetupStudentWithGuardians();
+
+        var longOccupation = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto
+        {
+            FullName = "Nguyen Van Bo", Occupation = new string('a', 101)
+        }, 10);
+        longOccupation.Success.Should().BeFalse();
+        longOccupation.Errors.Should().ContainSingle().Which.Should().Contain("100");
+
+        var longAddress = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto
+        {
+            FullName = "Nguyen Van Bo", Address = new string('a', 251)
+        }, 10);
+        longAddress.Success.Should().BeFalse();
+        longAddress.Errors.Should().ContainSingle().Which.Should().Contain("250");
+
+        guardians.Single(g => g.Id == 6).Occupation.Should().BeNull("nothing is saved");
+    }
+
+    [Fact]
+    public async Task Rule_LinkNewGuardian_AllErrorsReturned()
+    {
+        var (guardians, links, _) = SetupStudentWithGuardians();
+
+        var refused = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
+        {
+            NewGuardian = new GuardianInputDto { FullName = "Le Van Chu", PhoneNumber = "0912", Address = new string('a', 251) },
+            Relationship = 3
+        });
+        refused.Success.Should().BeFalse();
+        refused.Errors.Should().HaveCount(2);
+        refused.Errors.Should().Contain(SystemMessages.MSG122.Content);
+        guardians.Should().HaveCount(3);
+
+        links.Clear(); // one guardian per student: the student must have none left to link another
+        var reused = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
+        {
+            NewGuardian = new GuardianInputDto { FullName = "Le Van Chu", Email = "chu@example.com" },
+            Relationship = 3
+        });
+        reused.Success.Should().BeTrue();
+        guardians.Should().HaveCount(3, "the record with the same email is reused");
+        links.Should().Contain(l => l.GuardianId == 7);
     }
 
     #endregion

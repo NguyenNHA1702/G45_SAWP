@@ -392,20 +392,14 @@ public static class SystemMessages
     /// <summary>[Toast (Success)] Students imported successfully: Nhập thành công {số lượng} học sinh mới vào hệ thống!</summary>
     public static readonly SystemMessage MSG108 = new("MSG108", "Toast (Success)", "Students imported successfully", "Nhập thành công {số lượng} học sinh mới vào hệ thống!");
 
-    /// <summary>[Inline (Warning)] Guardian match: same ID card, different email: Hồ sơ người giám hộ có cùng CCCD nhưng email khác.</summary>
-    public static readonly SystemMessage MSG109 = new("MSG109", "Inline (Warning)", "Guardian match: same ID card, different email", "Hồ sơ người giám hộ có cùng CCCD nhưng email khác.");
-
-    /// <summary>[Inline (Warning)] Guardian match: same email, different ID card: Hồ sơ người giám hộ có cùng email nhưng CCCD khác.</summary>
-    public static readonly SystemMessage MSG110 = new("MSG110", "Inline (Warning)", "Guardian match: same email, different ID card", "Hồ sơ người giám hộ có cùng email nhưng CCCD khác.");
-
     /// <summary>[Inline (Warning)] Guardian match: existing profile reused despite different name: Dùng hồ sơ có sẵn "{họ tên}" (họ tên trong dữ liệu khác).</summary>
     public static readonly SystemMessage MSG111 = new("MSG111", "Inline (Warning)", "Guardian match: existing profile reused despite different name", "Dùng hồ sơ có sẵn \"{họ tên}\" (họ tên trong dữ liệu khác).");
 
-    /// <summary>[Toast (Error)] Guardian match: several profiles share ID card or email: Có nhiều hồ sơ người giám hộ trùng CCCD hoặc email; cần kiểm tra lại dữ liệu.</summary>
-    public static readonly SystemMessage MSG112 = new("MSG112", "Toast (Error)", "Guardian match: several profiles share ID card or email", "Có nhiều hồ sơ người giám hộ trùng CCCD hoặc email; cần kiểm tra lại dữ liệu.");
+    // MSG109, MSG110 and MSG113 (ID card number vs email conflicts) and MSG124 (ID card number format) are retired:
+    // the guardian ID number is not kept (docs/guardian-id-number-removal.md).
 
-    /// <summary>[Toast (Error)] Guardian match: ID card and email belong to different profiles: CCCD và email thuộc hai hồ sơ người giám hộ khác nhau.</summary>
-    public static readonly SystemMessage MSG113 = new("MSG113", "Toast (Error)", "Guardian match: ID card and email belong to different profiles", "CCCD và email thuộc hai hồ sơ người giám hộ khác nhau.");
+    /// <summary>[Toast (Error)] Guardian match: several profiles share the email: Có nhiều hồ sơ người giám hộ trùng email; cần kiểm tra lại dữ liệu.</summary>
+    public static readonly SystemMessage MSG112 = new("MSG112", "Toast (Error)", "Guardian match: several profiles share the email", "Có nhiều hồ sơ người giám hộ trùng email; cần kiểm tra lại dữ liệu.");
 
     /// <summary>[Inline / Toast (Error)] Excel file contains no worksheet: Tệp Excel không chứa trang tính (sheet) nào.</summary>
     public static readonly SystemMessage MSG114 = new("MSG114", "Inline / Toast (Error)", "Excel file contains no worksheet", "Tệp Excel không chứa trang tính (sheet) nào.");
@@ -436,9 +430,6 @@ public static class SystemMessages
 
     /// <summary>[Inline / Toast (Error)] Guardian email invalid: Email người giám hộ không hợp lệ.</summary>
     public static readonly SystemMessage MSG123 = new("MSG123", "Inline / Toast (Error)", "Guardian email invalid", "Email người giám hộ không hợp lệ.");
-
-    /// <summary>[Inline / Toast (Error)] Guardian ID card number invalid: Số CCCD/CMND phải gồm 9 hoặc 12 chữ số.</summary>
-    public static readonly SystemMessage MSG124 = new("MSG124", "Inline / Toast (Error)", "Guardian ID card number invalid", "Số CCCD/CMND phải gồm 9 hoặc 12 chữ số.");
 
     /// <summary>[Notification (In-app)] New account request sent to the reviewer: Tiêu đề: Yêu cầu cấp tài khoản phụ huynh mới / Nội dung: {người gửi} đã gửi yêu cầu "{tiêu đề}" ({số lượng} người giám hộ).</summary>
     public static readonly SystemMessage MSG125 = new("MSG125", "Notification (In-app)", "New account request sent to the reviewer", "Tiêu đề: Yêu cầu cấp tài khoản phụ huynh mới / Nội dung: {người gửi} đã gửi yêu cầu \"{tiêu đề}\" ({số lượng} người giám hộ).");
@@ -1137,11 +1128,8 @@ public static class SystemMessages
         { "MSG106", MSG106 },
         { "MSG107", MSG107 },
         { "MSG108", MSG108 },
-        { "MSG109", MSG109 },
-        { "MSG110", MSG110 },
         { "MSG111", MSG111 },
         { "MSG112", MSG112 },
-        { "MSG113", MSG113 },
         { "MSG114", MSG114 },
         { "MSG115", MSG115 },
         { "MSG116", MSG116 },
@@ -1152,7 +1140,6 @@ public static class SystemMessages
         { "MSG121", MSG121 },
         { "MSG122", MSG122 },
         { "MSG123", MSG123 },
-        { "MSG124", MSG124 },
         { "MSG125", MSG125 },
         { "MSG126", MSG126 },
         { "MSG127", MSG127 },

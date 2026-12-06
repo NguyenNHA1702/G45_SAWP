@@ -214,7 +214,7 @@ public static class DbInitializer
             if (a.Staff != null)
                 context.StaffProfiles.Add(new StaffProfile { UserId = user.Id, StaffCode = a.Staff.Code, Position = a.Staff.Position, Department = a.Staff.Department, IsHomeroomTeacher = false });
             if (a.Guardian != null)
-                context.Guardians.Add(new Guardian { UserId = user.Id, FullName = user.FullName, PhoneNumber = user.PhoneNumber, Email = user.Email, IdentityCardNumber = a.Guardian.IdentityCard, Occupation = a.Guardian.Occupation, Address = a.Guardian.Address });
+                context.Guardians.Add(new Guardian { UserId = user.Id, FullName = user.FullName, PhoneNumber = user.PhoneNumber, Email = user.Email, Occupation = a.Guardian.Occupation, Address = a.Guardian.Address });
             await context.SaveChangesAsync();
         }
 
@@ -337,7 +337,7 @@ public static class DbInitializer
             };
             var guardian = n == data.Students.Parent1Student.N
                 ? parent1Guardian
-                : new Guardian { FullName = row.GuardianName, PhoneNumber = row.GuardianPhone, Email = row.GuardianEmail, IdentityCardNumber = row.GuardianIdentityCard, Occupation = row.GuardianOccupation, Address = row.GuardianAddress };
+                : new Guardian { FullName = row.GuardianName, PhoneNumber = row.GuardianPhone, Email = row.GuardianEmail, Occupation = row.GuardianOccupation, Address = row.GuardianAddress };
             student.StudentGuardians.Add(new StudentGuardian { Guardian = guardian, Relationship = (RelationshipTypes)row.Relationship, IsPrimaryContact = true });
             student.ClassAssignments.Add(new ClassAssignment { Class = classByName[row.ClassName], AcademicYear = schoolYear.YearName, StartDate = yearStart, IsActive = true });
             context.Students.Add(student);

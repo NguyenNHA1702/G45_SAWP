@@ -27,19 +27,25 @@ public static class StudentValidationHelper
     private static readonly Regex EmailLocalPartRegex = new(@"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+$", RegexOptions.Compiled);
     private static readonly Regex EmailDomainLabelRegex = new(@"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$", RegexOptions.Compiled);
     private static readonly Regex EmailTldRegex = new(@"^[A-Za-z]{2,}$", RegexOptions.Compiled);
-    private static readonly Regex PhoneRegex = new(@"^0\d{9}$", RegexOptions.Compiled);
-    private static readonly Regex IdentityCardRegex = new(@"^\d{12}$", RegexOptions.Compiled);
+    // ASCII digits only: in .NET "\d" also matches full-width and other Unicode digits (e.g. "１２３")
+    private static readonly Regex PhoneRegex = new(@"^0[0-9]{9}$", RegexOptions.Compiled);
+    private static readonly Regex RepeatedOrSpecialSpaceRegex = new(@"\s{2,}|[^\S ]", RegexOptions.Compiled);
     private static readonly Regex ValidPersonNameRegex = new(@"^[\p{L}\s]+$", RegexOptions.Compiled);
     private static readonly Regex ContainsLetterRegex = new(@"\p{L}", RegexOptions.Compiled);
     private static readonly Regex HtmlTagRegex = new(@"<[^>]*>", RegexOptions.Compiled);
     private static readonly Regex SectionSuffixRegex = new(@"^[A-Za-z]$", RegexOptions.Compiled);
 
-    private static readonly HashSet<string> ValidRelationships = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "bố",
-        "mẹ",
-        "người giám hộ"
-    };
+    /// <summary>
+    /// The relationship labels an import file may use, exactly as the app shows them (UC-10). One guardian per
+    /// student, so the father, the mother or a legal guardian.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, Enums.RelationshipTypes> ImportRelationships =
+        new Dictionary<string, Enums.RelationshipTypes>(StringComparer.Ordinal)
+        {
+            ["Bố"] = Enums.RelationshipTypes.Father,
+            ["Mẹ"] = Enums.RelationshipTypes.Mother,
+            ["Người giám hộ"] = Enums.RelationshipTypes.Guardian,
+        };
 
     public static bool TryParseStrictDate(string? raw, out DateTime parsed)
     {
@@ -70,18 +76,22 @@ public static class StudentValidationHelper
             out parsed);
     }
 
+    /// <summary>Checked as typed (only leading/trailing spaces ignored): "HS", then upper-case letters, digits, '_' or '-', 3–30 characters.</summary>
     public static bool IsValidStudentCode(string? code)
     {
         if (string.IsNullOrWhiteSpace(code)) return false;
-        return StudentCodeRegex.IsMatch(code.Trim().ToUpperInvariant());
+        return StudentCodeRegex.IsMatch(code.Trim());
     }
+
+    public const string StudentCodeRule = "bắt đầu bằng 'HS', 3–30 ký tự, chỉ gồm chữ in hoa không dấu, chữ số, '-' hoặc '_', không khoảng trắng";
 
     public static string? ValidateFullName(string? fullName, string fieldLabel = "họ và tên học sinh")
     {
         if (string.IsNullOrWhiteSpace(fullName))
             return $"Thiếu {fieldLabel}.";
 
-        var cleaned = Regex.Replace(fullName.Trim(), @"\s+", " ");
+        // Checked as typed: only leading/trailing spaces are ignored; repeated spaces are an error, not collapsed
+        var cleaned = fullName.Trim();
         if (cleaned.Length < 2 || cleaned.Length > 100)
             return $"Độ dài {fieldLabel} phải từ 2 đến 100 ký tự.";
 
@@ -90,6 +100,9 @@ public static class StudentValidationHelper
 
         if (!ValidPersonNameRegex.IsMatch(cleaned) || !ContainsLetterRegex.IsMatch(cleaned))
             return $"Trường {fieldLabel} chỉ được chứa chữ cái và khoảng trắng, không được chứa chữ số hoặc ký tự đặc biệt.";
+
+        if (RepeatedOrSpecialSpaceRegex.IsMatch(cleaned))
+            return $"Trường {fieldLabel} không được chứa nhiều khoảng trắng liền nhau, dấu tab hoặc xuống dòng.";
 
         return null;
     }
@@ -115,39 +128,19 @@ public static class StudentValidationHelper
     public static bool ContainsHtmlTags(string? input)
         => !string.IsNullOrWhiteSpace(input) && (input.Contains('<') || input.Contains('>') || HtmlTagRegex.IsMatch(input));
 
+    /// <summary>
+    /// Exactly "Nam" or "Nữ" (leading/trailing spaces ignored); other spellings ("nam", "Male", "Nu") are errors, not
+    /// mapped. The comparison ignores only the Unicode encoding form (NFC/NFD), which the user cannot see.
+    /// </summary>
     public static bool TryNormalizeGender(string? raw, out string normalized)
     {
         normalized = string.Empty;
         if (string.IsNullOrWhiteSpace(raw)) return false;
 
-        var trimmed = raw.Trim();
-        if (trimmed.Equals("Nam", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("Male", StringComparison.OrdinalIgnoreCase))
+        var trimmed = raw.Trim().Normalize(System.Text.NormalizationForm.FormC);
+        if (trimmed == "Nam" || trimmed == "Nữ")
         {
-            normalized = "Nam";
-            return true;
-        }
-        if (trimmed.Equals("Nữ", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("Nu", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("Female", StringComparison.OrdinalIgnoreCase))
-        {
-            normalized = "Nữ";
-            return true;
-        }
-        return false;
-    }
-
-    public static bool TryNormalizeStrictGender(string? raw, out string normalized)
-    {
-        normalized = string.Empty;
-        if (string.IsNullOrWhiteSpace(raw)) return false;
-
-        var trimmed = raw.Trim();
-        if (trimmed.Equals("Nam", StringComparison.OrdinalIgnoreCase))
-        {
-            normalized = "Nam";
-            return true;
-        }
-        if (trimmed.Equals("Nữ", StringComparison.OrdinalIgnoreCase))
-        {
-            normalized = "Nữ";
+            normalized = trimmed;
             return true;
         }
         return false;
@@ -272,16 +265,11 @@ public static class StudentValidationHelper
     public static string NormalizeWhitespace(string value) =>
         Regex.Replace(value.Trim(), @"\s+", " ");
 
-    public static bool IsValidIdentityCard(string? cccd)
+    /// <summary>Exactly one of <see cref="ImportRelationships"/> (leading/trailing spaces ignored); empty is not valid.</summary>
+    public static bool TryParseRelationship(string? relationship, out Enums.RelationshipTypes type)
     {
-        if (string.IsNullOrWhiteSpace(cccd)) return true;
-        var compact = Regex.Replace(cccd.Trim(), @"[\s\-]", "");
-        return IdentityCardRegex.IsMatch(compact);
-    }
-
-    public static bool IsValidRelationship(string? relationship)
-    {
+        type = default;
         if (string.IsNullOrWhiteSpace(relationship)) return false;
-        return ValidRelationships.Contains(relationship.Trim());
+        return ImportRelationships.TryGetValue(relationship.Trim().Normalize(System.Text.NormalizationForm.FormC), out type);
     }
 }

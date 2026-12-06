@@ -1,0 +1,114 @@
+# Manual test data for the student import (UC-09, Office Staff > Học sinh > Nhập Excel). The import workflow itself
+# is due for a redesign: docs/import-workflow-redesign.md.
+#
+# This file is the source; the Excel files are generated from it and never committed:
+#   python3 docs/CAPSTONE_TEST_DOCS/make_import_test_files.py      -> docs/CAPSTONE_TEST_DOCS/out/*.xlsx
+# The unit test StudentImporterTests.ImportTestCasesYaml_* builds the same workbooks and checks every `expect` below
+# against the importer, so the expectations stay true when the rules change.
+#
+# The expectations assume the codes are not in the database yet: after a file is imported, its rows are refused as
+# existing codes on the next upload.
+#
+# Each file has a valid `base` row; a row lists only the fields it changes, so the rule a row breaks is visible in
+# the git diff. Values are written as the user types them (the importer checks them as typed, never rewrites them).
+#
+# expect:
+#   valid           - the row is valid
+#   over_age: true  - valid, but needs the over-age confirmation before it is imported (BR-01 exception)
+#   duplicate: true - refused as a duplicate code
+#   errors: [...]   - refused; each text must appear among the row's errors (substring), and the row has exactly
+#                     that many errors
+
+# Column order and headers of the app's template (StudentImporter.GenerateExcelTemplateAsync); the unit test checks
+# that they are equal. No guardian ID number (OVR-11, docs/srs-overrides.md).
+columns:
+  - { key: code,           header: "Mã học sinh (*)" }
+  - { key: full_name,      header: "Họ và tên (*)" }
+  - { key: date_of_birth,  header: "Ngày sinh (dd/MM/yyyy) (*)" }
+  - { key: gender,         header: "Giới tính (Nam/Nữ) (*)" }
+  - { key: guardian_name,  header: "Họ tên phụ huynh (*)" }
+  - { key: guardian_phone, header: "SĐT phụ huynh (10 số) (*)" }
+  - { key: relationship,   header: "Quan hệ (Bố/Mẹ/Người giám hộ) (*)" }
+  - { key: guardian_email, header: "Email phụ huynh (*)" }
+  - { key: address,        header: "Địa chỉ thường trú (*)" }
+
+files:
+  - name: test_import_hop_le
+    purpose: Valid rows; two siblings share one guardian (the second row reuses the guardian record by email).
+    base:
+      date_of_birth: "15/05/2020"
+      gender: Nam
+      relationship: Bố
+    rows:
+      - { code: HS2026801, full_name: "nguyễn minh khang", guardian_name: "nguyễn văn hùng", guardian_phone: "0912345801",
+          guardian_email: "hung.nguyen801@gmail.com", address: "Số 12 Phố Huế, Hai Bà Trưng, Hà Nội", expect: valid }
+      - { code: HS2026802, full_name: "nguyễn thảo vy", date_of_birth: "20/08/2019", gender: Nữ, guardian_name: "nguyễn văn hùng",
+          guardian_phone: "0912345801", guardian_email: "hung.nguyen801@gmail.com",
+          address: "Số 12 Phố Huế, Hai Bà Trưng, Hà Nội", expect: valid, note: sibling of HS2026801 (same guardian email) }
+      - { code: HS2026803, full_name: "trần gia bảo", date_of_birth: "10/03/2020", guardian_name: "lê thị thu hương",
+          guardian_phone: "0987654803", relationship: Mẹ, guardian_email: "huong.le803@gmail.com",
+          address: "Số 45 Cầu Giấy, Cầu Giấy, Hà Nội", expect: valid }
+      - { code: HS2026804, full_name: "phạm ngọc diệp", date_of_birth: "02/11/2018", gender: Nữ, guardian_name: "phạm quốc tuấn",
+          guardian_phone: "0905123804", relationship: Người giám hộ, guardian_email: "tuan.pham804@gmail.com",
+          address: "Số 88 Nguyễn Trãi, Thanh Xuân, Hà Nội", expect: valid }
+
+  - name: test_import_loi_validate
+    purpose: One broken rule per row (two rows break two rules); every row is refused with all of its errors.
+    base:
+      code: HS2026900
+      full_name: "Nguyễn Văn An"
+      date_of_birth: "15/05/2020"
+      gender: Nam
+      guardian_name: "Nguyễn Văn Nam"
+      guardian_phone: "0912345678"
+      relationship: Bố
+      guardian_email: "nam@gmail.com"
+      address: "Hà Nội"
+    rows:
+      - code: ABC001
+        expect: { errors: ["Mã học sinh 'ABC001' không hợp lệ"] }
+      - code: HS2026902
+        full_name: "Nguyễn Văn 123"
+        guardian_name: "Trần@Nam"
+        guardian_email: "nam2@gmail.com"
+        expect: { errors: ["họ và tên học sinh chỉ được chứa chữ cái", "họ tên phụ huynh chỉ được chứa chữ cái"] }
+      - code: HS2026903
+        date_of_birth: "15-05-2020"
+        guardian_email: "binh@gmail.com"
+        expect: { errors: ["Ngày sinh '15-05-2020' không đúng định dạng"] }
+      - code: HS2026904
+        date_of_birth: "15/05/2030"
+        guardian_email: "chau@gmail.com"
+        expect: { errors: ["tương lai"] }
+      - code: HS2026905
+        gender: Male
+        guardian_email: "huy@gmail.com"
+        expect: { errors: ["Giới tính 'Male' không hợp lệ"] }
+      - code: HS2026906
+        guardian_phone: "12345"
+        guardian_email: "linh@gmail.com"
+        expect: { errors: ["SĐT phụ huynh '12345'"] }
+      - code: HS2026907
+        relationship: Ông
+        guardian_email: "khongphaiemail"
+        expect: { errors: ["Quan hệ 'Ông' không hợp lệ", "Email phụ huynh 'khongphaiemail'"] }
+      - code: HS2026908
+        guardian_email: "lan@gmail.com"
+        address: ""
+        expect: { errors: ["Thiếu địa chỉ thường trú"] }
+
+  - name: test_import_ngoai_le_va_trung
+    purpose: An over-age student (needs the over-age confirmation) and a code repeated in the same file.
+    base:
+      gender: Nữ
+      relationship: Mẹ
+    rows:
+      - { code: HS2026991, full_name: "nguyễn văn lớn", date_of_birth: "15/05/2009", gender: Nam, guardian_name: "nguyễn văn cha",
+          guardian_phone: "0912345991", relationship: Bố, guardian_email: "cha991@gmail.com",
+          address: "Số 1 Đại Cồ Việt, Hà Nội", expect: { over_age: true } }
+      - { code: HS2026999, full_name: "trần bảo ngọc", date_of_birth: "12/04/2020", guardian_name: "trần thị thu",
+          guardian_phone: "0912345992", guardian_email: "thu992@gmail.com", address: "Số 2 Giải Phóng, Hà Nội", expect: valid,
+          note: valid until imported once; then refused as an existing code }
+      - { code: HS2026999, full_name: "trần bảo trùng", date_of_birth: "12/04/2020", guardian_name: "trần thị thu",
+          guardian_phone: "0912345992", guardian_email: "thu992@gmail.com", address: "Số 2 Giải Phóng, Hà Nội",
+          expect: { duplicate: true }, note: same code as the previous row }

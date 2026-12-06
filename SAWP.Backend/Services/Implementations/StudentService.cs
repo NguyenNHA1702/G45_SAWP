@@ -191,7 +191,6 @@ public class StudentService : IStudentService
                         sg.Guardian.FullName,
                         sg.Guardian.PhoneNumber,
                         sg.Guardian.Email,
-                        sg.Guardian.IdentityCardNumber,
                         sg.Guardian.Occupation,
                         sg.Guardian.Address,
                         Relationship = (int)sg.Relationship,
@@ -240,7 +239,6 @@ public class StudentService : IStudentService
                         FullName = g.FullName,
                         PhoneNumber = g.PhoneNumber,
                         Email = g.Email,
-                        IdentityCardNumber = g.IdentityCardNumber,
                         Occupation = g.Occupation,
                         Address = g.Address,
                         Relationship = g.Relationship,
@@ -260,83 +258,75 @@ public class StudentService : IStudentService
         int? actorUserId = null,
         CancellationToken cancellationToken = default)
     {
-        // 1. Validation
-        if (string.IsNullOrWhiteSpace(request.StudentCode) || string.IsNullOrWhiteSpace(request.FullName))
+        // 1. Validation: every field is checked as typed (only leading/trailing spaces ignored) and every error is
+        // returned together, so the user can correct them all at once
+        var errors = new List<string>();
+        var code = request.StudentCode?.Trim() ?? string.Empty;
+        if (code.Length == 0)
         {
-            return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Mã học sinh và Họ tên là bắt buộc." });
+            errors.Add("Mã học sinh là bắt buộc.");
         }
-
-        if (!System.Text.RegularExpressions.Regex.IsMatch(request.StudentCode.Trim(), @"^[a-zA-Z0-9_\-]{3,30}$"))
+        else if (!StudentValidationHelper.IsValidStudentCode(code))
         {
-            return ApiResponse<StudentProfileDto>.Fail(
-                SystemMessages.MSG01,
-                new List<string> { "Mã học sinh chỉ được chứa chữ cái, chữ số, dấu gạch ngang (-) và gạch dưới (_) từ 3 đến 30 ký tự." });
+            errors.Add($"Mã học sinh '{code}' không hợp lệ ({StudentValidationHelper.StudentCodeRule}).");
         }
 
         var nameErr = StudentValidationHelper.ValidateFullName(request.FullName, "họ và tên học sinh");
         if (nameErr != null)
         {
-            return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { nameErr });
+            errors.Add(nameErr);
         }
 
-        var validGenders = new[] { "Nam", "Nữ", "Male", "Female" };
-        if (!string.IsNullOrWhiteSpace(request.Gender) && !validGenders.Contains(request.Gender.Trim(), StringComparer.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(request.Gender) && !StudentValidationHelper.TryNormalizeGender(request.Gender, out _))
         {
-            return ApiResponse<StudentProfileDto>.Fail(
-                SystemMessages.MSG01,
-                new List<string> { "Giới tính không hợp lệ. Vui lòng chọn 'Nam' hoặc 'Nữ'." });
+            errors.Add("Giới tính không hợp lệ. Vui lòng chọn 'Nam' hoặc 'Nữ'.");
+        }
+
+        // Date of birth & age (BR-01, 5 to 15 years old + over-age exception)
+        if (request.DateOfBirth == default || request.DateOfBirth.Year < 1900)
+        {
+            errors.Add("Vui lòng nhập ngày sinh hợp lệ của học sinh.");
+        }
+        else
+        {
+            var dobErr = StudentValidationHelper.ValidateBirthDateAndAge(request.DateOfBirth, null, request.AllowAgeException);
+            if (dobErr != null)
+            {
+                errors.Add(dobErr);
+            }
+        }
+
+        var hasGuardianInput = request.InitialGuardian != null
+            && (!string.IsNullOrWhiteSpace(request.InitialGuardian.FullName)
+                || !string.IsNullOrWhiteSpace(request.InitialGuardian.PhoneNumber)
+                || !string.IsNullOrWhiteSpace(request.InitialGuardian.Email));
+        if (hasGuardianInput)
+        {
+            errors.AddRange(ValidateGuardianInput(request.InitialGuardian!));
+        }
+
+        if (errors.Count > 0)
+        {
+            return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, errors);
         }
 
         // 2. Duplicate Student Code Check (BR-09, MSG12)
-        var exists = await _unitOfWork.Students.ExistsByStudentCodeAsync(request.StudentCode.Trim(), null, cancellationToken);
+        var exists = await _unitOfWork.Students.ExistsByStudentCodeAsync(code, null, cancellationToken);
         if (exists)
         {
             return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG12);
         }
 
-        // 3. Date of birth & Age validation (BR-01, 5 to 15 years old + over-age exception)
-        if (request.DateOfBirth == default || request.DateOfBirth.Year < 1900)
-        {
-            return ApiResponse<StudentProfileDto>.Fail(
-                SystemMessages.MSG01,
-                new List<string> { "Vui lòng nhập ngày sinh hợp lệ của học sinh." });
-        }
-
-        var dobErr = StudentValidationHelper.ValidateBirthDateAndAge(request.DateOfBirth, null, request.AllowAgeException);
-        if (dobErr != null)
-        {
-            return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { dobErr });
-        }
-
-        // Guardian checked before anything is saved: a conflicting identity card number / email stops the creation
+        // Guardian matched before anything is saved: a conflicting identity card number / email stops the creation
         GuardianMatch? guardianMatch = null;
-        if (request.InitialGuardian != null)
+        if (hasGuardianInput)
         {
-            var hasGuardianContact = !string.IsNullOrWhiteSpace(request.InitialGuardian.PhoneNumber)
-                || !string.IsNullOrWhiteSpace(request.InitialGuardian.Email)
-                || !string.IsNullOrWhiteSpace(request.InitialGuardian.IdentityCardNumber);
-            if (hasGuardianContact && string.IsNullOrWhiteSpace(request.InitialGuardian.FullName))
+            var (match, matchErrors) = await MatchGuardianAsync(request.InitialGuardian!, cancellationToken);
+            if (matchErrors.Count > 0)
             {
-                return ApiResponse<StudentProfileDto>.Fail(
-                    SystemMessages.MSG01,
-                    new List<string> { "Vui lòng nhập Họ tên phụ huynh khi cung cấp thông tin liên hệ (SĐT / Email / CCCD)." });
+                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, matchErrors);
             }
-
-            if (!string.IsNullOrWhiteSpace(request.InitialGuardian.FullName))
-            {
-                var guardianNameErr = StudentValidationHelper.ValidateFullName(request.InitialGuardian.FullName, "họ tên phụ huynh");
-                if (guardianNameErr != null)
-                {
-                    return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { guardianNameErr });
-                }
-
-                var (match, error) = await MatchGuardianAsync(request.InitialGuardian, cancellationToken);
-                if (error != null)
-                {
-                    return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { error });
-                }
-                guardianMatch = match;
-            }
+            guardianMatch = match;
         }
 
         // Validate InitialClassId (existence, school year status, capacity & age-grade compatibility) BEFORE saving student (SC-03, SC-10)
@@ -380,7 +370,7 @@ public class StudentService : IStudentService
         // 3. Create Student
         var student = new Student
         {
-            StudentCode = request.StudentCode.Trim().ToUpperInvariant(),
+            StudentCode = code,
             FullName = request.FullName.Trim(),
             DateOfBirth = request.DateOfBirth,
             Gender = request.Gender.Trim(),
@@ -680,10 +670,10 @@ public class StudentService : IStudentService
         GuardianMatch? mergeGuardianMatch = null;
         if (profileData.InitialGuardian != null && !string.IsNullOrWhiteSpace(profileData.InitialGuardian.FullName))
         {
-            var (match, error) = await MatchGuardianAsync(profileData.InitialGuardian, cancellationToken);
-            if (error != null)
+            var (match, matchErrors) = await MatchGuardianAsync(profileData.InitialGuardian, cancellationToken);
+            if (matchErrors.Count > 0)
             {
-                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { error });
+                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, matchErrors);
             }
             mergeGuardianMatch = match;
         }
@@ -695,7 +685,8 @@ public class StudentService : IStudentService
                 return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng nhập mã học sinh mới khi chọn hành động Đổi mã (Rename)." });
             }
 
-            var newNormalizedCode = request.NewStudentCode.Trim().ToUpperInvariant();
+            // Kept as typed; CreateStudentAsync checks its format
+            var newNormalizedCode = request.NewStudentCode.Trim();
             var codeExists = await _unitOfWork.Students.ExistsByStudentCodeAsync(newNormalizedCode, null, cancellationToken);
             if (codeExists)
             {
@@ -712,7 +703,7 @@ public class StudentService : IStudentService
         {
             // No conflict in DB, can create fresh
             var createDto = profileData;
-            createDto.StudentCode = normalizedCode;
+            createDto.StudentCode = studentCode.Trim();
             return await CreateStudentAsync(createDto, actorUserId, cancellationToken);
         }
 
@@ -909,7 +900,6 @@ public class StudentService : IStudentService
             .AsNoTracking()
             .Where(g => g.FullName.ToLower().Contains(q)
                         || (g.Email != null && g.Email.ToLower().Contains(q))
-                        || (g.IdentityCardNumber != null && g.IdentityCardNumber.Contains(q))
                         || (g.PhoneNumber != null && g.PhoneNumber.Contains(q)))
             .OrderBy(g => g.FullName)
             .Take(20)
@@ -919,7 +909,6 @@ public class StudentService : IStudentService
                 FullName = g.FullName,
                 PhoneNumber = g.PhoneNumber,
                 Email = g.Email,
-                IdentityCardNumber = g.IdentityCardNumber,
                 HasAccount = g.UserId != null,
                 LinkedStudentCount = g.StudentGuardians.Count
             })
@@ -951,16 +940,10 @@ public class StudentService : IStudentService
         }
         else if (request.NewGuardian != null && !string.IsNullOrWhiteSpace(request.NewGuardian.FullName))
         {
-            var gNameErr = StudentValidationHelper.ValidateFullName(request.NewGuardian.FullName, "họ tên phụ huynh");
-            if (gNameErr != null)
+            var (match, matchErrors) = await MatchGuardianAsync(request.NewGuardian, ct);
+            if (matchErrors.Count > 0)
             {
-                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { gNameErr });
-            }
-
-            var (match, error) = await MatchGuardianAsync(request.NewGuardian, ct);
-            if (error != null)
-            {
-                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { error });
+                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, matchErrors);
             }
             reused = match.Kind == GuardianMatchKind.Reused;
             guardian = await CreateOrReuseGuardianAsync(request.NewGuardian, match, ct);
@@ -1062,32 +1045,20 @@ public class StudentService : IStudentService
             return ApiResponse<GuardianRecordDto>.Fail(SystemMessages.MSG11);
         }
 
-        var gNameErr = StudentValidationHelper.ValidateFullName(request.FullName, "họ tên người giám hộ");
-        if (gNameErr != null)
+        // Every field is checked as typed (only leading/trailing spaces ignored); all errors are returned together.
+        // A single format error keeps its own SRS message code (MSG122, MSG123).
+        var errors = new List<(SystemMessage? Message, string Text)>();
+        if (StudentValidationHelper.ValidateFullName(request.FullName, "họ tên người giám hộ") is { } gNameErr)
         {
-            return ApiResponse<GuardianRecordDto>.Fail(SystemMessages.MSG01, new List<string> { gNameErr });
+            errors.Add((null, gNameErr));
         }
-
         if (!StudentValidationHelper.IsValidPhone(request.PhoneNumber))
         {
-            return ApiResponse<GuardianRecordDto>.Fail(SystemMessages.MSG01, new List<string> { "Số điện thoại người giám hộ không hợp lệ (bắt buộc đúng 10 chữ số, bắt đầu bằng số 0)." });
+            errors.Add((SystemMessages.MSG122, SystemMessages.MSG122.Content));
         }
-
-        if (!StudentValidationHelper.IsValidIdentityCard(request.IdentityCardNumber))
+        if (ValidateGuardianExtras(request.Occupation, request.Address) is { } extrasErr)
         {
-            return ApiResponse<GuardianRecordDto>.Fail(SystemMessages.MSG01, new List<string> { "Số CCCD/CMND người giám hộ không hợp lệ (bắt buộc 9 hoặc 12 chữ số)." });
-        }
-
-        var normalizedId = GuardianMatcher.NormalizeIdentityCard(request.IdentityCardNumber);
-        if (normalizedId.Length > 0)
-        {
-            var dupId = await _unitOfWork.Repository<Guardian>().Query()
-                .AsNoTracking()
-                .AnyAsync(g => g.Id != guardianId && g.IdentityCardNumber != null && g.IdentityCardNumber.Replace(" ", "").ToUpper() == normalizedId, ct);
-            if (dupId)
-            {
-                return ApiResponse<GuardianRecordDto>.Fail(SystemMessages.MSG01, new List<string> { "Số CCCD/CMND này đã thuộc về một hồ sơ người giám hộ khác." });
-            }
+            errors.Add((null, extrasErr));
         }
 
         var normalizedMail = GuardianMatcher.NormalizeEmail(request.Email);
@@ -1096,29 +1067,40 @@ public class StudentService : IStudentService
             var currentMail = GuardianMatcher.NormalizeEmail(guardian.Email);
             if (!string.IsNullOrWhiteSpace(request.Email) && !string.Equals(normalizedMail, currentMail, StringComparison.OrdinalIgnoreCase))
             {
-                return ApiResponse<GuardianRecordDto>.Fail(SystemMessages.MSG01, new List<string> { "Người giám hộ đã có tài khoản đăng nhập. Vui lòng gửi Yêu cầu đổi Email (BR-69)." });
+                errors.Add((null, "Người giám hộ đã có tài khoản đăng nhập. Vui lòng gửi Yêu cầu đổi Email (BR-69)."));
             }
         }
-        else if (!string.IsNullOrWhiteSpace(request.Email))
+        else if (!string.IsNullOrWhiteSpace(request.Email) && !GuardianMatcher.IsValidEmail(request.Email))
         {
-            if (!GuardianMatcher.IsValidEmail(request.Email))
-            {
-                return ApiResponse<GuardianRecordDto>.Fail(SystemMessages.MSG01, new List<string> { "Email người giám hộ không hợp lệ." });
-            }
-            var dupMail = await _unitOfWork.Repository<Guardian>().Query()
-                .AsNoTracking()
-                .AnyAsync(g => g.Id != guardianId && g.Email != null && g.Email.ToLower() == normalizedMail, ct);
-            if (dupMail)
-            {
-                return ApiResponse<GuardianRecordDto>.Fail(SystemMessages.MSG01, new List<string> { "Email này đã thuộc về một hồ sơ người giám hộ khác." });
-            }
+            errors.Add((SystemMessages.MSG123, SystemMessages.MSG123.Content));
         }
 
-        var oldValues = new { guardian.FullName, guardian.PhoneNumber, guardian.Email, guardian.IdentityCardNumber, guardian.Occupation, guardian.Address };
+        if (errors.Count == 1 && errors[0].Message != null)
+        {
+            return ApiResponse<GuardianRecordDto>.Fail(errors[0].Message!);
+        }
+        if (errors.Count > 0)
+        {
+            return ApiResponse<GuardianRecordDto>.Fail(SystemMessages.MSG01, errors.Select(e => e.Text).ToList());
+        }
 
-        guardian.FullName = StudentValidationHelper.NormalizeWhitespace(request.FullName);
+        // Duplicates are checked once the fields are valid
+        var duplicates = new List<string>();
+        if (guardian.UserId == null && normalizedMail.Length > 0
+            && await _unitOfWork.Repository<Guardian>().Query().AsNoTracking()
+                .AnyAsync(g => g.Id != guardianId && g.Email != null && g.Email.ToLower() == normalizedMail, ct))
+        {
+            duplicates.Add("Email này đã thuộc về một hồ sơ người giám hộ khác.");
+        }
+        if (duplicates.Count > 0)
+        {
+            return ApiResponse<GuardianRecordDto>.Fail(SystemMessages.MSG01, duplicates);
+        }
+
+        var oldValues = new { guardian.FullName, guardian.PhoneNumber, guardian.Email, guardian.Occupation, guardian.Address };
+
+        guardian.FullName = request.FullName.Trim();
         guardian.PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
-        guardian.IdentityCardNumber = request.IdentityCardNumber?.Trim() ?? string.Empty;
         guardian.Occupation = string.IsNullOrWhiteSpace(request.Occupation) ? null : request.Occupation.Trim();
         guardian.Address = string.IsNullOrWhiteSpace(request.Address) ? null : request.Address.Trim();
         if (guardian.UserId == null)
@@ -1133,7 +1115,7 @@ public class StudentService : IStudentService
             nameof(Guardian),
             guardian.Id.ToString(),
             oldValues,
-            new { guardian.FullName, guardian.PhoneNumber, guardian.Email, guardian.IdentityCardNumber, guardian.Occupation, guardian.Address },
+            new { guardian.FullName, guardian.PhoneNumber, guardian.Email, guardian.Occupation, guardian.Address },
             null,
             ct);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -1148,7 +1130,6 @@ public class StudentService : IStudentService
             FullName = guardian.FullName,
             PhoneNumber = guardian.PhoneNumber,
             Email = guardian.Email,
-            IdentityCardNumber = guardian.IdentityCardNumber,
             HasAccount = guardian.UserId != null,
             LinkedStudentCount = linkedCount
         }, SystemMessages.MSG08);
@@ -1338,42 +1319,64 @@ public class StudentService : IStudentService
     #region Helper Methods
 
     /// <summary>
-    /// UC-09 A3 / BR-66 for forms: finds the guardian record to reuse by exact identity card number or guardian-record
-    /// email (never phone). Returns an error text for an invalid email or a conflict.
+    /// The guardian fields of a form (create student, link a new guardian), checked as typed (only leading/trailing
+    /// spaces ignored); every failing check is returned. The same rules as the import and the contact update.
     /// </summary>
-    private async Task<(GuardianMatch Match, string? Error)> MatchGuardianAsync(GuardianInputDto input, CancellationToken ct)
+    private static List<string> ValidateGuardianInput(GuardianInputDto input)
     {
+        var errors = new List<string>();
+        if (string.IsNullOrWhiteSpace(input.FullName))
+        {
+            errors.Add("Vui lòng nhập Họ tên phụ huynh khi cung cấp thông tin liên hệ (SĐT / Email).");
+        }
+        else if (StudentValidationHelper.ValidateFullName(input.FullName, "họ tên phụ huynh") is { } nameErr)
+        {
+            errors.Add(nameErr);
+        }
+        if (!StudentValidationHelper.IsValidPhone(input.PhoneNumber))
+        {
+            errors.Add(SystemMessages.MSG122.Content);
+        }
         if (!string.IsNullOrWhiteSpace(input.Email) && !GuardianMatcher.IsValidEmail(input.Email))
         {
-            return (new GuardianMatch(GuardianMatchKind.None, null, null), "Email người giám hộ không hợp lệ.");
+            errors.Add(SystemMessages.MSG123.Content);
         }
-
-        if (!string.IsNullOrWhiteSpace(input.PhoneNumber))
+        if (ValidateGuardianExtras(input.Occupation, input.Address) is { } extrasErr)
         {
-            var phone = input.PhoneNumber.Trim();
-            if (!System.Text.RegularExpressions.Regex.IsMatch(phone, @"^0\d{9}$"))
-            {
-                return (new GuardianMatch(GuardianMatchKind.None, null, null), "Số điện thoại người giám hộ không hợp lệ. Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0 (ví dụ: 0912345678).");
-            }
+            errors.Add(extrasErr);
         }
+        return errors;
+    }
 
-        if (!StudentValidationHelper.IsValidIdentityCard(input.IdentityCardNumber))
+    /// <summary>
+    /// UC-09 A3 / BR-66 for forms: checks the guardian fields, then finds the guardian record to reuse by exact
+    /// guardian-record email (never phone or name). Returns every field error, or the conflict.
+    /// </summary>
+    private async Task<(GuardianMatch Match, List<string> Errors)> MatchGuardianAsync(GuardianInputDto input, CancellationToken ct)
+    {
+        var errors = ValidateGuardianInput(input);
+        if (errors.Count > 0)
         {
-            return (new GuardianMatch(GuardianMatchKind.None, null, null), "Số CCCD/CMND người giám hộ không hợp lệ (bắt buộc 9 hoặc 12 chữ số).");
+            return (new GuardianMatch(GuardianMatchKind.None, null, null), errors);
         }
 
-        var id = GuardianMatcher.NormalizeIdentityCard(input.IdentityCardNumber);
         var mail = GuardianMatcher.NormalizeEmail(input.Email);
-        var candidates = id.Length == 0 && mail.Length == 0
+        var candidates = mail.Length == 0
             ? new List<Guardian>()
             : await _unitOfWork.Repository<Guardian>().Query()
-                .Where(g => (id != "" && g.IdentityCardNumber != null && g.IdentityCardNumber.Replace(" ", "").ToUpper() == id)
-                            || (mail != "" && g.Email != null && g.Email.ToLower() == mail))
+                .Where(g => g.Email != null && g.Email.ToLower() == mail)
                 .ToListAsync(ct);
 
-        var match = GuardianMatcher.Match(input.FullName, input.Email, input.IdentityCardNumber, candidates);
-        return match.Kind == GuardianMatchKind.Conflict ? (match, match.Note) : (match, null);
+        var match = GuardianMatcher.Match(input.FullName, input.Email, candidates);
+        return match.Kind == GuardianMatchKind.Conflict
+            ? (match, new List<string> { match.Note! })
+            : (match, new List<string>());
     }
+
+    /// <summary>Occupation and address are optional; when given they must fit their columns (100 / 250) and hold no HTML.</summary>
+    private static string? ValidateGuardianExtras(string? occupation, string? address) =>
+        TextValidationHelper.ValidateOptionalText(occupation, "nghề nghiệp", 100)
+        ?? TextValidationHelper.ValidateOptionalText(address, "địa chỉ", 250);
 
     /// <summary>The reused record (only its empty fields are filled) or a new guardian record; never a user account.</summary>
     private async Task<Guardian> CreateOrReuseGuardianAsync(GuardianInputDto input, GuardianMatch match, CancellationToken ct)
@@ -1381,7 +1384,7 @@ public class StudentService : IStudentService
         if (match.Kind == GuardianMatchKind.Reused && match.Record != null)
         {
             var record = match.Record;
-            GuardianMatcher.FillEmptyFields(record, input.PhoneNumber, input.Email, input.IdentityCardNumber);
+            GuardianMatcher.FillEmptyFields(record, input.PhoneNumber, input.Email);
             if (string.IsNullOrWhiteSpace(record.Occupation) && !string.IsNullOrWhiteSpace(input.Occupation)) record.Occupation = input.Occupation.Trim();
             if (string.IsNullOrWhiteSpace(record.Address) && !string.IsNullOrWhiteSpace(input.Address)) record.Address = input.Address.Trim();
             return record;
@@ -1392,7 +1395,6 @@ public class StudentService : IStudentService
             FullName = input.FullName.Trim(),
             PhoneNumber = string.IsNullOrWhiteSpace(input.PhoneNumber) ? null : input.PhoneNumber.Trim(),
             Email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim(),
-            IdentityCardNumber = input.IdentityCardNumber?.Trim() ?? string.Empty,
             Occupation = input.Occupation?.Trim(),
             Address = input.Address?.Trim(),
             CreatedAt = _clock.Now
@@ -1474,7 +1476,6 @@ public class StudentService : IStudentService
                 FullName = sg.Guardian.FullName,
                 PhoneNumber = sg.Guardian.PhoneNumber,
                 Email = sg.Guardian.Email,
-                IdentityCardNumber = sg.Guardian.IdentityCardNumber,
                 Occupation = sg.Guardian.Occupation,
                 Address = sg.Guardian.Address,
                 Relationship = (int)sg.Relationship,

@@ -277,7 +277,7 @@ public class AdminService : IAdminService
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Thông tin nhân sự không được chứa thẻ HTML." });
         }
 
-        // pub:UC-53 step 3: the Administrator selects one initial role
+        // UC-53 step 3: the Administrator selects one initial role
         var requestedRoleNames = (request.Roles ?? new List<string>())
             .Where(r => !string.IsNullOrWhiteSpace(r))
             .Select(r => r.Trim().ToLower()).Distinct().ToList();
@@ -1419,7 +1419,7 @@ public class AdminService : IAdminService
             {
                 ProfileId = g.Id,
                 ProfileType = "Guardian",
-                CodeOrPhone = g.PhoneNumber ?? g.IdentityCardNumber,
+                CodeOrPhone = g.PhoneNumber ?? string.Empty,
                 FullName = g.FullName,
                 SecondaryInfo = g.Email,
                 LinkedUserId = g.UserId,

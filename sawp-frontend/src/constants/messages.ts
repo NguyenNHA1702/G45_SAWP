@@ -656,18 +656,6 @@ export const SYSTEM_MESSAGES = {
     context: "Students imported successfully",
     content: "Nhập thành công {số lượng} học sinh mới vào hệ thống!",
   },
-  MSG109: {
-    code: "MSG109",
-    messageType: "Inline (Warning)",
-    context: "Guardian match: same ID card, different email",
-    content: "Hồ sơ người giám hộ có cùng CCCD nhưng email khác.",
-  },
-  MSG110: {
-    code: "MSG110",
-    messageType: "Inline (Warning)",
-    context: "Guardian match: same email, different ID card",
-    content: "Hồ sơ người giám hộ có cùng email nhưng CCCD khác.",
-  },
   MSG111: {
     code: "MSG111",
     messageType: "Inline (Warning)",
@@ -677,14 +665,8 @@ export const SYSTEM_MESSAGES = {
   MSG112: {
     code: "MSG112",
     messageType: "Toast (Error)",
-    context: "Guardian match: several profiles share ID card or email",
-    content: "Có nhiều hồ sơ người giám hộ trùng CCCD hoặc email; cần kiểm tra lại dữ liệu.",
-  },
-  MSG113: {
-    code: "MSG113",
-    messageType: "Toast (Error)",
-    context: "Guardian match: ID card and email belong to different profiles",
-    content: "CCCD và email thuộc hai hồ sơ người giám hộ khác nhau.",
+    context: "Guardian match: several profiles share the email",
+    content: "Có nhiều hồ sơ người giám hộ trùng email; cần kiểm tra lại dữ liệu.",
   },
   MSG114: {
     code: "MSG114",
@@ -745,12 +727,6 @@ export const SYSTEM_MESSAGES = {
     messageType: "Inline / Toast (Error)",
     context: "Guardian email invalid",
     content: "Email người giám hộ không hợp lệ.",
-  },
-  MSG124: {
-    code: "MSG124",
-    messageType: "Inline / Toast (Error)",
-    context: "Guardian ID card number invalid",
-    content: "Số CCCD/CMND phải gồm 9 hoặc 12 chữ số.",
   },
   MSG125: {
     code: "MSG125",

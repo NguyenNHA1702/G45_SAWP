@@ -3,7 +3,7 @@ using Core.Enums;
 namespace Core.Entities;
 
 /// <summary>
-/// A single-use, time-limited token sent by email as a link (priv ERD row 30, BR-04, BR-63, BR-69).
+/// A single-use, time-limited token sent by email as a link (BR-04, BR-63, BR-69).
 /// Only the hash of the token is stored.
 /// </summary>
 public class VerificationToken

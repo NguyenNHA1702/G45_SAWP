@@ -34,7 +34,7 @@ public sealed class DemoSeedData
         public Dictionary<string, string> MakeupSaturdays { get; set; } = new();
     }
     public sealed class StaffSpec { public string Code { get; set; } = ""; public string Position { get; set; } = ""; public string Department { get; set; } = ""; }
-    public sealed class GuardianSpec { public string IdentityCard { get; set; } = ""; public string? Occupation { get; set; } public string? Address { get; set; } }
+    public sealed class GuardianSpec { public string? Occupation { get; set; } public string? Address { get; set; } }
     public sealed class AccountSpec
     {
         public string Username { get; set; } = ""; public string Email { get; set; } = ""; public string Role { get; set; } = "";
@@ -55,7 +55,7 @@ public sealed class DemoSeedData
     {
         public GuardianNameRule Name { get; set; } = new(); public PickRule Phone { get; set; } = new(); public PickRule Occupation { get; set; } = new();
         public PickRule Address { get; set; } = new(); public List<int> RelationshipCycle { get; set; } = new();
-        public string EmailFormat { get; set; } = ""; public int NoEmailEvery { get; set; } public string IdentityFormat { get; set; } = "";
+        public string EmailFormat { get; set; } = ""; public int NoEmailEvery { get; set; }
     }
     public sealed class Parent1Student { public int N { get; set; } public string GuardianName { get; set; } = ""; public int Relationship { get; set; } }
     public sealed class SiblingLink { public int Student { get; set; } public int GuardianOf { get; set; } }
@@ -90,7 +90,7 @@ public sealed class DemoSeedData
     /// <summary>A generated student with the guardian generated for it.</summary>
     public sealed record StudentRow(
         int N, string Code, string FullName, DateTime BirthDate, string Gender, string Area, bool SpecialNeeds, string? SpecialNeedsNote,
-        string ClassName, int Grade, string GuardianName, string GuardianPhone, string? GuardianEmail, string GuardianIdentityCard,
+        string ClassName, int Grade, string GuardianName, string GuardianPhone, string? GuardianEmail,
         string GuardianOccupation, string GuardianAddress, int Relationship);
 
     public static DemoSeedData Load()
@@ -124,7 +124,6 @@ public sealed class DemoSeedData
         var gName = $"{Pick(p["guardian_prefix"], g.Name.Prefix, n)} {Pick(p["given"], g.Name.Given, n)}";
         var gPhone = Pick(p["phones"], g.Phone, n);
         string? gEmail = g.NoEmailEvery > 0 && n % g.NoEmailEvery == 0 ? null : string.Format(g.EmailFormat, n);
-        var gIdentity = string.Format(g.IdentityFormat, n);
         var gOccupation = Pick(p["occupations"], g.Occupation, n);
         var gAddress = Pick(p["areas"], g.Address, n);
         var relationship = g.RelationshipCycle[n % g.RelationshipCycle.Count];
@@ -132,12 +131,12 @@ public sealed class DemoSeedData
         {
             var parent = Accounts.First(a => a.Role == "Parent");
             gName = rules.Parent1Student.GuardianName; gPhone = parent.Phone ?? gPhone; gEmail = parent.Email;
-            gIdentity = parent.Guardian?.IdentityCard ?? gIdentity; gOccupation = parent.Guardian?.Occupation ?? gOccupation;
+            gOccupation = parent.Guardian?.Occupation ?? gOccupation;
             gAddress = parent.Guardian?.Address ?? gAddress; relationship = rules.Parent1Student.Relationship;
         }
         return new StudentRow(n, string.Format(rules.CodeFormat, n), name, birth, rules.GenderMaleIfOdd && n % 2 == 1 ? "Nam" : "Nữ",
             Pick(p["areas"], rules.Area, n), special, special ? rules.SpecialNeedsNote : null, cls.Name, cls.Grade,
-            gName, gPhone, gEmail, gIdentity, gOccupation, gAddress, relationship);
+            gName, gPhone, gEmail, gOccupation, gAddress, relationship);
     }
 
     /// <summary>School days of the demo history: Monday to Friday except holidays, plus the makeup Saturdays.</summary>

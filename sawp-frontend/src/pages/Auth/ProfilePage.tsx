@@ -16,7 +16,6 @@ import {
   HeartHandshake,
   AlertCircle,
   RefreshCw,
-  IdCard,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { profileApi } from '../../services/implementations/profileApi';
@@ -716,36 +715,8 @@ export default function ProfilePage() {
                       Hồ sơ phụ huynh & Giám hộ
                     </h3>
                     <p style={{ margin: '2px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
-                      Định danh công dân và danh sách các con đang theo học
+                      Danh sách các con đang theo học
                     </p>
-                  </div>
-                </div>
-                <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 700, padding: '4px 12px' }}>
-                  <ShieldCheck size={13} style={{ marginRight: 4 }} /> Đã xác thực CCCD
-                </span>
-              </div>
-
-              {/* Identity card info */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 14,
-                  padding: '14px 18px',
-                  background: '#FFFDF5',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: '2px 2px 0 0 var(--color-fg)',
-                  borderRadius: 'var(--radius-md)',
-                  marginBottom: 20,
-                }}
-              >
-                <IdCard size={24} color="var(--color-accent)" />
-                <div>
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 700, textTransform: 'uppercase' }}>
-                    Số CMND / Căn cước công dân
-                  </div>
-                  <div style={{ fontWeight: 800, fontFamily: 'monospace', fontSize: 'var(--fs-base)', color: 'var(--color-fg)' }}>
-                    {profile.guardianProfile.identityCardNumber || 'Chưa định danh'}
                   </div>
                 </div>
               </div>

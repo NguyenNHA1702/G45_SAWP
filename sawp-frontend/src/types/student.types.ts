@@ -25,7 +25,6 @@ export interface GuardianInputDto {
   fullName: string;
   phoneNumber?: string;
   email?: string;
-  identityCardNumber?: string;
   occupation?: string;
   address?: string;
   /** RelationshipTypes: 1 Father, 2 Mother, 3 Guardian, 4 Other */
@@ -62,7 +61,6 @@ export interface UpdateStudentDto {
   ageExceptionReason?: string;
   parentFullName?: string;
   parentPhone?: string;
-  parentIdentityCard?: string;
   parentRelationship?: string;
 }
 
@@ -93,6 +91,8 @@ export interface ResolveDuplicateStudentDto {
   newStudentData?: CreateStudentDto;
 }
 
+// Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+// validation messages or its result model unless the team agreed on the task; keep the rules listed there.
 export interface ImportStudentRowDto {
   rowNumber: number;
   studentCode: string;
@@ -103,7 +103,6 @@ export interface ImportStudentRowDto {
   residentialArea?: string;
   guardianName?: string;
   guardianPhone?: string;
-  guardianIdentityCard?: string;
   guardianEmail?: string;
   relationship?: string;
   /** Preview (UC-09 step 3): new guardian record, existing one reused, or a conflict to fix in the file. */
@@ -115,6 +114,8 @@ export interface ImportStudentRowDto {
   isValid: boolean;
   isDuplicate: boolean;
   errorMessage?: string;
+  /** Every check the row failed, one message each. */
+  errors?: string[];
 }
 
 export interface ImportStudentsConfirmDto {
@@ -142,7 +143,6 @@ export interface GuardianRecordDto {
   fullName: string;
   phoneNumber?: string;
   email?: string;
-  identityCardNumber?: string;
   hasAccount: boolean;
   linkedStudentCount: number;
 }
@@ -153,7 +153,6 @@ export interface StudentGuardianItemDto {
   fullName: string;
   phoneNumber?: string;
   email?: string;
-  identityCardNumber?: string;
   occupation?: string;
   address?: string;
   relationship: number;

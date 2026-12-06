@@ -2,7 +2,7 @@ using Core.Enums;
 
 namespace Core.Entities;
 
-/// <summary>A Parent account request sent by Office Staff and reviewed by a System Administrator (priv ERD row 28, UC-67, UC-68).</summary>
+/// <summary>A Parent account request sent by Office Staff and reviewed by a System Administrator (UC-67, UC-68).</summary>
 public class AccountRequest
 {
     public int Id { get; set; }

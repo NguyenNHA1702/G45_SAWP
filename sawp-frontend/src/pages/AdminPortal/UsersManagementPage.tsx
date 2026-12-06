@@ -54,7 +54,7 @@ export default function UsersManagementPage() {
   const [newFullName, setNewFullName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newPhone, setNewPhone] = useState('');
-  // pub:UC-53 step 3: one initial role per new account, EnableNow unchecked by default
+  // UC-53 step 3: one initial role per new account, EnableNow unchecked by default
   const [newRole, setNewRole] = useState<string>(UserRole.Teacher);
   const [enableNow, setEnableNow] = useState<boolean>(false);
 
@@ -268,6 +268,8 @@ export default function UsersManagementPage() {
     }
   };
 
+  // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+  // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
   const handleImportStaff = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;

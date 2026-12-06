@@ -1,5 +1,7 @@
 namespace Core.DTOs;
 
+// Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+// validation messages or its result model unless the team agreed on the task; keep the rules listed there.
 /// <summary>Re-import choices of UC-69 A2.</summary>
 public static class ClassImportModes
 {

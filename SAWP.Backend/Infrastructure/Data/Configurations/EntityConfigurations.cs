@@ -76,7 +76,6 @@ public class GuardianConfiguration : IEntityTypeConfiguration<Guardian>
         builder.Property(g => g.FullName).HasMaxLength(150).IsRequired();
         builder.Property(g => g.PhoneNumber).HasMaxLength(20);
         builder.Property(g => g.Email).HasMaxLength(256);
-        builder.Property(g => g.IdentityCardNumber).HasMaxLength(50);
         builder.Property(g => g.Occupation).HasMaxLength(100);
         builder.Property(g => g.Address).HasMaxLength(250);
         builder.HasIndex(g => g.Email);

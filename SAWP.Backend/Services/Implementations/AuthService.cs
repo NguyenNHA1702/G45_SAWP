@@ -571,7 +571,6 @@ public class AuthService : IAuthService
         {
             dto.GuardianProfile = new GuardianProfileDetailDto
             {
-                IdentityCardNumber = user.Guardian.IdentityCardNumber,
                 Occupation = user.Guardian.Occupation,
                 Address = user.Guardian.Address,
                 Children = user.Guardian.StudentGuardians

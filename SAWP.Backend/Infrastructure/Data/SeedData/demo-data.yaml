@@ -26,7 +26,7 @@ accounts:
   - { username: board1,   email: hieutruong@sawp.edu.vn, role: SchoolBoard,  name: "Thầy Trần Đức Minh (Hiệu trưởng)", phone: "0901234567", staff: { code: BGH001, position: "Hiệu trưởng", department: "Ban Giám hiệu" } }
   - { username: office1,  email: giaovu@sawp.edu.vn,     role: OfficeStaff,  name: "Cô Phạm Thu Hà (Giáo vụ)", phone: "0944556677", staff: { code: GVU001, position: "Chuyên viên Giáo vụ", department: "Phòng Giáo vụ" } }
   - { username: kitchen1, email: kitchen1@sawp.edu.vn,   role: ServiceStaff, name: "Bếp trưởng Lê Thị Bích", phone: "0933221100", staff: { code: NV001, position: "Bếp trưởng", department: "Tổ Bán trú" } }
-  - { username: parent1,  email: parent1@gmail.com,      role: Parent,       name: "Phụ huynh Trần Văn Nam", phone: "0912345678", guardian: { identity_card: "001200123456", occupation: "Kỹ sư", address: "Hà Nội" } }
+  - { username: parent1,  email: parent1@gmail.com,      role: Parent,       name: "Phụ huynh Trần Văn Nam", phone: "0912345678", guardian: { occupation: "Kỹ sư", address: "Hà Nội" } }
 
 # Homeroom teachers: teacher<n> / GV<nnn>, one per demo class. `phone` is 09876543<nn> except teacher1.
 teachers:
@@ -81,7 +81,6 @@ students:
     relationship_cycle: [1, 2, 3]     # relationship = cycle[n % 3]
     email_format: "guardian{0:000}@example.test"
     no_email_every: 10                # no email: UC-67 has guardians without an address
-    identity_format: "0790{0:00000000}"
   # Student 1 is the child of the parent1 demo account.
   parent1_student: { n: 1, guardian_name: "Phụ huynh Trần Văn Nam", relationship: 1 }
   # Existing guardian linked to one more child: `student` also belongs to the guardian of student `guardian_of`.
