@@ -129,13 +129,13 @@ public class StaffImporterTests : TestBase
     [Fact]
     public async Task Rule_Confirm_CreatesDisabledAccounts_NoActivationLink()
     {
-        var rows = (await _importer.PreviewAsync(Workbook(Row("nguyenvana", code: "GV101"), Row("x")))).Data!;
+        var rows = (await _importer.PreviewAsync(Workbook(Row("nguyenvana", code: "GV101")))).Data!;
 
         var result = await _importer.ImportAsync(new StaffImportConfirmDto { Rows = rows, EnableNow = false }, actorUserId: 9);
 
         result.Success.Should().BeTrue();
         result.Data!.CreatedCount.Should().Be(1);
-        result.Data.SkippedCount.Should().Be(1);
+        result.Data.SkippedCount.Should().Be(0);
         var created = _users.Single(u => u.Username == "nguyenvana");
         created.Status.Should().Be(AccountStatus.Deactivated, "accounts stay Disabled until the Administrator enables them (OVR-07)");
         created.PasswordHash.Should().BeEmpty();
@@ -169,6 +169,42 @@ public class StaffImporterTests : TestBase
         result.Data!.CreatedCount.Should().Be(0);
         result.Data.Rows.Single().Outcome.Should().Be(ImportRowOutcomes.Error);
         _users.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task IMPR_Confirm_EveryRowSaysWhatWasDone_ResultFileListsThem()
+    {
+        _links.Setup(l => l.SendActivationLinkAsync(It.IsAny<User>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var rows = (await _importer.PreviewAsync(Workbook(Row("nguyenvana"), Row("tranthib")))).Data!;
+
+        var result = await _importer.ImportAsync(new StaffImportConfirmDto { Rows = rows, EnableNow = true });
+
+        var created = result.Data!.Rows.Single(r => r.Username == "nguyenvana");
+        created.Messages.Should().Contain(m => m.Severity == ImportSeverities.Info && m.Text.StartsWith("Đã tạo tài khoản"));
+        created.Messages.Should().Contain(m => m.Code == SystemMessages.MSG59.Code, "the activation email could not be sent");
+
+        using var wb = new XLWorkbook(new MemoryStream(_importer.BuildInvalidRowsWorkbook(result.Data.Rows)));
+        wb.Worksheet(1).Cell(2, 9).GetString().Should().StartWith("Đã tạo tài khoản", "a row note is written without a 'Ghi chú' prefix");
+    }
+
+    [Fact]
+    public async Task OVR13_Confirm_OneRefusedRow_NoAccountCreated_EveryRowSaysWhy()
+    {
+        var rows = (await _importer.PreviewAsync(Workbook(Row("nguyenvana"), Row("x")))).Data!;
+        var before = _users.Count;
+
+        var result = await _importer.ImportAsync(new StaffImportConfirmDto { Rows = rows });
+
+        result.Success.Should().BeFalse("all or nothing: the user fixes the file and imports it again");
+        result.Code.Should().Be(SystemMessages.MSG49.Code);
+        result.Message.Should().Be(ImportTexts.NothingImported(1));
+        _users.Should().HaveCount(before, "no account is created");
+        result.Data!.CreatedCount.Should().Be(0);
+        result.Data.Rows.Single(r => r.Username == "nguyenvana").Messages.Last().Text.Should().Be(ImportTexts.ValidButNotImported);
+        result.Data.Rows.Single(r => r.Username == "x").Messages.Last().Text.Should().Be(ImportTexts.RowNotImported);
+
+        using var wb = new XLWorkbook(new MemoryStream(_importer.BuildInvalidRowsWorkbook(result.Data.Rows)));
+        wb.Worksheet(1).Cell(3, 9).GetString().Should().Contain("Lỗi – Tên đăng nhập").And.EndWith(ImportTexts.RowNotImported);
     }
 
     [Fact]

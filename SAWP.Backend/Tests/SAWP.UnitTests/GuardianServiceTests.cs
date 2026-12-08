@@ -40,7 +40,7 @@ public class GuardianServiceTests : TestBase
                 Id = 1,
                 StudentCode = "HS001",
                 FullName = "Con A",
-                StudentGuardians = new List<StudentGuardian> { new() { GuardianId = 1, Relationship = RelationshipTypes.Father } },
+                StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, GuardianId = 1, Relationship = RelationshipTypes.Father } },
                 ClassAssignments = new List<ClassAssignment> { new() { IsActive = true, Class = new Class { ClassName = "1A" } } }
             },
             new()
@@ -48,7 +48,7 @@ public class GuardianServiceTests : TestBase
                 Id = 2,
                 StudentCode = "HS002",
                 FullName = "Con B",
-                StudentGuardians = new List<StudentGuardian> { new() { GuardianId = 1, Relationship = RelationshipTypes.Father } },
+                StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, GuardianId = 1, Relationship = RelationshipTypes.Father } },
                 ClassAssignments = new List<ClassAssignment> { new() { IsActive = true, Class = new Class { ClassName = "3B" } } }
             }
         };
@@ -92,7 +92,7 @@ public class GuardianServiceTests : TestBase
         // Arrange
         var guardian = new Guardian { Id = 1, UserId = 20 };
         SetupRepository(new List<Guardian> { guardian });
-        SetupRepository(new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } });
+        SetupRepository(new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } });
         SetupRepository(new List<AttendanceRecord>());
         SetupRepository(new List<LunchRegistration>());
         SetupRepository(new List<LunchServiceDay>());

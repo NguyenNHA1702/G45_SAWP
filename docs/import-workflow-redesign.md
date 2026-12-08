@@ -1,7 +1,8 @@
 # Batch import workflow – planned redesign
 
 Status: **first increment built** (06/12/2026): designs A–C below (per-row result model, export of the invalid rows,
-staff import preview and confirm). The rest is planned and waits for the open questions. Every import rule, with its source and status, is in
+staff import preview and confirm). **Decided 08/12/2026:** one explicit mode (new only or update only) and all or
+nothing – no partial import (import spec IMP-R09, section 6); built the same day for the student, staff and class imports. The rest is planned and waits for the open questions. Every import rule, with its source and status, is in
 [import-spec.md](import-spec.md) (draft): change a rule there first, then the code. How the imports work today, layer by layer:
 [import-code-walkthrough.md](import-code-walkthrough.md). The batch imports have one owner in the team
 ([system-parts.md](system-parts.md), part 7). Needs a team decision on the open questions below before anyone
@@ -41,6 +42,21 @@ every rule is checked and every outcome is reported).
 ## Proposed workflow
 
 One model for all three imports, so users learn it once.
+
+**The flow as decided by the team on 08/12/2026 (built the same day):** one explicit mode (new only or update only)
+and all or nothing – there is no partial import. Rules and their status: [import-spec.md](import-spec.md) (IMP-R09,
+section 6).
+
+| # | Who | Step |
+|---|---|---|
+| 1 | User | Picks the import and, for students, the mode: **Chỉ thêm mới** or **Chỉ cập nhật**. *(The separate guardian file is still a proposal.)* |
+| 2 | User | Uploads the Excel file. |
+| 3 | SAWP | Checks the header row against the template; a wrong layout refuses the file, and the user fixes it (back to 2). |
+| 4 | SAWP | Checks every row as typed and against the data in SAWP for the mode; shows the preview with every row's result and every reason. |
+| 5 | User | Reviews; may download the check result or the refused rows. **Any row refused** → fixes the file and uploads it again (back to 2); confirming is not possible. |
+| 6 | User | Acknowledges the warnings *(today only the over-age confirmation)* and confirms. |
+| 7 | SAWP | Checks every row again. **Any row now refused** → saves nothing and lists every reason (back to 2). Otherwise saves every row in one transaction and writes the audit. |
+| 8 | SAWP / user | Shows the result; the user may download the result file. |
 
 1. **Upload → check.** The server reads the file as typed (only leading/trailing spaces trimmed) and checks every row.
    A file in the wrong layout is refused with the reason (as the student import does for the old CCCD template).

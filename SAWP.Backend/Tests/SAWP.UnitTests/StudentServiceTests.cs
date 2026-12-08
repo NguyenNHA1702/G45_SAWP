@@ -68,6 +68,7 @@ public class StudentServiceTests : TestBase
             {
                 new()
                 {
+                    ManagesInApp = true,
                     Guardian = new Guardian { UserId = 20 }
                 }
             }
@@ -145,7 +146,7 @@ public class StudentServiceTests : TestBase
             FullName = "Nguyen Van A",
             StudentGuardians = new List<StudentGuardian>
             {
-                new() { Guardian = new Guardian { UserId = 20 } }
+                new() { ManagesInApp = true, Guardian = new Guardian { UserId = 20 } }
             }
         };
         StudentRepoMock.Setup(r => r.GetStudentWithProfileAsync(1, It.IsAny<CancellationToken>()))
@@ -158,6 +159,30 @@ public class StudentServiceTests : TestBase
         result.Should().NotBeNull();
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG10.Code);
+    }
+
+    [Fact]
+    public async Task OVR12_GetStudentProfile_ContactWhoDoesNotManage_MSG10()
+    {
+        // The father is a contact of the child (with a Parent account for another child); the mother manages it
+        var student = new Student
+        {
+            Id = 1,
+            StudentCode = "HS001",
+            FullName = "Nguyen Van A",
+            StudentGuardians = new List<StudentGuardian>
+            {
+                new() { ManagesInApp = true, ContactOrder = 1, Guardian = new Guardian { UserId = 20 } },
+                new() { ManagesInApp = false, ContactOrder = 2, Guardian = new Guardian { UserId = 21 } }
+            }
+        };
+        StudentRepoMock.Setup(r => r.GetStudentWithProfileAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(student);
+
+        var contact = await _service.GetStudentProfileAsync(1, 21, "Parent");
+        var manager = await _service.GetStudentProfileAsync(1, 20, "Parent");
+
+        contact.Code.Should().Be(SystemMessages.MSG10.Code, "only the managing guardian's account sees the child");
+        manager.Success.Should().BeTrue();
     }
 
     [Fact]
@@ -1017,6 +1042,7 @@ public class StudentServiceTests : TestBase
             {
                 new()
                 {
+                    ManagesInApp = true,
                     GuardianId = 5,
                     IsPrimaryContact = true,
                     Relationship = RelationshipTypes.Mother,
@@ -1024,6 +1050,7 @@ public class StudentServiceTests : TestBase
                 },
                 new()
                 {
+                    ManagesInApp = true,
                     GuardianId = 6,
                     Relationship = RelationshipTypes.Father,
                     Guardian = new Guardian
@@ -1105,8 +1132,8 @@ public class StudentServiceTests : TestBase
         var guardians = new List<Guardian> { mother, father, other };
         var links = new List<StudentGuardian>
         {
-            new() { StudentId = 1, GuardianId = 5, Guardian = mother, Relationship = RelationshipTypes.Mother, IsPrimaryContact = true },
-            new() { StudentId = 1, GuardianId = 6, Guardian = father, Relationship = RelationshipTypes.Father, IsPrimaryContact = false }
+            new() { ManagesInApp = true, StudentId = 1, GuardianId = 5, Guardian = mother, Relationship = RelationshipTypes.Mother, IsPrimaryContact = true },
+            new() { ManagesInApp = true, StudentId = 1, GuardianId = 6, Guardian = father, Relationship = RelationshipTypes.Father, IsPrimaryContact = false }
         };
         student.StudentGuardians = links;
         SetupRepository(new List<Student> { student });
@@ -1537,7 +1564,7 @@ public class StudentServiceTests : TestBase
             },
             StudentGuardians = new List<StudentGuardian>
             {
-                new() { Guardian = new Guardian { Id = 9, UserId = 300, FullName = "Pham Van Cha" } }
+                new() { ManagesInApp = true, Guardian = new Guardian { Id = 9, UserId = 300, FullName = "Pham Van Cha" } }
             }
         };
         StudentRepoMock.Setup(r => r.GetStudentWithProfileAsync(70, It.IsAny<CancellationToken>())).ReturnsAsync(student);

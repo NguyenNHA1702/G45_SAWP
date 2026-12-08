@@ -734,7 +734,7 @@ public class LunchMenuService : ILunchMenuService
                 var guardian = await guardianRepo.Query()
                     .Include(g => g.StudentGuardians)
                     .FirstOrDefaultAsync(g => g.UserId == userId, ct);
-                if (guardian != null && guardian.StudentGuardians.Any(sg => sg.StudentId == studentId))
+                if (guardian != null && ParentScope.Manages(guardian, studentId)) // OVR-12
                 {
                     return true;
                 }
@@ -759,7 +759,7 @@ public class LunchMenuService : ILunchMenuService
                 var guardian = await guardianRepo.Query()
                     .Include(g => g.StudentGuardians)
                     .FirstOrDefaultAsync(g => g.UserId == userId, ct);
-                return guardian != null && guardian.StudentGuardians.Any(sg => sg.StudentId == studentId);
+                return guardian != null && ParentScope.Manages(guardian, studentId); // OVR-12
             }
         }
 

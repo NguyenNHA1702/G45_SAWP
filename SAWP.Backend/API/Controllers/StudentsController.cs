@@ -138,8 +138,15 @@ public class StudentsController : BaseApiController
     [RequestSizeLimit(MaxImportFileBytes)]
     [ProducesResponseType(typeof(ApiResponse<List<ImportStudentRowDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<List<ImportStudentRowDto>>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ParseExcel(IFormFile file, CancellationToken cancellationToken)
+    public async Task<IActionResult> ParseExcel(IFormFile file, [FromForm] string? mode, CancellationToken cancellationToken)
     {
+        // OVR-13: the user picks the mode before uploading (new only or update only)
+        mode ??= ImportModes.New;
+        if (!ImportModes.IsValid(mode))
+        {
+            return BadRequest(ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng chọn chế độ nhập: Chỉ thêm mới hoặc Chỉ cập nhật." }));
+        }
+
         if (file == null || file.Length == 0)
         {
             return BadRequest(ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG49, new List<string> { "Tệp Excel không có dòng dữ liệu hợp lệ nào." }));
@@ -169,7 +176,7 @@ public class StudentsController : BaseApiController
             return BadRequest(ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG41, new List<string> { fileError }));
         }
 
-        var result = await _studentImporter.ParseExcelAsync(stream, cancellationToken);
+        var result = await _studentImporter.ParseExcelAsync(stream, mode, cancellationToken);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

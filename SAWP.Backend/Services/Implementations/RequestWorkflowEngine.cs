@@ -86,7 +86,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             .Include(g => g.StudentGuardians)
             .FirstOrDefaultAsync(g => g.UserId == requesterUserId, cancellationToken);
 
-        if (guardian == null || !guardian.StudentGuardians.Any(sg => sg.StudentId == request.StudentId))
+        if (guardian == null || !ParentScope.Manages(guardian, request.StudentId)) // OVR-12
         {
             return ApiResponse<string>.Fail(SystemMessages.MSG10, new List<string> { "Bạn không có quyền gửi đơn cho học sinh này." });
         }
@@ -270,7 +270,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             .Include(g => g.StudentGuardians)
             .FirstOrDefaultAsync(g => g.UserId == requesterUserId, cancellationToken);
 
-        if (guardian == null || !guardian.StudentGuardians.Any(sg => sg.StudentId == request.StudentId))
+        if (guardian == null || !ParentScope.Manages(guardian, request.StudentId)) // OVR-12
         {
             return ApiResponse<string>.Fail(SystemMessages.MSG10, new List<string> { "Bạn không có quyền gửi đơn cho học sinh này." });
         }
@@ -393,7 +393,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             .Include(g => g.StudentGuardians)
             .FirstOrDefaultAsync(g => g.UserId == requesterUserId, cancellationToken);
 
-        if (guardian == null || !guardian.StudentGuardians.Any(sg => sg.StudentId == request.StudentId))
+        if (guardian == null || !ParentScope.Manages(guardian, request.StudentId)) // OVR-12
         {
             return ApiResponse<string>.Fail(SystemMessages.MSG10, new List<string> { "Bạn không có quyền gửi đơn cho học sinh này." });
         }
@@ -622,7 +622,8 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                 .Query()
                 .AsNoTracking()
                 .Include(sg => sg.Guardian)
-                .AnyAsync(sg => sg.StudentId == studentId.Value && sg.Guardian != null && sg.Guardian.UserId == currentUserId, cancellationToken);
+                .Where(sg => sg.StudentId == studentId.Value)
+                .AnyAsync(ParentScope.ManagedBy(currentUserId), cancellationToken); // OVR-12
             if (isGuardian) return true;
 
             if (userRoles.Contains("Teacher"))
@@ -2616,7 +2617,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                 .Query()
                 .Include(sg => sg.Guardian)
                 .Where(sg => sg.StudentId == studentId.Value && sg.Guardian != null)
-                .Where(sg => sg.Guardian.UserId != null)
+                .Where(ParentScope.ManagedByAnAccount()) // OVR-12: only the managing guardian is notified
                 .Select(sg => sg.Guardian.UserId!.Value)
                 .Distinct()
                 .ToListAsync(ct);

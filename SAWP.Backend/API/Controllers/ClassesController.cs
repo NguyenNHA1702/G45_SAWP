@@ -134,6 +134,28 @@ public class ClassesController : ControllerBase
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
+    /// <summary>
+    /// Writes rows sent by the import dialog into the template's layout with a "Kết quả" column: the check result before
+    /// confirming, the refused rows, or the import result. Nothing is stored.
+    /// </summary>
+    [HttpPost("import/result-file")]
+    [Authorize(Roles = "OfficeStaff")]
+    [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+    public IActionResult DownloadClassImportResultFile([FromBody] ClassImportWorkbookDto request)
+    {
+        var count = (request?.Classes.Count ?? 0) + (request?.Students.Count ?? 0);
+        if (request == null || count == 0)
+        {
+            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Không có dòng nào để tải về." }));
+        }
+        if (count > 10000)
+        {
+            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Tối đa 10.000 dòng mỗi lần tải." }));
+        }
+        return File(_classImporter.BuildResultWorkbook(request),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Ket_qua_xep_lop.xlsx");
+    }
+
     [HttpGet("import/template")]
     [Authorize(Roles = "OfficeStaff")]
     [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]

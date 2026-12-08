@@ -290,10 +290,11 @@ public class EContactBookService : IEContactBookService
             return true;
         }
 
-        return await _context.StudentGuardians.AnyAsync(sg =>
-            sg.Guardian.UserId == currentUserId &&
-            _context.ClassAssignments.Any(ca => ca.StudentId == sg.StudentId && ca.ClassId == classId && ca.IsActive),
-            cancellationToken);
+        // OVR-12: a Parent sees the class of a child they manage
+        return await _context.StudentGuardians
+            .Where(ParentScope.ManagedBy(currentUserId))
+            .AnyAsync(sg => _context.ClassAssignments.Any(ca => ca.StudentId == sg.StudentId && ca.ClassId == classId && ca.IsActive),
+                cancellationToken);
     }
 
     public async Task<bool> CanAccessAttachmentAsync(int currentUserId, string cleanRelativePath, CancellationToken cancellationToken = default)
@@ -359,7 +360,7 @@ public class EContactBookService : IEContactBookService
         var linkedGuardians = await _context.StudentGuardians
             .AsNoTracking()
             .Where(sg => _context.ClassAssignments.Any(ca => ca.StudentId == sg.StudentId && ca.ClassId == classId && ca.IsActive))
-            .Where(sg => sg.Guardian.UserId != null)
+            .Where(ParentScope.ManagedByAnAccount()) // OVR-12
             .Select(sg => new { UserId = sg.Guardian.UserId!.Value, StudentName = sg.Student.FullName })
             .ToListAsync(cancellationToken);
 
@@ -507,7 +508,7 @@ public class EContactBookService : IEContactBookService
         // Bắn thông báo in-app cho phụ huynh của lớp
         var parentUserIds = await _context.StudentGuardians
             .Where(sg => _context.ClassAssignments.Any(ca => ca.StudentId == sg.StudentId && ca.ClassId == request.ClassId && ca.IsActive))
-            .Where(sg => sg.Guardian.UserId != null) // guardian records without an account get no notification
+            .Where(ParentScope.ManagedByAnAccount()) // OVR-12: only the managing guardian's account is notified
             .Select(sg => sg.Guardian.UserId!.Value)
             .Distinct()
             .ToListAsync(cancellationToken);
@@ -781,8 +782,8 @@ public class EContactBookService : IEContactBookService
         else
         {
             var linkedStudent = await _context.StudentGuardians
-                .Where(sg => sg.Guardian.UserId == userId &&
-                             _context.ClassAssignments.Any(ca => ca.StudentId == sg.StudentId && ca.ClassId == post.ClassId && ca.IsActive))
+                .Where(ParentScope.ManagedBy(userId)) // OVR-12
+                .Where(sg => _context.ClassAssignments.Any(ca => ca.StudentId == sg.StudentId && ca.ClassId == post.ClassId && ca.IsActive))
                 .Select(sg => sg.Student.FullName)
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -898,10 +899,10 @@ public class EContactBookService : IEContactBookService
         bool isHomeroom = staff != null && post.Class.HomeroomTeacherId == staff.Id;
         if (!isHomeroom)
         {
-            bool isLinkedParent = await _context.StudentGuardians.AnyAsync(sg =>
-                sg.Guardian.UserId == userId &&
-                _context.ClassAssignments.Any(ca => ca.StudentId == sg.StudentId && ca.ClassId == post.ClassId && ca.IsActive),
-                cancellationToken);
+            bool isLinkedParent = await _context.StudentGuardians
+                .Where(ParentScope.ManagedBy(userId)) // OVR-12
+                .AnyAsync(sg => _context.ClassAssignments.Any(ca => ca.StudentId == sg.StudentId && ca.ClassId == post.ClassId && ca.IsActive),
+                    cancellationToken);
             if (!isLinkedParent)
             {
                 return ApiResponse<bool>.Fail(SystemMessages.MSG10);
@@ -1056,7 +1057,9 @@ public class EContactBookService : IEContactBookService
 
             if (!isHomeroom)
             {
-                bool isParent = await _context.StudentGuardians.AnyAsync(sg => sg.Guardian.UserId == currentUserId && sg.StudentId == studentId, cancellationToken);
+                bool isParent = await _context.StudentGuardians
+                    .Where(sg => sg.StudentId == studentId)
+                    .AnyAsync(ParentScope.ManagedBy(currentUserId), cancellationToken); // OVR-12
                 if (!isParent)
                 {
                     return ApiResponse<List<StudentEvaluationDto>>.Fail(SystemMessages.MSG10);
@@ -1227,7 +1230,8 @@ public class EContactBookService : IEContactBookService
             existing.UpdatedAt = DateTime.UtcNow;
 
             var updateGuardianUserIds = await _context.StudentGuardians
-                .Where(sg => sg.StudentId == request.StudentId && sg.Guardian.UserId != null)
+                .Where(sg => sg.StudentId == request.StudentId)
+                .Where(ParentScope.ManagedByAnAccount()) // OVR-12
                 .Select(sg => sg.Guardian.UserId!.Value)
                 .Distinct()
                 .ToListAsync(cancellationToken);
@@ -1291,7 +1295,7 @@ public class EContactBookService : IEContactBookService
         // Notify parent
         var guardianUserIds = await _context.StudentGuardians
             .Where(sg => sg.StudentId == request.StudentId)
-            .Where(sg => sg.Guardian.UserId != null) // guardian records without an account get no notification
+            .Where(ParentScope.ManagedByAnAccount()) // OVR-12: only the managing guardian's account is notified
             .Select(sg => sg.Guardian.UserId!.Value)
             .Distinct()
             .ToListAsync(cancellationToken);
@@ -1334,7 +1338,7 @@ public class EContactBookService : IEContactBookService
             return ApiResponse<StudentEvaluationDto>.Fail(SystemMessages.MSG10);
         }
 
-        bool isLinked = await _context.StudentGuardians.AnyAsync(sg => sg.GuardianId == guardian.Id && sg.StudentId == eval.StudentId, cancellationToken);
+        bool isLinked = await _context.StudentGuardians.AnyAsync(sg => sg.GuardianId == guardian.Id && sg.StudentId == eval.StudentId && sg.ManagesInApp, cancellationToken); // OVR-12
         if (!isLinked)
         {
             return ApiResponse<StudentEvaluationDto>.Fail(SystemMessages.MSG10);

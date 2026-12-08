@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
   CheckCircle2,
-  Download,
   FileSpreadsheet,
   UploadCloud,
 } from 'lucide-react';
@@ -11,10 +10,9 @@ import { GeometricModal } from '../common/GeometricModal';
 import { studentApi } from '../../services/implementations/studentApi';
 import { formatDDMMYYYY } from '../../utils/date';
 import type { ImportStudentRowDto, ImportStudentsResultDto } from '../../types/student.types';
-import type { ImportMessageDto, ImportRowOutcome } from '../../types/import.types';
-import { LeftOutRowsNotice, OutcomeBadge, OutcomeFilterBar, RowMessageList } from '../import/ImportResultParts';
-import { useConfirm } from '../../contexts/ConfirmContext';
-import { isRefused, saveBlob, type OutcomeFilter } from '../../utils/importResult';
+import type { ImportMessageDto, ImportMode, ImportRowOutcome } from '../../types/import.types';
+import { ImportDownloads, OutcomeBadge, OutcomeFilterBar, RowMessageList } from '../import/ImportResultParts';
+import { isRefused, plannedNote, saveBlob, type OutcomeFilter } from '../../utils/importResult';
 
 interface ExcelImportModalProps {
   open: boolean;
@@ -65,7 +63,6 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const confirm = useConfirm();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [parsedRows, setParsedRows] = useState<ImportStudentRowDto[]>([]);
   const [parsing, setParsing] = useState(false);
@@ -76,6 +73,10 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   const [downloading, setDownloading] = useState(false);
   // File-level errors (wrong template header, empty sheet, unreadable file): listed on the page, not only in a toast
   const [fileErrors, setFileErrors] = useState<string[]>([]);
+  // OVR-13: the mode is picked before uploading, with no default (new only or update only)
+  const [mode, setMode] = useState<ImportMode | null>(null);
+  // The confirm refused by the server (all or nothing): nothing was saved; the reasons are listed
+  const [confirmErrors, setConfirmErrors] = useState<string[]>([]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -88,6 +89,11 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     setImportResult(null);
     setFilter('All');
     setFileErrors([]);
+    setConfirmErrors([]);
+    if (!mode) {
+      toast.error('Vui lòng chọn chế độ nhập: Chỉ thêm mới hoặc Chỉ cập nhật.');
+      return;
+    }
 
     if (!file.name.toLowerCase().endsWith('.xlsx')) {
       toast.error('Vui lòng chọn tệp Excel định dạng .xlsx!');
@@ -102,7 +108,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     setSelectedFile(file);
     setParsing(true);
     try {
-      const res = await studentApi.parseExcel(file);
+      const res = await studentApi.parseExcel(file, mode);
       if (res.success && res.data) {
         setParsedRows(res.data);
         setFilter('All');
@@ -132,19 +138,75 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     setAllowOverAgeException(false);
     setImportResult(null);
     setFileErrors([]);
+    setConfirmErrors([]);
+    setMode(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
     onClose();
   };
 
   const overAgeRows = parsedRows.filter((r) => r.isValid && !r.isDuplicate && r.allowAgeException);
   const hasOverAgeRows = overAgeRows.length > 0;
-  const validRows = parsedRows.filter(
-    (r) => r.isValid && !r.isDuplicate && (!r.allowAgeException || allowOverAgeException),
-  );
   const rowsWithErrors = parsedRows.filter((r) => isRefused(outcomeOf(r)));
+  // OVR-13 all or nothing: the whole file is sent; it can be confirmed only when no row is refused and every
+  // over-age row is acknowledged
+  const canConfirm = parsedRows.length > 0 && rowsWithErrors.length === 0 && (!hasOverAgeRows || allowOverAgeException);
+  const changedRows = parsedRows.filter((r) => outcomeOf(r) !== 'NoChange' && !isRefused(outcomeOf(r)));
   const shownRows = filter === 'All' ? parsedRows : parsedRows.filter((r) => outcomeOf(r) === filter);
   // Rows with something to say (errors and warnings), listed under the table with every message
   const rowsWithMessages = shownRows.filter((r) => messagesOf(r).length > 0);
+
+  // After confirming: every row of the file with what was done with it, in the import template with a "Kết quả"
+  // column. Rows refused at the preview keep their preview messages; rows sent to the confirm step get its result.
+  const buildResultRows = (result: ImportStudentsResultDto): ImportStudentRowDto[] => {
+    const done = new Map((result.rowResults ?? []).map((x) => [x.rowNumber, x]));
+    return parsedRows.map((r) => {
+      const confirmed = done.get(r.rowNumber);
+      const preview = messagesOf(r);
+      if (confirmed) {
+        const kept = confirmed.imported ? preview.filter((m) => m.severity === 'Warning') : [];
+        return { ...r, messages: [...kept, ...confirmed.messages] };
+      }
+      const reason =
+        r.isValid && !r.isDuplicate && r.allowAgeException
+          ? 'Không nhập dòng này: chưa xác nhận nhập theo diện ngoại lệ quá tuổi.'
+          : 'Không nhập dòng này.';
+      return { ...r, messages: [...preview, { severity: 'Info', text: reason }] };
+    });
+  };
+
+  const handleDownloadResult = async () => {
+    if (!importResult) return;
+    setDownloading(true);
+    try {
+      saveBlob(await studentApi.downloadInvalidRows(buildResultRows(importResult)), 'Ket_qua_nhap_hoc_sinh.xlsx');
+    } catch {
+      toast.error('Không tải được tệp kết quả.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  // Before confirming: every row of the file with its check result (errors, warnings, and what the import will do),
+  // so the whole file can be reviewed in Excel before anything is saved
+  const handleDownloadCheckResult = async () => {
+    setDownloading(true);
+    try {
+      const rows = parsedRows.map((r) => {
+        const outcome = outcomeOf(r);
+        const unconfirmedOverAge = r.isValid && !r.isDuplicate && r.allowAgeException && !allowOverAgeException;
+        const detail = r.guardianMatch === 'Reused' ? 'dùng hồ sơ phụ huynh có sẵn' : r.guardianMatch === 'New' ? 'tạo hồ sơ phụ huynh mới' : undefined;
+        const note = unconfirmedOverAge
+          ? { severity: 'Info' as const, text: 'Kiểm tra: chỉ nhập khi đánh dấu xác nhận ngoại lệ quá tuổi.' }
+          : plannedNote(outcome, detail, rowsWithErrors.length > 0);
+        return { ...r, messages: [...messagesOf(r), note] };
+      });
+      saveBlob(await studentApi.downloadInvalidRows(rows), 'Kiem_tra_hoc_sinh.xlsx');
+    } catch {
+      toast.error('Không tải được tệp kết quả kiểm tra.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   // Design B: the refused rows in the import template with a "Kết quả" column, to fix and import again
   const handleDownloadInvalidRows = async () => {
@@ -160,34 +222,19 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   };
 
   const handleConfirmImport = async () => {
-    if (validRows.length === 0) {
+    if (!canConfirm || !mode) {
       toast.error(
-        hasOverAgeRows && !allowOverAgeException
-          ? 'Vui lòng đánh dấu xác nhận ngoại lệ quá 15 tuổi để nhập học sinh này!'
-          : 'Không có bản ghi hợp lệ nào để nhập!',
+        rowsWithErrors.length > 0
+          ? `Tệp còn ${rowsWithErrors.length} dòng lỗi: sửa rồi nhập lại toàn bộ tệp.`
+          : 'Vui lòng đánh dấu xác nhận ngoại lệ quá 15 tuổi trước khi nhập.',
       );
-      return;
-    }
-    // Rows with errors are never imported silently: the user confirms leaving them out
-    if (
-      rowsWithErrors.length > 0 &&
-      !(await confirm({
-        title: 'Bỏ qua các dòng có lỗi?',
-        body: (
-          <LeftOutRowsNotice
-            count={rowsWithErrors.length}
-            importCount={validRows.length}
-          />
-        ),
-        confirmText: `Chỉ nhập ${validRows.length} dòng hợp lệ`,
-      }))
-    ) {
       return;
     }
 
     setConfirming(true);
     try {
-      const res = await studentApi.confirmImport({ validRows, allowAgeException: allowOverAgeException });
+      setConfirmErrors([]);
+      const res = await studentApi.confirmImport({ validRows: parsedRows, allowAgeException: allowOverAgeException, mode });
       if (res.success && res.data) {
         toast.success(res.message || `Nhập thành công ${res.data.successCount} học sinh mới vào hệ thống!`);
         // UC-09 step 6: show the totals and the error list before closing
@@ -197,11 +244,11 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         toast.error(res.message || 'Lỗi khi nhập dữ liệu.');
       }
     } catch (err: any) {
-      const msg =
-        err.response?.data?.errors?.[0] ||
-        err.response?.data?.message ||
-        'Lỗi khi xác nhận nhập dữ liệu.';
+      const data = err.response?.data;
+      const msg = data?.message || data?.errors?.[0] || 'Lỗi khi xác nhận nhập dữ liệu.';
       toast.error(msg);
+      // All or nothing: the server refused the file (e.g. data changed since the preview); nothing was saved
+      setConfirmErrors(data?.errors?.length ? data.errors : [msg]);
     } finally {
       setConfirming(false);
     }
@@ -219,6 +266,39 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
       maxWidth="xl"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        {/* OVR-13: the mode, picked before the file; changing it clears the preview */}
+        <fieldset
+          style={{ border: '2px solid #E2E8F0', borderRadius: 12, padding: '10px 14px', margin: 0 }}
+          disabled={parsing || confirming || importResult !== null}
+        >
+          <legend style={{ fontWeight: 800, fontSize: 'var(--fs-sm)' }}>Chế độ nhập (chọn trước khi chọn tệp)</legend>
+          {([
+            ['New', 'Chỉ thêm mới', 'tạo học sinh mới; mã học sinh đã có trong hệ thống là lỗi.'],
+            ['Update', 'Chỉ cập nhật', 'sửa học sinh đã có theo mã; ô để trống giữ nguyên, mã chưa có là lỗi.'],
+          ] as const).map(([value, label, hint]) => (
+            <label key={value} style={{ display: 'flex', gap: 8, fontSize: 'var(--fs-sm)', marginTop: 4 }}>
+              <input
+                type="radio"
+                name="student-import-mode"
+                checked={mode === value}
+                onChange={() => {
+                  setMode(value);
+                  setSelectedFile(null);
+                  setParsedRows([]);
+                  setFileErrors([]);
+                  setConfirmErrors([]);
+                }}
+              />
+              <span>
+                <strong>{label}</strong> – {hint}
+              </span>
+            </label>
+          ))}
+          <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+            Nhập theo nguyên tắc tất cả hoặc không: nếu còn dòng lỗi, không dòng nào được lưu – sửa tệp rồi nhập lại toàn bộ.
+          </p>
+        </fieldset>
+
         {/* Upload Drop Zone */}
         <div
           className="card"
@@ -232,7 +312,13 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
             cursor: 'pointer',
             backgroundColor: selectedFile ? '#fffdf5' : 'var(--color-card)',
           }}
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => {
+            if (!mode) {
+              toast.error('Vui lòng chọn chế độ nhập: Chỉ thêm mới hoặc Chỉ cập nhật.');
+              return;
+            }
+            fileInputRef.current?.click();
+          }}
         >
           <input
             type="file"
@@ -266,33 +352,45 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
           </div>
         )}
 
+        {confirmErrors.length > 0 && (
+          <div className="banner banner--danger" role="alert" data-testid="import-confirm-errors" style={{ fontSize: 'var(--fs-sm)' }}>
+            <strong>Không có dòng nào được lưu:</strong>
+            <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+              {confirmErrors.map((e, i) => (
+                <li key={i}>{e}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* One counter per outcome; each counter filters the table (design A) */}
         {parsedRows.length > 0 && (
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
             <span className="badge badge--mint">
-              <CheckCircle2 size={14} /> Hợp lệ sẵn sàng nhập: <strong>{validRows.length}</strong>
+              <CheckCircle2 size={14} /> {mode === 'Update' ? 'Sẽ cập nhật' : 'Sẽ nhập'}:{' '}
+              <strong>{rowsWithErrors.length > 0 ? 0 : changedRows.length}</strong>
             </span>
             <OutcomeFilterBar outcomes={parsedRows.map(outcomeOf)} value={filter} onChange={setFilter} />
           </div>
+        )}
+        {parsedRows.length > 0 && (
+          <ImportDownloads
+            confirmed={importResult !== null}
+            refusedCount={rowsWithErrors.length}
+            busy={downloading}
+            onCheck={handleDownloadCheckResult}
+            onRefused={handleDownloadInvalidRows}
+            onResult={handleDownloadResult}
+          />
         )}
 
         {/* Rows with errors: say plainly that they are not imported and why (every error of every row is listed) */}
         {rowsWithErrors.length > 0 && importResult === null && (
           <div className="banner banner--warning" role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 'var(--fs-sm)' }}>
             <span>
-              <strong>{rowsWithErrors.length} dòng có lỗi sẽ không được nhập.</strong> Tải các dòng lỗi về, sửa các ô được tô màu
-              theo cột "Kết quả" rồi nhập lại tệp đó, hoặc chỉ nhập {validRows.length} dòng hợp lệ.
+              <strong>Tệp có {rowsWithErrors.length} dòng lỗi: chưa dòng nào được nhập.</strong> Tải các dòng lỗi về, sửa các ô
+              được tô màu theo cột "Kết quả" rồi nhập lại toàn bộ tệp.
             </span>
-            <div>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={handleDownloadInvalidRows}
-                disabled={downloading}
-              >
-                <Download size={14} /> {downloading ? 'Đang tạo tệp...' : 'Tải các dòng lỗi (.xlsx)'}
-              </button>
-            </div>
           </div>
         )}
 
@@ -420,18 +518,28 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
           <div className="card" role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <strong>Kết quả nhập dữ liệu</strong>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <span className="badge badge--mint">Học sinh đã nhập: {importResult.successCount}</span>
-              {importResult.skippedCount > 0 && <span className="badge badge--amber">Bỏ qua: {importResult.skippedCount}</span>}
-              <span className="badge badge--violet">Hồ sơ phụ huynh mới: {importResult.guardiansCreated}</span>
-              <span className="badge badge--violet">Dùng hồ sơ có sẵn: {importResult.guardiansReused}</span>
-              {importResult.guardiansWithoutEmail > 0 && (
-                <span className="badge badge--pink">Chưa có email (chưa đủ điều kiện cấp tài khoản): {importResult.guardiansWithoutEmail}</span>
+              {mode === 'Update' ? (
+                <>
+                  <span className="badge badge--mint">Học sinh đã cập nhật: {importResult.successCount}</span>
+                  <span className="badge badge--muted">Không thay đổi: {importResult.unchangedCount ?? 0}</span>
+                </>
+              ) : (
+                <>
+                  <span className="badge badge--mint">Học sinh đã nhập: {importResult.successCount}</span>
+                  <span className="badge badge--violet">Hồ sơ phụ huynh mới: {importResult.guardiansCreated}</span>
+                  <span className="badge badge--violet">Dùng hồ sơ có sẵn: {importResult.guardiansReused}</span>
+                  {importResult.guardiansWithoutEmail > 0 && (
+                    <span className="badge badge--pink">Chưa có email (chưa đủ điều kiện cấp tài khoản): {importResult.guardiansWithoutEmail}</span>
+                  )}
+                </>
               )}
             </div>
+            {mode !== 'Update' && (
             <p style={{ margin: 0, fontSize: 'var(--fs-sm)' }}>
               Không tạo tài khoản người dùng nào. {importResult.guardiansEligibleForAccountIds.length} phụ huynh có email và chưa có
               tài khoản, có thể được yêu cầu cấp tài khoản.
             </p>
+            )}
             {importResult.guardiansEligibleForAccountIds.length > 0 && (
               <div>
                 {/* UC-09 A5: open an account request pre-filled with these guardians, linked to this import */}
@@ -469,9 +577,13 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
             type="button"
             className="btn btn--primary"
             onClick={handleConfirmImport}
-            disabled={validRows.length === 0 || confirming || parsing || importResult !== null}
+            disabled={!canConfirm || confirming || parsing || importResult !== null}
           >
-            {confirming ? 'Đang nhập...' : `Xác nhận nhập ${validRows.length} học sinh hợp lệ`}
+            {confirming
+              ? 'Đang nhập...'
+              : mode === 'Update'
+                ? `Xác nhận cập nhật ${changedRows.length} học sinh`
+                : `Xác nhận nhập ${parsedRows.length} học sinh`}
           </button>
         </div>
       </div>

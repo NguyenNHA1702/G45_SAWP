@@ -69,8 +69,9 @@ public class GuardianService : IGuardianService
             return ApiResponse<ChildDashboardDto>.Fail(SystemMessages.MSG10);
         }
 
+        // OVR-12: only the guardian who manages the child sees its dashboard
         var isLinked = await _unitOfWork.Repository<StudentGuardian>()
-            .FindAsync(sg => sg.StudentId == studentId && sg.GuardianId == guardian.Id, cancellationToken);
+            .FindAsync(sg => sg.StudentId == studentId && sg.GuardianId == guardian.Id && sg.ManagesInApp, cancellationToken);
 
         if (!isLinked.Any())
         {

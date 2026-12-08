@@ -4,10 +4,10 @@ import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
 import { adminApi } from '../../services/implementations/adminApi';
 import type { StaffImportResultDto, StaffImportRowDto } from '../../types/import.types';
-import { LeftOutRowsNotice, OutcomeBadge, OutcomeFilterBar, RowMessageList } from '../import/ImportResultParts';
+import { ImportDownloads, OutcomeBadge, OutcomeFilterBar, RowMessageList } from '../import/ImportResultParts';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { getSystemMessage } from '../../constants/messages';
-import { isRefused, saveBlob, type OutcomeFilter } from '../../utils/importResult';
+import { isRefused, plannedNote, saveBlob, type OutcomeFilter } from '../../utils/importResult';
 
 interface StaffImportModalProps {
   open: boolean;
@@ -104,6 +104,16 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
     }
   };
 
+  // Before confirming: every row with its check result, to review the whole file in Excel before anything is saved
+  const handleDownloadCheckResult = async () => {
+    try {
+      const checked = rows.map((r) => ({ ...r, messages: [...r.messages, plannedNote(r.outcome, 'tạo tài khoản', refusedRows.length > 0)] }));
+      saveBlob(await adminApi.downloadStaffInvalidRows(checked), 'Kiem_tra_nhan_su.xlsx');
+    } catch {
+      toast.error('Không tải được tệp kết quả kiểm tra.');
+    }
+  };
+
   const handleDownloadInvalid = async () => {
     try {
       saveBlob(await adminApi.downloadStaffInvalidRows(refusedRows), 'Nhan_su_dong_loi.xlsx');
@@ -112,25 +122,24 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
     }
   };
 
-  const handleConfirm = async () => {
-    if (validRows.length === 0) {
-      toast.error('Không có dòng hợp lệ nào để nhập!');
-      return;
+  // After confirming: every row of the file with its result (created, or why not), in the template with "Kết quả"
+  const handleDownloadResult = async () => {
+    if (!result) return;
+    try {
+      saveBlob(await adminApi.downloadStaffInvalidRows(result.rows), 'Ket_qua_nhap_nhan_su.xlsx');
+    } catch {
+      toast.error('Không tải được tệp kết quả.');
     }
-    // Refused rows are never left out silently: the Administrator confirms it
-    if (
-      refusedRows.length > 0 &&
-      !(await confirm({
-        title: 'Bỏ qua các dòng có lỗi?',
-        body: (
-          <LeftOutRowsNotice
-            count={refusedRows.length}
-            importCount={validRows.length}
-          />
-        ),
-        confirmText: `Chỉ nhập ${validRows.length} dòng hợp lệ`,
-      }))
-    ) {
+  };
+
+  const handleConfirm = async () => {
+    // OVR-13 all or nothing: the file is confirmed only when no row is refused
+    if (validRows.length === 0 || refusedRows.length > 0) {
+      toast.error(
+        refusedRows.length > 0
+          ? `Tệp còn ${refusedRows.length} dòng lỗi: sửa rồi nhập lại toàn bộ tệp.`
+          : 'Không có dòng hợp lệ nào để nhập!',
+      );
       return;
     }
     // MSG65 (as for one account): enabling the accounts at once gives their roles access now, so the roles are named
@@ -157,6 +166,9 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
       }
     } catch (err) {
       toast.error(apiErrorText(err, 'Nhập dữ liệu thất bại.'));
+      // All or nothing: the server refused the file (rows changed since the preview); show every row's reason
+      const refused = (err as { response?: { data?: { data?: StaffImportResultDto } } })?.response?.data?.data;
+      if (refused?.rows) setRows(refused.rows);
     } finally {
       setBusy(false);
     }
@@ -202,23 +214,27 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
         {rows.length > 0 && (
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
             <span className="badge badge--mint">
-              <CheckCircle2 size={14} /> Hợp lệ sẵn sàng nhập: <strong>{result ? 0 : validRows.length}</strong>
+              <CheckCircle2 size={14} /> Sẽ tạo: <strong>{result || refusedRows.length > 0 ? 0 : validRows.length}</strong>
             </span>
             <OutcomeFilterBar outcomes={rows.map((r) => r.outcome)} value={filter} onChange={setFilter} />
           </div>
+        )}
+        {rows.length > 0 && (
+          <ImportDownloads
+            confirmed={result !== null}
+            refusedCount={refusedRows.length}
+            onCheck={handleDownloadCheckResult}
+            onRefused={handleDownloadInvalid}
+            onResult={handleDownloadResult}
+          />
         )}
 
         {refusedRows.length > 0 && result === null && (
           <div className="banner banner--warning" role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 'var(--fs-sm)' }}>
             <span>
-              <strong>{refusedRows.length} dòng có lỗi sẽ không được nhập.</strong> Tải các dòng lỗi về, sửa các ô được tô màu theo cột
-              "Kết quả" rồi nhập lại tệp đó, hoặc chỉ nhập {validRows.length} dòng hợp lệ.
+              <strong>Tệp có {refusedRows.length} dòng lỗi: chưa tài khoản nào được tạo.</strong> Tải các dòng lỗi về, sửa các ô được
+              tô màu theo cột "Kết quả" rồi nhập lại toàn bộ tệp.
             </span>
-            <div>
-              <button type="button" className="btn btn--secondary btn--sm" onClick={handleDownloadInvalid}>
-                <Download size={14} /> Tải các dòng lỗi (.xlsx)
-              </button>
-            </div>
           </div>
         )}
 
@@ -315,9 +331,9 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
             type="button"
             className="btn btn--primary"
             onClick={handleConfirm}
-            disabled={busy || validRows.length === 0 || result !== null}
+            disabled={busy || validRows.length === 0 || refusedRows.length > 0 || result !== null}
           >
-            {busy ? 'Đang xử lý...' : `Xác nhận nhập ${validRows.length} tài khoản hợp lệ`}
+            {busy ? 'Đang xử lý...' : `Xác nhận nhập ${rows.length} tài khoản`}
           </button>
         </div>
       </div>

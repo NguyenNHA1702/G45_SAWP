@@ -77,7 +77,8 @@ public class StudentRepository : Repository<Student>, IStudentRepository
     public async Task<Dictionary<int, List<int>>> GetGuardianUserIdsAsync(IEnumerable<int> studentIds, CancellationToken ct = default)
     {
         var rawPairs = await _context.StudentGuardians.AsNoTracking()
-            .Where(sg => studentIds.Contains(sg.StudentId) && sg.Guardian.User != null && sg.Guardian.User.Status == AccountStatus.Active)
+            // OVR-12: only the managing guardian's account is notified about a child
+            .Where(sg => studentIds.Contains(sg.StudentId) && sg.ManagesInApp && sg.Guardian.User != null && sg.Guardian.User.Status == AccountStatus.Active)
             .Select(sg => new { sg.StudentId, UserId = sg.Guardian.UserId!.Value })
             .ToListAsync(ct);
 
@@ -91,8 +92,10 @@ public class StudentRepository : Repository<Student>, IStudentRepository
 
     public async Task<bool> IsGuardianOfAsync(int studentId, int userId, CancellationToken ct = default)
     {
+        // OVR-12: only the managing guardian's Parent account counts as the child's Parent
         return await _context.StudentGuardians
-            .AnyAsync(sg => sg.StudentId == studentId && sg.Guardian.UserId == userId, ct);
+            .Where(sg => sg.StudentId == studentId)
+            .AnyAsync(ParentScope.ManagedBy(userId), ct);
     }
 
     public async Task<bool> ExistsByStudentCodeAsync(string studentCode, int? excludeStudentId = null, CancellationToken cancellationToken = default)
@@ -110,7 +113,7 @@ public class StudentRepository : Repository<Student>, IStudentRepository
         return await _context.StudentGuardians
             .AsNoTracking()
             .AsSplitQuery()
-            .Where(sg => sg.Guardian.UserId == parentUserId)
+            .Where(ParentScope.ManagedBy(parentUserId))
             .Include(sg => sg.Student)
                 .ThenInclude(s => s.ClassAssignments.Where(ca => ca.IsActive))
                     .ThenInclude(ca => ca.Class)
@@ -227,7 +230,7 @@ public class StudentRepository : Repository<Student>, IStudentRepository
     {
         var rows = await _context.StudentGuardians
             .AsNoTracking()
-            .Where(sg => sg.Guardian.UserId == parentUserId)
+            .Where(ParentScope.ManagedBy(parentUserId))
             .Select(sg => new
             {
                 sg.Student.Id,

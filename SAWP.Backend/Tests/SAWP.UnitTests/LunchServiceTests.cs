@@ -228,7 +228,7 @@ public class LunchServiceTests : TestBase
         });
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         SetupRepository(new List<LunchServiceDay>());
         SetupRepository(new List<LunchRegistration>());
@@ -309,7 +309,7 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<Student> { new() { Id = 1, FullName = "Em A" } });
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         SetupRepository(new List<LunchServiceDay>());
         SetupRepository(new List<LunchRegistration>());
@@ -341,7 +341,7 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<Student> { new() { Id = 1, FullName = "Em A" } });
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         SetupRepository(new List<LunchServiceDay>());
         SetupRepository(new List<LunchRegistration>
@@ -418,7 +418,7 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<Student> { new() { Id = 1, FullName = "Em A" } });
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         SetupRepository(new List<LunchServiceDay>());
         var request = new BatchLunchRegistrationRequestDto { StudentId = 1, Dates = new List<DateTime> { sunday } };
@@ -441,7 +441,7 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<Student> { new() { Id = 1, FullName = "Em A" } });
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         SetupRepository(new List<LunchServiceDay>());
         var request = new BatchLunchRegistrationRequestDto { StudentId = 1, Dates = new List<DateTime> { today } };
@@ -464,7 +464,7 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<Student> { new() { Id = 1, FullName = "Em A" } });
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         SetupRepository(new List<LunchServiceDay>());
         SetupRepository(new List<LunchRegistration> { new() { Id = 1, StudentId = 1, Date = tomorrow, IsActive = true } });
@@ -489,7 +489,7 @@ public class LunchServiceTests : TestBase
         _clockMock.Setup(c => c.Now).Returns(new DateTime(2026, 10, 28, 10, 0, 0));
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         var reg = new LunchRegistration { Id = 1, StudentId = 1, Date = tomorrow, IsActive = true, Student = new Student { FullName = "Em A" } };
         SetupRepository(new List<LunchRegistration> { reg });
@@ -545,7 +545,7 @@ public class LunchServiceTests : TestBase
         // Arrange
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         SetupRepository(new List<LunchRegistration>());
         var request = new CancelLunchRegistrationRequestDto { StudentId = 1, Date = new DateTime(2026, 10, 30) };
@@ -567,7 +567,7 @@ public class LunchServiceTests : TestBase
         _clockMock.Setup(c => c.Now).Returns(today.AddHours(9));
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         SetupRepository(new List<LunchRegistration> { new() { Id = 1, StudentId = 1, Date = today, IsActive = true } });
         SetupRepository(new List<LunchServiceDay>());
@@ -1686,7 +1686,7 @@ public class LunchServiceTests : TestBase
         var targetDate = new DateTime(2026, 10, 29);
         _clockMock.Setup(c => c.Now).Returns(new DateTime(2026, 10, 28, 7, 30, 0));
         SetupRepository(new List<Student> { new() { Id = 1, FullName = "Em A" } });
-        SetupRepository(new List<Guardian> { new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1 } } } });
+        SetupRepository(new List<Guardian> { new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1 } } } });
         SetupRepository(new List<StudentMealProfile> { new() { Id = 1, StudentId = 1, DefaultMealType = MealType.SpecialDiet, AllergenTags = "seafood", AllergyNotes = "Kiêng tôm cua" } });
         SetupRepository(new List<LunchServiceDay>());
         var regs = new List<LunchRegistration>();
@@ -1747,7 +1747,7 @@ public class LunchServiceTests : TestBase
     {
         var targetDate = new DateTime(2026, 10, 28);
         _clockMock.Setup(c => c.Now).Returns(targetDate.AddHours(7)); // before 08:15
-        SetupRepository(new List<Guardian> { new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1 } } } });
+        SetupRepository(new List<Guardian> { new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1 } } } });
         SetupRepository(new List<LunchRegistration> { new() { Id = 1, StudentId = 1, Date = targetDate, IsActive = true } });
         SetupRepository(new List<LunchServiceDay> { new() { Id = 1, Date = targetDate, IsServing = true, CutoffTime = new TimeSpan(8, 15, 0), IsLocked = true } });
 
@@ -2208,7 +2208,7 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<Student> { student });
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         SetupRepository(new List<LunchServiceDay>());
         var regs = new List<LunchRegistration>();
@@ -2245,7 +2245,7 @@ public class LunchServiceTests : TestBase
             {
                 Id = 1, Status = "Active", FullName = "Em 1",
                 ClassAssignments = new List<ClassAssignment> { new() { Id = 1, ClassId = 1, Class = activeClass, IsActive = true } },
-                StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1, Guardian = parentA } }
+                StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1, Guardian = parentA } }
             },
             new()
             {
@@ -2253,14 +2253,14 @@ public class LunchServiceTests : TestBase
                 ClassAssignments = new List<ClassAssignment> { new() { Id = 2, ClassId = 1, Class = activeClass, IsActive = true } },
                 StudentGuardians = new List<StudentGuardian>
                 {
-                    new() { StudentId = 2, GuardianId = 1, Guardian = parentA },
-                    new() { StudentId = 2, GuardianId = 2, Guardian = parentB }
+                    new() { ManagesInApp = true, StudentId = 2, GuardianId = 1, Guardian = parentA },
+                    new() { ManagesInApp = true, StudentId = 2, GuardianId = 2, Guardian = parentB }
                 }
             },
             new()
             {
                 Id = 3, Status = "Inactive", FullName = "Em nghỉ học",
-                StudentGuardians = new List<StudentGuardian> { new() { StudentId = 3, GuardianId = 3, Guardian = inactiveParent } }
+                StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 3, GuardianId = 3, Guardian = inactiveParent } }
             }
         });
         var notifications = new List<Notification>();
@@ -2296,7 +2296,7 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<Student> { new() { Id = 1, StudentCode = "HS01", FullName = "Em A" } });
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         SetupRepository(new List<LunchServiceDay>());
         SetupRepository(new List<LunchRegistration>());
@@ -2316,7 +2316,7 @@ public class LunchServiceTests : TestBase
         var day = new DateTime(2026, 11, 30);
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         var regs = new List<LunchRegistration>
         {
@@ -2358,7 +2358,7 @@ public class LunchServiceTests : TestBase
         _clockMock.Setup(c => c.Now).Returns(new DateTime(2026, 11, 30, 7, 30, 0));
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
 
         var res = await _service.UpdateRegistrationMealTypeAsync(99, new[] { UserRoles.Parent }, new UpdateLunchRegistrationMealTypeDto
@@ -2384,7 +2384,7 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<Student> { new() { Id = 1, FullName = "Em A" } });
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
 
         var res = await _service.RegisterLunchBatchAsync(20, new[] { UserRoles.Parent }, new BatchLunchRegistrationRequestDto
@@ -2405,7 +2405,7 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<Student> { new() { Id = 1, StudentCode = "HS001", FullName = "Em A", ClassAssignments = new List<ClassAssignment>() } });
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
         // 2026-11-16 (Monday) is serving; 2026-11-14 (Saturday) and 2026-11-17 (school holiday) are NOT serving
         SetupRepository(new List<LunchServiceDay>
@@ -2507,7 +2507,7 @@ public class LunchServiceTests : TestBase
         });
         SetupRepository(new List<Guardian>
         {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } } }
+            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
         });
 
         var res = await _service.RegisterLunchBatchAsync(20, new[] { UserRoles.Parent }, new BatchLunchRegistrationRequestDto

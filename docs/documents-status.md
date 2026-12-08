@@ -36,7 +36,7 @@ documents: **TungNQ**.
 | Sign-in | Parts of the text still speak of a username. | Users sign in with their email address (OVR-09); the app still has a username column. |
 | Accounts | Account status texts. | New and imported staff accounts stay Disabled until the System Administrator enables them, with a role confirmation (OVR-07, MSG65). |
 | Absence notice | Any text about the school notifying parents of an absence. | Replaced by contact notes on unexcused absences (OVR-10). |
-| Guardians per student | BR-12 allows several guardians per student. | The app currently allows **one** guardian per student. This is an open team decision, not an SRS change: do not edit BR-12 to match the app. |
+| Guardians per student | BR-12 allows several guardians per student; nothing says how many Parent accounts manage a child. | Decided (OVR-12): several contacts per child in calling order, **one** managing Parent account. The app still allows one guardian per student (not built yet). Keep BR-12; the SRS edit adds the managing-account rule. |
 | Imports | UC-09 does not describe the per-row results, the header check, the download of refused rows, the staff import or the age rule for imports. | Draft rules with their status: [import-spec.md](import-spec.md); not decided yet, do not copy them into the SRS. |
 | Names | No rule for the format of people's names. | Names are stored as typed, never auto-formatted ([name-format.md](name-format.md)); the format rule and foreign names are still to be decided. |
 | Figures | Screen flow (1.4.1) and the ERDs (1.4.5, 1.4.6) are behind the code. | Being redrawn; do not copy them into other reports yet. |

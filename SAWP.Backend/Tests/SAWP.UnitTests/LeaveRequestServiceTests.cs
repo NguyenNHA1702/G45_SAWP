@@ -54,7 +54,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
 
@@ -134,6 +134,24 @@ public class LeaveRequestServiceTests : TestBase
     }
 
     [Fact]
+    public async Task OVR12_SubmitLeaveRequest_ContactWhoDoesNotManage_Fails()
+    {
+        var guardian = new Guardian
+        {
+            Id = 1,
+            UserId = 25,
+            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1, ManagesInApp = false, ContactOrder = 2 } }
+        };
+        SetupRepository(new List<Guardian> { guardian });
+        var request = new CreateLeaveRequestDto { StudentId = 1, StartDate = DefaultTestDate, EndDate = DefaultTestDate, Reason = "Cháu bị ốm" };
+
+        var result = await _service.SubmitLeaveRequestAsync(25, request);
+
+        result.Success.Should().BeFalse("a contact who does not manage the child cannot send requests for it");
+        result.Message.Should().Contain("Bạn không có quyền gửi đơn cho học sinh này");
+    }
+
+    [Fact]
     public async Task UTCID04_SubmitLeaveRequest_PastMoreThan7Days_Fails()
     {
         // Arrange
@@ -141,7 +159,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         var request = new CreateLeaveRequestDto
@@ -169,7 +187,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         var request = new CreateLeaveRequestDto
@@ -197,7 +215,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         var request = new CreateLeaveRequestDto { StudentId = 1, StartDate = DefaultTestDate, EndDate = DefaultTestDate, Reason = "   " };
@@ -219,7 +237,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         var existingLeave = new AdministrativeRequest
@@ -850,7 +868,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, Student = student } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, Student = student } }
         };
         SetupRepository(new List<Guardian> { guardian });
         SetupRepository(new List<ClassAssignment>());
@@ -1053,7 +1071,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         var adminRequests = new List<AdministrativeRequest>();
@@ -1107,7 +1125,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         SetupRepository(new List<SchoolCalendarDay>());
@@ -1608,7 +1626,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         SetupRepository(new List<SchoolYear>
@@ -1642,7 +1660,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         SetupRepository(new List<SchoolCalendarDay>());
@@ -1675,7 +1693,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         SetupRepository(new List<SchoolCalendarDay>());
@@ -1749,7 +1767,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         var boardRole = new Role { Id = 4, Name = "SchoolBoard" };
         SetupRepository(new List<Guardian> { guardian });
@@ -1927,7 +1945,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
 
@@ -1955,7 +1973,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         SetupRepository(new List<SchoolYear>());
@@ -1992,7 +2010,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         SetupRepository(new List<SchoolYear>());
@@ -2021,7 +2039,7 @@ public class LeaveRequestServiceTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         SetupRepository(new List<SchoolYear>());

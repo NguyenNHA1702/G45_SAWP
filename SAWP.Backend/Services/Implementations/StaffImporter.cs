@@ -130,6 +130,26 @@ public class StaffImporter : IStaffImporter
         }
         await CheckRowsAsync(rows, cancellationToken);
 
+        // OVR-13 all or nothing: one refused row means no account is created; the user fixes the file and imports it again
+        var refusedCount = rows.Count(r => !r.IsValid);
+        if (refusedCount > 0)
+        {
+            foreach (var row in rows)
+            {
+                row.Messages.Add(ImportMessageDto.Info(row.IsValid ? ImportTexts.ValidButNotImported : ImportTexts.RowNotImported));
+            }
+            var summary = ImportTexts.NothingImported(refusedCount);
+            return new ApiResponse<StaffImportResultDto>
+            {
+                Success = false,
+                Code = SystemMessages.MSG49.Code,
+                Message = summary,
+                Errors = new List<string> { summary },
+                Data = new StaffImportResultDto { CreatedCount = 0, SkippedCount = rows.Count, EnableNow = request.EnableNow, Rows = rows }
+            };
+        }
+
+
         var roles = await _unitOfWork.Repository<Role>().Query().ToListAsync(cancellationToken);
         var stamp = DateTime.UtcNow;
         var created = new List<User>();
@@ -159,6 +179,9 @@ public class StaffImporter : IStaffImporter
             };
             await _unitOfWork.Repository<User>().AddAsync(user, cancellationToken);
             created.Add(user);
+            row.Messages.Add(ImportMessageDto.Info(request.EnableNow
+                ? "Đã tạo tài khoản; chờ kích hoạt qua email."
+                : "Đã tạo tài khoản ở trạng thái Đã khóa."));
             index++;
         }
 
@@ -193,6 +216,8 @@ public class StaffImporter : IStaffImporter
                 if (!await _accountLinks.SendActivationLinkAsync(user, cancellationToken))
                 {
                     result.ActivationLinksNotSent.Add(user.Email);
+                    rows.FirstOrDefault(r => r.Username == user.Username)?.Messages.Add(
+                        ImportMessageDto.Warning(ColEmail, user.Email, SystemMessages.MSG59.Content, SystemMessages.MSG59.Code));
                 }
             }
         }

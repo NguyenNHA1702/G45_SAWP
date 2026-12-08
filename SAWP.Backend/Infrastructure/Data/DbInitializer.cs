@@ -338,14 +338,29 @@ public static class DbInitializer
             var guardian = n == data.Students.Parent1Student.N
                 ? parent1Guardian
                 : new Guardian { FullName = row.GuardianName, PhoneNumber = row.GuardianPhone, Email = row.GuardianEmail, Occupation = row.GuardianOccupation, Address = row.GuardianAddress };
-            student.StudentGuardians.Add(new StudentGuardian { Guardian = guardian, Relationship = (RelationshipTypes)row.Relationship, IsPrimaryContact = true });
+            student.StudentGuardians.Add(new StudentGuardian { Guardian = guardian, Relationship = (RelationshipTypes)row.Relationship, IsPrimaryContact = true, ContactOrder = 1, ManagesInApp = true });
             student.ClassAssignments.Add(new ClassAssignment { Class = classByName[row.ClassName], AcademicYear = schoolYear.YearName, StartDate = yearStart, IsActive = true });
             context.Students.Add(student);
             students[n] = student;
             guardians[n] = guardian;
         }
+        // A sibling link makes the sibling's guardian the child's first contact and its manager in the app; the child's
+        // own guardian stays as contact 2 (OVR-12: one managing guardian per student)
         foreach (var link in data.Students.SiblingLinks)
-            students[link.Student].StudentGuardians.Add(new StudentGuardian { Guardian = guardians[link.GuardianOf], Relationship = (RelationshipTypes)data.Student(link.GuardianOf).Relationship, IsPrimaryContact = true });
+        {
+            var child = students[link.Student];
+            foreach (var own in child.StudentGuardians)
+            {
+                own.ContactOrder = 2;
+                own.IsPrimaryContact = false;
+                own.ManagesInApp = false;
+            }
+            child.StudentGuardians.Add(new StudentGuardian
+            {
+                Guardian = guardians[link.GuardianOf], Relationship = (RelationshipTypes)data.Student(link.GuardianOf).Relationship,
+                IsPrimaryContact = true, ContactOrder = 1, ManagesInApp = true
+            });
+        }
         await context.SaveChangesAsync();
 
         var days = data.SchoolDays();

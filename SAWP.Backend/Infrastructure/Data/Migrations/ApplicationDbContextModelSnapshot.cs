@@ -1727,8 +1727,18 @@ namespace Infrastructure.Data.Migrations
                     b.Property<int>("GuardianId")
                         .HasColumnType("int");
 
+                    b.Property<int>("ContactOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<bool>("IsPrimaryContact")
                         .HasColumnType("bit");
+
+                    b.Property<bool>("ManagesInApp")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<int>("Relationship")
                         .HasColumnType("int");
@@ -1736,6 +1746,14 @@ namespace Infrastructure.Data.Migrations
                     b.HasKey("StudentId", "GuardianId");
 
                     b.HasIndex("GuardianId");
+
+                    b.HasIndex("StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_StudentGuardians_Manager")
+                        .HasFilter("[ManagesInApp] = 1");
+
+                    b.HasIndex("StudentId", "ContactOrder")
+                        .IsUnique();
 
                     b.ToTable("StudentGuardians");
                 });

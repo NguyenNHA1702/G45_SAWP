@@ -266,6 +266,7 @@ public class NotificationService : INotificationService
                 .Query()
                 .AsNoTracking()
                 .Where(sg => studentIds.Contains(sg.StudentId)
+                          && sg.ManagesInApp // OVR-12: only the managing guardian's account is notified
                           && sg.Guardian.UserId != null
                           && sg.Guardian.User!.Status == AccountStatus.Active)
                 .Select(sg => sg.Guardian.UserId!.Value)

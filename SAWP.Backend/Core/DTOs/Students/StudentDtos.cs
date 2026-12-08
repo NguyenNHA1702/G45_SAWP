@@ -163,7 +163,11 @@ public class ImportStudentRowDto
 
 public class ImportStudentsConfirmDto
 {
+    /// <summary>Every row of the file (OVR-13: all or nothing, so no row is left out).</summary>
     public List<ImportStudentRowDto> ValidRows { get; set; } = new();
+
+    /// <summary><see cref="ImportModes"/>: New (default for older clients) or Update.</summary>
+    public string Mode { get; set; } = ImportModes.New;
     public int? SchoolYearId { get; set; }
     public bool AllowAgeException { get; set; } = false;
 }
@@ -176,6 +180,12 @@ public class ImportStudentsResultDto
     public int ErrorCount { get; set; }
     public List<string> ImportedStudentCodes { get; set; } = new();
     public List<string> Errors { get; set; } = new();
+
+    /// <summary>Update only: rows that matched the stored record, so nothing was changed.</summary>
+    public int UnchangedCount { get; set; }
+
+    /// <summary>Every row sent to the confirm step with what was done with it (for the result file).</summary>
+    public List<ImportRowResultDto> RowResults { get; set; } = new();
 
     public int GuardiansCreated { get; set; }
     public int GuardiansReused { get; set; }
