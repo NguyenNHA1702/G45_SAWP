@@ -27,10 +27,10 @@ columns:
   - { key: date_of_birth,  header: "Ngày sinh (dd/MM/yyyy) (*)" }
   - { key: gender,         header: "Giới tính (Nam/Nữ) (*)" }
   - { key: guardian_name,  header: "Họ tên phụ huynh (*)" }
-  - { key: guardian_phone, header: "SĐT phụ huynh (10 số) (*)" }
+  - { key: guardian_phone, header: "SĐT phụ huynh (10 số) (SĐT hoặc Email *)" }
   - { key: relationship,   header: "Quan hệ (Bố/Mẹ/Người giám hộ) (*)" }
-  - { key: guardian_email, header: "Email phụ huynh (*)" }
-  - { key: address,        header: "Địa chỉ thường trú (*)" }
+  - { key: guardian_email, header: "Email phụ huynh (SĐT hoặc Email *)" }
+  - { key: address,        header: "Địa chỉ thường trú (học sinh và phụ huynh) (*)" }
 
 files:
   - name: test_import_hop_le
@@ -53,7 +53,7 @@ files:
           address: "Số 88 Nguyễn Trãi, Thanh Xuân, Hà Nội", expect: valid }
 
   - name: test_import_loi_validate
-    purpose: One broken rule per row (two rows break two rules); every row is refused with all of its errors.
+    purpose: One broken rule per row (two rows break two rules), then two rows with only a phone or only an email (OVR-15), which are valid.
     base:
       code: HS2026900
       full_name: "Nguyễn Văn An"
@@ -96,6 +96,17 @@ files:
         guardian_email: "lan@gmail.com"
         address: ""
         expect: { errors: ["Thiếu địa chỉ thường trú"] }
+      - code: HS2026909
+        guardian_phone: ""
+        guardian_email: ""
+        expect: { errors: ["Thiếu SĐT và Email phụ huynh"] }
+      - code: HS2026910
+        guardian_phone: ""
+        guardian_email: "minh910@gmail.com"
+        expect: valid
+      - code: HS2026911
+        guardian_email: ""
+        expect: valid
 
   - name: test_import_ngoai_le_va_trung
     purpose: An over-age student (needs the over-age confirmation) and a code repeated in the same file.

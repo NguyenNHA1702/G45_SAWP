@@ -204,6 +204,23 @@ public static class StudentValidationHelper
         return (refYear - dob.Year) > 15;
     }
 
+    public const string GuardianNameMissing = "Vui lòng nhập Họ tên phụ huynh.";
+    public const string GuardianAddressMissing = "Vui lòng nhập Địa chỉ của phụ huynh.";
+    public const string GuardianContactMissing = "Vui lòng nhập SĐT hoặc Email của phụ huynh (ít nhất một).";
+
+    /// <summary>
+    /// OVR-15: every guardian record has a name, an address and at least one way to reach the guardian (phone or email).
+    /// Returns the message of each missing part; the format of a given value is checked separately.
+    /// </summary>
+    public static List<string> MissingGuardianFields(string? fullName, string? address, string? phone, string? email)
+    {
+        var missing = new List<string>();
+        if (string.IsNullOrWhiteSpace(fullName)) missing.Add(GuardianNameMissing);
+        if (string.IsNullOrWhiteSpace(address)) missing.Add(GuardianAddressMissing);
+        if (string.IsNullOrWhiteSpace(phone) && string.IsNullOrWhiteSpace(email)) missing.Add(GuardianContactMissing);
+        return missing;
+    }
+
     public static bool IsValidPhone(string? phone)
     {
         if (string.IsNullOrWhiteSpace(phone)) return true;

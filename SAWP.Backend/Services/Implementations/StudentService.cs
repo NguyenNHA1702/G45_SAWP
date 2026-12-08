@@ -299,14 +299,8 @@ public class StudentService : IStudentService
         // Same length rules as the import; a longer value would fail at the database (Students columns)
         errors.AddRange(ValidateStudentTextFields(request.ResidentialArea, request.SpecialNeedsNotes));
 
-        var hasGuardianInput = request.InitialGuardian != null
-            && (!string.IsNullOrWhiteSpace(request.InitialGuardian.FullName)
-                || !string.IsNullOrWhiteSpace(request.InitialGuardian.PhoneNumber)
-                || !string.IsNullOrWhiteSpace(request.InitialGuardian.Email));
-        if (hasGuardianInput)
-        {
-            errors.AddRange(ValidateGuardianInput(request.InitialGuardian!));
-        }
+        // OVR-15: a student is always created with its primary guardian
+        errors.AddRange(ValidateGuardianInput(request.InitialGuardian ?? new GuardianInputDto()));
 
         if (errors.Count > 0)
         {
@@ -321,15 +315,10 @@ public class StudentService : IStudentService
         }
 
         // Guardian matched before anything is saved: a conflicting identity card number / email stops the creation
-        GuardianMatch? guardianMatch = null;
-        if (hasGuardianInput)
+        var (guardianMatch, matchErrors) = await MatchGuardianAsync(request.InitialGuardian!, cancellationToken);
+        if (matchErrors.Count > 0)
         {
-            var (match, matchErrors) = await MatchGuardianAsync(request.InitialGuardian!, cancellationToken);
-            if (matchErrors.Count > 0)
-            {
-                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, matchErrors);
-            }
-            guardianMatch = match;
+            return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, matchErrors);
         }
 
         // Validate InitialClassId (existence, school year status, capacity & age-grade compatibility) BEFORE saving student (SC-03, SC-10)
@@ -411,12 +400,9 @@ public class StudentService : IStudentService
         }
 
         // 5. Initial guardian: a guardian record, never a user account (BR-64, BR-66)
-        if (guardianMatch != null)
-        {
-            var guardian = await CreateOrReuseGuardianAsync(request.InitialGuardian!, guardianMatch, cancellationToken);
-            // The first guardian of a new student is its primary contact (BR-13)
-            await LinkGuardianRecordAsync(student.Id, guardian, request.InitialGuardian!.Relationship, true, cancellationToken);
-        }
+        var guardian = await CreateOrReuseGuardianAsync(request.InitialGuardian!, guardianMatch, cancellationToken);
+        // The first guardian of a new student is its primary contact (BR-13)
+        await LinkGuardianRecordAsync(student.Id, guardian, request.InitialGuardian!.Relationship, true, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -1063,6 +1049,11 @@ public class StudentService : IStudentService
         // Every field is checked as typed (only leading/trailing spaces ignored); all errors are returned together.
         // A single format error keeps its own SRS message code (MSG122, MSG123).
         var errors = new List<(SystemMessage? Message, string Text)>();
+        // OVR-15: the record keeps its address and at least one of phone / email (an account holder's email counts)
+        var keptEmail = guardian.UserId != null ? guardian.Email : request.Email;
+        errors.AddRange(StudentValidationHelper.MissingGuardianFields(request.FullName, request.Address, request.PhoneNumber, keptEmail)
+            .Where(m => m != StudentValidationHelper.GuardianNameMissing)
+            .Select(m => ((SystemMessage?)null, m)));
         if (StudentValidationHelper.ValidateFullName(request.FullName, "họ tên người giám hộ") is { } gNameErr)
         {
             errors.Add((null, gNameErr));
@@ -1356,14 +1347,16 @@ public class StudentService : IStudentService
     /// </summary>
     private static List<string> ValidateGuardianInput(GuardianInputDto input)
     {
-        var errors = new List<string>();
-        if (string.IsNullOrWhiteSpace(input.FullName))
-        {
-            errors.Add("Vui lòng nhập Họ tên phụ huynh khi cung cấp thông tin liên hệ (SĐT / Email).");
-        }
-        else if (StudentValidationHelper.ValidateFullName(input.FullName, "họ tên phụ huynh") is { } nameErr)
+        // OVR-15: name, relationship, address and a phone number or an email (at least one) are required
+        var errors = StudentValidationHelper.MissingGuardianFields(input.FullName, input.Address, input.PhoneNumber, input.Email);
+        if (!string.IsNullOrWhiteSpace(input.FullName)
+            && StudentValidationHelper.ValidateFullName(input.FullName, "họ tên phụ huynh") is { } nameErr)
         {
             errors.Add(nameErr);
+        }
+        if (!Enum.IsDefined(typeof(RelationshipTypes), input.Relationship))
+        {
+            errors.Add("Quan hệ với học sinh không hợp lệ.");
         }
         if (!StudentValidationHelper.IsValidPhone(input.PhoneNumber))
         {

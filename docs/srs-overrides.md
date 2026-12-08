@@ -25,6 +25,10 @@ Rules for code changes:
 | [OVR-09](#ovr-09) | Sign in with the email address, no username | 26/11/2026 | Partly built |
 | [OVR-10](#ovr-10) | Contact note instead of the absence notice | 28/11/2026 | Built |
 | [OVR-11](#ovr-11) | No guardian ID number; guardian records matched by email only | 06/12/2026 | Built |
+| [OVR-12](#ovr-12) | Several contacts per child, one managing Parent account | 08/12/2026 | Partly built (step 1) |
+| [OVR-13](#ovr-13) | Excel imports: one explicit mode, all or nothing | 08/12/2026 | Built |
+| [OVR-14](#ovr-14) | One standard lunch, no meal types, diets or allergy tracking | 08/12/2026 | Not built |
+| [OVR-15](#ovr-15) | A student always has a guardian with name, relationship, address and phone or email | 08/12/2026 | Built |
 
 ---
 
@@ -207,3 +211,23 @@ the cutoff (UC-30) or send the student with a meal they prepared.
 - Code: not built. What is removed and what stays: [lunch-simplification.md](lunch-simplification.md). Do not build on
   `MealType`, `StudentMealProfile`, `Dish.SuitableMealTypes` or `Dish.AllergenTags`.
 
+## OVR-15
+
+**A student is always created with a guardian; a guardian needs a name, a relationship, an address and a phone number
+or an email** (team decision, 08/12/2026). Creating a student (the form or the student import) without its primary
+guardian is refused. Every guardian record that is created or edited has a full name, a relationship to the student
+(Bố, Mẹ, Người giám hộ), an address and at least one way to reach the guardian: a phone number, an email, or both. A
+value that is given must still be valid (MSG122, MSG123). A guardian without an email is imported and can be called,
+but cannot receive a Parent account (BR-64) and is not matched to other rows (siblings then get separate records).
+
+- Changes UC-09 (phone and email each required before; now one of them), UC-10 (link a new guardian), UC-11 (the contact
+  update cannot remove the address or the last contact; an account holder's email counts) and the create-student form.
+- Student import: the template keeps its 9 columns; "Địa chỉ thường trú" is the student's address and is stored as the
+  guardian's address too (a new record gets it; a reused record without an address is filled). Files made from the
+  earlier template (headers "… (*)" on phone and email) are still accepted.
+- Code: `StudentValidationHelper.MissingGuardianFields` and its three messages; `StudentService` (`CreateStudentAsync`,
+  `ValidateGuardianInput`, `UpdateGuardianContactAsync`); `StudentImporter` (row check, template headers,
+  `FormerHeaders`); `ImportTemplateHeader.Check`; the frontend `guardianFieldErrors`, `CreateStudentModal` (guardian
+  address field, "Giống địa chỉ học sinh") and `StudentGuardiansSection`.
+- Not changed: the update-only import still ignores the guardian columns; existing guardian records without an address
+  or contact stay as they are until someone edits them.

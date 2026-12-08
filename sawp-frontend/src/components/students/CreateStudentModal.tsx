@@ -20,6 +20,7 @@ interface StudentFormState {
   parentFullName?: string;
   parentPhone?: string;
   parentEmail?: string;
+  parentAddress?: string;
   parentRelationship?: string;
 }
 
@@ -38,15 +39,15 @@ const toCreateStudentPayload = (f: StudentFormState): CreateStudentDto => {
     gender: f.gender,
     residentialArea: f.address?.trim() || undefined,
     initialClassId: f.classId,
-    initialGuardian: guardianName
-      ? {
-          fullName: guardianName,
-          phoneNumber: f.parentPhone?.trim() || undefined,
-          email: f.parentEmail?.trim() || undefined,
-          relationship: RELATIONSHIP_VALUE[f.parentRelationship ?? ''] ?? 3,
-          isPrimaryContact: true,
-        }
-      : undefined,
+    // OVR-15: every new student has its primary guardian
+    initialGuardian: {
+      fullName: guardianName ?? '',
+      phoneNumber: f.parentPhone?.trim() || undefined,
+      email: f.parentEmail?.trim() || undefined,
+      address: f.parentAddress?.trim() || undefined,
+      relationship: RELATIONSHIP_VALUE[f.parentRelationship ?? ''] ?? 3,
+      isPrimaryContact: true,
+    },
   };
 };
 
@@ -68,6 +69,7 @@ const createInitialFormState = (): StudentFormState => ({
   parentFullName: '',
   parentPhone: '',
   parentEmail: '',
+  parentAddress: '',
   parentRelationship: 'Bố',
 });
 
@@ -127,6 +129,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
         fullName: formData.parentFullName ?? '',
         phoneNumber: formData.parentPhone ?? '',
         email: formData.parentEmail ?? '',
+        address: formData.parentAddress ?? '',
       }),
     );
     if (errors.length > 0) {
@@ -329,7 +332,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
           </h4>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
             <div className="field">
-              <label className="label">Họ tên phụ huynh</label>
+              <label className="label">Họ tên phụ huynh (*)</label>
               <input
                 type="text"
                 className="input"
@@ -340,7 +343,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
             </div>
 
             <div className="field">
-              <label className="label">Số điện thoại liên hệ</label>
+              <label className="label">Số điện thoại liên hệ (SĐT hoặc Email *)</label>
               <input
                 type="tel"
                 className="input"
@@ -355,7 +358,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
             </div>
 
             <div className="field">
-              <label className="label">Email phụ huynh</label>
+              <label className="label">Email phụ huynh (SĐT hoặc Email *)</label>
               <input
                 type="email"
                 className="input"
@@ -364,12 +367,12 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
                 onChange={(e) => setFormData({ ...formData, parentEmail: e.target.value })}
               />
               <small style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>
-                Không bắt buộc. Cần có email để sau này cấp tài khoản phụ huynh.
+                Cần ít nhất SĐT hoặc Email. Cần có email để sau này cấp tài khoản phụ huynh.
               </small>
             </div>
 
             <div className="field">
-              <label className="label">Mối quan hệ</label>
+              <label className="label">Mối quan hệ (*)</label>
               <CustomSelect
                 className="select"
                 value={formData.parentRelationship || 'Bố'}
@@ -379,6 +382,27 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
                 <option value="Mẹ">Mẹ</option>
                 <option value="Người giám hộ">Người giám hộ</option>
               </CustomSelect>
+            </div>
+
+            <div className="field" style={{ gridColumn: 'span 2' }}>
+              <label className="label">Địa chỉ phụ huynh (*)</label>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="Địa chỉ liên hệ của phụ huynh"
+                  value={formData.parentAddress || ''}
+                  onChange={(e) => setFormData({ ...formData, parentAddress: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  disabled={!formData.address?.trim()}
+                  onClick={() => setFormData({ ...formData, parentAddress: formData.address })}
+                >
+                  Giống địa chỉ học sinh
+                </button>
+              </div>
             </div>
           </div>
         </div>

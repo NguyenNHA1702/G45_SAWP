@@ -191,8 +191,8 @@ These are decided and must be kept by any change (team decisions, 05–06/12/202
 2. **Fix and retry:** option (a), (b) or (c) above – or (a) plus (b).
 3. **Import history:** keep import reports? For how long, and who may open them (the importing role only, or also
    the School Board)?
-4. **Required fields:** the student import now requires the guardian email and the permanent address (team change
-   of 06/12). The SRS allows a guardian without email (UC-09 A4). Error or warning?
+4. **Required fields:** *decided 08/12 (OVR-15):* the guardian is required, with name, relationship, address and a
+   phone number or an email (at least one).
 5. **Scope for the capstone:** all three imports, or the student import first with the others following the model
    later?
 6. **Name capitalisation:** keep the automatic capitalisation of names, and how to show it – see the next section.

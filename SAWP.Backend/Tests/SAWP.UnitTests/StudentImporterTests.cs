@@ -331,8 +331,47 @@ public class StudentImporterTests : TestBase
         guardians.Should().OnlyContain(g => g.UserId == null);
         links.Should().HaveCount(2).And.OnlyContain(l => l.IsPrimaryContact);
         result.Data!.GuardiansCreated.Should().Be(2);
-        result.Data.GuardiansWithoutEmail.Should().Be(0, "the import requires a guardian email");
+        result.Data.GuardiansWithoutEmail.Should().Be(0, "both rows have an email");
         result.Data.GuardiansEligibleForAccountIds.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task OVR15_Import_PhoneOnlyGuardian_GetsRowAddress_NoAccountOffer()
+    {
+        var (_, guardians, _) = SetupImport();
+        var row = Row("HS905", "Tran Thi Me", phone: "0905555555");
+        row.GuardianEmail = null;
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            SchoolYearId = 1, ValidRows = new List<ImportStudentRowDto> { row }
+        }, 10);
+
+        result.Success.Should().BeTrue();
+        guardians.Should().ContainSingle().Which.Address.Should().Be("Hà Nội", "the row's address is also the guardian's");
+        result.Data!.GuardiansWithoutEmail.Should().Be(1);
+        result.Data.GuardiansEligibleForAccountIds.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task OVR15_ParseExcel_FileFromTheFormerTemplate_StillAccepted()
+    {
+        SetupRepository(new List<Student>());
+        SetupRepository(new List<Guardian>());
+        using var stream = CreateExcelStream(ws =>
+        {
+            ws.Cell(1, 6).Value = "SĐT phụ huynh (10 số) (*)";
+            ws.Cell(1, 8).Value = "Email phụ huynh (*)";
+            ws.Cell(1, 9).Value = "Địa chỉ thường trú (*)";
+            ws.Cell(2, 1).Value = "HS950"; ws.Cell(2, 2).Value = "Hoc Sinh"; ws.Cell(2, 3).Value = "15/05/2020"; ws.Cell(2, 4).Value = "Nam";
+            ws.Cell(2, 5).Value = "Phu Huynh"; ws.Cell(2, 6).Value = "0901234567"; ws.Cell(2, 7).Value = "Bố";
+            ws.Cell(2, 8).Value = "ph950@example.com"; ws.Cell(2, 9).Value = "Hà Nội";
+        });
+
+        var result = await _importer.ParseExcelAsync(stream);
+
+        result.Success.Should().BeTrue(string.Join("; ", result.Errors ?? new List<string>()));
+        result.Data.Should().ContainSingle();
     }
 
     [Fact]
@@ -408,18 +447,19 @@ public class StudentImporterTests : TestBase
         });
         using var stream = CreateExcelStream(ws =>
         {
-            void Put(int r, string code, string guardian, string email)
+            void Put(int r, string code, string guardian, string email, string phone = "0901234567")
             {
                 ws.Cell(r, 1).Value = code; ws.Cell(r, 2).Value = "Hoc Sinh"; ws.Cell(r, 3).Value = "15/05/2020"; ws.Cell(r, 4).Value = "Nam";
-                ws.Cell(r, 5).Value = guardian; ws.Cell(r, 6).Value = "0901234567";
+                ws.Cell(r, 5).Value = guardian; ws.Cell(r, 6).Value = phone;
                 ws.Cell(r, 7).Value = "Bố"; ws.Cell(r, 8).Value = email; ws.Cell(r, 9).Value = "Hà Nội";
             }
             Put(2, "HS941", "Moi Mot", "moi@example.com");          // new, eligible
             Put(3, "HS942", "Moi Mot", "moi@example.com");          // sibling: reuses the record of row 2
             Put(4, "HS943", "Co San", "cosan@example.com");         // reused, already has an account
             Put(5, "HS944", "Xung Dot", "trung@example.com");       // conflict: two records share the email
-            Put(6, "HS945", "Khong Email", "");                     // missing email -> invalid
+            Put(6, "HS945", "Khong Email", "");                     // phone only: valid (OVR-15), new record, no account
             Put(7, "HS946", "Sai Email", "khong-phai-email");       // invalid email
+            Put(8, "HS947", "Khong Lien He", "", phone: "");        // neither phone nor email -> invalid
         });
 
         var rows = (await _importer.ParseExcelAsync(stream)).Data!;
@@ -428,8 +468,9 @@ public class StudentImporterTests : TestBase
         rows[1].GuardianMatch.Should().Be("Reused");
         rows[2].GuardianMatch.Should().Be("Reused"); rows[2].GuardianEligibleForAccount.Should().BeFalse();
         rows[3].GuardianMatch.Should().Be("Conflict"); rows[3].IsValid.Should().BeFalse();
-        rows[4].IsValid.Should().BeFalse(); rows[4].ErrorMessage.Should().Contain("Email");
+        rows[4].IsValid.Should().BeTrue(); rows[4].GuardianMatch.Should().Be("New"); rows[4].GuardianEligibleForAccount.Should().BeFalse();
         rows[5].IsValid.Should().BeFalse(); rows[5].ErrorMessage.Should().Contain("Email");
+        rows[6].IsValid.Should().BeFalse(); rows[6].ErrorMessage.Should().Contain("cần ít nhất một");
     }
 
     [Fact]
