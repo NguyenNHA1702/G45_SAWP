@@ -140,16 +140,18 @@ public class StudentImporter : IStudentImporter
                 var row = worksheet.Row(r);
                 // Values are kept as typed, only leading/trailing spaces removed: a value that fails a check is
                 // reported for the user to correct, never changed to pass it
+                // OVR-16: the name and address cells are read in the composed Unicode form (NFC); every other cell
+                // as typed (gender and relationship compare both forms)
                 var studentCode = row.Cell(1).GetString()?.Trim() ?? string.Empty;
-                var fullName = row.Cell(2).GetString()?.Trim() ?? string.Empty;
+                var fullName = UnicodeText.Nfc(row.Cell(2).GetString()?.Trim()) ?? string.Empty;
                 var dobCell = row.Cell(3);
                 var dobRaw = dobCell.GetString()?.Trim() ?? string.Empty;
                 var rawGender = row.Cell(4).GetString()?.Trim() ?? string.Empty;
-                var guardianName = row.Cell(5).GetString()?.Trim() ?? string.Empty;
+                var guardianName = UnicodeText.Nfc(row.Cell(5).GetString()?.Trim()) ?? string.Empty;
                 var guardianPhone = row.Cell(6).GetString()?.Trim() ?? string.Empty;
                 var relationship = row.Cell(7).GetString()?.Trim() ?? string.Empty;
                 var guardianEmail = row.Cell(8).GetString()?.Trim() ?? string.Empty;
-                var residentialArea = row.Cell(9).GetString()?.Trim() ?? string.Empty;
+                var residentialArea = UnicodeText.Nfc(row.Cell(9).GetString()?.Trim()) ?? string.Empty;
 
                 // Check if row is entirely empty
                 if (string.IsNullOrWhiteSpace(studentCode)
@@ -702,7 +704,7 @@ public class StudentImporter : IStudentImporter
                     SystemMessages.MSG122.Code));
         }
 
-        if (email.Length > 0 && !GuardianMatcher.IsValidEmail(email))
+        if (email.Length > 0 && !EmailAddressRules.IsValid(email))
         {
             errors.Add(ImportMessageDto.Error(ColGuardianEmail, email, $"Email phụ huynh '{email}': {SystemMessages.MSG123.Content}",
                 SystemMessages.MSG123.Code));

@@ -56,6 +56,10 @@ ASP.NET Core maps `Seed__Admin__Password` (environment variable) to `Seed:Admin:
 | `Seed__Admin__Password` | Yes | Password policy: at least 8 characters with an upper-case letter, a lower-case letter, a digit and a special character. Use a long generated password. |
 | `Seed__Admin__FullName` | No | Display name. Default `Quản trị viên Hệ thống`. |
 
+> **Note:** the username is being removed (OVR-09 in [srs-overrides.md](srs-overrides.md)); users sign in with
+> their email address. `Seed__Admin__Username` is still required today and will be dropped with it; the lockout
+> queries in section 5 will then look the account up by `Email`.
+
 The API also needs `Jwt__Key` (at least 32 bytes) in every environment except Development; without it the
 API stops before step 1. See "Startup Data and Secrets" in the [README](../README.md).
 

@@ -54,7 +54,7 @@ already apply"), and the Ministry of Education's school charter for the age rule
 
 | ID | Rule | Source | Status |
 |---|---|---|---|
-| IMP-G01 | Values are checked as typed: only leading and trailing spaces are removed. No value is changed so that it passes a check (no upper-casing codes, no re-capitalising names, no collapsing spaces, no mapping "nam" to "Nam"). | Team decision 05/12 | Built (student, staff); class: Not built – upper-cases class names and codes (see Findings) |
+| IMP-G01 | Values are checked as typed: only leading and trailing spaces are removed. No value is changed so that it passes a check (no upper-casing codes, no re-capitalising names, no collapsing spaces, no mapping "nam" to "Nam"). The one exception: the name and address cells are read in the composed Unicode form (NFC), which does not change how they look (OVR-16); every other cell is read exactly as typed. | Team decision 05/12 | Built (student, staff); class: Not built – upper-cases class names and codes (see Findings) |
 | IMP-G02 | Every failing check of a row is reported, not only the first. | Team decision 05/12 | Built (student, staff); class: Partly built |
 | IMP-G03 | No row is left out silently: every row that is not imported is listed with its reason, in the preview and in the result. | Team decision 05/12; UC-09 step 3; UC-69 step 3 | Built |
 | IMP-G04 | Every message names the column and the value as typed; a whole-row message has no column. | Design A | Partly built: the value is sent but not shown in the page (student, staff); class: Not built |
@@ -115,7 +115,7 @@ proposes to replace it with two imports; the column rules below carry over.
 | IMP-S01 | Mã học sinh is required, starts with "HS", 3–30 characters, only upper-case letters without accents, digits, "-" or "_". | BR-09; team rule | Built |
 | IMP-S02 | Mã học sinh is unique in the file: the second and later rows with the same code are Duplicate, and the message names the first row. | BR-09 | Partly built: an earlier row counts only if it had no error, so a code repeated after a refused row is created; the message does not name the first row |
 | IMP-S03 | A Mã học sinh already in the system is Duplicate; it never updates the existing student. | BR-09 | Built – replaced by IMP-M02 (new only refuses the row and, all or nothing, the file; existing students are changed only in update only). No duplicate resolution in the import |
-| IMP-S04 | Họ và tên is required, 2–100 characters, letters and single spaces only (no digits, symbols, HTML, tabs or repeated spaces). | Team rule | Built |
+| IMP-S04 | Họ và tên is required: at least 2 words (family and given name) of Vietnamese letters separated by single spaces, at most 100 characters; checked on the composed form (NFC); the error names a refused character. Apostrophes, hyphens, foreign letters and one-word names are out of scope. | Team rule; OVR-16 | Built 08/12 (OVR-16) |
 | IMP-S05 | Ngày sinh is a date cell or text in dd/MM/yyyy; any other form (dd-MM-yyyy, words) is an error. Not in the future. | Team rule | Built, no test for date cells; also accepts d/M/yyyy |
 | IMP-S06 | *Withdrawn* – age 5–15 with an over-age exception above 15. The band and the exception had no source. Replaced by section 5 (IMP-Y01…IMP-Y09). | – | Withdrawn (code still has it) |
 | IMP-S07 | Giới tính is exactly "Nam" or "Nữ". | Team rule | Built |
@@ -281,6 +281,9 @@ only works on a Draft school year, which nothing refers to yet (BR-72).
 code. Keeping it needs a team decision and an SRS change (D8). Until then, every rule here follows UC-53.
 
 Template columns: Tên đăng nhập, Họ và tên, Email, SĐT, Vai trò, Mã nhân viên, Chức vụ, Tổ / Bộ phận.
+
+> **Note:** the username is being removed (OVR-09): the Tên đăng nhập column and IMP-A01 go with it (D9), and the
+> email address becomes the only sign-in name. Do not add rules or checks that depend on the username.
 
 | ID | Rule | Source | Status |
 |---|---|---|---|

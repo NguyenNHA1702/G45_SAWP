@@ -388,12 +388,12 @@ public class AuthServiceTests : TestBase
     public async Task UpdateProfileAsync_WhenAttemptingSelfEmailChange_ReturnsMSG10()
     {
         // Arrange: BR-69 (BUG-SEC-05) - users cannot change their own login email
-        var user = new User { Id = 7, Username = "parent7", FullName = "Ten", Email = "a@school.edu.vn", Status = AccountStatus.Active };
+        var user = new User { Id = 7, Username = "parent7", FullName = "Ten Moi", Email = "a@school.edu.vn", Status = AccountStatus.Active };
         var users = new List<User> { user };
         UserRepoMock.Setup(r => r.Query()).Returns(() => users.BuildMock());
 
         // Act
-        var result = await _authService.UpdateProfileAsync(7, new UpdateProfileRequestDto { FullName = "Ten", Email = "moi@school.edu.vn" });
+        var result = await _authService.UpdateProfileAsync(7, new UpdateProfileRequestDto { FullName = "Ten Moi", Email = "moi@school.edu.vn" });
 
         // Assert
         result.Success.Should().BeFalse();

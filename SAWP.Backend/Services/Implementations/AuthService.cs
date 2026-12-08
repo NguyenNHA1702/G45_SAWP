@@ -152,7 +152,7 @@ public class AuthService : IAuthService
     public async Task<ApiResponse<bool>> RequestPasswordLinkAsync(ForgotPasswordRequestDto request, CancellationToken cancellationToken = default)
     {
         var email = request.Email?.Trim() ?? string.Empty;
-        if (!IsValidEmail(email))
+        if (!EmailAddressRules.IsValid(email))
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG01); // E1
         }
@@ -440,9 +440,6 @@ public class AuthService : IAuthService
         return Interlocked.Increment(ref counter.Count) <= _linkOptions.MaxRequestsPerWindow;
     }
 
-    private static bool IsValidEmail(string email) =>
-        StudentValidationHelper.IsValidEmail(email);
-
     private static bool IsAdministrator(User user) =>
         user.UserRoles.Any(ur => ur.Role != null && ur.Role.Name.Equals(UserRoles.Admin.ToString(), StringComparison.OrdinalIgnoreCase));
 
@@ -626,7 +623,7 @@ public class AuthService : IAuthService
             return ApiResponse<UserProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Số điện thoại không hợp lệ (cần gồm 10 chữ số và bắt đầu bằng số 0)." });
         }
 
-        if (!string.IsNullOrWhiteSpace(request.Email) && !StudentValidationHelper.IsValidEmail(request.Email))
+        if (!string.IsNullOrWhiteSpace(request.Email) && !EmailAddressRules.IsValid(request.Email))
         {
             return ApiResponse<UserProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Email không hợp lệ." });
         }

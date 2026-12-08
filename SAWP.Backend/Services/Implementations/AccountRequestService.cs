@@ -322,7 +322,7 @@ public class AccountRequestService : IAccountRequestService
         var newEmail = request.Email?.Trim();
         if (!string.IsNullOrEmpty(newEmail) && !string.Equals(newEmail, user.Email, StringComparison.OrdinalIgnoreCase))
         {
-            if (!GuardianMatcher.IsValidEmail(newEmail))
+            if (!EmailAddressRules.IsValid(newEmail))
             {
                 return ApiResponse<AccountRequestItemDto>.Fail(SystemMessages.MSG01, new List<string> { "Email không hợp lệ." });
             }
@@ -778,7 +778,7 @@ public class AccountRequestService : IAccountRequestService
             {
                 check = new(AccountRequestCheckResult.MissingEmail, "Hồ sơ người giám hộ chưa có email (BR-64).");
             }
-            else if (!GuardianMatcher.IsValidEmail(g.Email))
+            else if (!EmailAddressRules.IsValid(g.Email))
             {
                 check = new(AccountRequestCheckResult.InvalidEmail, "Email không hợp lệ.");
             }
@@ -1055,7 +1055,7 @@ public class AccountRequestService : IAccountRequestService
     {
         var newEmail = request.NewEmail?.Trim() ?? string.Empty;
         var reason = request.Reason?.Trim() ?? string.Empty;
-        if (!GuardianMatcher.IsValidEmail(newEmail))
+        if (!EmailAddressRules.IsValid(newEmail))
         {
             return ApiResponse<EmailChangeRequestDto>.Fail(SystemMessages.MSG01, new List<string> { "Địa chỉ email mới không hợp lệ." });
         }

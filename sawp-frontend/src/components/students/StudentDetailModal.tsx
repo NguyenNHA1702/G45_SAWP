@@ -20,6 +20,7 @@ import { studentApi } from '../../services/implementations/studentApi';
 import { getAuthUser } from '../../services/apiClient';
 import { StudentGuardiansSection } from './StudentGuardiansSection';
 import { formatDDMMYYYY } from '../../utils/date';
+import { validatePersonFullName } from '../../utils/validation';
 import type { StudentHistoryDto, StudentProfileDto } from '../../types/student.types';
 import { CustomSelect } from '../common/CustomSelect';
 
@@ -190,17 +191,11 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanedName = editForm.fullName.trim().replace(/\s+/g, ' ');
-    if (cleanedName.length < 2 || cleanedName.length > 100) {
-      toast.error('Họ và tên học sinh phải có độ dài từ 2 đến 100 ký tự.');
-      return;
-    }
-    if (/[<>]/.test(cleanedName)) {
-      toast.error('Họ và tên học sinh không được chứa thẻ HTML.');
-      return;
-    }
-    if (!/^[\p{L}\s'\-.]+$/u.test(cleanedName) || !/\p{L}/u.test(cleanedName)) {
-      toast.error("Họ và tên học sinh chỉ được chứa chữ cái, khoảng trắng và dấu (' - .), không được chứa chữ số hoặc ký tự đặc biệt.");
+    // Checked as typed (OVR-16, the shared rule): only leading/trailing spaces are removed
+    const cleanedName = editForm.fullName.trim();
+    const nameErr = validatePersonFullName(cleanedName, 'Họ và tên học sinh');
+    if (nameErr) {
+      toast.error(nameErr);
       return;
     }
     if (!editForm.dateOfBirth) {

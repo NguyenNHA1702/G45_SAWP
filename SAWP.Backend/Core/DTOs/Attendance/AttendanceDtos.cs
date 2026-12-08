@@ -1,3 +1,4 @@
+using Core.Common;
 using Core.Enums;
 
 namespace Core.DTOs;
@@ -98,6 +99,7 @@ public class AttendanceSheetEntryDto
 {
     public int StudentId { get; set; }
     public string StudentCode { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string? AvatarUrl { get; set; }
     public int? RecordId { get; set; }                             // null = chưa điểm danh
@@ -165,6 +167,7 @@ public class AttendanceDayDto
 public class StudentAttendanceHistoryDto
 {
     public int StudentId { get; set; }
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string? ClassName { get; set; }
     public DateTime From { get; set; }
@@ -189,6 +192,7 @@ public class StudentAttendanceRowDto
 {
     public int StudentId { get; set; }
     public string StudentCode { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public int Present { get; set; }
     public int Late { get; set; }
@@ -236,6 +240,7 @@ public class AbsenceWithoutContactNoteDto
     public int RecordId { get; set; }
     public int StudentId { get; set; }
     public string StudentCode { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public int ClassId { get; set; }
     public string ClassName { get; set; } = string.Empty;
@@ -262,6 +267,7 @@ public class ClassMatrixStudentDto
 {
     public int StudentId { get; set; }
     public string StudentCode { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public DateTime JoinedDate { get; set; }
     public int Present { get; set; }

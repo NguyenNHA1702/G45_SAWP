@@ -92,4 +92,63 @@ public class InputValidationRuleTests
         TextValidationHelper.ValidateOptionalText("<b>Kỹ sư</b>", "nghề nghiệp", 100)
             .Should().Contain("HTML");
     }
+
+    [Theory]
+    [InlineData("Nguyễn Văn An")]
+    [InlineData("ĐẶNG THỊ THÙY DƯƠNG")]
+    [InlineData("Lò Văn Pằng")]          // ethnic minority name
+    [InlineData("Phạm Quỳnh Như Ý")]
+    [InlineData("Hoàng Ngọc Fương")]     // f, j, w, z are allowed
+    [InlineData("Lê Y")]                  // one-letter words are real (Ê Đê prefix "Y", "Như Ý")
+    [InlineData("H Hen Niê")]             // Ê Đê name written without the apostrophe
+    public void OVR16_FullName_VietnameseLettersPass(string name)
+    {
+        StudentValidationHelper.ValidateFullName(name).Should().BeNull();
+    }
+
+    [Fact]
+    public void OVR16_FullName_DecomposedAccentsPassLikeComposed()
+    {
+        var decomposed = "Nguyễn Thị Ánh Tuyết".Normalize(System.Text.NormalizationForm.FormD);
+        decomposed.Length.Should().BeGreaterThan("Nguyễn Thị Ánh Tuyết".Length, "the test needs separate accent marks");
+        StudentValidationHelper.ValidateFullName(decomposed).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Müller Hans", "ü")]
+    [InlineData("Иван Петров", "И")]
+    [InlineData("王伟", "王")]
+    [InlineData("Nguyễn Văn-An", "-")]
+    [InlineData("O'Brien Lê", "'")]
+    [InlineData("Nguyễn Văn A.", ".")]
+    [InlineData("Nguyễn Văn 2", "2")]
+    [InlineData("Lê Thị Ñga", "Ñ")]
+    public void OVR16_FullName_OtherLettersAndMarks_NameTheCharacter(string name, string character)
+    {
+        StudentValidationHelper.ValidateFullName(name).Should()
+            .Contain("chữ cái tiếng Việt").And.Contain($"'{character}'");
+    }
+
+    [Fact]
+    public void OVR16_FullName_LengthCountsTheComposedForm()
+    {
+        var hundred = "Lê " + string.Concat(Enumerable.Repeat("Ễ", 97));
+        StudentValidationHelper.ValidateFullName(hundred.Normalize(System.Text.NormalizationForm.FormD)).Should().BeNull();
+        StudentValidationHelper.ValidateFullName(hundred + "A").Should().Contain("không được dài quá 100 ký tự");
+    }
+
+    [Theory]
+    [InlineData("An")]
+    [InlineData("Y")]
+    [InlineData("NguyễnVănAn")]
+    public void OVR16_FullName_OneWord_Refused(string name)
+    {
+        StudentValidationHelper.ValidateFullName(name).Should().Contain("ít nhất 2 từ");
+    }
+
+    [Fact]
+    public void OVR16_FullName_ApostropheIsOutOfScope()
+    {
+        StudentValidationHelper.ValidateFullName("H'Hen Niê").Should().Contain("ký tự '''");
+    }
 }

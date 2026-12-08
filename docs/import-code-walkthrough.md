@@ -76,7 +76,8 @@ UsersManagementPage ─► StaffImportModal ─► adminApi ─► AdminControll
 | Confirm | "Bật tài khoản ngay" (optional), "Xác nhận nhập N tài khoản hợp lệ" (asks first if rows will be left out) | `handleConfirm` → `adminApi.confirmStaffImport({ rows, enableNow })` | `POST /api/admin/staff/import/confirm` | `AdminController.ConfirmStaffImport` (passes the user id) | `StaffImporter.ImportAsync`: checks every row again, creates the valid accounts in one save – **Disabled** (OVR-07), or Pending Activation with an activation link when "enable now" | **Writes:** `Users`, `UserRoles`, `StaffProfiles`, `AuditLogs` (`StaffBulkImport`); `VerificationTokens` only with "enable now" |
 | Result | "Kết quả nhập dữ liệu" card | `StaffImportModal` (`result`) | – | – | – | – |
 
-Still open: the username column stays while sign-in by email (OVR-09) is only partly built.
+Still open: the username column stays while sign-in by email (OVR-09) is only partly built; it is being removed
+(see OVR-09 in [srs-overrides.md](srs-overrides.md) for everything that still uses it).
 
 ## Where to look when a reviewer asks…
 

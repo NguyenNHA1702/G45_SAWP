@@ -33,13 +33,13 @@ documents: **TungNQ**.
 | Area | What is out of date | Correct state |
 |---|---|---|
 | Guardian ID number | UC-09, UC-10, UC-11 and their messages still mention the guardian CCCD / CMND. | Removed: no ID number is stored; guardian records are matched by email only (OVR-11, [guardian-id-number-removal.md](guardian-id-number-removal.md)). The SRS edit is pending. |
-| Sign-in | Parts of the text still speak of a username. | Users sign in with their email address (OVR-09); the app still has a username column. |
+| Sign-in | Parts of the text still speak of a username. | Users sign in with their email address (OVR-09); the app still has a username column, which is being removed. Do not describe a username in any report. |
 | Accounts | Account status texts. | New and imported staff accounts stay Disabled until the System Administrator enables them, with a role confirmation (OVR-07, MSG65). |
 | Absence notice | Any text about the school notifying parents of an absence. | Replaced by contact notes on unexcused absences (OVR-10). |
 | Guardians per student | BR-12 allows several guardians per student; nothing says how many Parent accounts manage a child. | Decided (OVR-12): several contacts per child in calling order, **one** managing Parent account. The app still allows one guardian per student (not built yet). Keep BR-12; the SRS edit adds the managing-account rule. |
 | Lunch | UC-29, UC-31 and UC-33 describe meal types (standard, vegetarian, special diet), a special-diet note and a diet breakdown. | Decided to remove (OVR-14, [lunch-simplification.md](lunch-simplification.md)): one standard lunch; parents cancel the day or send a prepared meal. Not built yet; do not describe meal types in any report. |
 | Imports | UC-09 does not describe the per-row results, the header check, the download of refused rows, the staff import or the age rule for imports. | Draft rules with their status: [import-spec.md](import-spec.md); not decided yet, do not copy them into the SRS. |
-| Names | No rule for the format of people's names. | Names are stored as typed, never auto-formatted ([name-format.md](name-format.md)); the format rule and foreign names are still to be decided. |
+| Names | No rule for the format of people's names. | OVR-16: at least 2 words of Vietnamese letters, at most 100 characters; foreign letters, apostrophes and hyphens out of scope; stored as typed ([name-format.md](name-format.md)). Letter case still to decide (D7). |
 | Figures | Screen flow (1.4.1) and the ERDs (1.4.5, 1.4.6) are behind the code. | Being redrawn; do not copy them into other reports yet. |
 
 ## Report 4 (design document, the version on Drive of 05/12/2026) – known out-of-date parts

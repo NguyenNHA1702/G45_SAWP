@@ -354,6 +354,50 @@ public class StudentImporterTests : TestBase
     }
 
     [Fact]
+    public async Task OVR16_ParseExcel_DecomposedNameCells_ArriveComposed_OtherCellsAsTyped()
+    {
+        SetupRepository(new List<Student>());
+        SetupRepository(new List<Guardian>());
+        const string child = "Nguyễn Thị Ánh";
+        const string parent = "Trần Văn Đức";
+        using var stream = CreateExcelStream(ws =>
+        {
+            ws.Cell(2, 1).Value = "HS960"; ws.Cell(2, 2).Value = child.Normalize(System.Text.NormalizationForm.FormD);
+            ws.Cell(2, 3).Value = "15/05/2020"; ws.Cell(2, 4).Value = "Nữ".Normalize(System.Text.NormalizationForm.FormD);
+            ws.Cell(2, 5).Value = parent.Normalize(System.Text.NormalizationForm.FormD); ws.Cell(2, 6).Value = "0901234567";
+            ws.Cell(2, 7).Value = "Bố"; ws.Cell(2, 8).Value = "ph960@example.com"; ws.Cell(2, 9).Value = "Hà Nội";
+        });
+
+        var row = (await _importer.ParseExcelAsync(stream)).Data!.Single();
+
+        row.IsValid.Should().BeTrue(string.Join("; ", row.Errors));
+        row.FullName.Should().Be(child);
+        row.GuardianName.Should().Be(parent);
+        row.Gender.Should().Be("Nữ".Normalize(System.Text.NormalizationForm.FormD),
+            "only names and addresses are converted; gender is matched in either form and saved as the fixed value");
+    }
+
+    [Fact]
+    public async Task OVR16_ParseExcel_KelvinSignInTheCode_IsRefused_NotTurnedIntoK()
+    {
+        SetupRepository(new List<Student>());
+        SetupRepository(new List<Guardian>());
+        var code = "HS2026\u212A01";   // the Kelvin sign looks like "K"
+        using var stream = CreateExcelStream(ws =>
+        {
+            ws.Cell(2, 1).Value = code; ws.Cell(2, 2).Value = "Hoc Sinh"; ws.Cell(2, 3).Value = "15/05/2020"; ws.Cell(2, 4).Value = "Nam";
+            ws.Cell(2, 5).Value = "Phu Huynh"; ws.Cell(2, 6).Value = "0901234567"; ws.Cell(2, 7).Value = "Bố";
+            ws.Cell(2, 8).Value = "ph961@example.com"; ws.Cell(2, 9).Value = "Hà Nội";
+        });
+
+        var row = (await _importer.ParseExcelAsync(stream)).Data!.Single();
+
+        row.StudentCode.Should().Be(code, "a code is read as typed");
+        row.IsValid.Should().BeFalse();
+        row.ErrorMessage.Should().Contain("Mã học sinh");
+    }
+
+    [Fact]
     public async Task OVR15_ParseExcel_FileFromTheFormerTemplate_StillAccepted()
     {
         SetupRepository(new List<Student>());

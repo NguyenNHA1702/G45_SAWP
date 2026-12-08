@@ -1,3 +1,4 @@
+using Core.Common;
 namespace Core.DTOs;
 
 // UC-67 Request Parent Accounts / UC-68 Review Account Requests (SSAWP-153).
@@ -7,6 +8,7 @@ namespace Core.DTOs;
 public class GuardianWithoutAccountDto
 {
     public int GuardianId { get; set; }
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string? Email { get; set; }
     public string? PhoneNumber { get; set; }
@@ -20,6 +22,7 @@ public class GuardianWithoutAccountDto
 public class AccountRequestRowCheckDto
 {
     public int GuardianId { get; set; }
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string? Email { get; set; }
     public string CheckResult { get; set; } = string.Empty;
@@ -50,6 +53,7 @@ public class AccountRequestItemDto
 {
     public int Id { get; set; }
     public int GuardianId { get; set; }
+    [VietnameseText]
     public string GuardianName { get; set; } = string.Empty;
     /// <summary>The email when the row was added.</summary>
     public string? Email { get; set; }
@@ -137,6 +141,7 @@ public class GuardianWithAccountDto
 {
     public int GuardianId { get; set; }
     public int UserId { get; set; }
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string CurrentEmail { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
