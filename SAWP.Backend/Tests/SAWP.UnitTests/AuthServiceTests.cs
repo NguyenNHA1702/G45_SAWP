@@ -616,6 +616,45 @@ public class AuthServiceTests : TestBase
         return token;
     }
 
+    [Theory]
+    [InlineData(AccountStatus.PendingActivation, true)]
+    [InlineData(AccountStatus.Active, false)]
+    public async Task ConfirmEmailChange_EndsEveryOpenLinkOfTheOldAddress(AccountStatus status, bool pending)
+    {
+        var user = UserWithRole(1, "old@school.vn", "Parent", status);
+        var change = new VerificationToken { Id = 5, UserId = 1, User = user, Purpose = VerificationTokenPurpose.EmailChange,
+            NewEmail = "new@school.vn", ExpiresAt = DateTime.UtcNow.AddMinutes(30) };
+        var activation = new VerificationToken { Id = 6, UserId = 1, User = user, Purpose = VerificationTokenPurpose.Activation,
+            ExpiresAt = DateTime.UtcNow.AddHours(72) };
+        var recovery = new VerificationToken { Id = 7, UserId = 1, User = user, Purpose = VerificationTokenPurpose.PasswordRecovery,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(15) };
+        var otherUsers = new VerificationToken { Id = 8, UserId = 2, Purpose = VerificationTokenPurpose.Activation,
+            ExpiresAt = DateTime.UtcNow.AddHours(72) };
+        if (!pending)
+        {
+            activation.UsedAt = DateTime.UtcNow.AddDays(-1); // activated long ago
+        }
+        _linksMock.Setup(l => l.FindUsableAsync("raw-token", It.IsAny<CancellationToken>())).ReturnsAsync(change);
+        SetupRepository(new List<VerificationToken> { change, activation, recovery, otherUsers });
+        SetupRepository(new List<Guardian>());
+        SetupRepository(new List<EmailChangeRequest>());
+        var users = new List<User> { user };
+        UserRepoMock.Setup(r => r.Query()).Returns(() => users.BuildMock());
+
+        var result = await _authService.ConfirmEmailChangeAsync("raw-token");
+
+        result.Success.Should().BeTrue();
+        user.Email.Should().Be("new@school.vn");
+        recovery.ExpiresAt.Should().BeOnOrBefore(DateTime.UtcNow, "a recovery link sent to the old address must not work");
+        if (pending)
+        {
+            activation.ExpiresAt.Should().BeOnOrBefore(DateTime.UtcNow, "an activation link sent to the old address must not work");
+        }
+        otherUsers.ExpiresAt.Should().BeAfter(DateTime.UtcNow, "links of other accounts stay open");
+        _linksMock.Verify(l => l.SendActivationLinkAsync(It.Is<User>(u => u.Email == "new@school.vn"), It.IsAny<CancellationToken>()),
+            pending ? Times.Once() : Times.Never(), "a pending account gets a new activation link at the new address");
+    }
+
     [Fact]
     public async Task CheckPasswordLink_UnknownOrUsedLink_ReturnsMSG57()
     {

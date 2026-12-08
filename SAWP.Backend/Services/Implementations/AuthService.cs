@@ -352,10 +352,12 @@ public class AuthService : IAuthService
         }
 
         token.UsedAt = now;
+        // Every open link of the account ends, whatever its purpose: activation and recovery links were sent to the old
+        // address, which may be a mistyped one, so whoever holds them must not be able to use the account
         var others = await _unitOfWork.Repository<VerificationToken>().Query()
-            .Where(t => t.UserId == user.Id && t.Id != token.Id && t.UsedAt == null && t.ExpiresAt > now
-                        && t.Purpose == VerificationTokenPurpose.EmailChange)
+            .Where(t => t.UserId == user.Id && t.Id != token.Id && t.UsedAt == null && t.ExpiresAt > now)
             .ToListAsync(cancellationToken);
+        var hadOpenActivationLink = others.Any(t => t.Purpose == VerificationTokenPurpose.Activation);
         foreach (var other in others)
         {
             other.ExpiresAt = now;
@@ -380,6 +382,12 @@ public class AuthService : IAuthService
         await _auditService.LogActionAsync(user.Id, AuditActions.UserChangeEmail, nameof(User), user.Id.ToString(),
             new { Email = oldEmail }, new { Email = newEmail, Confirmed = true }, null, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        // An account that was still waiting for activation gets a new activation link, at the new address
+        if (hadOpenActivationLink)
+        {
+            await _accountLinks.SendActivationLinkAsync(user, cancellationToken);
+        }
 
         return ApiResponse<bool>.Ok(true, "Đã xác nhận thay đổi email đăng nhập thành công.");
     }
