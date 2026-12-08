@@ -1,8 +1,9 @@
-using Core.Enums;
 using ClosedXML.Excel;
+using Core.Common;
 using Core.Constants;
 using Core.DTOs;
 using Core.Entities;
+using Core.Enums;
 using Core.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Services.Interfaces;
@@ -11,121 +12,394 @@ namespace Services.Implementations;
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
+/// <summary>
+/// Staff account import (design C): the System Administrator previews the file, sees every row's result, and confirms.
+/// Every row follows the single-account rules (UC-53): checked as typed, one role, never Parent or System
+/// Administrator, accounts Disabled until enabled (OVR-07) unless "Bật tài khoản ngay" is ticked. No row is skipped
+/// without a reason.
+/// </summary>
 public class StaffImporter : IStaffImporter
 {
+    internal const string ColUsername = "Tên đăng nhập";
+    internal const string ColFullName = "Họ và tên";
+    internal const string ColEmail = "Email";
+    internal const string ColPhone = "SĐT";
+    internal const string ColRole = "Vai trò";
+    internal const string ColStaffCode = "Mã nhân viên";
+    internal const string ColPosition = "Chức vụ";
+    internal const string ColDepartment = "Tổ / Bộ phận";
+
+    internal static readonly (string Label, string Header)[] TemplateColumns =
+    {
+        (ColUsername, "Tên đăng nhập (*)"),
+        (ColFullName, "Họ và tên (*)"),
+        (ColEmail, "Email (*)"),
+        (ColPhone, "SĐT (10 số)"),
+        (ColRole, "Vai trò (*)"),
+        (ColStaffCode, "Mã nhân viên"),
+        (ColPosition, "Chức vụ"),
+        (ColDepartment, "Tổ / Bộ phận"),
+    };
+
+    /// <summary>
+    /// The role labels a file may use, exactly as the app shows them on the staff pages. Parent accounts come from account
+    /// requests (OVR-04); System Administrator accounts are created one by one, so neither is importable.
+    /// </summary>
+    internal static readonly IReadOnlyDictionary<string, string> RoleLabels = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Giáo viên"] = nameof(UserRoles.Teacher),
+        ["Giáo vụ / Văn phòng"] = nameof(UserRoles.OfficeStaff),
+        ["Nhân viên Bếp / Bán trú"] = nameof(UserRoles.ServiceStaff),
+        ["Ban Giám hiệu"] = nameof(UserRoles.SchoolBoard),
+    };
+
+    private const string SheetName = "NhanSu";
+    private const int MaxRows = 1000;
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly IAccountLinkService _accountLinks;
+    private readonly IAuditService _auditService;
 
-    public StaffImporter(IUnitOfWork unitOfWork, IAccountLinkService accountLinks)
+    public StaffImporter(IUnitOfWork unitOfWork, IAccountLinkService accountLinks, IAuditService auditService)
     {
         _unitOfWork = unitOfWork;
         _accountLinks = accountLinks;
+        _auditService = auditService;
     }
 
-    public async Task<ApiResponse<int>> ImportStaffAsync(Stream fileStream, CancellationToken cancellationToken = default)
+    public async Task<ApiResponse<List<StaffImportRowDto>>> PreviewAsync(Stream fileStream, CancellationToken cancellationToken = default)
     {
-        if (fileStream == null || fileStream.Length == 0)
-        {
-            return ApiResponse<int>.Fail(SystemMessages.MSG41);
-        }
-
+        List<StaffImportRowDto> rows;
         try
         {
+            if (fileStream == null || fileStream.Length == 0)
+            {
+                return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41);
+            }
             using var workbook = new XLWorkbook(fileStream);
             var worksheet = workbook.Worksheets.FirstOrDefault();
             if (worksheet == null)
             {
-                return ApiResponse<int>.Fail(SystemMessages.MSG41);
+                return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, new List<string> { "Tệp Excel không chứa trang tính (sheet) nào." });
             }
-
-            var roles = await _unitOfWork.Repository<Role>().Query().ToListAsync(cancellationToken);
-            var existingUsers = await _unitOfWork.Repository<User>().Query()
-                .Select(u => new { u.Username, u.Email })
-                .ToListAsync(cancellationToken);
-            var existingUsernames = existingUsers.Select(u => u.Username.ToLower()).ToHashSet();
-            var existingEmails = existingUsers.Select(u => u.Email.ToLower()).ToHashSet();
-
-            var rows = worksheet.RangeUsed()?.RowsUsed().Skip(1) ?? Enumerable.Empty<IXLRangeRow>();
-            int importedCount = 0;
-            var createdUsers = new List<User>();
-
-            foreach (var row in rows)
+            // The cells are read by position: the header row must name the template columns in order (IMP-F04)
+            var headerErrors = ImportTemplateHeader.Check(worksheet, TemplateColumns);
+            if (headerErrors.Count > 0)
             {
-                var username = row.Cell(1).GetString().Trim();
-                var fullName = row.Cell(2).GetString().Trim();
-                var email = row.Cell(3).GetString().Trim();
-                var phone = row.Cell(4).GetString().Trim();
-                var roleName = row.Cell(5).GetString().Trim();
-                var staffCode = row.Cell(6).GetString().Trim();
-                var position = row.Cell(7).GetString().Trim();
-                var department = row.Cell(8).GetString().Trim();
-                // Column 9 (password) of older templates is ignored: no password is carried in an import file (BR-63)
+                return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, headerErrors);
+            }
+            rows = ReadRows(worksheet);
+        }
+        catch (Exception)
+        {
+            return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, new List<string> { "Không đọc được tệp Excel (.xlsx)." });
+        }
 
-                if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email))
-                    continue;
+        if (rows.Count == 0)
+        {
+            return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG49, new List<string> { "Tệp Excel không có dòng dữ liệu nào." });
+        }
+        if (rows.Count > MaxRows)
+        {
+            return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG01,
+                new List<string> { $"Tệp Excel vượt quá giới hạn tối đa {MaxRows} dòng mỗi lần nhập." });
+        }
 
-                if (existingUsernames.Contains(username.ToLower()) || existingEmails.Contains(email.ToLower()))
-                    continue;
+        await CheckRowsAsync(rows, cancellationToken);
+        return ApiResponse<List<StaffImportRowDto>>.Ok(rows);
+    }
 
-                var matchedRole = roles.FirstOrDefault(r => r.Name.Equals(roleName, StringComparison.OrdinalIgnoreCase))
-                    ?? roles.FirstOrDefault(r => r.Name.Equals("Teacher", StringComparison.OrdinalIgnoreCase));
+    public async Task<ApiResponse<StaffImportResultDto>> ImportAsync(StaffImportConfirmDto request, int? actorUserId = null, CancellationToken cancellationToken = default)
+    {
+        var rows = request.Rows ?? new List<StaffImportRowDto>();
+        if (rows.Count == 0)
+        {
+            return ApiResponse<StaffImportResultDto>.Fail(SystemMessages.MSG49, new List<string> { "Không có dòng nào để nhập." });
+        }
+        if (rows.Count > MaxRows)
+        {
+            return ApiResponse<StaffImportResultDto>.Fail(SystemMessages.MSG01,
+                new List<string> { $"Tối đa {MaxRows} dòng mỗi lần nhập." });
+        }
 
-                if (matchedRole == null) continue;
+        // The preview sent by the client is not trusted: every row is checked again against the current data
+        foreach (var row in rows)
+        {
+            row.Messages = new List<ImportMessageDto>();
+            row.IsValid = true;
+        }
+        await CheckRowsAsync(rows, cancellationToken);
 
-                var user = new User
+        var roles = await _unitOfWork.Repository<Role>().Query().ToListAsync(cancellationToken);
+        var stamp = DateTime.UtcNow;
+        var created = new List<User>();
+        var index = 0;
+        foreach (var row in rows.Where(r => r.IsValid))
+        {
+            var role = roles.First(r => r.Name == RoleLabels[row.Role.Normalize(System.Text.NormalizationForm.FormC)]);
+            var user = new User
+            {
+                Username = row.Username,
+                FullName = row.FullName,
+                Email = row.Email,
+                PhoneNumber = string.IsNullOrWhiteSpace(row.PhoneNumber) ? null : row.PhoneNumber.Trim(),
+                // BR-63, UC-53 step 5: no password; Disabled until enabled (OVR-07) unless "enable now"
+                PasswordHash = string.Empty,
+                Status = request.EnableNow ? AccountStatus.PendingActivation : AccountStatus.Deactivated,
+                CreatedAt = stamp,
+                UserRoles = new List<UserRole> { new() { RoleId = role.Id } },
+                StaffProfile = new StaffProfile
                 {
-                    Username = username,
-                    FullName = fullName,
-                    Email = email,
-                    PhoneNumber = string.IsNullOrWhiteSpace(phone) ? null : phone,
-                    PasswordHash = string.Empty,
-                    Status = AccountStatus.PendingActivation, // activated by the holder through the emailed link
-                    CreatedAt = DateTime.UtcNow,
-                    UserRoles = new List<UserRole> { new() { RoleId = matchedRole.Id } },
-                    StaffProfile = new StaffProfile
-                    {
-                        StaffCode = string.IsNullOrWhiteSpace(staffCode) ? $"STF{DateTime.UtcNow:HHmmss}{importedCount}" : staffCode,
-                        Position = string.IsNullOrWhiteSpace(position) ? matchedRole.Name : position,
-                        Department = string.IsNullOrWhiteSpace(department) ? "Nhà trường" : department,
-                        IsHomeroomTeacher = matchedRole.Name.Equals("Teacher", StringComparison.OrdinalIgnoreCase),
-                        CreatedAt = DateTime.UtcNow
-                    }
-                };
+                    StaffCode = string.IsNullOrWhiteSpace(row.StaffCode) ? $"STF{stamp:yyMMddHHmmss}{index:D3}" : row.StaffCode.Trim(),
+                    Position = string.IsNullOrWhiteSpace(row.Position) ? role.Name : row.Position.Trim(),
+                    Department = string.IsNullOrWhiteSpace(row.Department) ? "Nhà trường" : row.Department.Trim(),
+                    IsHomeroomTeacher = role.Name == nameof(UserRoles.Teacher),
+                    CreatedAt = stamp
+                }
+            };
+            await _unitOfWork.Repository<User>().AddAsync(user, cancellationToken);
+            created.Add(user);
+            index++;
+        }
 
-                await _unitOfWork.Repository<User>().AddAsync(user, cancellationToken);
-                createdUsers.Add(user);
-                existingUsernames.Add(username.ToLower());
-                existingEmails.Add(email.ToLower());
-                importedCount++;
-            }
+        var result = new StaffImportResultDto
+        {
+            CreatedCount = created.Count,
+            SkippedCount = rows.Count - created.Count,
+            EnableNow = request.EnableNow,
+            Rows = rows
+        };
+        if (created.Count == 0)
+        {
+            return ApiResponse<StaffImportResultDto>.Ok(result, SystemMessages.MSG49);
+        }
 
-            if (importedCount == 0)
+        await _auditService.LogActionAsync(
+            actorUserId,
+            AuditActions.StaffBulkImport,
+            nameof(User),
+            null,
+            null,
+            new { result.CreatedCount, result.SkippedCount, request.EnableNow, Usernames = created.Select(u => u.Username) },
+            null,
+            cancellationToken);
+        // One save: every account of the file is created, or none is
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (request.EnableNow)
+        {
+            foreach (var user in created)
             {
-                return ApiResponse<int>.Ok(0, SystemMessages.MSG49);
-            }
-
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-            var notSent = new List<string>();
-            foreach (var created in createdUsers)
-            {
-                if (!await _accountLinks.SendActivationLinkAsync(created, cancellationToken))
+                if (!await _accountLinks.SendActivationLinkAsync(user, cancellationToken))
                 {
-                    notSent.Add(created.Email);
+                    result.ActivationLinksNotSent.Add(user.Email);
                 }
             }
+        }
 
-            var result = ApiResponse<int>.Ok(importedCount, SystemMessages.MSG48);
-            if (notSent.Count > 0)
-            {
-                // The accounts exist; each holder can ask for a new link with "Quên mật khẩu" (UC-66 A3)
-                result.Errors = new List<string> { $"{SystemMessages.MSG59.Content} ({notSent.Count} tài khoản chưa nhận được email kích hoạt)" };
-            }
-            return result;
-        }
-        catch
+        var response = ApiResponse<StaffImportResultDto>.Ok(result, result.SkippedCount == 0 ? SystemMessages.MSG48 : SystemMessages.MSG49);
+        if (result.ActivationLinksNotSent.Count > 0)
         {
-            return ApiResponse<int>.Fail(SystemMessages.MSG41);
+            // The accounts exist; each holder can ask for a new link with "Quên mật khẩu" (UC-66 A3)
+            response.Errors = new List<string>
+            {
+                $"{SystemMessages.MSG59.Content} ({result.ActivationLinksNotSent.Count} tài khoản chưa nhận được email kích hoạt)"
+            };
         }
+        return response;
+    }
+
+    public byte[] GenerateTemplate()
+    {
+        using var workbook = new XLWorkbook();
+        var ws = workbook.Worksheets.Add(SheetName);
+        for (var c = 0; c < TemplateColumns.Length; c++)
+        {
+            ws.Cell(1, c + 1).Value = TemplateColumns[c].Header;
+        }
+        ws.Row(1).Style.Font.Bold = true;
+        var samples = new[]
+        {
+            new[] { "nguyenvana", "Nguyễn Văn An", "nguyenvana@truong.edu.vn", "0912345678", "Giáo viên", "GV101", "Giáo viên chủ nhiệm", "Tổ 1" },
+            new[] { "tranthibinh", "Trần Thị Bình", "tranthibinh@truong.edu.vn", "", "Giáo vụ / Văn phòng", "", "", "" },
+        };
+        for (var r = 0; r < samples.Length; r++)
+        {
+            for (var c = 0; c < samples[r].Length; c++)
+            {
+                ws.Cell(r + 2, c + 1).Value = samples[r][c];
+            }
+        }
+        // Every column is text, so a phone number or staff code keeps its leading zeros
+        ws.Columns(1, TemplateColumns.Length).Style.NumberFormat.Format = "@";
+        ws.Columns().AdjustToContents();
+
+        // A second sheet lists the accepted role labels; the import reads only the first sheet
+        var help = workbook.Worksheets.Add("HuongDan");
+        help.Cell(1, 1).Value = "Vai trò được chấp nhận (ghi đúng như sau)";
+        help.Cell(1, 1).Style.Font.Bold = true;
+        var line = 2;
+        foreach (var label in RoleLabels.Keys)
+        {
+            help.Cell(line++, 1).Value = label;
+        }
+        help.Cell(line + 1, 1).Value = "Tài khoản phụ huynh được tạo qua yêu cầu cấp tài khoản; tài khoản Quản trị hệ thống được tạo từng tài khoản.";
+        help.Column(1).AdjustToContents();
+
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        return stream.ToArray();
+    }
+
+    public byte[] BuildInvalidRowsWorkbook(IEnumerable<StaffImportRowDto> rows) =>
+        ImportResultWorkbook.Build(SheetName, TemplateColumns, rows.Select(r => new ImportInvalidRowDto
+        {
+            RowNumber = r.RowNumber,
+            Values = new List<string>
+            {
+                r.Username, r.FullName, r.Email, r.PhoneNumber ?? string.Empty, r.Role,
+                r.StaffCode ?? string.Empty, r.Position ?? string.Empty, r.Department ?? string.Empty
+            },
+            Messages = r.Messages
+        }));
+
+    /// <summary>Every non-empty row of the first sheet, as typed (leading/trailing spaces removed).</summary>
+    private static List<StaffImportRowDto> ReadRows(IXLWorksheet worksheet)
+    {
+        var rows = new List<StaffImportRowDto>();
+        var last = worksheet.LastRowUsed()?.RowNumber() ?? 1;
+        for (var r = 2; r <= last; r++)
+        {
+            var row = worksheet.Row(r);
+            string Cell(int c) => row.Cell(c).GetString()?.Trim() ?? string.Empty;
+            var values = Enumerable.Range(1, TemplateColumns.Length).Select(Cell).ToArray();
+            if (values.All(string.IsNullOrEmpty)) continue;
+            rows.Add(new StaffImportRowDto
+            {
+                RowNumber = r,
+                Username = values[0],
+                FullName = values[1],
+                Email = values[2],
+                PhoneNumber = values[3].Length == 0 ? null : values[3],
+                Role = values[4],
+                StaffCode = values[5].Length == 0 ? null : values[5],
+                Position = values[6].Length == 0 ? null : values[6],
+                Department = values[7].Length == 0 ? null : values[7],
+            });
+        }
+        return rows;
+    }
+
+    /// <summary>
+    /// The rules of one row (UC-53), checked as typed, every failure reported; then duplicates in the file and in the
+    /// system. Sets each row's messages, validity and outcome.
+    /// </summary>
+    private async Task CheckRowsAsync(List<StaffImportRowDto> rows, CancellationToken ct)
+    {
+        var existing = await _unitOfWork.Repository<User>().Query()
+            .Select(u => new { u.Username, u.Email })
+            .ToListAsync(ct);
+        var usernamesInSystem = existing.Select(u => u.Username.ToLowerInvariant()).ToHashSet();
+        var emailsInSystem = existing.Select(u => u.Email.ToLowerInvariant()).ToHashSet();
+        var codesInSystem = (await _unitOfWork.Repository<StaffProfile>().Query().Select(s => s.StaffCode).ToListAsync(ct))
+            .Select(c => c.ToLowerInvariant()).ToHashSet();
+
+        var usernamesInFile = new Dictionary<string, int>();
+        var emailsInFile = new Dictionary<string, int>();
+        var codesInFile = new Dictionary<string, int>();
+
+        foreach (var row in rows)
+        {
+            var m = row.Messages;
+            row.Username = row.Username?.Trim() ?? string.Empty;
+            row.FullName = row.FullName?.Trim() ?? string.Empty;
+            row.Email = row.Email?.Trim() ?? string.Empty;
+            row.Role = row.Role?.Trim() ?? string.Empty;
+
+            if (StudentValidationHelper.ValidateUsername(row.Username) is { } usernameError)
+            {
+                m.Add(ImportMessageDto.Error(ColUsername, row.Username, usernameError));
+            }
+            if (row.FullName.Length == 0)
+            {
+                m.Add(ImportMessageDto.Error(ColFullName, row.FullName, "Thiếu họ và tên."));
+            }
+            else if (StudentValidationHelper.ValidateFullName(row.FullName, "họ và tên") is { } nameError)
+            {
+                m.Add(ImportMessageDto.Error(ColFullName, row.FullName, nameError));
+            }
+            if (row.Email.Length == 0)
+            {
+                m.Add(ImportMessageDto.Error(ColEmail, row.Email, "Thiếu email."));
+            }
+            else if (!StudentValidationHelper.IsValidEmail(row.Email))
+            {
+                m.Add(ImportMessageDto.Error(ColEmail, row.Email, $"Email '{row.Email}' không hợp lệ."));
+            }
+            var phone = row.PhoneNumber?.Trim();
+            if (!string.IsNullOrEmpty(phone) && !StudentValidationHelper.IsValidPhone(phone))
+            {
+                m.Add(ImportMessageDto.Error(ColPhone, phone, $"SĐT '{phone}': {SystemMessages.MSG122.Content}", SystemMessages.MSG122.Code));
+            }
+            var role = row.Role.Normalize(System.Text.NormalizationForm.FormC);
+            if (!RoleLabels.ContainsKey(role))
+            {
+                var allowed = string.Join("; ", RoleLabels.Keys);
+                var text = row.Role.Length == 0
+                    ? $"Thiếu vai trò (chấp nhận: {allowed})."
+                    : row.Role.Contains("phụ huynh", StringComparison.OrdinalIgnoreCase)
+                        ? $"Vai trò '{row.Role}' không nhập được: tài khoản phụ huynh được tạo qua yêu cầu cấp tài khoản."
+                        : $"Vai trò '{row.Role}' không hợp lệ (chấp nhận đúng một trong: {allowed}).";
+                m.Add(ImportMessageDto.Error(ColRole, row.Role, text));
+            }
+            CheckOptionalText(m, ColStaffCode, row.StaffCode, "mã nhân viên", 50);
+            CheckOptionalText(m, ColPosition, row.Position, "chức vụ", 100);
+            CheckOptionalText(m, ColDepartment, row.Department, "tổ / bộ phận", 100);
+
+            // Duplicates: in the system, then earlier in the same file
+            var fieldErrors = m.Count(x => x.Severity == ImportSeverities.Error);
+            var duplicate = false;
+            duplicate |= CheckUnique(m, ColUsername, row.Username, usernamesInSystem, usernamesInFile, row.RowNumber, "Tên đăng nhập");
+            duplicate |= CheckUnique(m, ColEmail, row.Email, emailsInSystem, emailsInFile, row.RowNumber, "Email");
+            if (!string.IsNullOrWhiteSpace(row.StaffCode))
+            {
+                duplicate |= CheckUnique(m, ColStaffCode, row.StaffCode.Trim(), codesInSystem, codesInFile, row.RowNumber, "Mã nhân viên");
+            }
+
+            var hasError = m.Any(x => x.Severity == ImportSeverities.Error);
+            row.IsValid = !hasError;
+            // Duplicate only when the row is otherwise valid; a row with field errors is an Error
+            row.Outcome = !hasError ? ImportRowOutcomes.Create
+                : duplicate && fieldErrors == 0 ? ImportRowOutcomes.Duplicate
+                : ImportRowOutcomes.Error;
+        }
+    }
+
+    private static void CheckOptionalText(List<ImportMessageDto> m, string column, string? value, string label, int max)
+    {
+        if (TextValidationHelper.ValidateOptionalText(value, label, max) is { } error)
+        {
+            m.Add(ImportMessageDto.Error(column, value?.Trim(), error));
+        }
+    }
+
+    /// <summary>Adds an error when the value is already in the system or on an earlier row; returns whether it was.</summary>
+    private static bool CheckUnique(List<ImportMessageDto> m, string column, string value, HashSet<string> inSystem,
+        Dictionary<string, int> inFile, int rowNumber, string label)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        var key = value.ToLowerInvariant();
+        if (inSystem.Contains(key))
+        {
+            m.Add(ImportMessageDto.Error(column, value, $"{label} '{value}' đã có trong hệ thống."));
+            return true;
+        }
+        if (inFile.TryGetValue(key, out var firstRow))
+        {
+            m.Add(ImportMessageDto.Error(column, value, $"{label} '{value}' đã có ở dòng {firstRow} của tệp."));
+            return true;
+        }
+        inFile[key] = rowNumber;
+        return false;
     }
 }

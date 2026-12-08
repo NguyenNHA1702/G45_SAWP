@@ -34,7 +34,7 @@ public class StudentImporterTests : TestBase
         ws.Cell(1, 2).Value = "Họ và tên";
         ws.Cell(1, 3).Value = "Ngày sinh";
         ws.Cell(1, 4).Value = "Giới tính";
-        ws.Cell(1, 5).Value = "Tên phụ huynh";
+        ws.Cell(1, 5).Value = "Họ tên phụ huynh";
         ws.Cell(1, 6).Value = "SĐT phụ huynh";
         ws.Cell(1, 7).Value = "Quan hệ";
         ws.Cell(1, 8).Value = "Email phụ huynh";
@@ -182,7 +182,7 @@ public class StudentImporterTests : TestBase
         // Assert
         result.Should().NotBeNull();
         result.Success.Should().BeFalse();
-        result.Code.Should().Be(SystemMessages.MSG49.Code);
+        result.Code.Should().Be(SystemMessages.MSG115.Code);
     }
 
     [Fact]
@@ -636,6 +636,194 @@ public class StudentImporterTests : TestBase
 
     #endregion
 
+    #region Review fixes: header check, address length, client data at confirm (IMP-F04, IMP-S12, IMP-G08)
+
+    private static void WriteValidRow(IXLWorksheet ws, int r, string code)
+    {
+        ws.Cell(r, 1).Value = code;
+        ws.Cell(r, 2).Value = "Nguyễn Văn An";
+        ws.Cell(r, 3).Value = "15/05/2019";
+        ws.Cell(r, 4).Value = "Nam";
+        ws.Cell(r, 5).Value = "Nguyễn Văn Nam";
+        ws.Cell(r, 6).Value = "0912345678";
+        ws.Cell(r, 7).Value = "Bố";
+        ws.Cell(r, 8).Value = $"{code.ToLowerInvariant()}@example.com";
+        ws.Cell(r, 9).Value = "Số 12 Phố Huế, Hà Nội";
+    }
+
+    [Fact]
+    public async Task IMPF04_ParseExcel_SwappedNameColumns_FileRefusedBeforeAnyRowIsRead()
+    {
+        SetupRepository(new List<Student>());
+        using var stream = CreateExcelStream(ws =>
+        {
+            ws.Cell(1, 2).Value = "Họ tên phụ huynh (*)";
+            ws.Cell(1, 5).Value = "Họ và tên (*)";
+            WriteValidRow(ws, 2, "HS981");
+        });
+
+        var result = await _importer.ParseExcelAsync(stream);
+
+        result.Success.Should().BeFalse("the student would be imported under the parent's name");
+        result.Code.Should().Be(SystemMessages.MSG41.Code);
+        result.Errors.Should().Contain(e => e.StartsWith("Cột B") && e.Contains("đổi thứ tự"));
+        result.Errors.Should().Contain(e => e.StartsWith("Cột E") && e.Contains("đổi thứ tự"));
+        result.Errors.Should().Contain(e => e.Contains("Mẫu Excel mới nhất"));
+    }
+
+    [Fact]
+    public async Task IMPF04_ParseExcel_TemplateHeadersAndShortLabels_Accepted()
+    {
+        SetupRepository(new List<Student>());
+        var template = await _importer.GenerateExcelTemplateAsync();
+        using var templateBook = new XLWorkbook(new MemoryStream(template));
+        var headers = templateBook.Worksheet(1).Row(1).CellsUsed().Select(c => c.GetString()).ToList();
+
+        using var stream = CreateExcelStream(ws =>
+        {
+            for (var c = 0; c < headers.Count; c++) ws.Cell(1, c + 1).Value = headers[c];
+            ws.Cell(1, 2).Value = "  họ và tên  "; // short label, other case, spaces around
+            WriteValidRow(ws, 2, "HS982");
+        });
+
+        var result = await _importer.ParseExcelAsync(stream);
+
+        result.Success.Should().BeTrue(string.Join(" | ", result.Errors ?? new List<string>()));
+        result.Data.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task IMPF04_ParseExcel_MissingAndExtraColumns_EachNamed()
+    {
+        SetupRepository(new List<Student>());
+        using var stream = CreateExcelStream(ws =>
+        {
+            ws.Cell(1, 9).Value = "";
+            ws.Cell(1, 10).Value = "Ghi chú";
+            WriteValidRow(ws, 2, "HS983");
+        });
+
+        var result = await _importer.ParseExcelAsync(stream);
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.StartsWith("Cột I thiếu tiêu đề") && e.Contains("Địa chỉ thường trú"));
+        result.Errors.Should().Contain(e => e.StartsWith("Cột J") && e.Contains("'Ghi chú'"));
+    }
+
+    [Fact]
+    public async Task IMPF04_ParseExcel_RenamedColumn_Refused()
+    {
+        SetupRepository(new List<Student>());
+        using var stream = CreateExcelStream(ws =>
+        {
+            ws.Cell(1, 6).Value = "Số điện thoại";
+            WriteValidRow(ws, 2, "HS984");
+        });
+
+        var result = await _importer.ParseExcelAsync(stream);
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.StartsWith("Cột F") && e.Contains("'Số điện thoại'") && e.Contains("SĐT phụ huynh"));
+    }
+
+    [Fact]
+    public async Task IMPF_ParseExcel_UnreadableFile_NoExceptionTextShown()
+    {
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("not a workbook"));
+
+        var result = await _importer.ParseExcelAsync(stream);
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG41.Code);
+        result.Errors.Should().ContainSingle().Which.Should().StartWith("Không đọc được tệp Excel");
+    }
+
+    [Fact]
+    public async Task IMPF_ParseExcel_HeaderOnly_MSG115()
+    {
+        SetupRepository(new List<Student>());
+        using var stream = CreateExcelStream(_ => { });
+
+        var result = await _importer.ParseExcelAsync(stream);
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG115.Code);
+    }
+
+    [Theory]
+    [InlineData(200, true)]
+    [InlineData(201, false)]
+    [InlineData(250, false)]
+    public async Task IMPS12_Import_AddressLength_IsTheColumnLength200(int length, bool imported)
+    {
+        SetupImport();
+        var row = Row("HS985", "Le Van Bo");
+        row.ResidentialArea = new string('a', length);
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto { SchoolYearId = 1, ValidRows = new List<ImportStudentRowDto> { row } });
+
+        result.Success.Should().BeTrue("a too-long address is a row error, not a failed import");
+        result.Data!.SuccessCount.Should().Be(imported ? 1 : 0);
+        if (!imported)
+        {
+            result.Data.Errors.Should().ContainSingle().Which.Should().Contain("không được vượt quá 200 ký tự");
+        }
+    }
+
+    [Fact]
+    public async Task IMPG08_Import_SpecialNeedsFromTheClient_Ignored()
+    {
+        SetupImport();
+        var row = Row("HS986", "Le Van Bo");
+        row.IsSpecialNeeds = true;
+        row.SpecialNeedsNotes = new string('x', 5000);
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto { SchoolYearId = 1, ValidRows = new List<ImportStudentRowDto> { row } });
+
+        result.Data!.SuccessCount.Should().Be(1);
+        StudentRepoMock.Verify(r => r.AddAsync(It.Is<Student>(st => st.StudentCode == "HS986" && !st.IsSpecialNeeds && st.SpecialNeedsNotes == null),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task IMPG08_Import_ClientFlagsNotTrusted_EveryRowCheckedAndCounted()
+    {
+        SetupImport();
+        var flaggedInvalidButValid = Row("HS987", "Le Van Bo");
+        flaggedInvalidButValid.IsValid = false;
+        var flaggedValidButInvalid = Row("HS988", "Le Van Ba");
+        flaggedValidButInvalid.GuardianPhone = "123";
+        flaggedValidButInvalid.RowNumber = 3;
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            SchoolYearId = 1,
+            ValidRows = new List<ImportStudentRowDto> { flaggedInvalidButValid, flaggedValidButInvalid }
+        });
+
+        result.Data!.TotalRows.Should().Be(2);
+        (result.Data.SuccessCount + result.Data.SkippedCount).Should().Be(2, "no row is left out without a reason");
+        result.Data.SuccessCount.Should().Be(1);
+        result.Data.Errors.Should().ContainSingle().Which.Should().StartWith("Dòng 3:");
+    }
+
+    [Fact]
+    public async Task IMPR_Import_SaveFails_RolledBackWithoutExceptionText()
+    {
+        SetupImport();
+        UnitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("String or binary data would be truncated in table 'Students'"));
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto { SchoolYearId = 1, ValidRows = new List<ImportStudentRowDto> { Row("HS989", "Le Van Bo") } });
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG50.Code);
+        result.Errors.Should().NotContain(e => e.Contains("truncated"));
+        UnitOfWorkMock.Verify(u => u.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    #endregion
+
     #region Manual test data: docs/CAPSTONE_TEST_DOCS/import_test_cases.yaml (generated into Excel, never committed)
 
     private static Dictionary<object, object> LoadImportTestCases()
@@ -734,6 +922,91 @@ public class StudentImporterTests : TestBase
                 }
             }
         }
+    }
+
+    #endregion
+
+    #region Per-row result model and invalid-rows workbook (import redesign, designs A and B)
+
+    [Fact]
+    public async Task Rule_Preview_OutcomeAndMessagesNameColumnValueAndCode()
+    {
+        SetupRepository(new List<Student>());
+        SetupRepository(new List<Guardian> { new() { Id = 1, FullName = "Ten Khac", Email = "reused@example.com" } });
+        var schoolYear = new SchoolYear { Id = 1, YearName = "2026-2027", StartDate = new DateTime(2026, 9, 1), IsActive = true };
+        ClassRepoMock.Setup(r => r.GetActiveSchoolYearAsync(It.IsAny<CancellationToken>())).ReturnsAsync(schoolYear);
+        ClassRepoMock.Setup(r => r.GetClassesBySchoolYearAsync(1, null, null, It.IsAny<CancellationToken>())).ReturnsAsync(new List<Class>());
+        using var stream = CreateExcelStream(ws =>
+        {
+            void Put(int r, string code, string dob, string guardian, string phone, string email)
+            {
+                ws.Cell(r, 1).Value = code; ws.Cell(r, 2).Value = "Hoc Sinh"; ws.Cell(r, 3).Value = dob; ws.Cell(r, 4).Value = "Nam";
+                ws.Cell(r, 5).Value = guardian; ws.Cell(r, 6).Value = phone; ws.Cell(r, 7).Value = "Mẹ";
+                ws.Cell(r, 8).Value = email; ws.Cell(r, 9).Value = "Hà Nội";
+            }
+            Put(2, "HS981", "15/05/2020", "Me Moi", "0901234567", "moi@example.com");          // Create
+            Put(3, "HS982", "15/05/2020", "Me Dung Lai", "0901234567", "reused@example.com");  // Reuse, another name: Warning
+            Put(4, "HS983", "15/05/2009", "Me Lon", "0901234567", "lon@example.com");          // over-age: Warning
+            Put(5, "HS984", "15/05/2020", "Me Loi", "12345", "loi@example.com");               // Error
+            Put(6, "HS981", "15/05/2020", "Me Trung", "0901234567", "trung@example.com");      // Duplicate in the file
+        });
+
+        var rows = (await _importer.ParseExcelAsync(stream)).Data!;
+
+        rows[0].Outcome.Should().Be(ImportRowOutcomes.Create);
+        rows[0].Messages.Should().BeEmpty();
+        rows[1].Outcome.Should().Be(ImportRowOutcomes.Warning, "the guardian record is reused under another name");
+        rows[1].Messages.Single().Should().BeEquivalentTo(new { Severity = ImportSeverities.Warning, Column = "Họ tên phụ huynh", Code = "MSG111" },
+            o => o.ExcludingMissingMembers());
+        rows[2].Outcome.Should().Be(ImportRowOutcomes.Warning);
+        rows[2].Messages.Single().Column.Should().Be("Ngày sinh");
+        rows[3].Outcome.Should().Be(ImportRowOutcomes.Error);
+        var phone = rows[3].Messages.Single();
+        phone.Column.Should().Be("SĐT phụ huynh");
+        phone.Value.Should().Be("12345");
+        phone.Code.Should().Be(SystemMessages.MSG122.Code);
+        rows[3].Errors.Should().ContainSingle().Which.Should().Be(phone.Text, "Errors keeps the error texts for older screens");
+        rows[4].Outcome.Should().Be(ImportRowOutcomes.Duplicate);
+        rows[4].Messages.Single().Column.Should().Be("Mã học sinh");
+    }
+
+    [Fact]
+    public void Rule_InvalidRowsWorkbook_TemplateColumns_ValuesAsTyped_ResultColumn()
+    {
+        var row = Row("hs985", "Me  Loi", "khong-phai-email", "012");
+        row.Messages = new List<ImportMessageDto>
+        {
+            ImportMessageDto.Error("Mã học sinh", "hs985", "Mã học sinh 'hs985' không hợp lệ."),
+            ImportMessageDto.Error("Email phụ huynh", "khong-phai-email", "Email phụ huynh 'khong-phai-email': không hợp lệ."),
+        };
+
+        using var wb = new XLWorkbook(new MemoryStream(_importer.BuildInvalidRowsWorkbook(new[] { row })));
+        var ws = wb.Worksheet(1);
+
+        ws.Row(1).CellsUsed().Select(c => c.GetString()).Should().HaveCount(10);
+        ws.Cell(1, 10).GetString().Should().Be("Kết quả");
+        ws.Cell(2, 1).GetString().Should().Be("hs985", "values are written back as typed");
+        ws.Cell(2, 3).GetString().Should().Be("01/01/2019", "the preview's yyyy-MM-dd date goes back as dd/MM/yyyy");
+        ws.Cell(2, 6).GetString().Should().Be("012", "text cells keep leading zeros");
+        ws.Cell(2, 10).GetString().Should().Contain("Lỗi – Mã học sinh").And.Contain("Lỗi – Email phụ huynh");
+        ws.Cell(2, 1).Style.Fill.BackgroundColor.Should().Be(ws.Cell(2, 8).Style.Fill.BackgroundColor);
+        ws.Cell(2, 1).Style.Fill.BackgroundColor.Should().NotBe(ws.Cell(2, 2).Style.Fill.BackgroundColor);
+    }
+
+    [Fact]
+    public async Task Rule_InvalidRowsWorkbook_CanBeImportedAgain_ResultColumnIgnored()
+    {
+        SetupRepository(new List<Student>());
+        var fixedRow = Row("HS986", "Me Sua", "sua@example.com");
+        fixedRow.DateOfBirth = "15/05/2020";
+        fixedRow.Messages = new List<ImportMessageDto> { ImportMessageDto.Error("Mã học sinh", "x", "đã sửa") };
+
+        using var stream = new MemoryStream(_importer.BuildInvalidRowsWorkbook(new[] { fixedRow }));
+        var rows = (await _importer.ParseExcelAsync(stream)).Data!;
+
+        rows.Should().ContainSingle();
+        rows[0].IsValid.Should().BeTrue("the fixed row passes and the \"Kết quả\" column is not read");
+        rows[0].StudentCode.Should().Be("HS986");
     }
 
     #endregion

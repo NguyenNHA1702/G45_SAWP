@@ -221,6 +221,10 @@ For in-depth project structure, file locations, coding conventions, and standard
   (students, class placement, staff). Read it before touching any import code.
 - 🪪 [docs/guardian-id-number-removal.md](docs/guardian-id-number-removal.md) – why SAWP keeps no guardian ID number.
 - 📌 [docs/srs-overrides.md](docs/srs-overrides.md) – what each `OVR-xx` decision cited in code comments means.
+- 🧭 [docs/system-parts.md](docs/system-parts.md) – the system split into parts (UI → UI code → API → controller →
+  service → database) and who owns each.
+- 🔎 [docs/import-code-walkthrough.md](docs/import-code-walkthrough.md) – the batch imports traced from the button to
+  the tables.
 
 ---
 

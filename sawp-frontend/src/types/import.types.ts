@@ -1,0 +1,47 @@
+// Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+// validation messages or its result model unless the team agreed on the task; keep the rules listed there.
+
+/** Severity of an import message (backend `ImportSeverities`). */
+export type ImportSeverity = 'Error' | 'Warning' | 'Info';
+
+/** What happens to one import row (backend `ImportRowOutcomes`). */
+export type ImportRowOutcome = 'Create' | 'Reuse' | 'Warning' | 'Duplicate' | 'Error';
+
+/** One finding about an import row: the template column, the value as typed, the SRS message id if any. */
+export interface ImportMessageDto {
+  severity: ImportSeverity;
+  column?: string | null;
+  value?: string | null;
+  code?: string | null;
+  text: string;
+}
+
+/** One row of the staff import file, as typed, with its result (backend `StaffImportRowDto`). */
+export interface StaffImportRowDto {
+  rowNumber: number;
+  username: string;
+  fullName: string;
+  email: string;
+  phoneNumber?: string | null;
+  role: string;
+  staffCode?: string | null;
+  position?: string | null;
+  department?: string | null;
+  isValid: boolean;
+  outcome: ImportRowOutcome;
+  messages: ImportMessageDto[];
+}
+
+export interface StaffImportConfirmDto {
+  rows: StaffImportRowDto[];
+  /** "Bật tài khoản ngay": Pending Activation with an activation link instead of Disabled. */
+  enableNow: boolean;
+}
+
+export interface StaffImportResultDto {
+  createdCount: number;
+  skippedCount: number;
+  enableNow: boolean;
+  activationLinksNotSent: string[];
+  rows: StaffImportRowDto[];
+}

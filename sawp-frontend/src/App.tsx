@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import toast, { Toaster } from 'react-hot-toast';
+import { ConfirmProvider } from './contexts/ConfirmContext';
 import LoginPage from './pages/Auth/LoginPage';
 import ForgotPasswordPage from './pages/Auth/ForgotPasswordPage';
 import SetPasswordPage from './pages/Auth/SetPasswordPage';
@@ -120,6 +121,7 @@ export default function App() {
           },
         }}
       />
+      <ConfirmProvider>
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />
@@ -335,6 +337,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
+      </ConfirmProvider>
     </BrowserRouter>
   );
 }

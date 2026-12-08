@@ -83,6 +83,12 @@ public static class StudentValidationHelper
         return StudentCodeRegex.IsMatch(code.Trim());
     }
 
+    /// <summary>Column length of Students.ResidentialArea: one limit for the forms and the imports.</summary>
+    public const int ResidentialAreaMaxLength = 200;
+
+    /// <summary>Column length of Students.SpecialNeedsNotes.</summary>
+    public const int SpecialNeedsNotesMaxLength = 250;
+
     public const string StudentCodeRule = "bắt đầu bằng 'HS', 3–30 ký tự, chỉ gồm chữ in hoa không dấu, chữ số, '-' hoặc '_', không khoảng trắng";
 
     public static string? ValidateFullName(string? fullName, string fieldLabel = "họ và tên học sinh")

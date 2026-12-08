@@ -23,6 +23,31 @@ public class StudentImporter : IStudentImporter
         _auditService = auditService;
     }
 
+    // Template columns in file order: the short label names a column in row messages, the header is the template text.
+    // The parser reads the cells in this order; the invalid-row workbook writes them back in this order.
+    internal const string ColCode = "Mã học sinh";
+    internal const string ColFullName = "Họ và tên";
+    internal const string ColDateOfBirth = "Ngày sinh";
+    internal const string ColGender = "Giới tính";
+    internal const string ColGuardianName = "Họ tên phụ huynh";
+    internal const string ColGuardianPhone = "SĐT phụ huynh";
+    internal const string ColRelationship = "Quan hệ";
+    internal const string ColGuardianEmail = "Email phụ huynh";
+    internal const string ColAddress = "Địa chỉ thường trú";
+
+    internal static readonly (string Label, string Header)[] TemplateColumns =
+    {
+        (ColCode, "Mã học sinh (*)"),
+        (ColFullName, "Họ và tên (*)"),
+        (ColDateOfBirth, "Ngày sinh (dd/MM/yyyy) (*)"),
+        (ColGender, "Giới tính (Nam/Nữ) (*)"),
+        (ColGuardianName, "Họ tên phụ huynh (*)"),
+        (ColGuardianPhone, "SĐT phụ huynh (10 số) (*)"),
+        (ColRelationship, "Quan hệ (Bố/Mẹ/Người giám hộ) (*)"),
+        (ColGuardianEmail, "Email phụ huynh (*)"),
+        (ColAddress, "Địa chỉ thường trú (*)"),
+    };
+
     public async Task<ApiResponse<List<ImportStudentRowDto>>> ParseExcelAsync(Stream fileStream, CancellationToken cancellationToken = default)
     {
         try
@@ -33,17 +58,19 @@ public class StudentImporter : IStudentImporter
 
             if (worksheet == null)
             {
-                return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG41, new List<string> { "Tệp Excel không chứa trang tính (sheet) nào." });
+                return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG114, new List<string> { SystemMessages.MSG114.Content });
             }
 
-            var range = worksheet.RangeUsed();
-            if (range == null || range.RowCount() < 2)
+            // Rows are read by their sheet number up to the last used row, so a sheet whose used range does not
+            // start at row 1 is read in full
+            var lastRow = worksheet.LastRowUsed()?.RowNumber() ?? 0;
+            if (lastRow < 2)
             {
-                return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG49, new List<string> { "Tệp Excel không có dòng dữ liệu hợp lệ nào." });
+                return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG115, new List<string> { SystemMessages.MSG115.Content });
             }
 
             const int MaxRowsPerSheet = 5000;
-            if (range.RowCount() - 1 > MaxRowsPerSheet)
+            if (lastRow - 1 > MaxRowsPerSheet)
             {
                 return ApiResponse<List<ImportStudentRowDto>>.Fail(
                     SystemMessages.MSG01,
@@ -59,6 +86,14 @@ public class StudentImporter : IStudentImporter
                 {
                     "Tệp Excel theo mẫu cũ (có cột CCCD phụ huynh). Hệ thống không còn lưu CCCD/CMND phụ huynh: vui lòng tải Mẫu Excel mới và nhập lại dữ liệu."
                 });
+            }
+
+            // The cells are read by position: a file whose header row does not name the template columns in order
+            // (swapped, missing or renamed columns) is refused before any row is read (IMP-F04)
+            var headerErrors = ImportTemplateHeader.Check(worksheet, TemplateColumns);
+            if (headerErrors.Count > 0)
+            {
+                return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG41, headerErrors);
             }
 
             var existingStudents = (await _unitOfWork.Repository<Student>().GetAllAsync(cancellationToken)).ToList();
@@ -90,7 +125,7 @@ public class StudentImporter : IStudentImporter
                 }
             }
 
-            for (int r = 2; r <= range.RowCount(); r++)
+            for (int r = 2; r <= lastRow; r++)
             {
                 var row = worksheet.Row(r);
                 // Values are kept as typed, only leading/trailing spaces removed: a value that fails a check is
@@ -157,7 +192,7 @@ public class StudentImporter : IStudentImporter
                     if (seenCodesInFile.Contains(studentCode))
                     {
                         item.IsDuplicate = true;
-                        rowErrors.Add($"Mã học sinh '{studentCode}' bị trùng lặp trong tệp Excel.");
+                        rowErrors.Add(ImportMessageDto.Error(ColCode, studentCode, $"Mã học sinh '{studentCode}' bị trùng lặp trong tệp Excel."));
                     }
                     else if (existingCodesInDb.Contains(studentCode.ToUpperInvariant()))
                     {
@@ -168,7 +203,7 @@ public class StudentImporter : IStudentImporter
                                 ? activeClsName
                                 : existingStudent.ClassAssignments?.FirstOrDefault(ca => ca.IsActive)?.Class?.ClassName ?? string.Empty;
                         }
-                        rowErrors.Add($"Mã học sinh '{studentCode}' đã tồn tại trong cơ sở dữ liệu hệ thống.");
+                        rowErrors.Add(ImportMessageDto.Error(ColCode, studentCode, $"Mã học sinh '{studentCode}' đã tồn tại trong cơ sở dữ liệu hệ thống."));
                     }
                 }
 
@@ -183,8 +218,9 @@ public class StudentImporter : IStudentImporter
                     {
                         item.IsValid = false;
                     }
-                    item.Errors = rowErrors;
-                    item.ErrorMessage = string.Join(" ", rowErrors);
+                    item.Messages.AddRange(rowErrors);
+                    item.Errors = Texts(rowErrors);
+                    item.ErrorMessage = string.Join(" ", item.Errors);
                 }
                 else
                 {
@@ -196,19 +232,28 @@ public class StudentImporter : IStudentImporter
                     PreviewGuardian(item, knownGuardians);
                 }
 
+                if (overAge && item.Errors.Count == 0)
+                {
+                    item.Messages.Add(ImportMessageDto.Warning(ColDateOfBirth, dobText,
+                        "Học sinh vượt quá độ tuổi tiểu học: chỉ được nhập khi xác nhận nhập theo diện ngoại lệ quá tuổi."));
+                }
+                item.Outcome = OutcomeOf(item);
+
                 rows.Add(item);
             }
 
             if (!rows.Any())
             {
-                return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG49, new List<string> { "Tệp Excel không có dòng dữ liệu hợp lệ nào." });
+                return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG115, new List<string> { SystemMessages.MSG115.Content });
             }
 
             return ApiResponse<List<ImportStudentRowDto>>.Ok(rows);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG41, new List<string> { $"Không thể xử lý tệp Excel: {ex.Message}" });
+            // The exception text is not shown: it is technical and may reveal internals
+            return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG41,
+                new List<string> { "Không đọc được tệp Excel (.xlsx). Hãy kiểm tra tệp được lưu từ Mẫu Excel và thử lại." });
         }
     }
 
@@ -260,7 +305,9 @@ public class StudentImporter : IStudentImporter
         try
         {
             const int chunkSize = 500;
-            var validRowsList = request.ValidRows.Where(r => r.IsValid && !r.IsDuplicate).ToList();
+            // Every row sent is checked again; the client's IsValid / IsDuplicate flags are not trusted, so a row is
+            // never left out without a reason in the result
+            var validRowsList = request.ValidRows.ToList();
 
             for (int i = 0; i < validRowsList.Count; i += chunkSize)
             {
@@ -282,7 +329,7 @@ public class StudentImporter : IStudentImporter
                             || (checkCodeWithRepo && await _unitOfWork.Students.ExistsByStudentCodeAsync(code, null, cancellationToken));
                         if (isCodeExisting)
                         {
-                            rowErrors.Add($"Mã {code} đã tồn tại trong hệ thống, bỏ qua.");
+                            rowErrors.Add(ImportMessageDto.Error(ColCode, code, $"Mã {code} đã tồn tại trong hệ thống, bỏ qua."));
                         }
                     }
 
@@ -292,13 +339,13 @@ public class StudentImporter : IStudentImporter
                         : new GuardianMatch(GuardianMatchKind.None, null, null);
                     if (match.Kind == GuardianMatchKind.Conflict)
                     {
-                        rowErrors.Add($"{match.Note} Học sinh {code} chưa được nhập.");
+                        rowErrors.Add(ImportMessageDto.Error(ColGuardianEmail, row.GuardianEmail, $"{match.Note} Học sinh {code} chưa được nhập.", SystemMessages.MSG112.Code));
                     }
 
                     if (rowErrors.Count > 0)
                     {
                         result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: {string.Join(" ", rowErrors)}");
+                        result.Errors.Add($"Dòng {row.RowNumber}: {string.Join(" ", Texts(rowErrors))}");
                         continue;
                     }
 
@@ -314,8 +361,10 @@ public class StudentImporter : IStudentImporter
                         EnrollmentDate = DateTime.UtcNow,
                         Status = "Active", // Workflow step: Save Profiles & Set Student Status = 'Active'
                         ResidentialArea = row.ResidentialArea?.Trim(),
-                        IsSpecialNeeds = row.IsSpecialNeeds,
-                        SpecialNeedsNotes = row.SpecialNeedsNotes?.Trim(),
+                        // The template has no special-needs columns: the flag is set only in the student form, never
+                        // from values the client adds to the confirm request
+                        IsSpecialNeeds = false,
+                        SpecialNeedsNotes = null,
                         CreatedAt = DateTime.UtcNow
                     };
 
@@ -408,10 +457,12 @@ public class StudentImporter : IStudentImporter
             result.GuardiansEligibleForAccountIds = eligibleIds.Select(g => g.Id).Distinct().OrderBy(id => id).ToList();
             return ApiResponse<ImportStudentsResultDto>.Ok(result, result.SuccessCount > 0 ? SystemMessages.MSG48 : SystemMessages.MSG49);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
+            // Nothing was saved (one transaction). The exception text is not shown to the user.
             await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
-            return ApiResponse<ImportStudentsResultDto>.Fail(SystemMessages.MSG50, new List<string> { $"Lỗi trong quá trình nhập dữ liệu: {ex.Message}" });
+            return ApiResponse<ImportStudentsResultDto>.Fail(SystemMessages.MSG50,
+                new List<string> { "Không có học sinh nào được nhập: đã xảy ra lỗi hệ thống khi lưu. Vui lòng thử lại sau." });
         }
     }
 
@@ -422,18 +473,7 @@ public class StudentImporter : IStudentImporter
         var worksheet = workbook.Worksheets.Add("DanhSachHocSinh");
 
         // Headers (UC-09: Student & Guardian records only; class placement is handled in /classes via UC-69 / UC-16)
-        var headers = new[]
-        {
-            "Mã học sinh (*)",
-            "Họ và tên (*)",
-            "Ngày sinh (dd/MM/yyyy) (*)",
-            "Giới tính (Nam/Nữ) (*)",
-            "Họ tên phụ huynh (*)",
-            "SĐT phụ huynh (10 số) (*)",
-            "Quan hệ (Bố/Mẹ/Người giám hộ) (*)",
-            "Email phụ huynh (*)",
-            "Địa chỉ thường trú (*)"
-        };
+        var headers = TemplateColumns.Select(c => c.Header).ToArray();
 
         for (int i = 0; i < headers.Length; i++)
         {
@@ -481,40 +521,41 @@ public class StudentImporter : IStudentImporter
     /// <paramref name="overAge"/> instead of reported. The number-cell flag comes from the preview, which sees the cells.
     /// The date of birth is dd/MM/yyyy in the file; at the confirm step it comes back as the preview's yyyy-MM-dd.
     /// </summary>
-    private static List<string> ValidateRowFields(
+    private static List<ImportMessageDto> ValidateRowFields(
         ImportStudentRowDto row, int schoolYearStartYear, bool allowOverAge, out DateTime dob, out bool overAge,
         bool phoneIsNumberCell = false, bool confirmStep = false)
     {
-        var errors = new List<string>();
+        var errors = new List<ImportMessageDto>();
         dob = default;
         overAge = false;
 
         var code = row.StudentCode?.Trim() ?? string.Empty;
         if (code.Length == 0)
         {
-            errors.Add("Thiếu mã học sinh.");
+            errors.Add(ImportMessageDto.Error(ColCode, code, "Thiếu mã học sinh."));
         }
         else if (!StudentValidationHelper.IsValidStudentCode(code))
         {
-            errors.Add($"Mã học sinh '{code}' không hợp lệ ({StudentValidationHelper.StudentCodeRule}).");
+            errors.Add(ImportMessageDto.Error(ColCode, code, $"Mã học sinh '{code}' không hợp lệ ({StudentValidationHelper.StudentCodeRule})."));
         }
 
-        var nameError = StudentValidationHelper.ValidateFullName(row.FullName, "họ và tên học sinh");
-        if (nameError != null)
+        var fullName = row.FullName?.Trim() ?? string.Empty;
+        if (StudentValidationHelper.ValidateFullName(row.FullName, "họ và tên học sinh") is { } nameError)
         {
-            errors.Add(nameError);
+            errors.Add(ImportMessageDto.Error(ColFullName, fullName, nameError));
         }
 
         var dobText = row.DateOfBirth?.Trim() ?? string.Empty;
         if (dobText.Length == 0)
         {
-            errors.Add("Thiếu ngày sinh học sinh.");
+            errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, "Thiếu ngày sinh học sinh."));
         }
         else if (!StudentValidationHelper.TryParseExcelDateSlashOnly(dobText, out dob)
                  && !(confirmStep && DateTime.TryParseExact(dobText, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
                      System.Globalization.DateTimeStyles.None, out dob)))
         {
-            errors.Add($"Ngày sinh '{dobText}' không đúng định dạng bắt buộc dd/MM/yyyy (không dùng dd-MM-yyyy hoặc chữ).");
+            errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText,
+                $"Ngày sinh '{dobText}' không đúng định dạng bắt buộc dd/MM/yyyy (không dùng dd-MM-yyyy hoặc chữ)."));
         }
         else
         {
@@ -524,11 +565,11 @@ public class StudentImporter : IStudentImporter
                 if (StudentValidationHelper.IsOverPrimaryAge(dob, schoolYearStartYear))
                 {
                     overAge = true;
-                    if (!allowOverAge) errors.Add(ageError);
+                    if (!allowOverAge) errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, ageError));
                 }
                 else
                 {
-                    errors.Add(ageError);
+                    errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, ageError));
                 }
             }
         }
@@ -536,9 +577,9 @@ public class StudentImporter : IStudentImporter
         var gender = row.Gender?.Trim() ?? string.Empty;
         if (!StudentValidationHelper.TryNormalizeGender(gender, out _))
         {
-            errors.Add(gender.Length == 0
+            errors.Add(ImportMessageDto.Error(ColGender, gender, gender.Length == 0
                 ? "Thiếu giới tính (chỉ chấp nhận 'Nam' hoặc 'Nữ')."
-                : $"Giới tính '{gender}' không hợp lệ (chỉ chấp nhận đúng 'Nam' hoặc 'Nữ').");
+                : $"Giới tính '{gender}' không hợp lệ (chỉ chấp nhận đúng 'Nam' hoặc 'Nữ')."));
         }
 
         // Guardian (UC-09 A3): every import row has one guardian with all contact fields (one guardian per student)
@@ -549,61 +590,100 @@ public class StudentImporter : IStudentImporter
 
         if (guardianName.Length == 0)
         {
-            errors.Add("Thiếu Họ tên phụ huynh.");
+            errors.Add(ImportMessageDto.Error(ColGuardianName, guardianName, "Thiếu Họ tên phụ huynh."));
         }
         else if (StudentValidationHelper.ValidateFullName(guardianName, "họ tên phụ huynh") is { } guardianNameError)
         {
-            errors.Add(guardianNameError);
+            errors.Add(ImportMessageDto.Error(ColGuardianName, guardianName, guardianNameError));
         }
 
         if (!StudentValidationHelper.TryParseRelationship(relationship, out _))
         {
             var allowed = string.Join(", ", StudentValidationHelper.ImportRelationships.Keys);
-            errors.Add(relationship.Length == 0
+            errors.Add(ImportMessageDto.Error(ColRelationship, relationship, relationship.Length == 0
                 ? $"Thiếu Quan hệ với học sinh (chấp nhận: {allowed})."
-                : $"Quan hệ '{relationship}' không hợp lệ (chấp nhận: {allowed}).");
+                : $"Quan hệ '{relationship}' không hợp lệ (chấp nhận: {allowed})."));
         }
 
         // An invalid phone from a cell Excel stored as a number has most likely lost its leading zero: say so
         // instead of the plain format message
         if (phone.Length == 0)
         {
-            errors.Add($"Thiếu SĐT phụ huynh ({SystemMessages.MSG122.Content})");
+            errors.Add(ImportMessageDto.Error(ColGuardianPhone, phone, $"Thiếu SĐT phụ huynh ({SystemMessages.MSG122.Content})",
+                SystemMessages.MSG122.Code));
         }
         else if (!StudentValidationHelper.IsValidPhone(phone))
         {
             errors.Add(phoneIsNumberCell
-                ? NumberCellError("SĐT phụ huynh", phone)
-                : $"SĐT phụ huynh '{phone}': {SystemMessages.MSG122.Content}");
+                ? ImportMessageDto.Error(ColGuardianPhone, phone, NumberCellError("SĐT phụ huynh", phone))
+                : ImportMessageDto.Error(ColGuardianPhone, phone, $"SĐT phụ huynh '{phone}': {SystemMessages.MSG122.Content}",
+                    SystemMessages.MSG122.Code));
         }
 
         if (email.Length == 0)
         {
-            errors.Add("Thiếu Email phụ huynh.");
+            errors.Add(ImportMessageDto.Error(ColGuardianEmail, email, "Thiếu Email phụ huynh."));
         }
         else if (!GuardianMatcher.IsValidEmail(email))
         {
-            errors.Add($"Email phụ huynh '{email}': {SystemMessages.MSG123.Content}");
+            errors.Add(ImportMessageDto.Error(ColGuardianEmail, email, $"Email phụ huynh '{email}': {SystemMessages.MSG123.Content}",
+                SystemMessages.MSG123.Code));
         }
 
         // Permanent address of the student (required in the import)
         var address = row.ResidentialArea?.Trim() ?? string.Empty;
         if (address.Length == 0)
         {
-            errors.Add("Thiếu địa chỉ thường trú.");
+            errors.Add(ImportMessageDto.Error(ColAddress, address, "Thiếu địa chỉ thường trú."));
         }
-        else if (TextValidationHelper.ValidateOptionalText(address, "địa chỉ thường trú", 250) is { } addressError)
+        else if (TextValidationHelper.ValidateOptionalText(address, "địa chỉ thường trú", StudentValidationHelper.ResidentialAreaMaxLength) is { } addressError)
         {
-            errors.Add(addressError);
+            errors.Add(ImportMessageDto.Error(ColAddress, address, addressError));
         }
 
         return errors;
+    }
+
+    private static List<string> Texts(IEnumerable<ImportMessageDto> messages) =>
+        messages.Where(m => m.Severity == ImportSeverities.Error).Select(m => m.Text).ToList();
+
+    /// <summary>The row's outcome (design A): Error > Duplicate > Warning > Reuse > Create.</summary>
+    private static string OutcomeOf(ImportStudentRowDto item)
+    {
+        if (item.IsDuplicate) return item.Messages.Any(m => m.Severity == ImportSeverities.Error && m.Column != ColCode)
+            ? ImportRowOutcomes.Error
+            : ImportRowOutcomes.Duplicate;
+        if (!item.IsValid || item.Messages.Any(m => m.Severity == ImportSeverities.Error)) return ImportRowOutcomes.Error;
+        if (item.Messages.Any(m => m.Severity == ImportSeverities.Warning)) return ImportRowOutcomes.Warning;
+        return item.GuardianMatch == "Reused" ? ImportRowOutcomes.Reuse : ImportRowOutcomes.Create;
     }
 
     private static bool IsNumberCell(IXLCell cell) => cell.DataType == XLDataType.Number;
 
     private static string NumberCellError(string fieldLabel, string value) =>
         $"{fieldLabel} '{value}' được Excel lưu dạng số nên có thể đã mất số 0 ở đầu. Hãy định dạng cột là Văn bản (Text) và nhập lại.";
+
+    public byte[] BuildInvalidRowsWorkbook(IEnumerable<ImportStudentRowDto> rows) =>
+        ImportResultWorkbook.Build("DanhSachHocSinh", TemplateColumns, rows.Select(r => new ImportInvalidRowDto
+        {
+            RowNumber = r.RowNumber,
+            Values = new List<string>
+            {
+                r.StudentCode, r.FullName, AsTypedDate(r.DateOfBirth), r.Gender, r.GuardianName, r.GuardianPhone,
+                r.Relationship, r.GuardianEmail ?? string.Empty, r.ResidentialArea ?? string.Empty
+            },
+            // Rows from an older client without messages still get their error texts
+            Messages = r.Messages.Count > 0
+                ? r.Messages
+                : r.Errors.Select(e => ImportMessageDto.Error(null, null, e)).ToList()
+        }));
+
+    /// <summary>The preview sends a valid date as yyyy-MM-dd; the file takes it back as dd/MM/yyyy, as the user typed it.</summary>
+    private static string AsTypedDate(string? value) =>
+        DateTime.TryParseExact(value, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var d)
+            ? d.ToString("dd/MM/yyyy")
+            : value ?? string.Empty;
 
     /// <summary>
     /// Fills the guardian columns of the preview: new / reused / conflict and account eligibility. A guardian that a
@@ -618,6 +698,7 @@ public class StudentImporter : IStudentImporter
         {
             case GuardianMatchKind.Conflict:
                 item.IsValid = false;
+                item.Messages.Add(ImportMessageDto.Error(ColGuardianEmail, item.GuardianEmail, match.Note!, SystemMessages.MSG112.Code));
                 item.Errors = new List<string> { match.Note! };
                 item.ErrorMessage = match.Note;
                 break;
@@ -630,6 +711,11 @@ public class StudentImporter : IStudentImporter
                 item.GuardianEligibleForAccount = GuardianMatch.IsEligibleForAccount(item.GuardianEmail, null);
                 break;
             case GuardianMatchKind.Reused:
+                if (match.Note != null)
+                {
+                    // Same email, another name: imported with the existing record, worth a check (MSG111)
+                    item.Messages.Add(ImportMessageDto.Warning(ColGuardianName, item.GuardianName, match.Note, SystemMessages.MSG111.Code));
+                }
                 item.GuardianEligibleForAccount = GuardianMatch.IsEligibleForAccount(item.GuardianEmail, match.Record);
                 break;
         }

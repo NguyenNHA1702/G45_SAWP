@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   KeyRound,
   Link2,
@@ -18,8 +18,10 @@ import toast from 'react-hot-toast';
 import { getAuthUser } from '../../services/apiClient';
 import { adminApi } from '../../services/implementations/adminApi';
 import { ProfileLinkModal } from '../../components/admin/ProfileLinkModal';
+import { StaffImportModal } from '../../components/admin/StaffImportModal';
 import { UserRole, type AdminUserDto, type RoleOptionDto } from '../../types/admin.types';
 import { getSystemMessage } from '../../constants/messages';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   validateEmailAddress,
   validatePersonFullName,
@@ -81,11 +83,12 @@ export default function UsersManagementPage() {
     }
   })();
 
+  const confirm = useConfirm();
   const formatMsg65 = (roleText: string) =>
     (getSystemMessage('MSG65')?.content || 'Bạn sắp kích hoạt tài khoản với vai trò "{vai trò}". Vui lòng xác nhận.')
       .replace('{vai trò}', roleText);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showStaffImport, setShowStaffImport] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -137,7 +140,7 @@ export default function UsersManagementPage() {
       return;
     }
 
-    if (enableNow && !window.confirm(formatMsg65(newRole))) {
+    if (enableNow && !(await confirm({ title: 'Bật tài khoản ngay', body: formatMsg65(newRole) }))) {
       return;
     }
 
@@ -173,7 +176,7 @@ export default function UsersManagementPage() {
 
   const handleSaveRoles = async () => {
     if (!editingRolesUser) return;
-    if (selectedRoles.length > 0 && !window.confirm(formatMsg65(selectedRoles.join(', ')))) {
+    if (selectedRoles.length > 0 && !(await confirm({ title: 'Cập nhật vai trò', body: formatMsg65(selectedRoles.join(', ')) }))) {
       return;
     }
     try {
@@ -196,7 +199,7 @@ export default function UsersManagementPage() {
     const confirmText = targetIsActive
       ? formatMsg65(user.roles.join(', ') || 'Chưa phân vai trò')
       : `${getSystemMessage('MSG45')?.content || 'Bạn có chắc chắn muốn thực hiện thao tác này?'}\n(Khóa tài khoản ${user.email})`;
-    if (!window.confirm(confirmText)) {
+    if (!(await confirm({ title: targetIsActive ? 'Kích hoạt tài khoản' : 'Khóa tài khoản', body: confirmText }))) {
       return;
     }
     try {
@@ -233,7 +236,7 @@ export default function UsersManagementPage() {
 
   const handleDeleteUser = async (user: AdminUserDto) => {
     const confirmText = getSystemMessage('MSG45')?.content || 'Bạn có chắc chắn muốn thực hiện thao tác này?';
-    if (!window.confirm(`${confirmText}\n(Xóa vĩnh viễn tài khoản @${user.username})`)) {
+    if (!(await confirm({ title: 'Xóa tài khoản', body: `${confirmText}\n(Xóa vĩnh viễn tài khoản @${user.username})`, confirmText: 'Xóa' }))) {
       return;
     }
     try {
@@ -268,26 +271,6 @@ export default function UsersManagementPage() {
     }
   };
 
-  // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
-  // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
-  const handleImportStaff = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const res = await adminApi.importStaff(file);
-      if (res.success) {
-        toast.success(`${getSystemMessage('MSG48')?.content || 'Nhập dữ liệu hoàn tất.'} (${res.data ?? 0} bản ghi)`);
-        loadData();
-      } else {
-        showApiError(res.code, res.message, res.errors);
-      }
-    } catch {
-      toast.error(getSystemMessage('MSG41')?.content || 'Tệp không hợp lệ hoặc vượt quá dung lượng cho phép.');
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
-
   const toggleRoleInList = (list: string[], roleName: string, setter: (v: string[]) => void) => {
     if (list.includes(roleName)) {
       setter(list.filter((r) => r !== roleName));
@@ -311,8 +294,8 @@ export default function UsersManagementPage() {
         </div>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <input ref={fileInputRef} type="file" accept=".xlsx" hidden onChange={handleImportStaff} />
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => fileInputRef.current?.click()}>
+          {/* Import workflow: staff import with preview and confirm, see docs/import-workflow-redesign.md */}
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => setShowStaffImport(true)}>
             <Upload size={15} /> Nhập Nhân sự (.xlsx)
           </button>
           <button type="button" className="btn btn--primary btn--sm" onClick={() => setShowCreateModal(true)}>
@@ -809,6 +792,7 @@ export default function UsersManagementPage() {
       )}
 
       <ProfileLinkModal user={linkingUser} onClose={() => setLinkingUser(null)} onSaved={loadData} />
+      <StaffImportModal open={showStaffImport} onClose={() => setShowStaffImport(false)} onImported={loadData} />
     </div>
   );
 }

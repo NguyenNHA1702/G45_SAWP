@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 interface Props {
@@ -24,6 +24,8 @@ export function ConfirmDialog({
   onCancel,
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Unique ids: several dialogs may be in the page at once (the shared one from useConfirm and a page's own)
+  const titleId = useId();
 
   useEffect(() => {
     const d = ref.current;
@@ -36,21 +38,25 @@ export function ConfirmDialog({
     <dialog
       ref={ref}
       className="dialog"
-      aria-labelledby="confirm-title"
+      aria-labelledby={titleId}
+      // Escape answers this dialog only: it must not also close the modal underneath (GeometricModal listens on window)
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') e.stopPropagation();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         onCancel();
       }}
     >
-      <h2 id="confirm-title" className="dialog__title">
+      <h2 id={titleId} className="dialog__title">
         {title}
       </h2>
-      <div className="dialog__body">{children}</div>
+      <div className="dialog__body" style={{ whiteSpace: 'pre-line' }}>{children}</div>
       <div className="dialog__actions">
-        <button id="confirm-cancel" type="button" className="btn btn--secondary" onClick={onCancel}>
+        <button type="button" className="btn btn--secondary" onClick={onCancel}>
           {cancelText}
         </button>
-        <button id="confirm-ok" type="button" className="btn btn--primary" onClick={onConfirm} disabled={busy}>
+        <button type="button" className="btn btn--primary" onClick={onConfirm} disabled={busy}>
           {confirmText}
         </button>
       </div>
