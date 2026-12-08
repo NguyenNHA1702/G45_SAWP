@@ -194,3 +194,16 @@ confirmation. Warnings (e.g. age) do not refuse a row.
 - Not built: the class import keeps Merge / Replace (a placement, not an update); re-checking the age against the class
   grade when an update changes a date of birth; the split guardian file.
 
+## OVR-14
+
+**One standard lunch for every student; no meal types, diets or allergy tracking** (decided 08/12/2026, not built).
+Every registered student gets the menu the school serves that day. There is no choice of meal type (standard, vegetarian,
+special diet), no special-diet note, no student meal profile (default meal type, allergen tags, allergy notes) and no
+matching of dishes against allergies. If a student cannot eat what is served, the parents cancel that day's lunch before
+the cutoff (UC-30) or send the student with a meal they prepared.
+
+- Changes UC-29 (meal type choice, special-diet note, E2), UC-31 (dietary note) and UC-33 (meal/diet breakdown) and their
+  messages; this entry takes precedence over those texts until the SRS is updated.
+- Code: not built. What is removed and what stays: [lunch-simplification.md](lunch-simplification.md). Do not build on
+  `MealType`, `StudentMealProfile`, `Dish.SuitableMealTypes` or `Dish.AllergenTags`.
+
