@@ -17,11 +17,6 @@ public static class ClaimsPrincipalExtensions
         return principal.GetUserId() ?? throw new UnauthorizedAccessException("User ID is missing from claims.");
     }
 
-    public static string? GetUsername(this ClaimsPrincipal principal)
-    {
-        return principal.FindFirst(ClaimTypes.Name)?.Value;
-    }
-
     public static bool HasRole(this ClaimsPrincipal principal, UserRoles role)
     {
         return principal.IsInRole(role.ToString());

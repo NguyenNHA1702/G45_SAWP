@@ -61,12 +61,12 @@ public class AuthService : IAuthService
 
     public async Task<ApiResponse<LoginResponseDto>> LoginAsync(LoginRequestDto request, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password))
+        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
         {
             return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG01);
         }
 
-        var user = await _unitOfWork.Users.GetByUsernameOrEmailWithRolesAsync(request.Username, cancellationToken);
+        var user = await _unitOfWork.Users.GetByEmailWithRolesAsync(request.Email, cancellationToken);
         if (user == null)
         {
             return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG02);
@@ -324,15 +324,6 @@ public class AuthService : IAuthService
 
         var now = DateTime.UtcNow;
         user.Email = newEmail;
-        if (string.Equals(user.Username, oldEmail, StringComparison.OrdinalIgnoreCase))
-        {
-            var usernameTaken = await _unitOfWork.Users.Query()
-                .AnyAsync(u => u.Id != user.Id && u.Status != AccountStatus.Deactivated && u.Username.ToLower() == newEmail.ToLower(), cancellationToken);
-            if (!usernameTaken)
-            {
-                user.Username = newEmail;
-            }
-        }
         user.EmailVerifiedAt = now;
         user.SessionVersion++;
         user.UpdatedAt = now;
@@ -456,7 +447,7 @@ public class AuthService : IAuthService
         return new LoginResponseDto
         {
             Token = GenerateJwtToken(user, roles, expiresAt),
-            Username = user.Username,
+            Email = user.Email,
             FullName = user.FullName,
             Roles = roles,
             ExpiresAt = expiresAt,
@@ -497,7 +488,6 @@ public class AuthService : IAuthService
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new("id", user.Id.ToString()),
-            new(ClaimTypes.Name, user.Username),
             new("fullName", user.FullName),
             new(ClaimTypes.Email, user.Email),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
@@ -550,7 +540,6 @@ public class AuthService : IAuthService
         var dto = new UserProfileDto
         {
             UserId = user.Id,
-            Username = user.Username,
             FullName = user.FullName,
             Email = user.Email,
             PhoneNumber = user.PhoneNumber,
@@ -664,7 +653,8 @@ public class AuthService : IAuthService
             }
         }
 
-        user.FullName = StudentValidationHelper.NormalizeWhitespace(request.FullName);
+        // OVR-16: stored as typed, trimmed only; ValidateFullName above refuses repeated spaces instead of collapsing them
+        user.FullName = request.FullName.Trim();
         if (!string.IsNullOrWhiteSpace(request.PhoneNumber))
         {
             user.PhoneNumber = request.PhoneNumber.Trim();

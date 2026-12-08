@@ -33,12 +33,6 @@ public static class StudentValidationHelper
     //   does not match: "hs2026001" (lower case), "HS" (nothing after HS), "HS 2026" (space), "HSĐ01" (accent)
     private static readonly Regex StudentCodeRegex = new(@"^HS[A-Z0-9_-]{1,28}$", RegexOptions.Compiled);
 
-    // Username: 3 to 50 characters; English letters, digits, ".", "_" or "-", and the first and the last character
-    // must be a letter or a digit.
-    //   matches:        "nguyenvana", "gv.lan-2", "a1b"
-    //   does not match: ".lan" (starts with a dot), "lan_" (ends with "_"), "ab" (too short), "nguyễn" (accent)
-    private static readonly Regex UsernameRegex = new(@"^[A-Za-z0-9][A-Za-z0-9._-]{1,48}[A-Za-z0-9]$", RegexOptions.Compiled);
-
     // Phone number: exactly 10 ASCII digits, the first one 0.
     //   matches:        "0912345678"
     //   does not match: "912345678" (9 digits), "1912345678" (does not start with 0), "０９１２３４５６７８" (full-width)
@@ -230,7 +224,39 @@ public static class StudentValidationHelper
             return $"Trường {fieldLabel} phải gồm ít nhất họ và tên (ít nhất 2 từ).";
         }
 
+        // OVR-17: each word starts with a capital letter, the rest is lower case. Refused with the suggested form;
+        // the name is never capitalised here (checked as typed).
+        var suggestedName = SuggestNameCapitalisation(name);
+        if (name != suggestedName)
+        {
+            return $"Trường {fieldLabel} phải viết hoa chữ cái đầu của mỗi từ (gợi ý: {suggestedName}).";
+        }
+
         return null;
+    }
+
+    /// <summary>
+    /// OVR-17: the name with each word's first letter in upper case and the rest in lower case, e.g.
+    /// "nguyễn văn AN" → "Nguyễn Văn An", "lê y" → "Lê Y". Only used to suggest the fix to the user; a name is never
+    /// stored in this form unless the user accepts it. Expects a name that passes the OVR-16 checks (single spaces).
+    /// </summary>
+    public static string SuggestNameCapitalisation(string name)
+    {
+        var words = name.Split(' ');
+        var capitalisedWords = new List<string>();
+        foreach (var word in words)
+        {
+            if (word.Length == 0)
+            {
+                capitalisedWords.Add(word);
+                continue;
+            }
+
+            var firstLetter = word.Substring(0, 1).ToUpperInvariant();
+            var restOfWord = word.Substring(1).ToLowerInvariant();
+            capitalisedWords.Add(firstLetter + restOfWord);
+        }
+        return string.Join(' ', capitalisedWords);
     }
 
     public static string? ValidateClassNameForGrade(string? className, int grade)
@@ -346,24 +372,6 @@ public static class StudentValidationHelper
         if (string.IsNullOrWhiteSpace(phone)) return true;
         return PhoneRegex.IsMatch(phone.Trim());
     }
-
-    public static string? ValidateUsername(string? username)
-    {
-        if (string.IsNullOrWhiteSpace(username))
-            return "Tên đăng nhập là bắt buộc.";
-
-        var trimmed = username.Trim();
-        if (trimmed.Any(char.IsWhiteSpace))
-            return "Tên đăng nhập không được chứa khoảng trắng.";
-
-        if (ContainsHtmlTags(trimmed) || trimmed.Contains("..") || !UsernameRegex.IsMatch(trimmed))
-            return "Tên đăng nhập phải từ 3 đến 50 ký tự, bắt đầu và kết thúc bằng chữ cái hoặc chữ số, chỉ gồm chữ cái không dấu, chữ số và '.', '_', '-' (không chứa '..').";
-
-        return null;
-    }
-
-    public static string NormalizeWhitespace(string value) =>
-        Regex.Replace(value.Trim(), @"\s+", " ");
 
     /// <summary>Exactly one of <see cref="ImportRelationships"/> (leading/trailing spaces ignored); empty is not valid.</summary>
     public static bool TryParseRelationship(string? relationship, out Enums.RelationshipTypes type)

@@ -504,8 +504,8 @@ export default function AuditLogsPage() {
                       </td>
                       <td>
                         <div style={{ fontWeight: 700 }}>{log.userFullName || 'Hệ thống tự động'}</div>
-                        {log.username && (
-                          <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>@{log.username}</div>
+                        {log.userEmail && (
+                          <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>{log.userEmail}</div>
                         )}
                       </td>
                       <td>
@@ -557,7 +557,7 @@ export default function AuditLogsPage() {
 
                   <div className="mobile-item-card__foot">
                     <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
-                      {log.username ? `@${log.username}` : 'Tự động'}
+                      {log.userEmail ? log.userEmail : 'Tự động'}
                     </span>
                     <button
                       type="button"

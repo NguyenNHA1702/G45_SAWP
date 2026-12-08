@@ -25,7 +25,6 @@ export interface GuardianProfileDetail {
 
 export interface UserProfile {
   userId: number;
-  username: string;
   fullName: string;
   email: string;
   phoneNumber?: string;

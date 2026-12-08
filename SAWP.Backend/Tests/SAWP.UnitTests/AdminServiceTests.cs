@@ -35,12 +35,12 @@ public class AdminServiceTests : TestBase
 
     private static CreateUserRequestDto NewTeacher(string role = "Teacher", bool enableNow = true) => new()
     {
-        Username = "gv01", Email = "gv01@school.vn", FullName = "Giáo viên Một", Roles = new List<string> { role }, EnableNow = enableNow
+        Email = "gv01@school.vn", FullName = "Nguyễn Thị Lan", Roles = new List<string> { role }, EnableNow = enableNow
     };
 
     private static User Account(int id, string role, AccountStatus status, string hash = "hash") => new()
     {
-        Id = id, Username = "u" + id, Email = $"u{id}@school.vn", FullName = "U", PasswordHash = hash, Status = status,
+        Id = id, Email = $"u{id}@school.vn", FullName = "U", PasswordHash = hash, Status = status,
         UserRoles = new List<UserRole> { new() { Role = new Role { Name = role } } }
     };
 
@@ -247,16 +247,15 @@ public class AdminServiceTests : TestBase
     }
 
     [Theory]
-    [InlineData("user 1", "Nguyen Van An", "gv01@school.vn", "0912345678")]
-    [InlineData("gv01", "Nguyen Van 123", "gv01@school.vn", "0912345678")]
-    [InlineData("gv01", "Nguyen <b>An</b>", "gv01@school.vn", "0912345678")]
-    [InlineData("gv01", "Nguyen Van An", "gv01@school.vn", "123")]
-    [InlineData("gv01", "Nguyen Van An", "invalid-email", "0912345678")]
-    public async Task UI04_CreateUser_InvalidFields_RefusedWithMSG01(string username, string fullName, string email, string phone)
+    [InlineData("Nguyen Van An", "", "0912345678")] // no email: the email address is the sign-in name (OVR-09)
+    [InlineData("Nguyen Van 123", "gv01@school.vn", "0912345678")]
+    [InlineData("Nguyen <b>An</b>", "gv01@school.vn", "0912345678")]
+    [InlineData("Nguyen Van An", "gv01@school.vn", "123")]
+    [InlineData("Nguyen Van An", "invalid-email", "0912345678")]
+    public async Task UI04_CreateUser_InvalidFields_RefusedWithMSG01(string fullName, string email, string phone)
     {
         var result = await _service.CreateUserAsync(1, new CreateUserRequestDto
         {
-            Username = username,
             FullName = fullName,
             Email = email,
             PhoneNumber = phone,
@@ -332,28 +331,19 @@ public class AdminServiceTests : TestBase
     }
 
     [Fact]
-    public async Task NEW01_CreateUser_RejectsDuplicateEmailAndUsernameOfDeactivatedAccount()
+    public async Task NEW01_CreateUser_RejectsTheEmailOfADeactivatedAccount()
     {
         var oldUser = Account(90, "Teacher", AccountStatus.Deactivated, hash: "hash");
-        oldUser.Username = "gv_deactivated";
         oldUser.Email = "reused@school.vn";
         _users.Add(oldUser);
 
         var dupEmailReq = NewTeacher(enableNow: true);
-        dupEmailReq.Username = "gv_new";
         dupEmailReq.Email = "reused@school.vn";
 
         var dupEmailResult = await _service.CreateUserAsync(1, dupEmailReq);
         dupEmailResult.Success.Should().BeFalse();
         dupEmailResult.Code.Should().Be(SystemMessages.MSG01.Code);
-
-        var dupUsernameReq = NewTeacher(enableNow: false);
-        dupUsernameReq.Username = "gv_deactivated";
-        dupUsernameReq.Email = "fresh@school.vn";
-
-        var dupUsernameResult = await _service.CreateUserAsync(1, dupUsernameReq);
-        dupUsernameResult.Success.Should().BeFalse();
-        dupUsernameResult.Code.Should().Be(SystemMessages.MSG01.Code);
+        dupEmailResult.Errors.Should().ContainSingle().Which.Should().Be("Email đã tồn tại trong hệ thống.");
 
         _users.Should().HaveCount(1);
     }
@@ -573,5 +563,33 @@ public class AdminServiceTests : TestBase
         var convertParent = await _service.UpdateUserRolesAsync(1, 53, new UpdateUserRolesRequestDto { Roles = new List<string> { "Teacher" } });
         convertParent.Success.Should().BeFalse();
         convertParent.Code.Should().Be(SystemMessages.MSG01.Code);
+    }
+
+    // OVR-16: a staff account's name follows the same person-name rule as every other name in SAWP
+    [Theory]
+    [InlineData("An")]                       // one word
+    [InlineData("Cô Phạm Thu Hà (Giáo vụ)")] // a role in brackets is not part of a name
+    [InlineData("Phạm  Thu Hà")]             // two spaces in a row
+    public async Task OVR16_CreateUser_NameBreaksTheRule_IsRefused_NothingSaved(string name)
+    {
+        var request = NewTeacher();
+        request.FullName = name;
+
+        var result = await _service.CreateUserAsync(1, request);
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().ContainSingle().Which.Should().StartWith("Trường họ và tên");
+        _users.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task OVR16_CreateUser_NameIsStoredTrimmedOnly()
+    {
+        var request = NewTeacher();
+        request.FullName = "  Phạm Thu Hà  ";
+
+        await _service.CreateUserAsync(1, request);
+
+        _users.Should().ContainSingle().Which.FullName.Should().Be("Phạm Thu Hà");
     }
 }

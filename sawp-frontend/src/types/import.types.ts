@@ -30,7 +30,6 @@ export interface ImportRowResultDto {
 /** One row of the staff import file, as typed, with its result (backend `StaffImportRowDto`). */
 export interface StaffImportRowDto {
   rowNumber: number;
-  username: string;
   fullName: string;
   email: string;
   phoneNumber?: string | null;

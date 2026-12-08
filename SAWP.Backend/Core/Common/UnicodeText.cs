@@ -8,7 +8,7 @@ namespace Core.Common;
 /// OVR-16: a Vietnamese letter can be stored composed ("ễ" as one character, NFC) or decomposed ("e" plus separate accent
 /// marks, NFD); both look the same. Only Vietnamese free text that SAWP checks or compares – person names and addresses –
 /// is converted to NFC where it enters (<see cref="VietnameseTextAttribute"/> on request properties, the importers'
-/// name and address cells). Every other field (codes, emails, phones, usernames, passwords, tokens) is read exactly as
+/// name and address cells). Every other field (codes, emails, phones, passwords, tokens) is read exactly as
 /// typed: NFC also maps a few look-alike characters to ASCII (the Kelvin sign U+212A becomes "K"), which would let an
 /// invalid code pass its check.
 /// </summary>

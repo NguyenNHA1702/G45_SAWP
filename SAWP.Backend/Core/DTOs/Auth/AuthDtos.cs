@@ -5,8 +5,9 @@ namespace Core.DTOs;
 
 public class LoginRequestDto
 {
-    [Required(ErrorMessage = "Vui lòng nhập tên đăng nhập.")]
-    public string Username { get; set; } = string.Empty;
+    // OVR-09: users sign in with their email address; there is no username.
+    [Required(ErrorMessage = "Vui lòng nhập email.")]
+    public string Email { get; set; } = string.Empty;
     [Required(ErrorMessage = "Vui lòng nhập mật khẩu.")]
     public string Password { get; set; } = string.Empty;
 }
@@ -24,7 +25,7 @@ public class ChangePasswordRequestDto
 public class LoginResponseDto
 {
     public string Token { get; set; } = string.Empty;
-    public string Username { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
     [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public List<string> Roles { get; set; } = new();

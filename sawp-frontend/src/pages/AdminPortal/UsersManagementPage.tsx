@@ -26,9 +26,9 @@ import {
   validateEmailAddress,
   validatePersonFullName,
   validatePhoneNumber,
-  validateUsername,
 } from '../../utils/validation';
 import { CustomSelect } from '../../components/common/CustomSelect';
+import NameCaseHint from '../../components/common/NameCaseHint';
 
 /** Account state (BR-63): Pending Activation is neither active nor locked. */
 const STATUS_BADGE: Record<AdminUserDto['status'], { label: string; className: string }> = {
@@ -52,7 +52,6 @@ export default function UsersManagementPage() {
 
   // Create modal
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [newUsername, setNewUsername] = useState('');
   const [newFullName, setNewFullName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newPhone, setNewPhone] = useState('');
@@ -75,13 +74,21 @@ export default function UsersManagementPage() {
   // Profile link modal (UC-55)
   const [linkingUser, setLinkingUser] = useState<AdminUserDto | null>(null);
 
-  const currentUsername = (() => {
-    try {
-      return JSON.parse(getAuthUser() ?? '{}')?.username ?? '';
-    } catch {
-      return '';
+  // The email address of the signed-in administrator (OVR-09: the email is the sign-in name).
+  let currentUserEmail = '';
+  try {
+    const signedInUser = JSON.parse(getAuthUser() ?? '{}');
+    if (typeof signedInUser?.email === 'string') {
+      currentUserEmail = signedInUser.email;
     }
-  })();
+  } catch {
+    currentUserEmail = '';
+  }
+
+  /** True when the row is the administrator's own account (it cannot be disabled, deleted or reset here). */
+  function isOwnAccount(user: AdminUserDto): boolean {
+    return currentUserEmail !== '' && user.email.toLowerCase() === currentUserEmail.toLowerCase();
+  }
 
   const confirm = useConfirm();
   const formatMsg65 = (roleText: string) =>
@@ -131,7 +138,6 @@ export default function UsersManagementPage() {
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     const validationErr =
-      validateUsername(newUsername) ||
       validatePersonFullName(newFullName) ||
       validateEmailAddress(newEmail, true) ||
       validatePhoneNumber(newPhone);
@@ -146,8 +152,7 @@ export default function UsersManagementPage() {
 
     try {
       const res = await adminApi.createUser({
-        username: newUsername.trim(),
-        fullName: newFullName.trim().replace(/\s+/g, ' '),
+        fullName: newFullName.trim(), // OVR-16: trimmed only, never collapsed
         email: newEmail.trim(),
         phoneNumber: newPhone.trim() || undefined,
         roles: [newRole],
@@ -158,7 +163,6 @@ export default function UsersManagementPage() {
         // The account exists, but the activation email could not be sent (MSG59)
         res.errors?.forEach((m) => toast.error(m, { duration: 8000 }));
         setShowCreateModal(false);
-        setNewUsername('');
         setNewFullName('');
         setNewEmail('');
         setNewPhone('');
@@ -236,13 +240,13 @@ export default function UsersManagementPage() {
 
   const handleDeleteUser = async (user: AdminUserDto) => {
     const confirmText = getSystemMessage('MSG45')?.content || 'Bạn có chắc chắn muốn thực hiện thao tác này?';
-    if (!(await confirm({ title: 'Xóa tài khoản', body: `${confirmText}\n(Xóa vĩnh viễn tài khoản @${user.username})`, confirmText: 'Xóa' }))) {
+    if (!(await confirm({ title: 'Xóa tài khoản', body: `${confirmText}\n(Xóa vĩnh viễn tài khoản ${user.email})`, confirmText: 'Xóa' }))) {
       return;
     }
     try {
       const res = await adminApi.deleteUser(user.id);
       if (res.success) {
-        toast.success(`Đã xóa tài khoản @${user.username}.`);
+        toast.success(`Đã xóa tài khoản ${user.email}.`);
         loadData();
       } else {
         showApiError(res.code, res.message, res.errors);
@@ -320,7 +324,7 @@ export default function UsersManagementPage() {
               type="text"
               className="input"
               style={{ paddingLeft: 36, width: '100%' }}
-              placeholder="Tìm theo username, họ tên, email, SĐT..."
+              placeholder="Tìm theo họ tên, email, SĐT..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
             />
@@ -389,7 +393,6 @@ export default function UsersManagementPage() {
                     <tr key={u.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
                       <td style={{ padding: '10px 14px' }}>
                         <div style={{ fontWeight: 700 }}>{u.fullName}</div>
-                        <div style={{ fontSize: 12, color: 'var(--color-muted-fg)' }}>@{u.username}</div>
                       </td>
                       <td style={{ padding: '10px 14px' }}>
                         <div style={{ wordBreak: 'break-word' }}>{u.email}</div>
@@ -410,9 +413,9 @@ export default function UsersManagementPage() {
                           <button
                             type="button"
                             className="btn btn--secondary btn--sm"
-                            disabled={u.username === currentUsername || u.status === 'Active'}
+                            disabled={isOwnAccount(u) || u.status === 'Active'}
                             title={
-                              u.username === currentUsername
+                              isOwnAccount(u)
                                 ? 'Không thể tự sửa vai trò của chính mình'
                                 : u.status === 'Active'
                                   ? (getSystemMessage('MSG64')?.content || 'Tài khoản đã kích hoạt/có dữ liệu liên kết')
@@ -433,7 +436,7 @@ export default function UsersManagementPage() {
                           >
                             <Link2 size={14} /> Hồ sơ
                           </button>
-                          {!u.roles.includes('Parent') && u.username !== currentUsername && u.status !== 'Deactivated' && (
+                          {!u.roles.includes('Parent') && !isOwnAccount(u) && u.status !== 'Deactivated' && (
                             <button
                               type="button"
                               className="btn btn--secondary btn--sm"
@@ -471,9 +474,9 @@ export default function UsersManagementPage() {
                           <button
                             type="button"
                             className="btn btn--secondary btn--sm"
-                            disabled={u.username === currentUsername}
+                            disabled={isOwnAccount(u)}
                             title={
-                              u.username === currentUsername
+                              isOwnAccount(u)
                                 ? 'Không thể tự khóa tài khoản đang đăng nhập'
                                 : u.status === 'Deactivated'
                                   ? 'Mở khóa tài khoản'
@@ -510,7 +513,7 @@ export default function UsersManagementPage() {
                   <div className="mobile-item-card__head">
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', wordBreak: 'break-word' }}>{u.fullName}</div>
-                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>@{u.username}</div>
+                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', wordBreak: 'break-word' }}>{u.email}</div>
                     </div>
                     <span className={STATUS_BADGE[u.status].className} style={{ flexShrink: 0 }}>
                       {STATUS_BADGE[u.status].label}
@@ -537,7 +540,7 @@ export default function UsersManagementPage() {
                     <button
                       type="button"
                       className="btn btn--secondary btn--sm"
-                      disabled={u.username === currentUsername || u.status === 'Active'}
+                      disabled={isOwnAccount(u) || u.status === 'Active'}
                       onClick={() => {
                         setEditingRolesUser(u);
                         setSelectedRoles(u.roles);
@@ -552,7 +555,7 @@ export default function UsersManagementPage() {
                     >
                       <Link2 size={14} /> Hồ sơ
                     </button>
-                    {!u.roles.includes('Parent') && u.username !== currentUsername && u.status !== 'Deactivated' && (
+                    {!u.roles.includes('Parent') && !isOwnAccount(u) && u.status !== 'Deactivated' && (
                       <button
                         type="button"
                         className="btn btn--secondary btn--sm"
@@ -587,7 +590,7 @@ export default function UsersManagementPage() {
                     <button
                       type="button"
                       className="btn btn--secondary btn--sm"
-                      disabled={u.username === currentUsername}
+                      disabled={isOwnAccount(u)}
                       onClick={() => handleToggleStatus(u)}
                     >
                       {u.status === 'Deactivated' ? <Unlock size={14} /> : <Lock size={14} />}
@@ -633,8 +636,10 @@ export default function UsersManagementPage() {
               <h3 style={{ margin: 0 }}>Tạo tài khoản mới</h3>
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setShowCreateModal(false)}><X size={15} /></button>
             </div>
-            <input className="input" placeholder="Tên đăng nhập *" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} />
-            <input className="input" placeholder="Họ và tên *" value={newFullName} onChange={(e) => setNewFullName(e.target.value)} />
+            <div>
+              <input className="input" placeholder="Họ và tên *" value={newFullName} onChange={(e) => setNewFullName(e.target.value)} />
+              <NameCaseHint value={newFullName} onAccept={setNewFullName} />
+            </div>
             <input className="input" type="email" placeholder="Email *" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
             <input className="input" placeholder="Số điện thoại" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-sm)', cursor: 'pointer', fontWeight: 600 }}>
@@ -680,7 +685,7 @@ export default function UsersManagementPage() {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', display: 'grid', placeItems: 'center', zIndex: 1000, padding: 16 }}>
           <div className="card" style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0 }}>Phân quyền: @{editingRolesUser.username}</h3>
+              <h3 style={{ margin: 0 }}>Phân quyền: {editingRolesUser.email}</h3>
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setEditingRolesUser(null)}><X size={15} /></button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -719,7 +724,7 @@ export default function UsersManagementPage() {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', display: 'grid', placeItems: 'center', zIndex: 1000, padding: 16 }}>
           <form onSubmit={handleResetPassword} noValidate className="card" style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0 }}>Đặt lại mật khẩu: @{resettingUser.username}</h3>
+              <h3 style={{ margin: 0 }}>Đặt lại mật khẩu: {resettingUser.email}</h3>
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setResettingUser(null)}><X size={15} /></button>
             </div>
             <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>

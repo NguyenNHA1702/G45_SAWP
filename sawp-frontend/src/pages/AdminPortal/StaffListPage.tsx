@@ -217,7 +217,7 @@ export default function StaffListPage() {
                       </td>
                       <td>
                         <div style={{ fontWeight: 700 }}>{u.fullName}</div>
-                        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>@{u.username}</div>
+                        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>{u.email}</div>
                       </td>
                       <td>
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -283,7 +283,7 @@ export default function StaffListPage() {
                         <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>{u.fullName}</strong>
                       </div>
                       <div className="mobile-item-card__meta" style={{ marginTop: 4 }}>
-                        <span>@{u.username}</span>
+                        <span>{u.email}</span>
                         {u.homeroomClassName && (
                           <>
                             <span>•</span>

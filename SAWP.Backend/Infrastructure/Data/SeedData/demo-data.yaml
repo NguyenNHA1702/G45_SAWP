@@ -22,27 +22,27 @@ history:
 
 # Accounts: created by the bootstrap seed (also when the demo data is off).
 accounts:
-  - { username: admin,    email: admin@sawp.edu.vn,      role: Admin,        name: "Quản trị viên Hệ thống" }
-  - { username: board1,   email: hieutruong@sawp.edu.vn, role: SchoolBoard,  name: "Thầy Trần Đức Minh (Hiệu trưởng)", phone: "0901234567", staff: { code: BGH001, position: "Hiệu trưởng", department: "Ban Giám hiệu" } }
-  - { username: office1,  email: giaovu@sawp.edu.vn,     role: OfficeStaff,  name: "Cô Phạm Thu Hà (Giáo vụ)", phone: "0944556677", staff: { code: GVU001, position: "Chuyên viên Giáo vụ", department: "Phòng Giáo vụ" } }
-  - { username: kitchen1, email: kitchen1@sawp.edu.vn,   role: ServiceStaff, name: "Bếp trưởng Lê Thị Bích", phone: "0933221100", staff: { code: NV001, position: "Bếp trưởng", department: "Tổ Bán trú" } }
-  - { username: parent1,  email: parent1@gmail.com,      role: Parent,       name: "Phụ huynh Trần Văn Nam", phone: "0912345678", guardian: { occupation: "Kỹ sư", address: "Hà Nội" } }
+  - { email: admin@sawp.edu.vn,      role: Admin,        name: "Quản Trị Viên Hệ Thống" }
+  - { email: hieutruong@sawp.edu.vn, role: SchoolBoard,  name: "Trần Đức Minh", phone: "0901234567", staff: { code: BGH001, position: "Hiệu trưởng", department: "Ban Giám hiệu" } }
+  - { email: giaovu@sawp.edu.vn,     role: OfficeStaff,  name: "Phạm Thu Hà", phone: "0944556677", staff: { code: GVU001, position: "Chuyên viên Giáo vụ", department: "Phòng Giáo vụ" } }
+  - { email: kitchen1@sawp.edu.vn,   role: ServiceStaff, name: "Lê Thị Bích", phone: "0933221100", staff: { code: NV001, position: "Bếp trưởng", department: "Tổ Bán trú" } }
+  - { email: parent1@gmail.com,      role: Parent,       name: "Trần Văn Nam", phone: "0912345678", guardian: { occupation: "Kỹ sư", address: "Hà Nội" } }
 
-# Homeroom teachers: teacher<n> / GV<nnn>, one per demo class. `phone` is 09876543<nn> except teacher1.
+# Homeroom teachers: teacher<n>@sawp.edu.vn / GV<nnn>, one per demo class. `phone` is 09876543<nn> except teacher1.
 teachers:
-  - { n: 1,  grade: 1, name: "Cô Nguyễn Mai Hương (GVCN)",     phone: "0987654321" }
-  - { n: 2,  grade: 1, name: "Thầy Lê Hoàng Nam (GVCN 1B)" }
-  - { n: 3,  grade: 1, name: "Cô Vũ Thị Lan Anh (GVCN 1C)" }
-  - { n: 4,  grade: 2, name: "Cô Đỗ Thu Trang (GVCN 2A)" }
-  - { n: 5,  grade: 2, name: "Thầy Phan Quốc Việt (GVCN 2B)" }
-  - { n: 6,  grade: 3, name: "Cô Hoàng Thị Ngọc (GVCN 3A)" }
-  - { n: 7,  grade: 3, name: "Thầy Bùi Anh Tuấn (GVCN 3B)" }
-  - { n: 8,  grade: 3, name: "Cô Đặng Thanh Hà (GVCN 3C)" }
-  - { n: 9,  grade: 4, name: "Thầy Trịnh Minh Đức (GVCN 4A)" }
-  - { n: 10, grade: 4, name: "Cô Lý Mỹ Linh (GVCN 4B)" }
-  - { n: 11, grade: 5, name: "Thầy Ngô Gia Khánh (GVCN 5A)" }
-  - { n: 12, grade: 5, name: "Cô Đinh Thùy Dương (GVCN 5B)" }
-  - { n: 13, grade: 5, name: "Cô Mai Thanh Thảo (GVCN 5C)" }
+  - { n: 1,  grade: 1, name: "Nguyễn Mai Hương", phone: "0987654321" }
+  - { n: 2,  grade: 1, name: "Lê Hoàng Nam" }
+  - { n: 3,  grade: 1, name: "Vũ Thị Lan Anh" }
+  - { n: 4,  grade: 2, name: "Đỗ Thu Trang" }
+  - { n: 5,  grade: 2, name: "Phan Quốc Việt" }
+  - { n: 6,  grade: 3, name: "Hoàng Thị Ngọc" }
+  - { n: 7,  grade: 3, name: "Bùi Anh Tuấn" }
+  - { n: 8,  grade: 3, name: "Đặng Thanh Hà" }
+  - { n: 9,  grade: 4, name: "Trịnh Minh Đức" }
+  - { n: 10, grade: 4, name: "Lý Mỹ Linh" }
+  - { n: 11, grade: 5, name: "Ngô Gia Khánh" }
+  - { n: 12, grade: 5, name: "Đinh Thùy Dương" }
+  - { n: 13, grade: 5, name: "Mai Thanh Thảo" }
 
 # Classes. `bootstrap: true` classes exist before the demo data (bootstrap seed); the others are added with it.
 # `students` is the number of students of the class; they get consecutive student numbers in this order.
@@ -82,7 +82,7 @@ students:
     email_format: "guardian{0:000}@example.test"
     no_email_every: 10                # no email: UC-67 has guardians without an address
   # Student 1 is the child of the parent1 demo account.
-  parent1_student: { n: 1, guardian_name: "Phụ huynh Trần Văn Nam", relationship: 1 }
+  parent1_student: { n: 1, guardian_name: "Trần Văn Nam", relationship: 1 }
   # Existing guardian linked to one more child: `student` also belongs to the guardian of student `guardian_of`.
   sibling_links:
     - { student: 31,  guardian_of: 1 }     # second child of parent1, class 1B

@@ -20,7 +20,6 @@ namespace Services.Implementations;
 /// </summary>
 public class StaffImporter : IStaffImporter
 {
-    internal const string ColUsername = "Tên đăng nhập";
     internal const string ColFullName = "Họ và tên";
     internal const string ColEmail = "Email";
     internal const string ColPhone = "SĐT";
@@ -31,7 +30,6 @@ public class StaffImporter : IStaffImporter
 
     internal static readonly (string Label, string Header)[] TemplateColumns =
     {
-        (ColUsername, "Tên đăng nhập (*)"),
         (ColFullName, "Họ và tên (*)"),
         (ColEmail, "Email (*)"),
         (ColPhone, "SĐT (10 số)"),
@@ -52,6 +50,10 @@ public class StaffImporter : IStaffImporter
         ["Nhân viên Bếp / Bán trú"] = nameof(UserRoles.ServiceStaff),
         ["Ban Giám hiệu"] = nameof(UserRoles.SchoolBoard),
     };
+
+    // Header of the column that older templates had first (OVR-09 removed the username). A file that still has it is
+    // refused with its own reason, because every later column would be read one place off.
+    private const string FormerUsernameHeader = "Tên đăng nhập";
 
     private const string SheetName = "NhanSu";
     private const int MaxRows = 1000;
@@ -81,6 +83,13 @@ public class StaffImporter : IStaffImporter
             if (worksheet == null)
             {
                 return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, new List<string> { "Tệp Excel không chứa trang tính (sheet) nào." });
+            }
+            if (HasFormerUsernameColumn(worksheet))
+            {
+                return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, new List<string>
+                {
+                    "Tệp Excel theo mẫu cũ (có cột Tên đăng nhập). Tài khoản đăng nhập bằng email, không còn tên đăng nhập: vui lòng tải Mẫu Excel mới và nhập lại dữ liệu."
+                });
             }
             // The cells are read by position: the header row must name the template columns in order (IMP-F04)
             var headerErrors = ImportTemplateHeader.Check(worksheet, TemplateColumns);
@@ -159,7 +168,6 @@ public class StaffImporter : IStaffImporter
             var role = roles.First(r => r.Name == RoleLabels[row.Role.Normalize(System.Text.NormalizationForm.FormC)]);
             var user = new User
             {
-                Username = row.Username,
                 FullName = row.FullName,
                 Email = row.Email,
                 PhoneNumber = string.IsNullOrWhiteSpace(row.PhoneNumber) ? null : row.PhoneNumber.Trim(),
@@ -203,7 +211,7 @@ public class StaffImporter : IStaffImporter
             nameof(User),
             null,
             null,
-            new { result.CreatedCount, result.SkippedCount, request.EnableNow, Usernames = created.Select(u => u.Username) },
+            new { result.CreatedCount, result.SkippedCount, request.EnableNow, Emails = created.Select(u => u.Email) },
             null,
             cancellationToken);
         // One save: every account of the file is created, or none is
@@ -216,7 +224,7 @@ public class StaffImporter : IStaffImporter
                 if (!await _accountLinks.SendActivationLinkAsync(user, cancellationToken))
                 {
                     result.ActivationLinksNotSent.Add(user.Email);
-                    rows.FirstOrDefault(r => r.Username == user.Username)?.Messages.Add(
+                    rows.FirstOrDefault(r => r.Email == user.Email)?.Messages.Add(
                         ImportMessageDto.Warning(ColEmail, user.Email, SystemMessages.MSG59.Content, SystemMessages.MSG59.Code));
                 }
             }
@@ -245,8 +253,8 @@ public class StaffImporter : IStaffImporter
         ws.Row(1).Style.Font.Bold = true;
         var samples = new[]
         {
-            new[] { "nguyenvana", "Nguyễn Văn An", "nguyenvana@truong.edu.vn", "0912345678", "Giáo viên", "GV101", "Giáo viên chủ nhiệm", "Tổ 1" },
-            new[] { "tranthibinh", "Trần Thị Bình", "tranthibinh@truong.edu.vn", "", "Giáo vụ / Văn phòng", "", "", "" },
+            new[] { "Nguyễn Văn An", "nguyenvana@truong.edu.vn", "0912345678", "Giáo viên", "GV101", "Giáo viên chủ nhiệm", "Tổ 1" },
+            new[] { "Trần Thị Bình", "tranthibinh@truong.edu.vn", "", "Giáo vụ / Văn phòng", "", "", "" },
         };
         for (var r = 0; r < samples.Length; r++)
         {
@@ -282,7 +290,7 @@ public class StaffImporter : IStaffImporter
             RowNumber = r.RowNumber,
             Values = new List<string>
             {
-                r.Username, r.FullName, r.Email, r.PhoneNumber ?? string.Empty, r.Role,
+                r.FullName, r.Email, r.PhoneNumber ?? string.Empty, r.Role,
                 r.StaffCode ?? string.Empty, r.Position ?? string.Empty, r.Department ?? string.Empty
             },
             Messages = r.Messages
@@ -302,14 +310,13 @@ public class StaffImporter : IStaffImporter
             rows.Add(new StaffImportRowDto
             {
                 RowNumber = r,
-                Username = values[0],
-                FullName = UnicodeText.Nfc(values[1])!, // OVR-16: the name in the composed Unicode form (NFC)
-                Email = values[2],
-                PhoneNumber = values[3].Length == 0 ? null : values[3],
-                Role = values[4],
-                StaffCode = values[5].Length == 0 ? null : values[5],
-                Position = values[6].Length == 0 ? null : values[6],
-                Department = values[7].Length == 0 ? null : values[7],
+                FullName = UnicodeText.Nfc(values[0])!, // OVR-16: the name in the composed Unicode form (NFC)
+                Email = values[1],
+                PhoneNumber = values[2].Length == 0 ? null : values[2],
+                Role = values[3],
+                StaffCode = values[4].Length == 0 ? null : values[4],
+                Position = values[5].Length == 0 ? null : values[5],
+                Department = values[6].Length == 0 ? null : values[6],
             });
         }
         return rows;
@@ -322,29 +329,22 @@ public class StaffImporter : IStaffImporter
     private async Task CheckRowsAsync(List<StaffImportRowDto> rows, CancellationToken ct)
     {
         var existing = await _unitOfWork.Repository<User>().Query()
-            .Select(u => new { u.Username, u.Email })
+            .Select(u => u.Email)
             .ToListAsync(ct);
-        var usernamesInSystem = existing.Select(u => u.Username.ToLowerInvariant()).ToHashSet();
-        var emailsInSystem = existing.Select(u => u.Email.ToLowerInvariant()).ToHashSet();
+        var emailsInSystem = existing.Select(email => email.ToLowerInvariant()).ToHashSet();
         var codesInSystem = (await _unitOfWork.Repository<StaffProfile>().Query().Select(s => s.StaffCode).ToListAsync(ct))
             .Select(c => c.ToLowerInvariant()).ToHashSet();
 
-        var usernamesInFile = new Dictionary<string, int>();
         var emailsInFile = new Dictionary<string, int>();
         var codesInFile = new Dictionary<string, int>();
 
         foreach (var row in rows)
         {
             var m = row.Messages;
-            row.Username = row.Username?.Trim() ?? string.Empty;
             row.FullName = row.FullName?.Trim() ?? string.Empty;
             row.Email = row.Email?.Trim() ?? string.Empty;
             row.Role = row.Role?.Trim() ?? string.Empty;
 
-            if (StudentValidationHelper.ValidateUsername(row.Username) is { } usernameError)
-            {
-                m.Add(ImportMessageDto.Error(ColUsername, row.Username, usernameError));
-            }
             if (row.FullName.Length == 0)
             {
                 m.Add(ImportMessageDto.Error(ColFullName, row.FullName, "Thiếu họ và tên."));
@@ -384,7 +384,6 @@ public class StaffImporter : IStaffImporter
             // Duplicates: in the system, then earlier in the same file
             var fieldErrors = m.Count(x => x.Severity == ImportSeverities.Error);
             var duplicate = false;
-            duplicate |= CheckUnique(m, ColUsername, row.Username, usernamesInSystem, usernamesInFile, row.RowNumber, "Tên đăng nhập");
             duplicate |= CheckUnique(m, ColEmail, row.Email, emailsInSystem, emailsInFile, row.RowNumber, "Email");
             if (!string.IsNullOrWhiteSpace(row.StaffCode))
             {
@@ -398,6 +397,20 @@ public class StaffImporter : IStaffImporter
                 : duplicate && fieldErrors == 0 ? ImportRowOutcomes.Duplicate
                 : ImportRowOutcomes.Error;
         }
+    }
+
+    /// <summary>True when a header cell of the first row is the former "Tên đăng nhập" column (with or without "(*)").</summary>
+    private static bool HasFormerUsernameColumn(IXLWorksheet worksheet)
+    {
+        foreach (var cell in worksheet.Row(1).CellsUsed())
+        {
+            var header = cell.GetString().Trim().Normalize(System.Text.NormalizationForm.FormC);
+            if (header.StartsWith(FormerUsernameHeader, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void CheckOptionalText(List<ImportMessageDto> m, string column, string? value, string label, int max)

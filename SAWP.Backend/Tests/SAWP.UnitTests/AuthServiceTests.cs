@@ -123,7 +123,6 @@ public class AuthServiceTests : TestBase
         var user = new User
         {
             Id = 5,
-            Username = "teacher_parent",
             FullName = "Nguyen Van A",
             Email = "a@school.edu.vn",
             PhoneNumber = "0901234567",
@@ -172,7 +171,6 @@ public class AuthServiceTests : TestBase
         result.Success.Should().BeTrue();
         result.Data.Should().NotBeNull();
         result.Data!.UserId.Should().Be(5);
-        result.Data.Username.Should().Be("teacher_parent");
         result.Data.FullName.Should().Be("Nguyen Van A");
         result.Data.Email.Should().Be("a@school.edu.vn");
         result.Data.PhoneNumber.Should().Be("0901234567");
@@ -244,7 +242,6 @@ public class AuthServiceTests : TestBase
         var user = new User
         {
             Id = 7,
-            Username = "parent7",
             FullName = "Ten Cu",
             Email = "cu@school.edu.vn",
             PhoneNumber = "0900000000",
@@ -310,7 +307,6 @@ public class AuthServiceTests : TestBase
         var user = new User
         {
             Id = 8,
-            Username = "staff8",
             FullName = "Can Bo Cu",
             Email = "canbo@school.edu.vn",
             PhoneNumber = "0911111111",
@@ -358,7 +354,6 @@ public class AuthServiceTests : TestBase
     private static User CreateUser(string passwordHash) => new()
     {
         Id = 7,
-        Username = "teacher1",
         Email = "teacher1@sawp.edu.vn",
         FullName = "Teacher One",
         PasswordHash = passwordHash,
@@ -374,10 +369,10 @@ public class AuthServiceTests : TestBase
         // Arrange: correct password, but only Active accounts may sign in (BR-01, BR-63)
         var user = CreateUser(BCrypt.Net.BCrypt.HashPassword("Password@123", 4));
         user.Status = status;
-        UserRepoMock.Setup(r => r.GetByUsernameOrEmailWithRolesAsync("teacher1", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("teacher1@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
         // Act
-        var result = await _authService.LoginAsync(new LoginRequestDto { Username = "teacher1", Password = "Password@123" });
+        var result = await _authService.LoginAsync(new LoginRequestDto { Email = "teacher1@sawp.edu.vn", Password = "Password@123" });
 
         // Assert
         result.Success.Should().BeFalse();
@@ -388,7 +383,7 @@ public class AuthServiceTests : TestBase
     public async Task UpdateProfileAsync_WhenAttemptingSelfEmailChange_ReturnsMSG10()
     {
         // Arrange: BR-69 (BUG-SEC-05) - users cannot change their own login email
-        var user = new User { Id = 7, Username = "parent7", FullName = "Ten Moi", Email = "a@school.edu.vn", Status = AccountStatus.Active };
+        var user = new User { Id = 7, FullName = "Ten Moi", Email = "a@school.edu.vn", Status = AccountStatus.Active };
         var users = new List<User> { user };
         UserRepoMock.Setup(r => r.Query()).Returns(() => users.BuildMock());
 
@@ -407,10 +402,10 @@ public class AuthServiceTests : TestBase
     {
         // Arrange
         var user = CreateUser(BCrypt.Net.BCrypt.HashPassword("Password@123", 4));
-        UserRepoMock.Setup(r => r.GetByUsernameOrEmailWithRolesAsync("teacher1", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("teacher1@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
         // Act
-        var result = await _authService.LoginAsync(new LoginRequestDto { Username = "teacher1", Password = "Password@123" });
+        var result = await _authService.LoginAsync(new LoginRequestDto { Email = "teacher1@sawp.edu.vn", Password = "Password@123" });
 
         // Assert
         result.Success.Should().BeTrue();
@@ -424,10 +419,10 @@ public class AuthServiceTests : TestBase
     {
         // Arrange: the stored value equals the typed password but is plain text
         var user = CreateUser(storedValue);
-        UserRepoMock.Setup(r => r.GetByUsernameOrEmailWithRolesAsync("teacher1", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("teacher1@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
         // Act
-        var result = await _authService.LoginAsync(new LoginRequestDto { Username = "teacher1", Password = typedPassword });
+        var result = await _authService.LoginAsync(new LoginRequestDto { Email = "teacher1@sawp.edu.vn", Password = typedPassword });
 
         // Assert
         result.Success.Should().BeFalse();
@@ -482,7 +477,6 @@ public class AuthServiceTests : TestBase
     private static User UserWithRole(int id, string email, string role, AccountStatus status, string passwordHash = "") => new()
     {
         Id = id,
-        Username = "user" + id,
         Email = email,
         FullName = "User " + id,
         PasswordHash = passwordHash,
@@ -738,9 +732,9 @@ public class AuthServiceTests : TestBase
     {
         var user = CreateUser(string.Empty);
         user.Status = AccountStatus.PendingActivation;
-        UserRepoMock.Setup(r => r.GetByUsernameOrEmailWithRolesAsync("teacher1@school.vn", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("teacher1@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
-        var result = await _authService.LoginAsync(new LoginRequestDto { Username = "teacher1@school.vn", Password = "anything" });
+        var result = await _authService.LoginAsync(new LoginRequestDto { Email = "teacher1@sawp.edu.vn", Password = "anything" });
 
         result.Code.Should().Be(SystemMessages.MSG03.Code);
     }
@@ -751,9 +745,9 @@ public class AuthServiceTests : TestBase
         var user = CreateUser(BCrypt.Net.BCrypt.HashPassword("Temp@12345", 4));
         user.MustChangePassword = true;
         user.SessionVersion = 3;
-        UserRepoMock.Setup(r => r.GetByUsernameOrEmailWithRolesAsync("teacher1", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("teacher1@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
-        var result = await _authService.LoginAsync(new LoginRequestDto { Username = "teacher1", Password = "Temp@12345" });
+        var result = await _authService.LoginAsync(new LoginRequestDto { Email = "teacher1@sawp.edu.vn", Password = "Temp@12345" });
 
         result.Success.Should().BeTrue();
         result.Data!.MustChangePassword.Should().BeTrue();
@@ -800,7 +794,6 @@ public class AuthServiceTests : TestBase
         var user = new User
         {
             Id = 7,
-            Username = "parent1",
             FullName = "Phụ huynh Một",
             Email = "parent1@school.edu.vn",
             PhoneNumber = "0900000000",
@@ -828,6 +821,25 @@ public class AuthServiceTests : TestBase
         user.FullName.Should().Be("Phụ huynh Một");
         user.PhoneNumber.Should().Be("0900000000");
         user.Guardian!.Address.Should().Be("Hà Nội");
+        UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    // OVR-16: a user's own profile name follows the same person-name rule as every other name in SAWP
+    [Theory]
+    [InlineData("An")]                          // one word
+    [InlineData("Cô Nguyễn Mai Hương (GVCN)")] // a role in brackets is not part of a name
+    [InlineData("Nguyễn  Mai Hương")]           // two spaces in a row
+    public async Task OVR16_UpdateProfile_NameBreaksTheRule_IsRefused_NothingSaved(string name)
+    {
+        var user = new User { Id = 7, FullName = "Nguyễn Mai Hương", Email = "a@school.edu.vn", Status = AccountStatus.Active };
+        var users = new List<User> { user };
+        UserRepoMock.Setup(r => r.Query()).Returns(() => users.BuildMock());
+
+        var result = await _authService.UpdateProfileAsync(7, new UpdateProfileRequestDto { FullName = name });
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().ContainSingle().Which.Should().StartWith("Trường họ và tên");
+        user.FullName.Should().Be("Nguyễn Mai Hương");
         UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 }

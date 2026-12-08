@@ -31,6 +31,7 @@ import {
   validatePhoneNumber,
 } from '../../utils/validation';
 import type { UserProfile } from '../../types/profile.types';
+import NameCaseHint from '../../components/common/NameCaseHint';
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -100,7 +101,7 @@ export default function ProfilePage() {
     setSaving(true);
     try {
       const updated = await profileApi.updateProfile({
-        fullName: fullName.trim().replace(/\s+/g, ' '),
+        fullName: fullName.trim(), // OVR-16: trimmed only, never collapsed
         phoneNumber: phoneNumber.trim() || undefined,
         address: profile?.guardianProfile ? address.trim() || undefined : undefined,
         occupation: profile?.guardianProfile ? occupation.trim() || undefined : undefined,
@@ -178,7 +179,7 @@ export default function ProfilePage() {
         .slice(-2)
         .join('')
         .toUpperCase()
-    : profile.username.substring(0, 2).toUpperCase();
+    : profile.email.substring(0, 2).toUpperCase();
 
   const formattedJoinDate = profile.createdAt
     ? formatDDMMYYYY(profile.createdAt)
@@ -260,7 +261,7 @@ export default function ProfilePage() {
               {profile.fullName}
             </h2>
             <div style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)', marginBottom: 14, fontWeight: 600 }}>
-              @{profile.username}
+              {profile.email}
             </div>
 
             {/* Role Badges */}
@@ -407,6 +408,7 @@ export default function ProfilePage() {
                       fontWeight: 700,
                     }}
                   />
+                  <NameCaseHint value={fullName} onAccept={setFullName} />
                 </div>
               </div>
 

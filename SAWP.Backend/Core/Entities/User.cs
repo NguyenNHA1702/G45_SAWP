@@ -5,9 +5,7 @@ namespace Core.Entities;
 public class User
 {
     public int Id { get; set; }
-    public string Username { get; set; } = string.Empty;
-
-    /// <summary>Login email: required and unique (BR-64). Not the guardian record's contact email.</summary>
+    /// <summary>Login email, the only sign-in name (OVR-09): required and unique (BR-64). Not the guardian record's contact email.</summary>
     public string Email { get; set; } = string.Empty;
 
     /// <summary>When <see cref="Email"/> was verified through an emailed link (UTC); null = not verified yet.</summary>

@@ -139,17 +139,17 @@ On every start the API applies pending migrations and seeds the roles. What else
 | `Jwt:Key` (signs login tokens) | Taken from `appsettings.Development.json` | **Required**, at least 32 bytes, e.g. `Jwt__Key=$(openssl rand -base64 48)`. The app stops if it is missing. |
 | `AccountLinks:FrontendOrigins` (addresses of the web client that emailed links may use; the first is the default) | `["http://localhost:5173"]` | **Required**, e.g. `AccountLinks__FrontendOrigins__0=https://sawp.example.edu.vn`, `AccountLinks__FrontendOrigins__1=https://sawp.truong.vn`. The app stops if the list is empty or an entry is not `http(s)://host[:port]`. Set `AllowedHosts` to the same host names (e.g. `AllowedHosts=sawp.example.edu.vn;sawp.truong.vn`) so other `Host` headers are rejected. |
 | `Seed:DemoData` | Always seeded (demo accounts use `Password@123`) | `false` by default. Set `true` only on a demo server, never in production. |
-| `Seed:Admin:Username`, `Seed:Admin:Email`, `Seed:Admin:Password` | Not needed (the demo `admin` exists) | Creates the first Admin account while none exists. The password must meet the password policy. |
+| `Seed:Admin:Email`, `Seed:Admin:Password` | Not needed (the demo `admin@sawp.edu.vn` exists) | Creates the first Admin account while none exists. The password must meet the password policy. |
 
 First production start:
 
-1. Set `Jwt__Key`, `Seed__Admin__Username`, `Seed__Admin__Email` and `Seed__Admin__Password` as environment variables
+1. Set `Jwt__Key`, `Seed__Admin__Email` and `Seed__Admin__Password` as environment variables
    (or in a secret store). Never put them in a committed file.
 2. Start the API. The log shows `Created the first admin account ...`.
 3. Remove `Seed__Admin__Password` and restart. Log in as that admin and create the other accounts in the app.
 
-> **Note:** the username is being removed (OVR-09 in [docs/srs-overrides.md](docs/srs-overrides.md)); users sign
-> in with their email address. `Seed:Admin:Username` is still required today and will be dropped with it.
+> **Note:** there is no username (OVR-09 in [docs/srs-overrides.md](docs/srs-overrides.md)): every user, the first
+> Admin included, signs in with their email address.
 
 If no Admin exists and `Seed:Admin` is not set, the log warns `No admin account exists ...`.
 

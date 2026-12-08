@@ -131,7 +131,7 @@ public class AdminController : BaseApiController
 
     // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
     // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
-    /// <summary>Staff import template (design C): 8 columns and a sheet listing the accepted role labels.</summary>
+    /// <summary>Staff import template (design C): 7 columns (no username, OVR-09) and a sheet listing the accepted role labels.</summary>
     [HttpGet("staff/import/template")]
     [Authorize(Roles = "Admin")]
     public IActionResult DownloadStaffImportTemplate()

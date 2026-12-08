@@ -37,7 +37,7 @@ public sealed class DemoSeedData
     public sealed class GuardianSpec { public string? Occupation { get; set; } public string? Address { get; set; } }
     public sealed class AccountSpec
     {
-        public string Username { get; set; } = ""; public string Email { get; set; } = ""; public string Role { get; set; } = "";
+        public string Email { get; set; } = ""; public string Role { get; set; } = "";
         public string Name { get; set; } = ""; public string? Phone { get; set; }
         public StaffSpec? Staff { get; set; } public GuardianSpec? Guardian { get; set; }
     }
@@ -106,6 +106,17 @@ public sealed class DemoSeedData
     }
 
     public static DateTime Date(string iso) => DateTime.ParseExact(iso, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    // Demo accounts the seed looks up by their email address, the sign-in name (OVR-09). The addresses are those of
+    // the accounts list in demo-data.yaml.
+    public const string Parent1Email = "parent1@gmail.com";
+    public const string Kitchen1Email = "kitchen1@sawp.edu.vn";
+
+    /// <summary>The email address of the demo homeroom teacher number <paramref name="number"/>, e.g. teacher1@sawp.edu.vn.</summary>
+    public static string TeacherEmail(int number)
+    {
+        return "teacher" + number + "@sawp.edu.vn";
+    }
 
     public int StudentCount => Classes.Sum(c => c.Students);
 

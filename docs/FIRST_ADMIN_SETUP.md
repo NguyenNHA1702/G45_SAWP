@@ -26,21 +26,21 @@ Yes → step 4 does nothing and the API starts normally. `Seed:Admin` is never u
 account. If `Seed:Admin:Password` is still set, the log warns you to remove it:
 `An admin account already exists, so Seed:Admin is ignored ...`
 
-**b) Is `Seed:Admin` set at all?** (Any of Username, Email or Password.)
+**b) Is `Seed:Admin` set at all?** (Email or Password.)
 No → step 4 does nothing and the API starts, but nobody can log in. The log warns:
-`No admin account exists. Set Seed:Admin:Username, ...`
+`No admin account exists. Set Seed:Admin:Email and Seed:Admin:Password ...`
 
 **c) Are the settings usable?** All three must hold, otherwise the API **stops** with the message shown, so
 you fix the setting and start it again:
 
 | Check | Message when it fails |
 | :--- | :--- |
-| Username, Email and Password are all set | `Seed:Admin: Username, Email and Password are all required ...` |
+| Email and Password are both set | `Seed:Admin: Email and Password are both required ...` |
 | Password meets the password policy | `Seed:Admin:Password must have at least 8 characters ...` |
-| No other account uses that username or email | `Seed:Admin: the username or email already belongs to another account.` |
+| No other account uses that email | `Seed:Admin: the email already belongs to another account.` |
 
 All three hold → step 4 creates one active account with the Admin role (password stored as a BCrypt hash),
-and the log says `Created the first admin account '<username>' from Seed:Admin ...`
+and the log says `Created the first admin account '<email>' from Seed:Admin ...`
 
 So the account is created exactly once. From then on question a) is always "yes": changing
 `Seed:Admin:Password` later does **not** change the account's password; use the app for that (section 4).
@@ -51,14 +51,9 @@ ASP.NET Core maps `Seed__Admin__Password` (environment variable) to `Seed:Admin:
 
 | Setting | Required | Notes |
 | :--- | :--- | :--- |
-| `Seed__Admin__Username` | Yes | Login name. Avoid `admin`: it is the name everyone guesses first. |
-| `Seed__Admin__Email` | Yes | A mailbox the responsible person reads. Must not belong to another account. |
+| `Seed__Admin__Email` | Yes | The sign-in name (OVR-09: there is no username) and a mailbox the responsible person reads. Must not belong to another account. Prefer a personal address over one everyone guesses, such as `admin@…`. |
 | `Seed__Admin__Password` | Yes | Password policy: at least 8 characters with an upper-case letter, a lower-case letter, a digit and a special character. Use a long generated password. |
-| `Seed__Admin__FullName` | No | Display name. Default `Quản trị viên Hệ thống`. |
-
-> **Note:** the username is being removed (OVR-09 in [srs-overrides.md](srs-overrides.md)); users sign in with
-> their email address. `Seed__Admin__Username` is still required today and will be dropped with it; the lockout
-> queries in section 5 will then look the account up by `Email`.
+| `Seed__Admin__FullName` | No | Display name. Default `Quản Trị Viên Hệ Thống`. Must follow the person-name rule (OVR-16 in [srs-overrides.md](srs-overrides.md): at least 2 words of Vietnamese letters, single spaces, no digits or brackets; OVR-17: each word starts with a capital letter); otherwise the API stops with `Seed:Admin:FullName is not a valid person name: …`. |
 
 The API also needs `Jwt__Key` (at least 32 bytes) in every environment except Development; without it the
 API stops before step 1. See "Startup Data and Secrets" in the [README](../README.md).
@@ -86,13 +81,12 @@ On the machine (or container) that runs the API:
    # /etc/sawp/api.env  (chmod 600, owned by the service user)
    ASPNETCORE_ENVIRONMENT=Production
    Jwt__Key=<generated key>
-   Seed__Admin__Username=<login name>
    Seed__Admin__Email=<email>
    Seed__Admin__Password=<password>
    ```
 
 3. Start the API and check the log for
-   `Created the first admin account '<login name>' from Seed:Admin.`
+   `Created the first admin account '<email>' from Seed:Admin.`
    If the API stopped instead, the log names the setting to fix (table in section 1).
 
 4. **Remove `Seed__Admin__Password`** (and the other `Seed__Admin__*` lines) from the environment file and
@@ -140,25 +134,25 @@ Step 4 never touches an existing Admin, so it cannot reset a forgotten password.
    API create a new first Admin:
 
    ```sql
-   -- Run against the SAWP database. Replace the login name.
+   -- Run against the SAWP database. Replace the email address.
    DELETE ur
    FROM UserRoles ur
    JOIN Users u ON u.Id = ur.UserId
    JOIN Roles r ON r.Id = ur.RoleId
-   WHERE u.Username = N'<locked login name>' AND r.Name = N'Admin';
+   WHERE u.Email = N'<locked account email>' AND r.Name = N'Admin';
    ```
 
    Make sure no other row with the Admin role is left, otherwise step 4 still sees an Admin:
 
    ```sql
-   SELECT u.Username, u.IsActive
+   SELECT u.Email, u.Status
    FROM Users u
    JOIN UserRoles ur ON ur.UserId = u.Id
    JOIN Roles r ON r.Id = ur.RoleId
    WHERE r.Name = N'Admin';
    ```
 
-   Then follow section 3 with a **different** username and email (the old account still holds them). Log in
+   Then follow section 3 with a **different** email (the old account still holds it). Log in
    as the new Admin, reset the old account's password or give it back the Admin role, and deactivate
    whichever account is no longer needed.
 

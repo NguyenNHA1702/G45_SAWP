@@ -24,7 +24,7 @@ public class AccountLinkServiceTests : TestBase
     private readonly Mock<IRequestOriginSource> _origins = new();
     private readonly List<VerificationToken> _tokens = new();
     private readonly AccountLinkService _service;
-    private readonly User _user = new() { Id = 7, Username = "gv07", FullName = "Giáo viên", Email = "gv07@school.vn" };
+    private readonly User _user = new() { Id = 7, FullName = "Giáo viên", Email = "gv07@school.vn" };
 
     public AccountLinkServiceTests()
     {

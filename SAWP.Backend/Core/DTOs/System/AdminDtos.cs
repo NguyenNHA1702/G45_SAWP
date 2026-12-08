@@ -11,7 +11,6 @@ public class RoleOptionDto
 public class AdminUserDto
 {
     public int Id { get; set; }
-    public string Username { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     [VietnameseText]
     public string FullName { get; set; } = string.Empty;
@@ -30,7 +29,6 @@ public class AdminUserDto
 
 public class CreateUserRequestDto
 {
-    public string Username { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     [VietnameseText]
     public string FullName { get; set; } = string.Empty;
@@ -148,13 +146,12 @@ public class AdminProfileLinkOptionDto
     public string FullName { get; set; } = string.Empty;
     public string? SecondaryInfo { get; set; }
     public int? LinkedUserId { get; set; }
-    public string? LinkedUsername { get; set; }
+    public string? LinkedUserEmail { get; set; }
 }
 
 public class AdminUserProfileLinkInfoDto
 {
     public int UserId { get; set; }
-    public string Username { get; set; } = string.Empty;
     [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;

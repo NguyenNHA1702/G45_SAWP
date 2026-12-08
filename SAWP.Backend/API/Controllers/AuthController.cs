@@ -119,7 +119,6 @@ public class AuthController : BaseApiController
         var userInfo = new
         {
             UserId = userId.Value,
-            Username = User.Identity?.Name ?? string.Empty,
             FullName = User.FindFirst("fullName")?.Value ?? string.Empty,
             Email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? string.Empty,
             Roles = roles

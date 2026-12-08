@@ -263,8 +263,8 @@ using (var scope = app.Services.CreateScope())
     {
         case FirstAdminResult.Created:
             app.Logger.LogWarning(
-                "Created the first admin account '{Username}' from {Section}. Remove {Section}:Password from the configuration now.",
-                firstAdmin!.Username, firstAdminSection, firstAdminSection);
+                "Created the first admin account '{Email}' from {Section}. Remove {Section}:Password from the configuration now.",
+                firstAdmin!.Email, firstAdminSection, firstAdminSection);
             break;
         case FirstAdminResult.AdminExists when !string.IsNullOrEmpty(firstAdmin?.Password):
             app.Logger.LogWarning(
@@ -273,9 +273,9 @@ using (var scope = app.Services.CreateScope())
             break;
         case FirstAdminResult.NotConfigured:
             app.Logger.LogWarning(
-                "No admin account exists. Set {Section}:Username, {Section}:Email and {Section}:Password " +
-                "(e.g. environment variables Seed__Admin__Username, Seed__Admin__Email, Seed__Admin__Password) to create one.",
-                firstAdminSection, firstAdminSection, firstAdminSection);
+                "No admin account exists. Set {Section}:Email and {Section}:Password " +
+                "(e.g. environment variables Seed__Admin__Email, Seed__Admin__Password) to create one.",
+                firstAdminSection, firstAdminSection);
             break;
     }
 }

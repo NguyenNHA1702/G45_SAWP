@@ -17,7 +17,6 @@ export interface RoleOptionDto {
 
 export interface AdminUserDto {
   id: number;
-  username: string;
   email: string;
   fullName: string;
   phoneNumber: string | null;
@@ -43,7 +42,6 @@ export interface AdminUserQuery {
 }
 
 export interface CreateUserPayload {
-  username: string;
   email: string;
   fullName: string;
   phoneNumber?: string;
@@ -132,12 +130,11 @@ export interface AdminProfileLinkOptionDto {
   fullName: string;
   secondaryInfo?: string | null;
   linkedUserId?: number | null;
-  linkedUsername?: string | null;
+  linkedUserEmail?: string | null;
 }
 
 export interface AdminUserProfileLinkInfoDto {
   userId: number;
-  username: string;
   fullName: string;
   email: string;
   roles: string[];

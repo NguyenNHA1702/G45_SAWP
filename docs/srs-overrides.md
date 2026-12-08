@@ -22,7 +22,7 @@ Rules for code changes:
 | [OVR-06](#ovr-06) | Class setup by file import into a Draft school year | 26/11/2026 | Built |
 | [OVR-07](#ovr-07) | Accounts are Disabled until the System Administrator enables them | 26/11/2026 | Partly built |
 | [OVR-08](#ovr-08) | Email address unique among enabled accounts only | 26/11/2026 | Built |
-| [OVR-09](#ovr-09) | Sign in with the email address, no username | 26/11/2026 | Partly built |
+| [OVR-09](#ovr-09) | Sign in with the email address, no username | 26/11/2026 | Built |
 | [OVR-10](#ovr-10) | Contact note instead of the absence notice | 28/11/2026 | Built |
 | [OVR-11](#ovr-11) | No guardian ID number; guardian records matched by email only | 06/12/2026 | Built |
 | [OVR-12](#ovr-12) | Several contacts per child, one managing Parent account | 08/12/2026 | Partly built (step 1) |
@@ -30,6 +30,7 @@ Rules for code changes:
 | [OVR-14](#ovr-14) | One standard lunch, no meal types, diets or allergy tracking | 08/12/2026 | Not built |
 | [OVR-15](#ovr-15) | A student always has a guardian with name, relationship, address and phone or email | 08/12/2026 | Built |
 | [OVR-16](#ovr-16) | Person names: Vietnamese letters and single spaces only | 08/12/2026 | Built |
+| [OVR-17](#ovr-17) | Person names: each word starts with a capital letter; the fix is offered, never applied silently | 08/12/2026 | Built |
 
 ---
 
@@ -129,17 +130,18 @@ enabled accounts only.
 (BR-01); MSG02 is "Email hoặc mật khẩu không chính xác." Before a staff account is created, the school provides a
 personal email address for that person (no shared or placeholder addresses).
 
-- Code: partly built – sign-in accepts the email address, but the `Username` column and username lookups still exist.
-- **The username is being removed.** Do not build anything new on it: no new `Username` property, column, form
-  field, import column, lookup, message or email value. Identify an account by its email address (or its id). What
-  still uses the username and goes when OVR-09 is finished:
-  - `Users.Username` (column and unique index) and `User.Username`;
-  - sign-in: `LoginRequestDto.Username` (it already accepts an email), `GetByUsernameOrEmailWithRolesAsync`, the
-    `username` field the login page sends the email in, and the DTO's "Vui lòng nhập tên đăng nhập." required message;
-  - the JWT name claim (`ClaimTypes.Name`) and the `Username` of the login and profile responses;
-  - the account form and the account list (Admin), the staff import's "Tên đăng nhập" column (import-spec D9);
-  - `Seed:Admin:Username` (first Admin) and the demo accounts' usernames;
-  - the activation email's `{{Username}}` value and the username shown in the audit log.
+- Code: built 08/12/2026. Migration `RemoveUsername` drops `Users.Username` and its unique index. What changed:
+  - sign-in: `LoginRequestDto.Email` (required message "Vui lòng nhập email."), `GetByEmailWithRolesAsync`; the
+    login page sends `email`;
+  - the JWT has no name claim; the login, current-user and profile responses carry the email address instead;
+  - the account form (System Administrator) has no username field, and an email already used by any account is
+    refused; the account and staff lists, the audit log and the profile page show the email address;
+  - the staff import template has 7 columns (no "Tên đăng nhập", import-spec D9); a file in the old layout is refused
+    with a reason (MSG41);
+  - the first Admin needs only `Seed:Admin:Email` and `Seed:Admin:Password`; the demo accounts are found by email;
+  - the activation email (MSG92) names the account by its email address (`{{Email}}`).
+- Do not bring a username back: identify an account by its email address (or its id). `Smtp:Username` is the mail
+  server's login and stays.
 
 ## OVR-10
 
@@ -265,7 +267,7 @@ In scope (checked):
    it), and the importers convert the name and address cells. Checks, comparisons and stored values then see one
    form, and the length counts letters, not marks. This invisible conversion is the one change SAWP makes to typed
    text.
-   **Every other field is read exactly as typed** – codes, emails, phones, usernames, passwords, tokens: NFC also maps
+   **Every other field is read exactly as typed** – codes, emails, phones, passwords, tokens: NFC also maps
    a few look-alike characters to ASCII (the Kelvin sign U+212A becomes "K"), which would let an invalid student code
    pass its check. Gender and relationship cells are matched in either form and saved as fixed values. Database
    searches find text in either form anyway (the collation treats both forms as equal).
@@ -278,11 +280,51 @@ Out of scope (refused; the school types the closest supported form):
 - Apostrophes and hyphens, e.g. the Ê Đê prefix "H'Hen Niê": typed "H Hen Niê", as official records also do.
 - Letters of other alphabets and foreign names (ü, ñ, Cyrillic, Chinese …): typed without them ("Muller Hans").
 - Names longer than 100 characters.
-- Letter case: kept as typed; automatic capitalisation is a separate open question (import spec D7).
+- Letter case: decided separately in [OVR-17](#ovr-17) (each word starts with a capital letter).
 - Names stored before this change are not converted or re-checked until someone edits them (database searches find
   them in either form).
 
 - Code: `StudentValidationHelper.ValidateFullName` and `VietnameseLetters`; `Core/Common/UnicodeText.cs` (`Nfc`,
   `NfcStringJsonConverter`, `VietnameseTextAttribute`); the importers' name and address cells; frontend `validatePersonFullName` (`utils/validation.ts`), which the
   student detail form uses too. Every form and import calls these.
+- Where the rule is checked (each with a unit test; the forms also in the browser spec of person names):
+
+  | Name | Backend | Frontend |
+  |---|---|---|
+  | Student | `StudentService` create, edit, duplicate resolution; `StudentImporter` | create-student form, student detail form |
+  | Guardian | `StudentService` guardian input (create student, add guardian) and contact edit; `StudentImporter` | create-student form, guardian section (`guardianFieldErrors`) |
+  | Staff account | `AdminService.CreateUserAsync`; `StaffImporter` | account form (System Administrator) |
+  | Own profile (every role, Parent included) | `AuthService.UpdateProfileAsync` | profile page |
+  | First Admin | `DbInitializer.SeedFirstAdminAsync` (`Seed:Admin:FullName`; start-up stops with an error) | – |
+
+  Not a name entry: the class import's optional name cell is only compared with the stored name (IMP-C06), and a
+  Parent account takes the name of its guardian record, which was checked when the record was saved.
+- Every path stores the name trimmed only; no path collapses spaces inside a name.
 - MSG103 ("2 đến 100 ký tự") is no longer used for names; the SRS messages are to be updated.
+
+## OVR-17
+
+**Person names: each word starts with a capital letter** (decided 08/12/2026; settles import spec D7; adds to
+OVR-16). Applies to every person name that OVR-16 covers, in every form, import and API request.
+
+1. **Rule.** Each word of a name starts with an upper-case letter and the rest of the word is lower case:
+   "Nguyễn Văn An". This is how birth certificates and school records write names. A one-letter word is a capital
+   letter ("Lê Y", "Như Ý", "H Hen Niê"). Checked by comparing each word with the same word written with its first
+   letter upper-cased and the rest lower-cased; the .NET and browser case conversions are correct for every Vietnamese
+   letter, đ/Đ included.
+2. **Refused, with the fix offered.** A name that breaks the rule is refused with the reason and the suggested form
+   (e.g. "nguyễn văn AN" → "Nguyễn Văn An"). The form shows the suggestion and saves it only when the user accepts it.
+   SAWP never capitalises a name silently: values are checked as typed (import spec IMP-G01).
+3. **Imports.** The row is an error whose message gives the suggested form. Office Staff correct the file, as for any
+   other row error.
+4. **Existing names** are not re-checked until someone edits them (as in OVR-16).
+
+- Code: built. The case check is the last check of `StudentValidationHelper.ValidateFullName` and of the frontend
+  `validatePersonFullName`, so every path of OVR-16 (forms, imports, API, first admin) applies it.
+  `SuggestNameCapitalisation` (backend) and `suggestNameCapitalisation` / `nameCapitalisationSuggestion` (frontend)
+  give the suggested form. `components/common/NameCaseHint.tsx` shows it under each name field (student create and
+  edit, guardian on the create form, guardian add and contact edit, staff account, profile) with a button that puts it
+  into the field; nothing changes until the user clicks it. The default first-admin name and the demo data follow the
+  rule ("Quản Trị Viên Hệ Thống").
+- Message: "{Trường} phải viết hoa chữ cái đầu của mỗi từ (gợi ý: {tên đã viết hoa})."; the SRS message list is to be
+  updated.

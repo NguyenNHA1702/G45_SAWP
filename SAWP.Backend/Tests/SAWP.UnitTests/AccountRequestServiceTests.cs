@@ -38,10 +38,10 @@ public class AccountRequestServiceTests : TestBase
 
     public AccountRequestServiceTests()
     {
-        _users.Add(new User { Id = AdminId, Username = "admin", Email = "admin@school.vn", FullName = "Admin", Status = AccountStatus.Active, UserRoles = { new() { Role = AdminRole } } });
-        _users.Add(new User { Id = OfficeId, Username = "office1", Email = "office@school.vn", FullName = "Giáo vụ", Status = AccountStatus.Active, UserRoles = { new() { Role = new Role { Name = "OfficeStaff" } } } });
-        _users.Add(new User { Id = 4, Username = "teacher1", Email = "teacher@school.vn", FullName = "GV", Status = AccountStatus.Active, UserRoles = { new() { Role = TeacherRole } } });
-        _users.Add(new User { Id = 5, Username = "ph_old", Email = "used@example.com", FullName = "PH cũ", Status = AccountStatus.Active, UserRoles = { new() { Role = ParentRole } } });
+        _users.Add(new User { Id = AdminId, Email = "admin@school.vn", FullName = "Admin", Status = AccountStatus.Active, UserRoles = { new() { Role = AdminRole } } });
+        _users.Add(new User { Id = OfficeId, Email = "office@school.vn", FullName = "Giáo vụ", Status = AccountStatus.Active, UserRoles = { new() { Role = new Role { Name = "OfficeStaff" } } } });
+        _users.Add(new User { Id = 4, Email = "teacher@school.vn", FullName = "GV", Status = AccountStatus.Active, UserRoles = { new() { Role = TeacherRole } } });
+        _users.Add(new User { Id = 5, Email = "used@example.com", FullName = "PH cũ", Status = AccountStatus.Active, UserRoles = { new() { Role = ParentRole } } });
 
         SetupRepository(_users);
         UserRepoMock.Setup(r => r.Query()).Returns(() => _users.BuildMock());
@@ -169,7 +169,7 @@ public class AccountRequestServiceTests : TestBase
         result.Code.Should().Be(SystemMessages.MSG61.Code);
         result.Data!.AccountsCreated.Should().Be(2);
         var created = _users.Single(u => u.Email == "a@example.com");
-        created.Username.Should().Be("a@example.com", "the guardian's email is the login");
+        created.Email.Should().Be("a@example.com", "the guardian's email is the sign-in name (OVR-09)");
         created.Status.Should().Be(AccountStatus.PendingActivation);
         created.PasswordHash.Should().BeEmpty("BR-63: no password until activation");
         created.UserRoles.Should().ContainSingle(r => r.RoleId == ParentRole.Id);
@@ -230,7 +230,7 @@ public class AccountRequestServiceTests : TestBase
         var late = AddGuardian(11, "late@example.com");
         var request = AddSubmittedRequest(1, AddGuardian(10, "a@example.com"), late);
         // The address was taken by another account after the request was sent
-        _users.Add(new User { Id = 9, Username = "x", Email = "late@example.com", FullName = "X", UserRoles = { new() { Role = ParentRole } } });
+        _users.Add(new User { Id = 9, Email = "late@example.com", FullName = "X", UserRoles = { new() { Role = ParentRole } } });
 
         var result = await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { ApproveAllValid = true });
 
@@ -305,7 +305,6 @@ public class AccountRequestServiceTests : TestBase
 
         ok.Success.Should().BeTrue();
         user.Email.Should().Be("dung@example.com");
-        user.Username.Should().Be("dung@example.com");
         g.Email.Should().Be("dung@example.com");
         _links.Verify(l => l.SendActivationLinkAsync(user, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
@@ -350,7 +349,6 @@ public class AccountRequestServiceTests : TestBase
         _users.Add(new User
         {
             Id = 999,
-            Username = "old_ph@example.com",
             Email = "old_ph@example.com",
             FullName = "Old Deactivated",
             Status = AccountStatus.Deactivated,

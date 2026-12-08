@@ -58,10 +58,10 @@ public class StudentImporterTests : TestBase
         using var stream = CreateExcelStream(ws =>
         {
             ws.Cell(2, 1).Value = "HS001";
-            ws.Cell(2, 2).Value = "nguyen van a";
+            ws.Cell(2, 2).Value = "Nguyen Van A";
             ws.Cell(2, 3).Value = "15/05/2018";
             ws.Cell(2, 4).Value = "Nam";
-            ws.Cell(2, 5).Value = "nguyen van bo";
+            ws.Cell(2, 5).Value = "Nguyen Van Bo";
             ws.Cell(2, 6).Value = "0901234567";
             ws.Cell(2, 7).Value = "Bố";
             ws.Cell(2, 8).Value = "nguyenvanbo@example.com";
@@ -76,8 +76,8 @@ public class StudentImporterTests : TestBase
         result.Success.Should().BeTrue();
         result.Data.Should().HaveCount(1);
         result.Data![0].StudentCode.Should().Be("HS001");
-        result.Data[0].FullName.Should().Be("nguyen van a", "values are kept as typed");
-        result.Data[0].GuardianName.Should().Be("nguyen van bo");
+        result.Data[0].FullName.Should().Be("Nguyen Van A", "values are kept as typed");
+        result.Data[0].GuardianName.Should().Be("Nguyen Van Bo");
         result.Data[0].ResidentialArea.Should().Be("Số 12 Phố Huế, Hà Nội");
         result.Data[0].IsValid.Should().BeTrue();
         result.Data[0].IsDuplicate.Should().BeFalse();
@@ -536,7 +536,7 @@ public class StudentImporterTests : TestBase
                 ws.Cell(r, 8).Value = email; ws.Cell(r, 9).Value = addr;
             }
             // Valid dd/MM/yyyy -> must NOT swap day/month; the name is kept as typed
-            PutFull(2, "HS2401", "nguyen van an", "01/06/2020", "Nam", "nguyen van bo", "0901234567", "Bố", "bo@example.com", "Hà Nội");
+            PutFull(2, "HS2401", "Nguyen Van An", "01/06/2020", "Nam", "Nguyen Van Bo", "0901234567", "Bố", "bo@example.com", "Hà Nội");
             // Invalid DOB "abc"
             PutFull(3, "HS2402", "Tran Thi B", "abc", "Nữ", "Tran Van Bo", "0901234568", "Bố", "bo2@example.com", "Hà Nội");
             // Future DOB 2030
@@ -564,7 +564,7 @@ public class StudentImporterTests : TestBase
         var rows = result.Data!;
 
         rows[0].IsValid.Should().BeTrue();
-        rows[0].FullName.Should().Be("nguyen van an", "values are kept as typed, never re-capitalized");
+        rows[0].FullName.Should().Be("Nguyen Van An", "values are kept as typed, never re-capitalized");
         rows[0].DateOfBirth.Should().Be("2020-06-01"); // 01/06/2020 must be June 1, NOT Jan 6!
         rows[1].IsValid.Should().BeFalse(); // abc
         rows[2].IsValid.Should().BeFalse(); // 2030 future
@@ -602,15 +602,15 @@ public class StudentImporterTests : TestBase
     public async Task Rule_Import_StoresValuesAsTyped_TrimmedOnly()
     {
         var (_, guardians, _) = SetupImport();
-        var row = Row("HS952", " Lê văn bố ", email: " leb@example.com ");
-        row.FullName = "nguyễn văn an";
+        var row = Row("HS952", " Lê Văn Bố ", email: " leb@example.com ");
+        row.FullName = "Nguyễn Văn An";
 
         await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto { SchoolYearId = 1, ValidRows = new List<ImportStudentRowDto> { row } });
 
         var g = guardians.Should().ContainSingle().Subject;
         g.Email.Should().Be("leb@example.com", "trimmed only");
-        g.FullName.Should().Be("Lê văn bố", "names are not re-capitalized");
-        StudentRepoMock.Verify(r => r.AddAsync(It.Is<Student>(st => st.FullName == "nguyễn văn an" && st.StudentCode == "HS952"), It.IsAny<CancellationToken>()), Times.Once);
+        g.FullName.Should().Be("Lê Văn Bố", "trimmed only");
+        StudentRepoMock.Verify(r => r.AddAsync(It.Is<Student>(st => st.FullName == "Nguyễn Văn An" && st.StudentCode == "HS952"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

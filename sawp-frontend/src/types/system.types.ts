@@ -1,7 +1,7 @@
 export interface AuditLogDto {
   id: number;
   userId: number | null;
-  username: string | null;
+  userEmail: string | null;
   userFullName: string | null;
   action: string;
   entityName: string;

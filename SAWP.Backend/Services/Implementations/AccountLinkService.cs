@@ -154,7 +154,7 @@ public class AccountLinkService : IAccountLinkService
             ? EmailTemplateRenderer.Render(EmailTemplates.Activation, new Dictionary<string, string>
             {
                 ["FullName"] = user.FullName,
-                ["Username"] = user.Username,
+                ["Email"] = user.Email,
                 ["Link"] = link,
                 ["Hours"] = _options.ActivationHours.ToString()
             })

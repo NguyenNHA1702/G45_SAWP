@@ -122,7 +122,7 @@ public class AuditService : IAuditService
                 x.EntityName.ToLower().Contains(q) ||
                 (x.EntityId != null && x.EntityId.ToLower().Contains(q)) ||
                 (x.NewValues != null && x.NewValues.ToLower().Contains(qInValues)) ||
-                (x.User != null && (x.User.Username.ToLower().Contains(q) || x.User.FullName.ToLower().Contains(q))));
+                (x.User != null && (x.User.Email.ToLower().Contains(q) || x.User.FullName.ToLower().Contains(q))));
         }
 
         if (filter.FromDate.HasValue)
@@ -148,7 +148,7 @@ public class AuditService : IAuditService
             {
                 Id = x.Id,
                 UserId = x.UserId,
-                Username = x.User != null ? x.User.Username : null,
+                UserEmail = x.User != null ? x.User.Email : null,
                 UserFullName = x.User != null ? x.User.FullName : null,
                 Action = x.Action,
                 EntityName = x.EntityName,

@@ -71,13 +71,13 @@ UsersManagementPage ─► StaffImportModal ─► adminApi ─► AdminControll
 | Step | UI | UI code | API call | Controller | Service | Database |
 |---|---|---|---|---|---|---|
 | Template | "Tải tệp mẫu" | `StaffImportModal.handleTemplate` → `adminApi.downloadStaffImportTemplate()` | `GET /api/admin/staff/import/template` | `AdminController.DownloadStaffImportTemplate` | `StaffImporter.GenerateTemplate` (8 columns; sheet "HuongDan" lists the accepted role labels) | – |
-| Preview | "Chọn tệp Excel (.xlsx)" | `StaffImportModal.handleFile` → `adminApi.previewStaffImport(file)` | `POST /api/admin/staff/import/preview` (≤ 10 MB) | `AdminController.PreviewStaffImport` | `StaffImporter.PreviewAsync` → `ReadRows`, `CheckRowsAsync`: the account-form rules (UC-53) as typed, role exactly one of "Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu" (no Parent, no System Administrator), username / email / staff code unique in the system and in the file; outcome Create / Duplicate / Error with messages | **Reads only:** `Users`, `StaffProfiles`, `Roles` |
+| Preview | "Chọn tệp Excel (.xlsx)" | `StaffImportModal.handleFile` → `adminApi.previewStaffImport(file)` | `POST /api/admin/staff/import/preview` (≤ 10 MB) | `AdminController.PreviewStaffImport` | `StaffImporter.PreviewAsync` → `ReadRows`, `CheckRowsAsync`: the account-form rules (UC-53) as typed, role exactly one of "Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu" (no Parent, no System Administrator), email / staff code unique in the system and in the file; a file in the old layout (with a Tên đăng nhập column) is refused with its own reason; outcome Create / Duplicate / Error with messages | **Reads only:** `Users`, `StaffProfiles`, `Roles` |
 | Invalid rows | "Tải các dòng lỗi (.xlsx)" | `handleDownloadInvalid` → `adminApi.downloadStaffInvalidRows(rows)` | `POST /api/admin/staff/import/invalid-rows` | `AdminController.DownloadStaffInvalidRows` | `StaffImporter.BuildInvalidRowsWorkbook` → `ImportResultWorkbook.Build` | – |
 | Confirm | "Bật tài khoản ngay" (optional), "Xác nhận nhập N tài khoản hợp lệ" (asks first if rows will be left out) | `handleConfirm` → `adminApi.confirmStaffImport({ rows, enableNow })` | `POST /api/admin/staff/import/confirm` | `AdminController.ConfirmStaffImport` (passes the user id) | `StaffImporter.ImportAsync`: checks every row again, creates the valid accounts in one save – **Disabled** (OVR-07), or Pending Activation with an activation link when "enable now" | **Writes:** `Users`, `UserRoles`, `StaffProfiles`, `AuditLogs` (`StaffBulkImport`); `VerificationTokens` only with "enable now" |
 | Result | "Kết quả nhập dữ liệu" card | `StaffImportModal` (`result`) | – | – | – | – |
 
-Still open: the username column stays while sign-in by email (OVR-09) is only partly built; it is being removed
-(see OVR-09 in [srs-overrides.md](srs-overrides.md) for everything that still uses it).
+The template has no username column: the email address is the sign-in name (OVR-09 in
+[srs-overrides.md](srs-overrides.md)).
 
 ## Where to look when a reviewer asks…
 

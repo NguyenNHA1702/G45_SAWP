@@ -6,13 +6,14 @@ namespace Core.Configuration;
 public class FirstAdminOptions
 {
     public const string SectionName = "Seed:Admin";
-    public string? Username { get; set; }
     public string? Email { get; set; }
-    public string FullName { get; set; } = "Quản trị viên Hệ thống";
+    // Used when Seed:Admin:FullName is not set; it passes the person-name rules (OVR-16, OVR-17) like any other name.
+    public const string DefaultFullName = "Quản Trị Viên Hệ Thống";
+
+    public string FullName { get; set; } = DefaultFullName;
     public string? Password { get; set; }
 
     public bool IsConfigured =>
-        !string.IsNullOrWhiteSpace(Username) ||
         !string.IsNullOrWhiteSpace(Email) ||
         !string.IsNullOrWhiteSpace(Password);
 }

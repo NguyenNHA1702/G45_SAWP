@@ -331,7 +331,7 @@ public class AccountRequestService : IAccountRequestService
                 .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
                 .Where(u => u.Id != user.Id
                             && u.Status != AccountStatus.Deactivated
-                            && (u.Email.ToLower() == lower || u.Username.ToLower() == lower))
+                            && u.Email.ToLower() == lower)
                 .ToListAsync(ct);
             if (taken.Count > 0)
             {
@@ -342,11 +342,7 @@ public class AccountRequestService : IAccountRequestService
             }
 
             var oldEmail = user.Email;
-            if (string.Equals(user.Username, oldEmail, StringComparison.OrdinalIgnoreCase))
-            {
-                user.Username = newEmail; // the login name of an account from a request is its email
-            }
-            user.Email = newEmail;
+            user.Email = newEmail; // the email address is the sign-in name (OVR-09)
             user.UpdatedAt = DateTime.UtcNow;
             item.Guardian.Email = newEmail;
             await _auditService.LogActionAsync(userId, AuditActions.AccountRequestResendActivation, nameof(User), user.Id.ToString(),
@@ -664,8 +660,7 @@ public class AccountRequestService : IAccountRequestService
         var email = guardian.Email!.Trim();
         var user = new User
         {
-            Username = email,       // the guardian's email address is the login (UC-68 step 4)
-            Email = email,
+            Email = email,          // the guardian's email address is the sign-in name (UC-68 step 4, OVR-09)
             FullName = guardian.FullName,
             PhoneNumber = guardian.PhoneNumber,
             PasswordHash = string.Empty,
@@ -761,7 +756,7 @@ public class AccountRequestService : IAccountRequestService
             : await _unitOfWork.Users.Query()
                 .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
                 .Where(u => u.Status != AccountStatus.Deactivated
-                            && (emails.Contains(u.Email.ToLower()) || emails.Contains(u.Username.ToLower())))
+                            && emails.Contains(u.Email.ToLower()))
                 .ToListAsync(ct);
 
         var seen = new HashSet<string>();
@@ -769,6 +764,16 @@ public class AccountRequestService : IAccountRequestService
         foreach (var g in guardians)
         {
             var email = GuardianMatcher.NormalizeEmail(g.Email);
+            // Accounts (not deactivated) that already sign in with this email address.
+            var accountsWithThisEmail = new List<User>();
+            foreach (var account in accounts)
+            {
+                if (account.Email.ToLower() == email)
+                {
+                    accountsWithThisEmail.Add(account);
+                }
+            }
+
             RowCheck check;
             if (g.UserId != null)
             {
@@ -782,9 +787,9 @@ public class AccountRequestService : IAccountRequestService
             {
                 check = new(AccountRequestCheckResult.InvalidEmail, "Email không hợp lệ.");
             }
-            else if (accounts.Where(a => a.Email.ToLower() == email || a.Username.ToLower() == email).ToList() is { Count: > 0 } owners)
+            else if (accountsWithThisEmail.Count > 0)
             {
-                check = owners.Any(IsStaff)
+                check = accountsWithThisEmail.Any(IsStaff)
                     ? new(AccountRequestCheckResult.EmailOfStaffAccount,
                         "Email thuộc một tài khoản nhân sự; tài khoản phụ huynh cần một email khác. Hãy sửa email trong hồ sơ người giám hộ rồi gửi lại (BR-68).")
                     : new(AccountRequestCheckResult.EmailInUse, "Email đã được dùng cho một tài khoản khác.");
