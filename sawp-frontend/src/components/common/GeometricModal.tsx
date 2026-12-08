@@ -1,6 +1,14 @@
-import React, { useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
+
+/**
+ * How a GeometricModal is shown. 'page' renders it inside the page (a form page with its own address, e.g.
+ * /students/new) with a back button instead of an overlay. Wrap a form component in
+ * <ModalPresentation.Provider value="page"> to show it as a page; modals opened from inside it stay modals.
+ */
+export type ModalPresentationMode = 'modal' | 'page';
+export const ModalPresentation = createContext<ModalPresentationMode>('modal');
 
 interface GeometricModalProps {
   open: boolean;
@@ -12,9 +20,16 @@ interface GeometricModalProps {
   icon?: React.ReactNode;
   iconBg?: string;
   children: React.ReactNode;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl';
+  /** 'full' fills the window (large forms and tables that belong to a page's workflow). */
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
 }
 
+/**
+ * The app's modal (docs/ui-guidelines.md, "Modals and pages").
+ * - A click outside the modal never closes it: a stray click must not throw away what the user typed.
+ * - Esc and the X button close it, but once the user has typed or changed a field inside, they first ask
+ *   whether to discard the changes. The modal's own buttons (Hủy, Lưu …) are explicit and close it directly.
+ */
 export const GeometricModal: React.FC<GeometricModalProps> = ({
   open,
   onClose,
@@ -27,36 +42,146 @@ export const GeometricModal: React.FC<GeometricModalProps> = ({
   children,
   maxWidth = 'md',
 }) => {
+  const presentation = useContext(ModalPresentation);
+  const isPage = presentation === 'page';
+  const boxRef = useRef<HTMLElement | null>(null);
+  const [hasUnsavedInput, setHasUnsavedInput] = useState(false);
+  const [askingToDiscard, setAskingToDiscard] = useState(false);
+
+  // A newly opened modal starts with nothing typed.
+  useEffect(() => {
+    if (open) {
+      setHasUnsavedInput(false);
+      setAskingToDiscard(false);
+    }
+  }, [open]);
+
+  // Any typing or change of a field inside the modal counts as unsaved input.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!open || !box) return;
+    const markAsChanged = () => setHasUnsavedInput(true);
+    box.addEventListener('input', markAsChanged);
+    box.addEventListener('change', markAsChanged);
+    return () => {
+      box.removeEventListener('input', markAsChanged);
+      box.removeEventListener('change', markAsChanged);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!isPage || !hasUnsavedInput) return;
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [isPage, hasUnsavedInput]);
+
+  const requestClose = () => {
+    if (hasUnsavedInput) {
+      setAskingToDiscard(true);
+      return;
+    }
+    onClose();
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && open) onClose();
+      if (e.key !== 'Escape' || !open) return;
+      if (askingToDiscard) {
+        setAskingToDiscard(false);
+        return;
+      }
+      if (hasUnsavedInput) {
+        setAskingToDiscard(true);
+        return;
+      }
+      onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  }, [open, onClose, hasUnsavedInput, askingToDiscard]);
 
   if (!open) return null;
 
-  const maxWidthPx = {
-    sm: 440,
-    md: 580,
-    lg: 860,
-    xl: 1040,
-  }[maxWidth];
+  const discardBar = (
+    askingToDiscard && (
+      <div
+        role="alertdialog"
+        aria-label="Bỏ các thay đổi chưa lưu?"
+        style={{
+          margin: '0 0 12px',
+          padding: '12px 14px',
+          border: '2px solid var(--color-fg)',
+          borderRadius: 'var(--radius-md)',
+          background: 'var(--color-tertiary-soft, #fef3c7)',
+          color: 'var(--text-on-fill)',
+          fontSize: 'var(--type-helper)',
+          fontWeight: 600,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+        }}
+      >
+        <span>Bạn đã nhập thông tin chưa lưu. Thoát bây giờ sẽ bỏ các thay đổi này.</span>
+        <span style={{ display: 'flex', gap: 8 }}>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => setAskingToDiscard(false)}>
+            Tiếp tục chỉnh sửa
+          </button>
+          <button type="button" className="btn btn--danger btn--sm" onClick={onClose}>
+            Bỏ thay đổi và thoát
+          </button>
+        </span>
+      </div>
+    )
+  );
+
+  // Modals opened from inside a page form are normal modals again.
+  const content = <ModalPresentation.Provider value="modal">{children}</ModalPresentation.Provider>;
+
+  if (isPage) {
+    return (
+      <section
+        ref={(element) => {
+          boxRef.current = element;
+        }}
+        className="form-page"
+        aria-label={title}
+      >
+        <div className="form-page__header">
+          <button type="button" className="btn btn--secondary btn--sm" onClick={requestClose}>
+            <ArrowLeft size={16} aria-hidden="true" /> Quay lại
+          </button>
+          <div>
+            {badgeText && <span className={`badge badge--${badgeColor}`}>{badgeText}</span>}
+            <h1 className="form-page__title">{title}</h1>
+            {subtitle && <p className="form-page__subtitle">{subtitle}</p>}
+          </div>
+        </div>
+        {discardBar}
+        <div className="form-page__body">{content}</div>
+      </section>
+    );
+  }
+
+  const isFullscreen = maxWidth === 'full';
+  let maxWidthPx = 580;
+  if (maxWidth === 'sm') maxWidthPx = 440;
+  if (maxWidth === 'lg') maxWidthPx = 860;
+  if (maxWidth === 'xl') maxWidthPx = 1040;
 
   return createPortal(
-    <div
-      className="modal-overlay"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      role="dialog"
-      aria-modal="true"
-    >
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={title}>
       <div
-        className={`modal-box${icon ? ' modal-box--with-icon' : ''}`}
+        ref={(element) => {
+          boxRef.current = element;
+        }}
+        className={`modal-box${icon ? ' modal-box--with-icon' : ''}${isFullscreen ? ' modal-box--full' : ''}`}
         style={{
-          maxWidth: maxWidthPx,
+          maxWidth: isFullscreen ? undefined : maxWidthPx,
           position: 'relative',
           paddingTop: icon ? 36 : undefined,
           overflow: 'visible',
@@ -104,7 +229,7 @@ export const GeometricModal: React.FC<GeometricModalProps> = ({
               {title}
             </h2>
             {subtitle && (
-              <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+              <p style={{ margin: '4px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 {subtitle}
               </p>
             )}
@@ -112,7 +237,7 @@ export const GeometricModal: React.FC<GeometricModalProps> = ({
           <button
             type="button"
             className="modal-close-btn"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Đóng hộp thoại"
             style={{
               width: 40,
@@ -131,7 +256,8 @@ export const GeometricModal: React.FC<GeometricModalProps> = ({
           </button>
         </div>
 
-        <div className="modal-content-body">{children}</div>
+        {discardBar}
+        <div className="modal-content-body">{content}</div>
       </div>
     </div>,
     document.body

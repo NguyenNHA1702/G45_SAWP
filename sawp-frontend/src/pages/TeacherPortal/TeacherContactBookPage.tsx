@@ -626,7 +626,7 @@ export default function TeacherContactBookPage() {
         <div className="card" style={{ textAlign: 'center', padding: 48, marginTop: 32 }}>
           <Users size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 16px' }} />
           <h3>Bạn chưa được phân công làm Giáo viên chủ nhiệm</h3>
-          <p style={{ color: 'var(--color-muted-fg)' }}>
+          <p style={{ color: 'var(--text-secondary)' }}>
             Chức năng quản lý Sổ liên lạc lớp học chỉ dành cho Giáo viên chủ nhiệm của lớp trong năm học hiện tại.
           </p>
         </div>
@@ -650,7 +650,7 @@ export default function TeacherContactBookPage() {
             <h1 style={{ margin: '4px 0 8px' }}>
               Lớp chủ nhiệm <span className="squiggle">{homeroom.className}</span>
             </h1>
-            <p style={{ color: 'var(--color-muted-fg)', margin: 0 }}>
+            <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
               Sĩ số: <strong>{homeroom.totalEnrolled ?? homeroom.totalStudents ?? homeroom.students?.length ?? 0} học sinh</strong> · Năm học: <strong>{homeroom.academicYear || homeroom.schoolYearName || '—'}</strong>
             </p>
           </div>
@@ -741,7 +741,7 @@ export default function TeacherContactBookPage() {
                   className="btn btn--secondary btn--sm"
                   onClick={() => handleTogglePin(post.id)}
                   title={post.isPinned ? 'Gỡ ghim' : 'Ghim lên đầu'}
-                  style={post.isPinned ? { background: '#FEF3C7', borderColor: '#F59E0B', color: '#92400E' } : undefined}
+                  style={post.isPinned ? { background: '#FEF3C7', borderColor: '#F59E0B', color: 'var(--text-warning)' } : undefined}
                 >
                   <Pin size={14} /> {post.isPinned ? 'Gỡ ghim' : 'Ghim'}
                 </button>
@@ -756,7 +756,7 @@ export default function TeacherContactBookPage() {
                 <button
                   type="button"
                   className="btn btn--secondary btn--sm"
-                  style={{ color: '#DC2626', borderColor: '#FCA5A5' }}
+                  style={{ color: 'var(--text-error)', borderColor: '#FCA5A5' }}
                   onClick={() => handleDeletePost(post.id)}
                   title="Xóa bài viết"
                   aria-label="Xóa bài viết"
@@ -775,10 +775,10 @@ export default function TeacherContactBookPage() {
             {/* Reaction & Comments bar */}
             <div className="cb-reaction-bar">
               {[
-                { type: 'Heart', emoji: '❤️', label: 'Thả tim', activeBg: '#FEE2E2', activeColor: '#DC2626' },
-                { type: 'Like', emoji: '👍', label: 'Thích', activeBg: '#DBEAFE', activeColor: '#1D4ED8' },
-                { type: 'Clap', emoji: '👏', label: 'Vỗ tay', activeBg: '#FEF3C7', activeColor: '#B45309' },
-                { type: 'Smile', emoji: '😊', label: 'Vui', activeBg: '#DCFCE7', activeColor: '#15803D' },
+                { type: 'Heart', emoji: '❤️', label: 'Thả tim', activeBg: '#FEE2E2', activeColor: 'var(--text-error)' },
+                { type: 'Like', emoji: '👍', label: 'Thích', activeBg: '#DBEAFE', activeColor: 'var(--text-link)' },
+                { type: 'Clap', emoji: '👏', label: 'Vỗ tay', activeBg: '#FEF3C7', activeColor: 'var(--text-warning)' },
+                { type: 'Smile', emoji: '😊', label: 'Vui', activeBg: '#DCFCE7', activeColor: 'var(--text-success)' },
               ].map((rx) => {
                 const isActive =
                   post.userHasReacted &&
@@ -792,7 +792,7 @@ export default function TeacherContactBookPage() {
                     onClick={() => handleToggleReaction(post.id, rx.type)}
                     style={{
                       background: isActive ? rx.activeBg : '#F8FAFC',
-                      color: isActive ? rx.activeColor : '#475569',
+                      color: isActive ? rx.activeColor : 'var(--text-secondary)',
                       border: isActive ? `1.5px solid ${rx.activeColor}` : '1px solid #CBD5E1',
                     }}
                   >
@@ -801,14 +801,14 @@ export default function TeacherContactBookPage() {
                   </button>
                 );
               })}
-              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 <Heart size={14} color="#DC2626" fill="#DC2626" /> {post.reactionCount} cảm xúc
               </span>
-              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
+              <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
                 <MessageCircle size={14} /> {post.comments.length} bình luận
               </span>
               {!post.allowComments && (
-                <span style={{ fontSize: '0.75rem', color: '#B45309', fontWeight: 600 }}>
+                <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)', fontWeight: 600 }}>
                   (Đã tắt bình luận)
                 </span>
               )}
@@ -829,10 +829,10 @@ export default function TeacherContactBookPage() {
                     }}
                   >
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700 }}>
-                        {c.authorName} <span style={{ fontWeight: 400, color: 'var(--color-muted-fg)' }}>({c.authorRoleLabel})</span>
+                      <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
+                        {c.authorName} <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>({c.authorRoleLabel})</span>
                       </div>
-                      <div style={{ fontSize: 'var(--fs-sm)', color: '#334155', overflowWrap: 'break-word' }}>{c.content}</div>
+                      <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', overflowWrap: 'break-word' }}>{c.content}</div>
                     </div>
                     {c.canDelete && (
                       <button
@@ -841,7 +841,7 @@ export default function TeacherContactBookPage() {
                         style={{
                           background: 'transparent',
                           border: 'none',
-                          color: '#DC2626',
+                          color: 'var(--text-error)',
                           cursor: 'pointer',
                           padding: 4,
                           flexShrink: 0,
@@ -893,7 +893,7 @@ export default function TeacherContactBookPage() {
               <div className="card" style={{ textAlign: 'center', padding: 48, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)' }}>
                 <Newspaper size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 16px' }} />
                 <h3>Lớp chưa có bài đăng nào</h3>
-                <p style={{ color: 'var(--color-muted-fg)', maxWidth: 460, margin: '0 auto 16px' }}>
+                <p style={{ color: 'var(--text-secondary)', maxWidth: 460, margin: '0 auto 16px' }}>
                   Hãy đăng thông báo dặn dò chuẩn bị đồ dùng học tập hoặc ảnh hoạt động để phụ huynh nắm bắt thông tin.
                 </p>
                 <button
@@ -969,7 +969,7 @@ export default function TeacherContactBookPage() {
 
                   {regularPosts.length === 0 ? (
                     <div className="card" style={{ textAlign: 'center', padding: 32, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)' }}>
-                      <p style={{ margin: 0, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+                      <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                         {allRegularPosts.length === 0
                           ? 'Hiện tại toàn bộ thông báo của lớp đều đang được ghim ở phía trên.'
                           : 'Không có bài viết nào thuộc danh mục đã chọn.'}
@@ -993,7 +993,7 @@ export default function TeacherContactBookPage() {
           {/* Week Selector */}
           <div className="card" style={{ marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flex: '1 1 260px', minWidth: 0 }}>
-              <span style={{ fontWeight: 700, fontSize: 'var(--fs-sm)', whiteSpace: 'nowrap' }}>Chọn tuần học:</span>
+              <span style={{ fontWeight: 700, fontSize: 'var(--type-helper)', whiteSpace: 'nowrap' }}>Chọn tuần học:</span>
               <CustomSelect
                 className="input"
                 style={{ flex: '1 1 200px', minWidth: 0, maxWidth: 280 }}
@@ -1013,7 +1013,7 @@ export default function TeacherContactBookPage() {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.875rem', color: 'var(--color-muted-fg)' }}>
+              <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 Đã nhận xét:{' '}
                 <strong>{roster.filter((r) => r.evaluation !== null).length}</strong> / {roster.length} học sinh
               </span>
@@ -1055,7 +1055,7 @@ export default function TeacherContactBookPage() {
                       <tr key={item.studentId} style={{ borderBottom: '1px solid var(--color-border)' }}>
                         <td style={{ padding: '12px 16px' }}>
                           <div style={{ fontWeight: 700 }}>{item.studentName}</div>
-                          <div style={{ fontSize: '0.8rem', color: 'var(--color-muted-fg)' }}>{item.studentCode}</div>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>{item.studentCode}</div>
                         </td>
 
                         <td style={{ padding: '12px 16px' }}>
@@ -1076,7 +1076,7 @@ export default function TeacherContactBookPage() {
                                 : '⭐ Cần lưu ý'}
                             </span>
                           ) : (
-                            <span style={{ color: 'var(--color-muted-fg)', fontStyle: 'italic', fontSize: '0.85rem' }}>
+                            <span style={{ color: 'var(--text-secondary)', fontStyle: 'italic', fontSize: 'var(--type-helper)' }}>
                               Chưa nhận xét
                             </span>
                           )}
@@ -1084,25 +1084,25 @@ export default function TeacherContactBookPage() {
 
                         <td style={{ padding: '12px 16px' }}>
                           {item.evaluation?.badges && item.evaluation.badges.length > 0 ? (
-                            <span style={{ fontSize: '0.85rem' }}>{item.evaluation.badges.length} huy hiệu</span>
+                            <span style={{ fontSize: 'var(--type-helper)' }}>{item.evaluation.badges.length} huy hiệu</span>
                           ) : (
-                            <span style={{ color: 'var(--color-muted-fg)', fontSize: '0.85rem' }}>--</span>
+                            <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>--</span>
                           )}
                         </td>
 
                         <td style={{ padding: '12px 16px' }}>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                             {item.evaluation?.isAcknowledged ? (
-                              <span style={{ color: '#15803D', fontWeight: 700, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 4 }}>
+                              <span style={{ color: 'var(--text-success)', fontWeight: 700, fontSize: 'var(--type-helper)', display: 'flex', alignItems: 'center', gap: 4 }}>
                                 <CheckCircle2 size={14} /> Đã xác nhận
                               </span>
                             ) : item.evaluation ? (
-                              <span style={{ color: '#B45309', fontSize: '0.8rem' }}>Chờ phụ huynh xác nhận</span>
+                              <span style={{ color: 'var(--text-warning)', fontSize: 'var(--type-helper)' }}>Chờ phụ huynh xác nhận</span>
                             ) : (
-                              <span style={{ color: 'var(--color-muted-fg)', fontSize: '0.8rem' }}>--</span>
+                              <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>--</span>
                             )}
                             {item.evaluation?.isLocked && !item.evaluation.isAcknowledged && (
-                              <span style={{ color: '#3730A3', fontWeight: 700, fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <span style={{ color: 'var(--text-link)', fontWeight: 700, fontSize: 'var(--type-helper)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                 <Lock size={12} /> Đã chốt nhận xét
                               </span>
                             )}
@@ -1157,7 +1157,7 @@ export default function TeacherContactBookPage() {
                   <div key={`m-${item.studentId}`} className="mobile-item-card">
                     <div className="mobile-item-card__head">
                       <div>
-                        <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>{item.studentName}</strong>
+                        <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>{item.studentName}</strong>
                         <div className="mobile-item-card__meta">{item.studentCode}</div>
                       </div>
                       {item.evaluation ? (
@@ -1182,16 +1182,16 @@ export default function TeacherContactBookPage() {
                     </div>
 
                     <div className="mobile-item-card__foot">
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: 'var(--fs-xs)' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: 'var(--type-helper)' }}>
                         {item.evaluation?.badges && item.evaluation.badges.length > 0 && (
                           <span className="badge badge--amber">{item.evaluation.badges.length} huy hiệu</span>
                         )}
                         {item.evaluation?.isAcknowledged ? (
-                          <span style={{ color: '#15803D', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <span style={{ color: 'var(--text-success)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                             <CheckCircle2 size={14} /> Đã xác nhận
                           </span>
                         ) : item.evaluation ? (
-                          <span style={{ color: '#B45309', fontWeight: 600 }}>Chờ phụ huynh xác nhận</span>
+                          <span style={{ color: 'var(--text-warning)', fontWeight: 600 }}>Chờ phụ huynh xác nhận</span>
                         ) : null}
                       </div>
                       <button
@@ -1231,7 +1231,7 @@ export default function TeacherContactBookPage() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 4 }}>
+            <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 4 }}>
               Phân loại bài viết (*)
             </label>
             <CustomSelect
@@ -1248,7 +1248,7 @@ export default function TeacherContactBookPage() {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 4 }}>
+            <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 4 }}>
               Tiêu đề bài viết (*)
             </label>
             <input
@@ -1261,7 +1261,7 @@ export default function TeacherContactBookPage() {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 4 }}>
+            <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 4 }}>
               Nội dung chi tiết (*)
             </label>
             <textarea
@@ -1274,7 +1274,7 @@ export default function TeacherContactBookPage() {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 4 }}>
+            <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 4 }}>
               Tải lên tệp đính kèm (Ảnh hoặc PDF / Word / Excel ≤ 5MB)
             </label>
             <input
@@ -1286,7 +1286,7 @@ export default function TeacherContactBookPage() {
               onChange={handleFileChange}
             />
             {uploadingFiles && (
-              <div style={{ fontSize: '0.8rem', color: 'var(--color-accent)', marginTop: 4 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-link)', marginTop: 4 }}>
                 Đang tải tệp lên máy chủ...
               </div>
             )}
@@ -1302,7 +1302,7 @@ export default function TeacherContactBookPage() {
                       background: '#F1F5F9',
                       padding: '6px 12px',
                       borderRadius: 8,
-                      fontSize: '0.8rem',
+                      fontSize: 'var(--type-helper)',
                     }}
                   >
                     <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 360 }}>
@@ -1311,7 +1311,7 @@ export default function TeacherContactBookPage() {
                     <button
                       type="button"
                       onClick={() => setPostAttachments((prev) => prev.filter((_, i) => i !== idx))}
-                      style={{ background: 'transparent', border: 'none', color: '#DC2626', cursor: 'pointer', fontWeight: 700 }}
+                      style={{ background: 'transparent', border: 'none', color: 'var(--text-error)', cursor: 'pointer', fontWeight: 700 }}
                     >
                       ✕
                     </button>
@@ -1322,7 +1322,7 @@ export default function TeacherContactBookPage() {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 4 }}>
+            <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 4 }}>
               Đính kèm liên kết ngoài (Video YouTube / Ảnh / Tài liệu Drive)
             </label>
             <input
@@ -1344,7 +1344,7 @@ export default function TeacherContactBookPage() {
                       background: '#F1F5F9',
                       padding: '6px 12px',
                       borderRadius: 8,
-                      fontSize: '0.8rem',
+                      fontSize: 'var(--type-helper)',
                     }}
                   >
                     <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 360 }}>
@@ -1353,7 +1353,7 @@ export default function TeacherContactBookPage() {
                     <button
                       type="button"
                       onClick={() => setPostExternalLinks((prev) => prev.filter((_, i) => i !== idx))}
-                      style={{ background: 'transparent', border: 'none', color: '#DC2626', cursor: 'pointer', fontWeight: 700 }}
+                      style={{ background: 'transparent', border: 'none', color: 'var(--text-error)', cursor: 'pointer', fontWeight: 700 }}
                       title="Gỡ liên kết"
                     >
                       ✕
@@ -1365,7 +1365,7 @@ export default function TeacherContactBookPage() {
           </div>
 
           <div style={{ display: 'flex', gap: 20, marginTop: 4 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: '0.9rem' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 'var(--type-helper)' }}>
               <input
                 type="checkbox"
                 checked={postIsPinned}
@@ -1373,7 +1373,7 @@ export default function TeacherContactBookPage() {
               />
               Ghim bài viết lên đầu trang
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: '0.9rem' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 'var(--type-helper)' }}>
               <input
                 type="checkbox"
                 checked={postAllowComments}
@@ -1424,13 +1424,13 @@ export default function TeacherContactBookPage() {
               {/* Parent Acknowledgment & Feedback Notice (BR-59 & TC_CTB_24) */}
               {selectedStudent.evaluation?.isAcknowledged && (
                 <div style={{ background: '#F0FDF4', padding: 14, borderRadius: 12, border: '1.5px solid #86EFAC' }}>
-                  <div style={{ fontWeight: 800, color: '#166534', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ fontWeight: 800, color: 'var(--text-success)', fontSize: 'var(--type-helper)', display: 'flex', alignItems: 'center', gap: 6 }}>
                     <CheckCircle2 size={16} /> Đã được phụ huynh xác nhận lúc{' '}
                     {selectedStudent.evaluation?.acknowledgedAt
                       ? formatViFullDateTime(selectedStudent.evaluation.acknowledgedAt)
                       : ''}
                   </div>
-                  <div style={{ marginTop: 6, fontSize: '0.75rem', color: '#15803D' }}>
+                  <div style={{ marginTop: 6, fontSize: 'var(--type-helper)', color: 'var(--text-success)' }}>
                     🔒 Phiếu đánh giá đã khóa, không thể chỉnh sửa sau khi phụ huynh đã xác nhận.
                   </div>
                 </div>
@@ -1439,10 +1439,10 @@ export default function TeacherContactBookPage() {
               {selectedStudent.evaluation?.isLocked && !selectedStudent.evaluation.isAcknowledged && (
                 <div style={{ background: '#EEF2FF', padding: 14, borderRadius: 12, border: '1.5px solid #A5B4FC', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   <div>
-                    <div style={{ fontWeight: 800, color: '#3730A3', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ fontWeight: 800, color: 'var(--text-link)', fontSize: 'var(--type-helper)', display: 'flex', alignItems: 'center', gap: 6 }}>
                       <Lock size={16} /> Phiếu nhận xét đã được chốt
                     </div>
-                    <div style={{ marginTop: 4, fontSize: '0.75rem', color: '#4338CA' }}>
+                    <div style={{ marginTop: 4, fontSize: 'var(--type-helper)', color: 'var(--text-link)' }}>
                       Hết tuần hệ thống tự chốt hoặc GVCN đã chốt. Nhấn "Mở khóa nhận xét" nếu cần chỉnh sửa sai sót.
                     </div>
                   </div>
@@ -1460,7 +1460,7 @@ export default function TeacherContactBookPage() {
 
               {/* Rating selection */}
               <div>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 6 }}>
+                <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                   Đánh giá nề nếp chung (*)
                 </label>
                 <div className="cb-rating-grid">
@@ -1496,7 +1496,7 @@ export default function TeacherContactBookPage() {
 
               {/* Badges selection */}
               <div>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 6 }}>
+                <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                   Trao tặng Huy hiệu tuyên dương (Chọn 1 hoặc nhiều)
                 </label>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1510,12 +1510,12 @@ export default function TeacherContactBookPage() {
                         onClick={() => toggleBadge(badge)}
                         style={{
                           background: isSelected ? '#DDD6FE' : '#F1F5F9',
-                          color: isSelected ? '#5B21B6' : '#475569',
+                          color: isSelected ? 'var(--text-link)' : 'var(--text-secondary)',
                           border: '1.5px solid',
                           borderColor: isSelected ? '#7C3AED' : '#CBD5E1',
                           padding: '6px 12px',
                           borderRadius: 999,
-                          fontSize: '0.8rem',
+                          fontSize: 'var(--type-helper)',
                           fontWeight: 700,
                           cursor: isEvalLocked ? 'not-allowed' : 'pointer',
                           opacity: isEvalLocked ? 0.75 : 1,
@@ -1531,7 +1531,7 @@ export default function TeacherContactBookPage() {
 
               {/* Teacher Note */}
               <div>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 4 }}>
+                <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 4 }}>
                   Lời nhận xét của cô giáo (*)
                 </label>
                 <textarea
@@ -1547,7 +1547,7 @@ export default function TeacherContactBookPage() {
 
               {/* Private reminder */}
               <div>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: 4 }}>
+                <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 4 }}>
                   Dặn dò riêng cho phụ huynh (Tùy chọn)
                 </label>
                 <input

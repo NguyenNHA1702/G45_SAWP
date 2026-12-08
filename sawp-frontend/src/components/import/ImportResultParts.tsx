@@ -62,7 +62,7 @@ export const ImportDownloads: React.FC<{
       {confirmed ? (
         <>
           {button('Tải kết quả nhập (.xlsx)', onResult)}
-          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+          <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
             Mọi dòng của tệp kèm cột "Kết quả": đã nhập, hoặc lý do không nhập.
           </span>
         </>
@@ -70,7 +70,7 @@ export const ImportDownloads: React.FC<{
         <>
           {button('Tải kết quả kiểm tra (.xlsx)', onCheck)}
           {refusedCount > 0 && button(`Tải các dòng lỗi (.xlsx)`, onRefused)}
-          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+          <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
             Kết quả kiểm tra: mọi dòng và việc sẽ làm. Các dòng lỗi: sửa rồi nhập lại chính tệp đó.
           </span>
         </>
@@ -88,7 +88,7 @@ export const RowMessageList: React.FC<{ messages: ImportMessageDto[] }> = ({ mes
         {m.column ? ` – ${m.column}` : ''}: {m.text}
         {/* The value as typed, when the text does not already quote it */}
         {m.value && !m.text.includes(m.value) && (
-          <span style={{ color: 'var(--color-muted-fg)' }}>{` (giá trị: '${m.value}')`}</span>
+          <span style={{ color: 'var(--text-secondary)' }}>{` (giá trị: '${m.value}')`}</span>
         )}
       </li>
     ))}

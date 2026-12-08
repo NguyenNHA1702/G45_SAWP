@@ -137,8 +137,8 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
               title={title || fileName}
               style={{
                 fontWeight: 700,
-                fontSize: '0.95rem',
-                color: '#0f172a',
+                fontSize: 'var(--type-body)',
+                color: 'var(--text-primary)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -182,7 +182,7 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
                 borderRadius: 10,
                 border: '1.5px solid #cbd5e1',
                 background: '#fff',
-                color: '#0f172a',
+                color: 'var(--text-primary)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -209,14 +209,14 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
           }}
         >
           {loading && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, color: '#475569' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, color: 'var(--text-secondary)' }}>
               <Loader2 size={28} className="spin" />
               <span>Đang tải tệp minh chứng...</span>
             </div>
           )}
 
           {!loading && error && (
-            <div style={{ textAlign: 'center', color: '#dc2626', maxWidth: 420 }}>
+            <div style={{ textAlign: 'center', color: 'var(--text-error)', maxWidth: 420 }}>
               <p style={{ margin: '0 0 12px', fontWeight: 600 }}>{error}</p>
               <button type="button" onClick={onClose} className="btn btn--secondary btn--sm">
                 Quay lại
@@ -254,7 +254,7 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
           )}
 
           {!loading && !error && objectUrl && !isImage && !isPdf && (
-            <div style={{ textAlign: 'center', color: '#334155', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+            <div style={{ textAlign: 'center', color: 'var(--text-primary)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
               <FileText size={40} />
               <div>Không hỗ trợ xem trực tiếp định dạng tệp này.</div>
               <button type="button" onClick={handleDownload} className="btn btn--primary btn--sm">

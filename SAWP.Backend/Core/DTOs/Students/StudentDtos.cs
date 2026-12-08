@@ -24,7 +24,7 @@ public class CreateStudentDto
     public string FullName { get; set; } = string.Empty;
     public DateTime DateOfBirth { get; set; }
     public string Gender { get; set; } = string.Empty;
-    public int? InitialClassId { get; set; }
+    // OVR-18: no InitialClassId; a student is created without a class.
     public string? AvatarUrl { get; set; }
     public string? Status { get; set; } = "Active";
     [VietnameseText]

@@ -51,6 +51,7 @@
   --text-success: #047857;              /* 5.5:1 / 4.6:1 – success text (green fills are backgrounds only) */
   --text-on-fill: var(--color-fg);      /* text on every coloured fill (badges, chips, soft panels) */
   --text-disabled: #94a3b8;             /* 2.6:1 – disabled controls only (WCAG exempts them), never content */
+  --text-inverse: #ffffff;              /* text on the violet accent and dark fills only (5.7:1 on --color-accent) */
 
   /* ===== Type roles (docs/ui-guidelines.md) – never below --type-min ===== */
   --type-heading-1: var(--fs-xl);       /* page title (heading font) */
@@ -58,6 +59,7 @@
   --type-body: var(--fs-base);          /* body text, table cells, input text, buttons */
   --type-label: var(--fs-sm);           /* form labels and table headers, semibold */
   --type-helper: var(--fs-sm);          /* helper text, captions, badges, chips, toasts */
+  --type-display: var(--fs-lg);         /* large numbers on stat cards and decorative emoji, bold */
   --type-min: var(--fs-xs);             /* 12px: the smallest text allowed (dense table metadata only) */
 
   /* ===== Radius & Border ===== */

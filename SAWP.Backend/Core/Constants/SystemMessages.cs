@@ -366,7 +366,8 @@ public static class SystemMessages
     public static readonly SystemMessage MSG99 = new("MSG99", "Inline / Toast (Error)", "Student age does not match the grade", "Độ tuổi của học sinh ({tuổi} tuổi) không phù hợp với Khối {khối} (yêu cầu từ {tuổi tối thiểu} đến {tuổi tối đa} tuổi).");
 
     /// <summary>[Toast (Error)] Selected class is full (student create/update): Lớp {tên lớp} đã đủ sĩ số ({số hiện có}/{sĩ số tối đa}). Vui lòng chọn lớp khác hoặc chọn 'Chưa xếp lớp'.</summary>
-    public static readonly SystemMessage MSG100 = new("MSG100", "Toast (Error)", "Selected class is full (student create/update)", "Lớp {tên lớp} đã đủ sĩ số ({số hiện có}/{sĩ số tối đa}). Vui lòng chọn lớp khác hoặc chọn 'Chưa xếp lớp'.");
+    // MSG100 (class full on student create or update) is retired: a student is created and updated without a class
+    // (OVR-18). The id is not reused.
 
     /// <summary>[Inline / Toast (Error)] Student code already exists (shows owner): Mã học sinh '{mã học sinh}' đã tồn tại trong hệ thống (Học sinh: {họ tên}).</summary>
     public static readonly SystemMessage MSG101 = new("MSG101", "Inline / Toast (Error)", "Student code already exists (shows owner)", "Mã học sinh '{mã học sinh}' đã tồn tại trong hệ thống (Học sinh: {họ tên}).");
@@ -1116,7 +1117,6 @@ public static class SystemMessages
         { "MSG97", MSG97 },
         { "MSG98", MSG98 },
         { "MSG99", MSG99 },
-        { "MSG100", MSG100 },
         { "MSG101", MSG101 },
         { "MSG102", MSG102 },
         { "MSG103", MSG103 },

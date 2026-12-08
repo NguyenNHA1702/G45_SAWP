@@ -21,7 +21,7 @@ export default function NameCaseHint({ value, onAccept }: NameCaseHintProps) {
     <div
       className="name-case-hint"
       role="status"
-      style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 'var(--fs-xs)' }}
+      style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 'var(--type-helper)' }}
     >
       <span>Họ tên cần viết hoa chữ cái đầu của mỗi từ.</span>
       <button type="button" className="btn btn--secondary btn--sm" onClick={() => onAccept(suggestedName)}>

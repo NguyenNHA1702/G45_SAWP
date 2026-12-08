@@ -111,4 +111,10 @@ public class ImportInvalidRowDto
     public int RowNumber { get; set; }
     public List<string> Values { get; set; } = new();
     public List<ImportMessageDto> Messages { get; set; } = new();
+
+    /// <summary>
+    /// Labels of the cells SAWP changed on request (OVR-17 option: name capitalisation normalised for review). They get
+    /// their own fill so the user sees every value SAWP wrote before importing the file again.
+    /// </summary>
+    public List<string> NormalisedColumns { get; set; } = new();
 }

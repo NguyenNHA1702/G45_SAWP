@@ -61,7 +61,7 @@ export const DatePickerPill: React.FC<DatePickerPillProps> = ({
       }}
     >
       {label && (
-        <span style={{ fontSize: isSmall ? 'var(--fs-xs)' : 'var(--fs-sm)', fontWeight: 800, color: 'var(--color-muted-fg)' }}>
+        <span style={{ fontSize: isSmall ? 'var(--type-helper)' : 'var(--type-helper)', fontWeight: 800, color: 'var(--text-secondary)' }}>
           {label}
         </span>
       )}
@@ -69,8 +69,8 @@ export const DatePickerPill: React.FC<DatePickerPillProps> = ({
       <span
         style={{
           fontWeight: 800,
-          fontSize: isSmall ? 'var(--fs-xs)' : 'var(--fs-sm)',
-          color: 'var(--color-fg)',
+          fontSize: isSmall ? 'var(--type-helper)' : 'var(--type-helper)',
+          color: 'var(--text-primary)',
           letterSpacing: '0.01em',
           whiteSpace: 'nowrap',
         }}

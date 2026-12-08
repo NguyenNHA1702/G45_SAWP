@@ -9,9 +9,9 @@ html, body, #root { min-height: 100%; }
 body {
   margin: 0;
   font-family: var(--font-body);
-  font-size: var(--fs-base);
+  font-size: var(--type-body);
   line-height: 1.6;
-  color: var(--color-fg);
+  color: var(--text-primary);
   background-color: var(--color-bg);
   /* Dot grid */
   background-image: radial-gradient(var(--color-border) 1.5px, transparent 1.5px);
@@ -30,7 +30,7 @@ h2 { font-size: var(--fs-xl); }
 h3 { font-size: var(--fs-md); font-weight: 700; }
 
 p { margin: 0 0 var(--space-3); }
-small { color: var(--color-muted-fg); font-size: max(var(--fs-xs), 0.85em); }
+small { color: var(--text-secondary); font-size: max(var(--type-helper), 0.85em); }
 
 button, input, select, textarea { font: inherit; color: inherit; }
 

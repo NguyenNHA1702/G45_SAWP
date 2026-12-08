@@ -1,3 +1,4 @@
+import { useNavigate, useSearchParams } from 'react-router';
 import { useEffect, useState } from 'react';
 import {
   Calendar,
@@ -24,7 +25,6 @@ import { EditClassModal } from '../../components/classes/EditClassModal';
 import { AssignTeacherModal } from '../../components/classes/AssignTeacherModal';
 import { AssignStudentsModal } from '../../components/classes/AssignStudentsModal';
 import { ClassDetailModal } from '../../components/classes/ClassDetailModal';
-import { ImportClassAssignmentsModal } from '../../components/classes/ImportClassAssignmentsModal';
 import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { getAuthUser } from '../../services/apiClient';
@@ -32,6 +32,8 @@ import type { ClassSummaryDto, SchoolYearDto } from '../../types/class.types';
 import { CustomSelect } from '../../components/common/CustomSelect';
 
 export default function ClassesPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [classes, setClasses] = useState<ClassSummaryDto[]>([]);
   const [schoolYears, setSchoolYears] = useState<SchoolYearDto[]>([]);
   const [selectedYearId, setSelectedYearId] = useState<number | undefined>(undefined);
@@ -53,7 +55,6 @@ export default function ClassesPage() {
   const [deletingYear, setDeletingYear] = useState(false);
 
   // Draft school year (UC-13, UC-14 A2, UC-69, BR-72)
-  const [importModalOpen, setImportModalOpen] = useState(false);
   const [confirmActivateYear, setConfirmActivateYear] = useState(false);
   const [activatingYear, setActivatingYear] = useState(false);
   const [reviewingClassId, setReviewingClassId] = useState<number | null>(null);
@@ -77,7 +78,13 @@ export default function ClassesPage() {
   );
 
   useEffect(() => {
-    loadSchoolYears();
+    // Coming back from the class import page (/classes?schoolYearId=…) shows the year that was imported
+    const yearFromAddress = Number(searchParams.get('schoolYearId'));
+    if (yearFromAddress > 0) {
+      loadSchoolYears(yearFromAddress);
+    } else {
+      loadSchoolYears();
+    }
   }, []);
 
   useEffect(() => {
@@ -262,7 +269,7 @@ export default function ClassesPage() {
                   <Calendar size={14} color="var(--color-tertiary)" style={{ flexShrink: 0 }} />
                   <CustomSelect
                     className="select"
-                    style={{ width: 'auto', minHeight: 32, padding: '2px 12px', fontSize: 'var(--fs-xs)', fontWeight: 700, maxWidth: '100%' }}
+                    style={{ width: 'auto', minHeight: 32, padding: '2px 12px', fontSize: 'var(--type-helper)', fontWeight: 700, maxWidth: '100%' }}
                     value={selectedYearId ?? ''}
                     onChange={(e) => {
                       const val = e.target.value ? Number(e.target.value) : undefined;
@@ -284,7 +291,7 @@ export default function ClassesPage() {
                     <button
                       type="button"
                       className="btn btn--secondary btn--sm"
-                      style={{ minHeight: 32, padding: '2px 10px', fontSize: 'var(--fs-xs)', gap: 4 }}
+                      style={{ minHeight: 32, padding: '2px 10px', fontSize: 'var(--type-helper)', gap: 4 }}
                       onClick={() => setCreateYearModalOpen(true)}
                       title="Khởi tạo năm học mới"
                     >
@@ -297,9 +304,9 @@ export default function ClassesPage() {
                       style={{
                         minHeight: 32,
                         padding: '2px 10px',
-                        fontSize: 'var(--fs-xs)',
+                        fontSize: 'var(--type-helper)',
                         gap: 4,
-                        color: !isDraftYear ? '#94A3B8' : '#DC2626',
+                        color: !isDraftYear ? 'var(--text-disabled)' : 'var(--text-error)',
                         borderColor: !isDraftYear ? '#CBD5E1' : '#FECACA',
                         backgroundColor: !isDraftYear ? '#F1F5F9' : '#FEF2F2',
                         cursor: !isDraftYear ? 'not-allowed' : 'pointer',
@@ -324,7 +331,7 @@ export default function ClassesPage() {
             <h1 style={{ margin: '4px 0 8px' }}>
               Lớp học & <span className="squiggle">Xếp lớp đầu năm</span>
             </h1>
-            <p style={{ color: 'var(--color-muted-fg)', margin: 0 }}>
+            <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
               Khởi tạo danh sách lớp, phân công giáo viên chủ nhiệm và nhập kết quả xếp lớp do nhà trường quyết định vào năm học Bản nháp.
             </p>
           </div>
@@ -345,7 +352,7 @@ export default function ClassesPage() {
                   <button
                     type="button"
                     className="btn btn--primary"
-                    onClick={() => setImportModalOpen(true)}
+                    onClick={() => navigate(`/classes/import?schoolYearId=${activeSchoolYear?.id ?? ''}`)}
                     title="Nhập danh sách lớp, giáo viên chủ nhiệm và xếp lớp học sinh từ tệp Excel"
                   >
                     <FileSpreadsheet size={18} /> Nhập xếp lớp từ tệp
@@ -376,7 +383,7 @@ export default function ClassesPage() {
             style={{ padding: '12px 16px', marginBottom: 16, borderStyle: 'dashed', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}
           >
             <ClipboardCheck size={20} />
-            <span style={{ fontSize: 'var(--fs-sm)' }}>
+            <span style={{ fontSize: 'var(--type-helper)' }}>
               Năm học <strong>{activeSchoolYear?.yearName}</strong> đang ở trạng thái <strong>Bản nháp</strong>: chưa hiển thị với Giáo
               viên và Phụ huynh. Đã rà soát <strong>{reviewedClassesCount} / {totalClasses}</strong> lớp; chỉ kích hoạt được khi tất cả
               các lớp đã được rà soát.
@@ -398,10 +405,10 @@ export default function ClassesPage() {
               <GraduationCap size={22} color="var(--color-accent)" strokeWidth={2.5} />
             </div>
             <div>
-              <div style={{ fontSize: 'var(--fs-2xl)', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
+              <div style={{ fontSize: 'var(--type-display)', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
                 {totalClasses}
               </div>
-              <div style={{ fontSize: 'var(--fs-xs)', textTransform: 'uppercase', color: 'var(--color-muted-fg)', fontWeight: 700 }}>
+              <div style={{ fontSize: 'var(--type-helper)', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700 }}>
                 Tổng số lớp học
               </div>
             </div>
@@ -412,10 +419,10 @@ export default function ClassesPage() {
               <Users size={22} color="var(--color-quaternary)" strokeWidth={2.5} />
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 'var(--fs-2xl)', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
+              <div style={{ fontSize: 'var(--type-display)', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
                 {totalEnrolled} / {totalCapacity}
               </div>
-              <div style={{ fontSize: 'var(--fs-xs)', textTransform: 'uppercase', color: 'var(--color-muted-fg)', fontWeight: 700, marginBottom: 4 }}>
+              <div style={{ fontSize: 'var(--type-helper)', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700, marginBottom: 4 }}>
                 Sĩ số / Chỉ tiêu lớp học ({fillRate}%)
               </div>
               <div className="progress-track" style={{ height: 8 }}>
@@ -433,10 +440,10 @@ export default function ClassesPage() {
                 <ClipboardCheck size={22} color="var(--color-tertiary)" strokeWidth={2.5} />
               </div>
               <div>
-                <div style={{ fontSize: 'var(--fs-2xl)', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
+                <div style={{ fontSize: 'var(--type-display)', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
                   {reviewedClassesCount} / {totalClasses}
                 </div>
-                <div style={{ fontSize: 'var(--fs-xs)', textTransform: 'uppercase', color: 'var(--color-muted-fg)', fontWeight: 700 }}>
+                <div style={{ fontSize: 'var(--type-helper)', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700 }}>
                   Lớp đã rà soát
                 </div>
               </div>
@@ -481,7 +488,7 @@ export default function ClassesPage() {
         {loading ? (
           <div className="card" style={{ padding: 48, textAlign: 'center' }}>
             <RefreshCw size={32} className="spin" color="var(--color-muted-fg)" style={{ margin: '0 auto 12px' }} />
-            <div style={{ fontWeight: 700, color: 'var(--color-muted-fg)' }}>
+            <div style={{ fontWeight: 700, color: 'var(--text-secondary)' }}>
               Đang tải danh sách lớp học...
             </div>
           </div>
@@ -489,7 +496,7 @@ export default function ClassesPage() {
           <div className="card" style={{ padding: 48, textAlign: 'center', borderStyle: 'dashed' }}>
             <GraduationCap size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 12px' }} />
             <h3 style={{ margin: '0 0 6px' }}>Chưa có lớp học nào</h3>
-            <p style={{ color: 'var(--color-muted-fg)', margin: '0 0 16px' }}>
+            <p style={{ color: 'var(--text-secondary)', margin: '0 0 16px' }}>
               Năm học này chưa có lớp học nào cho khối đã chọn. Bạn có thể thêm lớp học mới hoặc nhập xếp lớp từ tệp Excel.
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -497,7 +504,7 @@ export default function ClassesPage() {
                 <button
                   type="button"
                   className="btn btn--secondary"
-                  onClick={() => setImportModalOpen(true)}
+                  onClick={() => navigate(`/classes/import?schoolYearId=${activeSchoolYear?.id ?? ''}`)}
                 >
                   <FileSpreadsheet size={18} /> Nhập xếp lớp từ tệp
                 </button>
@@ -547,10 +554,10 @@ export default function ClassesPage() {
                       <span
                         style={{
                           background: 'var(--color-accent)',
-                          color: 'var(--color-ink)',
+                          color: 'var(--text-inverse)',
                           fontFamily: 'var(--font-heading)',
                           fontWeight: 900,
-                          fontSize: 'var(--fs-base)',
+                          fontSize: 'var(--type-body)',
                           padding: '3px 10px',
                           borderRadius: 'var(--radius-sm)',
                           border: '1.5px solid var(--color-ink)',
@@ -562,7 +569,7 @@ export default function ClassesPage() {
                       </span>
                       <span
                         className="badge badge--yellow"
-                        style={{ fontSize: 'var(--fs-xs)', whiteSpace: 'nowrap', height: 'fit-content' }}
+                        style={{ fontSize: 'var(--type-helper)', whiteSpace: 'nowrap', height: 'fit-content' }}
                       >
                         Khối {c.grade}
                       </span>
@@ -570,16 +577,16 @@ export default function ClassesPage() {
 
                     {isDraftYear ? (
                       c.isReviewed ? (
-                        <span className="badge badge--green" style={{ fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
+                        <span className="badge badge--green" style={{ fontSize: 'var(--type-helper)', whiteSpace: 'nowrap' }}>
                           <CheckCircle2 size={12} /> Đã rà soát
                         </span>
                       ) : (
-                        <span className="badge badge--orange" style={{ fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
+                        <span className="badge badge--orange" style={{ fontSize: 'var(--type-helper)', whiteSpace: 'nowrap' }}>
                           Chưa rà soát
                         </span>
                       )
                     ) : c.status === 'Inactive' ? (
-                      <span className="badge badge--pink" style={{ fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
+                      <span className="badge badge--pink" style={{ fontSize: 'var(--type-helper)', whiteSpace: 'nowrap' }}>
                         Ngừng HĐ
                       </span>
                     ) : null}
@@ -587,7 +594,7 @@ export default function ClassesPage() {
 
                   {/* Header Row 2: Phòng học & Nút Sửa / Xóa lớp học */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, minHeight: 28, gap: 6 }}>
-                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                       Phòng: <strong>{c.roomNumber || 'Chưa xếp'}</strong>
                     </div>
 
@@ -599,7 +606,7 @@ export default function ClassesPage() {
                           style={{
                             padding: '3px 8px',
                             minHeight: 24,
-                            fontSize: '0.72rem',
+                            fontSize: 'var(--type-helper)',
                             fontWeight: 700,
                             gap: 4,
                             borderRadius: 6,
@@ -618,10 +625,10 @@ export default function ClassesPage() {
                           style={{
                             padding: '3px 8px',
                             minHeight: 24,
-                            color: enrolled > 0 ? '#94A3B8' : '#DC2626',
+                            color: enrolled > 0 ? 'var(--text-disabled)' : 'var(--text-error)',
                             borderColor: enrolled > 0 ? '#E2E8F0' : '#FECACA',
                             backgroundColor: enrolled > 0 ? '#F1F5F9' : '#FEF2F2',
-                            fontSize: '0.72rem',
+                            fontSize: 'var(--type-helper)',
                             fontWeight: 700,
                             gap: 4,
                             borderRadius: 6,
@@ -646,7 +653,7 @@ export default function ClassesPage() {
 
                   {/* Capacity and Enrollment Progress */}
                   <div style={{ marginBottom: 14 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-xs)', marginBottom: 4, fontWeight: 700 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-helper)', marginBottom: 4, fontWeight: 700 }}>
                       <span>Sĩ số:</span>
                       <span style={{ color: isFull ? 'var(--color-quaternary)' : 'inherit' }}>
                         {enrolled} / {c.capacity} em {isFull ? '(Đầy)' : `(Còn ${availableSlots} chỗ)`}
@@ -691,10 +698,10 @@ export default function ClassesPage() {
                         <UserCheck size={16} color={c.homeroomTeacherName ? 'var(--color-tertiary)' : 'var(--color-muted-fg)'} />
                       </div>
                       <div>
-                        <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', color: 'var(--color-muted-fg)', fontWeight: 800 }}>
+                        <div style={{ fontSize: 'var(--type-helper)', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 800 }}>
                           GV Chủ nhiệm
                         </div>
-                        <div style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+                        <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
                           {c.homeroomTeacherName || 'Chưa phân công'}
                         </div>
                       </div>
@@ -703,7 +710,7 @@ export default function ClassesPage() {
                       <button
                         type="button"
                         className="btn btn--secondary btn--sm"
-                        style={{ padding: '2px 8px', fontSize: 'var(--fs-xs)' }}
+                        style={{ padding: '2px 8px', fontSize: 'var(--type-helper)' }}
                         onClick={() => {
                           setSelectedClass(c);
                           setTeacherModalOpen(true);
@@ -835,12 +842,6 @@ export default function ClassesPage() {
         </p>
       </ConfirmDialog>
 
-      <ImportClassAssignmentsModal
-        open={importModalOpen}
-        onClose={() => setImportModalOpen(false)}
-        schoolYear={activeSchoolYear}
-        onImported={() => loadClasses()}
-      />
 
       <ConfirmDialog
         open={confirmActivateYear}
@@ -869,7 +870,7 @@ export default function ClassesPage() {
         <p style={{ margin: 0 }}>
           {classes.length > 0 ? (
             <>
-              <strong style={{ color: '#DC2626' }}>Cảnh báo: Năm học {activeSchoolYear?.yearName} hiện đang có {classes.length} lớp học!</strong>{' '}
+              <strong style={{ color: 'var(--text-error)' }}>Cảnh báo: Năm học {activeSchoolYear?.yearName} hiện đang có {classes.length} lớp học!</strong>{' '}
               Xóa năm học sẽ xóa toàn bộ {classes.length} lớp học nháp và dữ liệu xếp lớp nháp bên trong. Thao tác này không thể hoàn tác.
             </>
           ) : (

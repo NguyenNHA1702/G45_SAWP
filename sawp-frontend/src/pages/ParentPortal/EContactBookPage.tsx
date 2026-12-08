@@ -306,7 +306,7 @@ export default function EContactBookPage() {
         <div className="card" style={{ textAlign: 'center', padding: 48, marginTop: 32 }}>
           <User size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 16px' }} />
           <h3>Chưa có hồ sơ học sinh liên kết</h3>
-          <p style={{ color: 'var(--color-muted-fg)' }}>
+          <p style={{ color: 'var(--text-secondary)' }}>
             Vui lòng liên kết với con của bạn trong mục "Hồ sơ các con" để theo dõi sổ liên lạc điện tử.
           </p>
         </div>
@@ -330,7 +330,7 @@ export default function EContactBookPage() {
             <h1 style={{ margin: '4px 0 8px' }}>
               Đồng hành cùng con <span className="squiggle">{activeChild.fullName}</span>
             </h1>
-            <p style={{ color: 'var(--color-muted-fg)', margin: 0 }}>
+            <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
               Lớp: <strong>{activeChild.currentClassName || 'Chưa xếp lớp'}</strong> · Mã học sinh: <strong>{activeChild.studentCode}</strong>
             </p>
           </div>
@@ -380,11 +380,11 @@ export default function EContactBookPage() {
                   Chốt suất trong ngày: {LUNCH_CUTOFF_LABEL}
                 </span>
               </div>
-              <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', color: 'var(--color-fg)', marginBottom: 4 }}>
+              <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-primary)', marginBottom: 4 }}>
                 {lunchWindowNotice?.title ||
                   `Đăng ký suất ăn bán trú${formattedLunchMonthLabel ? ` tháng ${formattedLunchMonthLabel}` : ''}`}
               </div>
-              <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: '#475569', lineHeight: 1.5 }}>
+              <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                 {lunchWindowNotice?.content ||
                   `Phụ huynh vui lòng đăng ký ngày ăn từ ngày 25–28 cuối tháng. Lưu ý hạn cuối thay đổi trong ngày là ${LUNCH_CUTOFF_LABEL}.`}
               </p>
@@ -456,7 +456,7 @@ export default function EContactBookPage() {
                   {(post.authorName?.trim().split(/\s+/).at(-1)?.[0] ?? 'G').toUpperCase()}
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
+                  <div style={{ fontWeight: 700, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                     {post.authorName}
                   </div>
                   <div className="cb-post-meta">
@@ -494,10 +494,10 @@ export default function EContactBookPage() {
                     }}
                   >
                     {[
-                      { type: 'Heart', emoji: '❤️', label: 'Thả tim', activeBg: '#FEE2E2', activeColor: '#DC2626' },
-                      { type: 'Like', emoji: '👍', label: 'Thích', activeBg: '#DBEAFE', activeColor: '#1D4ED8' },
-                      { type: 'Clap', emoji: '👏', label: 'Vỗ tay', activeBg: '#FEF3C7', activeColor: '#B45309' },
-                      { type: 'Smile', emoji: '😊', label: 'Vui', activeBg: '#DCFCE7', activeColor: '#15803D' },
+                      { type: 'Heart', emoji: '❤️', label: 'Thả tim', activeBg: '#FEE2E2', activeColor: 'var(--text-error)' },
+                      { type: 'Like', emoji: '👍', label: 'Thích', activeBg: '#DBEAFE', activeColor: 'var(--text-link)' },
+                      { type: 'Clap', emoji: '👏', label: 'Vỗ tay', activeBg: '#FEF3C7', activeColor: 'var(--text-warning)' },
+                      { type: 'Smile', emoji: '😊', label: 'Vui', activeBg: '#DCFCE7', activeColor: 'var(--text-success)' },
                     ].map((rx) => {
                       const isActive =
                         post.userHasReacted &&
@@ -513,13 +513,13 @@ export default function EContactBookPage() {
                             alignItems: 'center',
                             gap: 5,
                             background: isActive ? rx.activeBg : '#F1F5F9',
-                            color: isActive ? rx.activeColor : '#475569',
+                            color: isActive ? rx.activeColor : 'var(--text-secondary)',
                             border: isActive ? `1.5px solid ${rx.activeColor}` : '1.5px solid #CBD5E1',
                             borderRadius: 999,
                             padding: '5px 12px',
                             cursor: 'pointer',
                             fontWeight: 700,
-                            fontSize: '0.82rem',
+                            fontSize: 'var(--type-helper)',
                           }}
                         >
                           <span>{rx.emoji}</span>
@@ -527,11 +527,11 @@ export default function EContactBookPage() {
                         </button>
                       );
                     })}
-                    <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#475569' }}>
+                    <span style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-secondary)' }}>
                       ({post.reactionCount} cảm xúc)
                     </span>
 
-                    <span style={{ fontSize: '0.875rem', color: 'var(--color-muted-fg)', display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
+                    <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
                       <MessageCircle size={16} /> {post.comments.length} bình luận
                     </span>
                   </div>
@@ -550,14 +550,14 @@ export default function EContactBookPage() {
                           }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                            <div style={{ fontWeight: 700, fontSize: '0.85rem' }}>
+                            <div style={{ fontWeight: 700, fontSize: 'var(--type-helper)' }}>
                               {cm.authorName}{' '}
-                              <span style={{ fontWeight: 500, fontSize: '0.75rem', color: 'var(--color-muted-fg)' }}>
+                              <span style={{ fontWeight: 500, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                                 ({cm.authorRoleLabel})
                               </span>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                              <span style={{ fontSize: '0.75rem', color: 'var(--color-muted-fg)' }}>
+                              <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                                 {formatViTime(cm.createdAt)}
                               </span>
                               {cm.canDelete && (
@@ -568,7 +568,7 @@ export default function EContactBookPage() {
                                   style={{
                                     border: 'none',
                                     background: 'transparent',
-                                    color: '#DC2626',
+                                    color: 'var(--text-error)',
                                     cursor: 'pointer',
                                     padding: 2,
                                     display: 'inline-flex',
@@ -580,7 +580,7 @@ export default function EContactBookPage() {
                               )}
                             </div>
                           </div>
-                          <div style={{ fontSize: '0.9rem', color: '#334155', overflowWrap: 'break-word' }}>{cm.content}</div>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', overflowWrap: 'break-word' }}>{cm.content}</div>
                         </div>
                       ))}
                     </div>
@@ -609,7 +609,7 @@ export default function EContactBookPage() {
                       </button>
                     </div>
                   ) : (
-                    <div style={{ marginTop: 12, fontSize: '0.8rem', color: 'var(--color-muted-fg)', fontStyle: 'italic' }}>
+                    <div style={{ marginTop: 12, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
                       🔒 Bài viết này hiện đã tắt tính năng bình luận.
                     </div>
                   )}
@@ -627,7 +627,7 @@ export default function EContactBookPage() {
                     <div className="card" style={{ textAlign: 'center', padding: 48, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)' }}>
                       <Newspaper size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 16px' }} />
                       <h3>Chưa có bài viết nào trên bảng tin</h3>
-                      <p style={{ color: 'var(--color-muted-fg)' }}>
+                      <p style={{ color: 'var(--text-secondary)' }}>
                         Khi giáo viên chủ nhiệm đăng thông báo dặn dò hoặc ảnh hoạt động lớp, thông tin sẽ xuất hiện tại đây.
                       </p>
                     </div>
@@ -696,7 +696,7 @@ export default function EContactBookPage() {
 
                         {regularPosts.length === 0 ? (
                           <div className="card" style={{ textAlign: 'center', padding: 32, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)' }}>
-                            <p style={{ margin: 0, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+                            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                               {allRegularPosts.length === 0
                                 ? 'Hiện tại toàn bộ thông báo của lớp đều đang được ghim ở phía trên.'
                                 : 'Không có bài viết nào thuộc danh mục đã chọn.'}
@@ -726,7 +726,7 @@ export default function EContactBookPage() {
             <div className="card" style={{ textAlign: 'center', padding: 48 }}>
               <Award size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 16px' }} />
               <h3>Chưa có phiếu nhận xét nào</h3>
-              <p style={{ color: 'var(--color-muted-fg)' }}>
+              <p style={{ color: 'var(--text-secondary)' }}>
                 Giáo viên chủ nhiệm sẽ gửi nhận xét nề nếp định kỳ vào cuối tuần.
               </p>
             </div>
@@ -740,7 +740,7 @@ export default function EContactBookPage() {
                         Tuần {ev.weekNumber} · {formatDDMMYYYY(ev.evaluationDate)}
                       </span>
                       <h3 style={{ margin: '4px 0' }}>Phiếu nhận xét rèn luyện & nề nếp</h3>
-                      <div style={{ fontSize: '0.85rem', color: 'var(--color-muted-fg)' }}>
+                      <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                         Giáo viên: <strong>{ev.teacherName}</strong> · Lớp {ev.className}
                       </div>
                     </div>
@@ -753,11 +753,11 @@ export default function EContactBookPage() {
                             alignItems: 'center',
                             gap: 4,
                             background: '#E0E7FF',
-                            color: '#3730A3',
+                            color: 'var(--text-link)',
                             padding: '4px 10px',
                             borderRadius: 999,
                             fontWeight: 700,
-                            fontSize: '0.8rem',
+                            fontSize: 'var(--type-helper)',
                           }}
                         >
                           🔒 Đã chốt nhận xét
@@ -770,11 +770,11 @@ export default function EContactBookPage() {
                             alignItems: 'center',
                             gap: 4,
                             background: '#DCFCE7',
-                            color: '#15803D',
+                            color: 'var(--text-success)',
                             padding: '4px 12px',
                             borderRadius: 999,
                             fontWeight: 700,
-                            fontSize: '0.8rem',
+                            fontSize: 'var(--type-helper)',
                           }}
                         >
                           <CheckCircle2 size={14} /> Đã xác nhận
@@ -786,11 +786,11 @@ export default function EContactBookPage() {
                             alignItems: 'center',
                             gap: 4,
                             background: '#FEF3C7',
-                            color: '#B45309',
+                            color: 'var(--text-warning)',
                             padding: '4px 12px',
                             borderRadius: 999,
                             fontWeight: 700,
-                            fontSize: '0.8rem',
+                            fontSize: 'var(--type-helper)',
                           }}
                         >
                           <Clock size={14} /> Chờ phụ huynh xác nhận
@@ -801,24 +801,24 @@ export default function EContactBookPage() {
 
                   {/* Rating display (TC_CTB_20: hỗ trợ cả mã tiếng Anh và nhãn tiếng Việt) */}
                   <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>Đánh giá chung:</span>
+                    <span style={{ fontWeight: 700, fontSize: 'var(--type-helper)' }}>Đánh giá chung:</span>
                     {(ev.rating === 'Excellent' || ev.rating === 'Tốt' || ev.rating === 'Xuất sắc') && (
-                      <span className="badge badge--pink" style={{ fontSize: '0.85rem' }}>
+                      <span className="badge badge--pink" style={{ fontSize: 'var(--type-helper)' }}>
                         ⭐⭐⭐ Tốt / Tích cực & Tiến bộ
                       </span>
                     )}
                     {(ev.rating === 'Good' || ev.rating === 'Khá' || ev.rating === 'Đạt' || ev.rating === 'Đạt yêu cầu') && (
-                      <span className="badge badge--green" style={{ fontSize: '0.85rem' }}>
+                      <span className="badge badge--green" style={{ fontSize: 'var(--type-helper)' }}>
                         ⭐⭐ Đạt yêu cầu chăm ngoan
                       </span>
                     )}
                     {(ev.rating === 'NeedsAttention' || ev.rating === 'Cần nhắc nhở' || ev.rating === 'Cần lưu ý') && (
-                      <span className="badge badge--yellow" style={{ fontSize: '0.85rem' }}>
+                      <span className="badge badge--yellow" style={{ fontSize: 'var(--type-helper)' }}>
                         ⭐ Cần lưu ý nhắc nhở
                       </span>
                     )}
                     {!['Excellent', 'Tốt', 'Xuất sắc', 'Good', 'Khá', 'Đạt', 'Đạt yêu cầu', 'NeedsAttention', 'Cần nhắc nhở', 'Cần lưu ý'].includes(ev.rating) && (
-                      <span className="badge badge--green" style={{ fontSize: '0.85rem' }}>
+                      <span className="badge badge--green" style={{ fontSize: 'var(--type-helper)' }}>
                         ⭐ {ev.rating}
                       </span>
                     )}
@@ -827,18 +827,18 @@ export default function EContactBookPage() {
                   {/* Badges */}
                   {ev.badges && ev.badges.length > 0 && (
                     <div style={{ marginTop: 12 }}>
-                      <span style={{ fontWeight: 700, fontSize: '0.9rem', marginRight: 8 }}>Huy hiệu nề nếp:</span>
+                      <span style={{ fontWeight: 700, fontSize: 'var(--type-helper)', marginRight: 8 }}>Huy hiệu nề nếp:</span>
                       <div style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
                         {ev.badges.map((b, idx) => (
                           <span
                             key={idx}
                             style={{
                               background: '#EDE9FE',
-                              color: '#6D28D9',
+                              color: 'var(--text-link)',
                               padding: '4px 10px',
                               borderRadius: 999,
                               fontWeight: 700,
-                              fontSize: '0.8rem',
+                              fontSize: 'var(--type-helper)',
                               border: '1.5px solid #C4B5FD',
                             }}
                           >
@@ -859,15 +859,15 @@ export default function EContactBookPage() {
                       border: '1.5px solid #E2E8F0',
                     }}
                   >
-                    <div style={{ fontWeight: 800, fontSize: '0.9rem', marginBottom: 6, color: '#1E293B' }}>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', marginBottom: 6, color: 'var(--text-primary)' }}>
                       📝 Lời nhắn của GVCN:
                     </div>
-                    <p style={{ margin: 0, lineHeight: 1.6, color: '#334155', whiteSpace: 'pre-line' }}>
+                    <p style={{ margin: 0, lineHeight: 1.6, color: 'var(--text-primary)', whiteSpace: 'pre-line' }}>
                       {ev.teacherNote}
                     </p>
 
                     {ev.privateRemind && (
-                      <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px dashed #CBD5E1', fontSize: '0.85rem', color: '#B45309' }}>
+                      <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px dashed #CBD5E1', fontSize: 'var(--type-helper)', color: 'var(--text-warning)' }}>
                         <strong>📌 Dặn dò riêng gia đình:</strong> {ev.privateRemind}
                       </div>
                     )}
@@ -877,19 +877,19 @@ export default function EContactBookPage() {
                   <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--color-border)' }}>
                     {ev.isAcknowledged ? (
                       <div style={{ background: '#F0FDF4', padding: 14, borderRadius: 12, border: '1px solid #BBF7D0' }}>
-                        <div style={{ fontWeight: 700, color: '#166534', fontSize: '0.9rem' }}>
+                        <div style={{ fontWeight: 700, color: 'var(--text-success)', fontSize: 'var(--type-helper)' }}>
                           ✓ Đã xác nhận bởi {ev.acknowledgedByGuardianName || 'Phụ huynh'} lúc{' '}
                           {ev.acknowledgedAt ? formatViFullDateTime(ev.acknowledgedAt) : ''}
                         </div>
                         {ev.parentFeedback && (
-                          <p style={{ margin: '6px 0 0', fontStyle: 'italic', color: '#14532D', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                          <p style={{ margin: '6px 0 0', fontStyle: 'italic', color: 'var(--text-success)', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                             &quot; {ev.parentFeedback} &quot;
                           </p>
                         )}
                       </div>
                     ) : (
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: 8 }}>
+                        <div style={{ fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 8 }}>
                           ✓ Xác nhận của Phụ huynh:
                         </div>
                         <input
@@ -901,7 +901,7 @@ export default function EContactBookPage() {
                           onChange={(e) => setParentFeedbackInputs({ ...parentFeedbackInputs, [ev.id]: e.target.value })}
                           style={{ marginBottom: 6 }}
                         />
-                        <div style={{ fontSize: '0.75rem', color: 'var(--color-muted-fg)', marginBottom: 10 }}>
+                        <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginBottom: 10 }}>
                           {(parentFeedbackInputs[ev.id] || '').length}/500 ký tự
                         </div>
                         <button
@@ -942,8 +942,8 @@ export default function EContactBookPage() {
                 <CalendarCheck2 size={22} color="#15803D" />
               </div>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Chuyên cần hôm nay</h3>
-                <div style={{ fontSize: '0.8rem', color: 'var(--color-muted-fg)' }}>
+                <h3 style={{ margin: 0, fontSize: 'var(--type-body)' }}>Chuyên cần hôm nay</h3>
+                <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   {new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                 </div>
               </div>
@@ -972,13 +972,13 @@ export default function EContactBookPage() {
                   </span>
                 </div>
                 {todayAttendance.remarks && (
-                  <div style={{ fontSize: '0.85rem', color: 'var(--color-muted-fg)' }}>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                     Ghi chú: {todayAttendance.remarks}
                   </div>
                 )}
               </div>
             ) : (
-              <div style={{ background: '#F8FAFC', padding: 14, borderRadius: 12, color: '#64748B', fontSize: '0.9rem' }}>
+              <div style={{ background: '#F8FAFC', padding: 14, borderRadius: 12, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                 Chưa có dữ liệu điểm danh hôm nay hoặc lớp chưa thực hiện roll call.
               </div>
             )}
@@ -1001,7 +1001,7 @@ export default function EContactBookPage() {
                 <UtensilsCrossed size={22} color="#854D0E" />
               </div>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Bữa trưa bán trú</h3>
+                <h3 style={{ margin: 0, fontSize: 'var(--type-body)' }}>Bữa trưa bán trú</h3>
                 <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>Thực đơn & Suất ăn của con</div>
               </div>
             </div>

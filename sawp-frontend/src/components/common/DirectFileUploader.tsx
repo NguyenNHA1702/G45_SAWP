@@ -120,8 +120,8 @@ export function DirectFileUploader({
 
   return (
     <div>
-      <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-        {label} <span style={{ fontWeight: 400, color: '#64748B', fontSize: 12 }}>({hint})</span>
+      <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+        {label} <span style={{ fontWeight: 400, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>({hint})</span>
       </label>
 
       {/* Hidden file input */}
@@ -173,17 +173,17 @@ export function DirectFileUploader({
         {uploading ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
             <Loader2 size={28} className="animate-spin" color="#4F46E5" />
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#4F46E5' }}>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-link)' }}>
               Đang tải tệp lên hệ thống, vui lòng chờ...
             </div>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
             <UploadCloud size={32} color={isDragging ? '#4338CA' : '#4F46E5'} />
-            <div style={{ fontSize: 14, fontWeight: 700, color: '#1E293B' }}>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-primary)' }}>
               Kéo thả tệp vào đây hoặc Bấm để chọn tệp từ máy tính
             </div>
-            <div style={{ fontSize: 12, color: '#64748B' }}>
+            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               Định dạng hợp lệ: <strong>PDF, JPG, PNG</strong> (Tối đa 10MB/tệp). Hỗ trợ chọn hoặc kéo thả nhiều tệp.
             </div>
           </div>
@@ -193,7 +193,7 @@ export function DirectFileUploader({
       {/* Render list of attached files */}
       {fileList.length > 0 && (
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>
+          <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-secondary)' }}>
             Danh sách tệp đã đính kèm ({fileList.length}):
           </div>
           {fileList.map((url, idx) => {
@@ -228,8 +228,8 @@ export function DirectFileUploader({
                       background: 'none',
                       padding: 0,
                       cursor: 'pointer',
-                      fontSize: 13,
-                      color: '#2563EB',
+                      fontSize: 'var(--type-helper)',
+                      color: 'var(--text-link)',
                       textDecoration: 'underline',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -247,7 +247,7 @@ export function DirectFileUploader({
                   style={{
                     border: 'none',
                     background: 'none',
-                    color: '#EF4444',
+                    color: 'var(--text-error)',
                     cursor: 'pointer',
                     padding: 4,
                     display: 'flex',

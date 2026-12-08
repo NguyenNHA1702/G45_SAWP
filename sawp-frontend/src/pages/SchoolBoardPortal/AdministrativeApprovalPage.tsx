@@ -120,9 +120,9 @@ export default function AdministrativeApprovalPage() {
         <div>
           <h1
             style={{
-              fontSize: 26,
+              fontSize: 'var(--type-display)',
               fontWeight: 800,
-              color: '#1E293B',
+              color: 'var(--text-primary)',
               margin: '0 0 6px',
               display: 'flex',
               alignItems: 'center',
@@ -137,7 +137,7 @@ export default function AdministrativeApprovalPage() {
                 width: 40,
                 height: 40,
                 backgroundColor: '#F3E8FF',
-                color: '#7E22CE',
+                color: 'var(--text-link)',
                 borderRadius: 12,
                 border: '1.5px solid #1E293B',
                 boxShadow: '2px 2px 0 #1E293B',
@@ -147,7 +147,7 @@ export default function AdministrativeApprovalPage() {
             </span>
             Phê Duyệt Đơn Hành Chính (Ban Giám Hiệu)
           </h1>
-          <p style={{ margin: 0, color: '#64748B', fontSize: 14 }}>
+          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
             Xem xét các đề xuất chuyển lớp và cấp văn bản xác nhận từ bộ phận Giáo vụ; theo dõi lịch sử các đơn đã được duyệt hoặc từ chối.
           </p>
         </div>
@@ -193,7 +193,7 @@ export default function AdministrativeApprovalPage() {
               height: 44,
               borderRadius: 12,
               backgroundColor: '#F3E8FF',
-              color: '#6B21A8',
+              color: 'var(--text-link)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -203,8 +203,8 @@ export default function AdministrativeApprovalPage() {
             <Clock size={22} />
           </div>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#64748B' }}>ĐƠN CHỜ BGH DUYỆT</div>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#1E293B' }}>{stats.pending}</div>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-secondary)' }}>ĐƠN CHỜ BGH DUYỆT</div>
+            <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-primary)' }}>{stats.pending}</div>
           </div>
         </div>
 
@@ -229,7 +229,7 @@ export default function AdministrativeApprovalPage() {
               height: 44,
               borderRadius: 12,
               backgroundColor: '#D1FAE5',
-              color: '#065F46',
+              color: 'var(--text-success)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -239,8 +239,8 @@ export default function AdministrativeApprovalPage() {
             <CheckCircle2 size={22} />
           </div>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#047857' }}>ĐÃ PHÊ DUYỆT</div>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#065F46' }}>{stats.approved}</div>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-success)' }}>ĐÃ PHÊ DUYỆT</div>
+            <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-success)' }}>{stats.approved}</div>
           </div>
         </div>
 
@@ -265,7 +265,7 @@ export default function AdministrativeApprovalPage() {
               height: 44,
               borderRadius: 12,
               backgroundColor: '#FEE2E2',
-              color: '#B91C1C',
+              color: 'var(--text-error)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -275,8 +275,8 @@ export default function AdministrativeApprovalPage() {
             <XCircle size={22} />
           </div>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#B91C1C' }}>ĐÃ TỪ CHỐI</div>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#991B1B' }}>{stats.rejected}</div>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-error)' }}>ĐÃ TỪ CHỐI</div>
+            <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-error)' }}>{stats.rejected}</div>
           </div>
         </div>
 
@@ -301,7 +301,7 @@ export default function AdministrativeApprovalPage() {
               height: 44,
               borderRadius: 12,
               backgroundColor: '#E2E8F0',
-              color: '#334155',
+              color: 'var(--text-primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -311,8 +311,8 @@ export default function AdministrativeApprovalPage() {
             <ShieldCheck size={22} />
           </div>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>TỔNG SỐ HỒ SƠ</div>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#1E293B' }}>{stats.total}</div>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-secondary)' }}>TỔNG SỐ HỒ SƠ</div>
+            <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-primary)' }}>{stats.total}</div>
           </div>
         </div>
       </div>
@@ -344,11 +344,11 @@ export default function AdministrativeApprovalPage() {
               <span>{tab.label}</span>
               <span
                 style={{
-                  fontSize: 11,
+                  fontSize: 'var(--type-helper)',
                   padding: '2px 7px',
                   borderRadius: 10,
                   backgroundColor: isActive ? 'rgba(255,255,255,0.3)' : 'var(--color-muted, #E2E8F0)',
-                  color: isActive ? '#FFFFFF' : '#1E293B',
+                  color: isActive ? 'var(--text-inverse)' : 'var(--text-primary)',
                   fontWeight: 800,
                 }}
               >
@@ -378,7 +378,7 @@ export default function AdministrativeApprovalPage() {
           <input
             type="text"
             className="input"
-            style={{ width: '100%', borderRadius: 10, padding: '10px 12px 10px 38px', fontSize: 13 }}
+            style={{ width: '100%', borderRadius: 10, padding: '10px 12px 10px 38px', fontSize: 'var(--type-helper)' }}
             placeholder="Tìm theo tên học sinh, mã đơn, phụ huynh..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -389,7 +389,7 @@ export default function AdministrativeApprovalPage() {
         <div style={{ minWidth: 200 }}>
           <CustomSelect
             className="input"
-            style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 13, fontWeight: 600 }}
+            style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 'var(--type-helper)', fontWeight: 600 }}
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
           >
@@ -411,7 +411,7 @@ export default function AdministrativeApprovalPage() {
             boxShadow: '2px 2px 0 #1E293B',
             padding: '48px 24px',
             textAlign: 'center',
-            color: '#64748B',
+            color: 'var(--text-secondary)',
             fontWeight: 600,
           }}
         >
@@ -427,8 +427,8 @@ export default function AdministrativeApprovalPage() {
             textAlign: 'center',
           }}
         >
-          <div style={{ fontSize: 44, marginBottom: 12 }}>✨</div>
-          <h3 style={{ fontSize: 18, fontWeight: 800, color: '#1E293B', margin: '0 0 6px' }}>
+          <div style={{ fontSize: 'var(--type-display)', marginBottom: 12 }}>✨</div>
+          <h3 style={{ fontSize: 'var(--type-heading-2)', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 6px' }}>
             {statusFilter === 'Approved'
               ? 'Chưa có hồ sơ nào đã phê duyệt'
               : statusFilter === 'Rejected'
@@ -437,7 +437,7 @@ export default function AdministrativeApprovalPage() {
               ? 'Không có hồ sơ nào đang chờ Ban Giám Hiệu phê duyệt'
               : 'Không tìm thấy hồ sơ nào phù hợp'}
           </h3>
-          <p style={{ fontSize: 14, color: '#64748B', maxWidth: 440, margin: '0 auto' }}>
+          <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', maxWidth: 440, margin: '0 auto' }}>
             {statusFilter === 'UnderReview'
               ? 'Tất cả các đề xuất từ bộ phận Giáo vụ đã được xem xét và ra quyết định hoàn tất.'
               : 'Hãy thay đổi bộ lọc tìm kiếm hoặc trạng thái để xem các đơn khác.'}
@@ -498,19 +498,19 @@ export default function AdministrativeApprovalPage() {
                       style={{
                         padding: '4px 10px',
                         borderRadius: 8,
-                        fontSize: 12,
+                        fontSize: 'var(--type-helper)',
                         fontWeight: 800,
                         border: '1.5px solid #1E293B',
                         backgroundColor: isTransfer ? '#D1FAE5' : req.requestType === 'Other' ? '#EDE9FE' : '#FCE7F3',
-                        color: isTransfer ? '#065F46' : req.requestType === 'Other' ? '#5B21B6' : '#9D174D',
+                        color: isTransfer ? 'var(--text-success)' : req.requestType === 'Other' ? 'var(--text-link)' : 'var(--text-on-fill)',
                       }}
                     >
                       {isTransfer ? 'Đề xuất Chuyển Lớp' : req.requestType === 'Other' ? 'Loại Đơn Khác' : 'Đề xuất Cấp Giấy Tờ'}
                     </span>
-                    <span style={{ fontWeight: 800, fontSize: 16, color: '#1E293B' }}>
+                    <span style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-primary)' }}>
                       {req.requestNumber}
                     </span>
-                    <span style={{ fontSize: 13, color: '#64748B' }}>
+                    <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                       (Ngày trình: {formatDDMMYYYYHHMM(req.submissionDate)})
                     </span>
 
@@ -548,7 +548,7 @@ export default function AdministrativeApprovalPage() {
                       }}
                       style={{
                         padding: '7px 12px',
-                        fontSize: 13,
+                        fontSize: 'var(--type-helper)',
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 6,
@@ -569,7 +569,7 @@ export default function AdministrativeApprovalPage() {
                         }}
                         style={{
                           padding: '7px 14px',
-                          fontSize: 13,
+                          fontSize: 'var(--type-helper)',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 6,
@@ -591,7 +591,7 @@ export default function AdministrativeApprovalPage() {
                         }}
                         style={{
                           padding: '8px 18px',
-                          fontSize: 13,
+                          fontSize: 'var(--type-helper)',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 6,
@@ -609,12 +609,12 @@ export default function AdministrativeApprovalPage() {
                         onClick={() => handleDownloadDoc(req)}
                         style={{
                           padding: '7px 14px',
-                          fontSize: 13,
+                          fontSize: 'var(--type-helper)',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 6,
                           borderColor: '#059669',
-                          color: '#065F46',
+                          color: 'var(--text-success)',
                         }}
                       >
                         <Download size={14} /> Tải văn bản chính thức
@@ -626,41 +626,41 @@ export default function AdministrativeApprovalPage() {
                 {/* Body info */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 18 }}>
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 800, color: '#64748B' }}>HỌC SINH:</div>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', marginTop: 2 }}>
+                    <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-secondary)' }}>HỌC SINH:</div>
+                    <div style={{ fontSize: 'var(--type-body)', fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
                       {req.studentName} ({req.studentCode})
                     </div>
-                    <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
                       Lớp hiện tại: <strong>{req.currentClassName || 'Chưa xếp lớp'}</strong> | Phụ huynh: <strong>{req.requesterName}</strong>
                     </div>
                   </div>
 
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 800, color: '#64748B' }}>
+                    <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-secondary)' }}>
                       {isTransfer ? 'LỘ TRÌNH CHUYỂN:' : req.requestType === 'Other' ? 'NỘI DUNG ĐƠN / KIẾN NGHỊ:' : 'VĂN BẢN ĐỀ NGHỊ:'}
                     </div>
 
                     {isTransfer && transfer && (
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                          <span style={{ padding: '3px 8px', backgroundColor: '#F1F5F9', borderRadius: 6, fontWeight: 700, fontSize: 13 }}>
+                          <span style={{ padding: '3px 8px', backgroundColor: '#F1F5F9', borderRadius: 6, fontWeight: 700, fontSize: 'var(--type-helper)' }}>
                             Lớp cũ: {transfer.fromClassName}
                           </span>
                           <ArrowRight size={16} color="#64748B" />
-                          <span style={{ padding: '3px 8px', backgroundColor: '#D1FAE5', color: '#065F46', borderRadius: 6, fontWeight: 800, fontSize: 13, border: '1px solid #059669' }}>
+                          <span style={{ padding: '3px 8px', backgroundColor: '#D1FAE5', color: 'var(--text-success)', borderRadius: 6, fontWeight: 800, fontSize: 'var(--type-helper)', border: '1px solid #059669' }}>
                             Lớp mới: {transfer.toClassName}
                           </span>
                         </div>
-                        <div style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: '#15803D' }}>
+                        <div style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-success)' }}>
                           <Users size={14} /> Sĩ số lớp đích: {transfer.targetClassCapacity ?? 0}/{transfer.targetClassMaxCapacity ?? 35} học sinh
                         </div>
                         {transfer.isExecuted && (
-                          <div style={{ marginTop: 4, fontSize: 12, fontWeight: 700, color: '#059669' }}>
+                          <div style={{ marginTop: 4, fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-success)' }}>
                             ✓ Giáo vụ đã thực thi phân lớp cho học sinh.
                           </div>
                         )}
                         {!transfer.isExecuted && isApproved && (
-                          <div style={{ marginTop: 4, fontSize: 12, fontWeight: 600, color: '#D97706' }}>
+                          <div style={{ marginTop: 4, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-warning)' }}>
                             ⏳ BGH đã duyệt. Đang chờ Giáo vụ thực thi chuyển lớp.
                           </div>
                         )}
@@ -669,10 +669,10 @@ export default function AdministrativeApprovalPage() {
 
                     {!isTransfer && doc && (
                       <div>
-                        <div style={{ fontSize: 14, fontWeight: 800, color: '#831843', marginTop: 4 }}>
+                        <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-on-fill)', marginTop: 4 }}>
                           {doc.documentType}
                         </div>
-                        <div style={{ fontSize: 13, color: '#334155', marginTop: 2 }}>
+                        <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginTop: 2 }}>
                           {req.requestType === 'Other' ? 'Nội dung:' : 'Mục đích:'} {doc.purpose}
                         </div>
                       </div>
@@ -689,10 +689,10 @@ export default function AdministrativeApprovalPage() {
                     padding: '12px 16px',
                   }}
                 >
-                  <div style={{ fontSize: 12, fontWeight: 800, color: '#1D4ED8', marginBottom: 2 }}>
+                  <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-link)', marginBottom: 2 }}>
                     Ý KIẾN ĐỀ XUẤT CỦA BỘ PHẬN GIÁO VỤ:
                   </div>
-                  <div style={{ fontSize: 13, color: '#1E40AF', fontStyle: 'italic', lineHeight: 1.5 }}>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-link)', fontStyle: 'italic', lineHeight: 1.5 }}>
                     "{isTransfer ? transfer?.staffRecommendation : doc?.staffEndorsement}"
                   </div>
                 </div>
@@ -707,18 +707,18 @@ export default function AdministrativeApprovalPage() {
                       padding: '12px 16px',
                     }}
                   >
-                    <div style={{ fontSize: 12, fontWeight: 800, color: isApproved ? '#047857' : isReturnedToStaff ? '#9A3412' : '#B91C1C', marginBottom: 2 }}>
+                    <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: isApproved ? 'var(--text-success)' : isReturnedToStaff ? 'var(--text-warning)' : 'var(--text-error)', marginBottom: 2 }}>
                       {isApproved
                         ? 'QUYẾT ĐỊNH PHÊ DUYỆT CỦA BAN GIÁM HIỆU:'
                         : isReturnedToStaff
                           ? 'YÊU CẦU CHỈNH SỬA GỬI BỘ PHẬN GIÁO VỤ (CHỜ TRÌNH LẠI):'
                           : 'LÝ DO TỪ CHỐI CỦA BAN GIÁM HIỆU:'}
                     </div>
-                    <div style={{ fontSize: 13, color: isApproved ? '#065F46' : isReturnedToStaff ? '#7C2D12' : '#991B1B', fontWeight: 600, lineHeight: 1.5 }}>
+                    <div style={{ fontSize: 'var(--type-helper)', color: isApproved ? 'var(--text-success)' : isReturnedToStaff ? 'var(--text-warning)' : 'var(--text-error)', fontWeight: 600, lineHeight: 1.5 }}>
                       &quot;{req.schoolBoardNotes || req.reviewerNotes || (isApproved ? 'Đồng ý phê duyệt đề xuất.' : 'Không đủ điều kiện phê duyệt.')}&quot;
                     </div>
                     {req.schoolBoardApprovedAt && (
-                      <div style={{ fontSize: 11, color: '#64748B', marginTop: 6 }}>
+                      <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 6 }}>
                         Thời gian phê duyệt: {formatDDMMYYYYHHMM(req.schoolBoardApprovedAt)}
                       </div>
                     )}

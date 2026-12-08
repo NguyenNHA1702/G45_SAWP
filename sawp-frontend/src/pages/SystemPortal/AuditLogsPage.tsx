@@ -384,7 +384,7 @@ export default function AuditLogsPage() {
             <FileText size={13} /> Theo dõi hoạt động nhà trường
           </span>
           <h1 style={{ margin: '4px 0 4px' }}>Nhật ký hoạt động</h1>
-          <p style={{ margin: 0, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
             Xem lại lịch sử các thao tác quan trọng của giáo viên, giáo vụ và ban giám hiệu theo thời gian thực.
           </p>
         </div>
@@ -397,7 +397,7 @@ export default function AuditLogsPage() {
       <div className="card">
         <form onSubmit={handleSearch} style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ position: 'relative', flex: '1 1 240px' }}>
-            <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted-fg)' }} />
+            <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
             <input
               type="text"
               className="input"
@@ -500,7 +500,7 @@ export default function AuditLogsPage() {
       {/* Content */}
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {loading ? (
-          <div style={{ padding: 40, textAlign: 'center', color: 'var(--color-muted-fg)' }}>
+          <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-secondary)' }}>
             Đang tải nhật ký hoạt động...
           </div>
         ) : items.length === 0 ? (
@@ -509,7 +509,7 @@ export default function AuditLogsPage() {
               {getSystemMessage('MSG43')?.content || 'Không có dữ liệu phù hợp để hiển thị.'}
             </p>
             {isOutOfRange && (
-              <p style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)', marginBottom: 14 }}>
+              <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', marginBottom: 14 }}>
                 Trang yêu cầu ({pageIndex}) vượt quá tổng số trang hiện có ({totalPages}).
               </p>
             )}
@@ -554,7 +554,7 @@ export default function AuditLogsPage() {
                       <td>
                         <div style={{ fontWeight: 700 }}>{actorName(log)}</div>
                         {log.userEmail && (
-                          <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>{log.userEmail}</div>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>{log.userEmail}</div>
                         )}
                       </td>
                       <td>
@@ -562,7 +562,7 @@ export default function AuditLogsPage() {
                       </td>
                       <td>
                         <span style={{ fontWeight: 700 }}>{translateEntity(log.entityName)}</span>
-                        {log.entityId && <span style={{ color: 'var(--color-muted-fg)' }}> (Mã #{formatEntityId(log.entityId)})</span>}
+                        {log.entityId && <span style={{ color: 'var(--text-secondary)' }}> (Mã #{formatEntityId(log.entityId)})</span>}
                       </td>
                       <td style={{ textAlign: 'center' }}>
                         <button
@@ -588,7 +588,7 @@ export default function AuditLogsPage() {
                 <div key={`m-${log.id}`} className="mobile-item-card">
                   <div className="mobile-item-card__head">
                     <div>
-                      <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
+                      <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                         {actorName(log)}
                       </strong>
                       <div className="mobile-item-card__meta" style={{ marginTop: 4 }}>
@@ -599,13 +599,13 @@ export default function AuditLogsPage() {
                     <span className={getActionBadgeClass(log.action)}>{translateAction(log.action)}</span>
                   </div>
 
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)' }}>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                     Mục: <strong>{translateEntity(log.entityName)}</strong>
-                    {log.entityId && <span style={{ color: 'var(--color-muted-fg)' }}> (Mã #{formatEntityId(log.entityId)})</span>}
+                    {log.entityId && <span style={{ color: 'var(--text-secondary)' }}> (Mã #{formatEntityId(log.entityId)})</span>}
                   </div>
 
                   <div className="mobile-item-card__foot">
-                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                    <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                       {log.userEmail ? log.userEmail : 'Tự động'}
                     </span>
                     <button
@@ -638,7 +638,7 @@ export default function AuditLogsPage() {
             background: 'var(--color-bg)',
           }}
         >
-          <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
             Tổng cộng <strong>{totalCount}</strong> hoạt động • Trang <strong>{pageIndex}</strong> /{' '}
             <strong>{effectiveLastPage}</strong>
           </div>
@@ -724,27 +724,27 @@ export default function AuditLogsPage() {
                 background: '#FFFDF5',
                 border: 'var(--border)',
                 borderRadius: 'var(--radius-md)',
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <User size={16} color="var(--color-accent)" />
                 <div>
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 700 }}>NGƯỜI THỰC HIỆN</div>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 700 }}>NGƯỜI THỰC HIỆN</div>
                   <strong>{actorName(selectedLog)}</strong>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Clock size={16} color="var(--color-accent)" />
                 <div>
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 700 }}>THỜI GIAN</div>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 700 }}>THỜI GIAN</div>
                   <strong>{formatViFullDateTime(selectedLog.timestamp)}</strong>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Code2 size={16} color="var(--color-accent)" />
                 <div>
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 700 }}>ĐỊA CHỈ IP</div>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 700 }}>ĐỊA CHỈ IP</div>
                   <strong>{selectedLog.ipAddress || '—'}</strong>
                 </div>
               </div>
@@ -752,12 +752,12 @@ export default function AuditLogsPage() {
 
             {parseFriendlyPairs(selectedLog.oldValues).length > 0 && (
               <div>
-                <div style={{ fontWeight: 800, fontSize: 'var(--fs-sm)', marginBottom: 6 }}>Thông tin trước khi thay đổi</div>
+                <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', marginBottom: 6 }}>Thông tin trước khi thay đổi</div>
                 <div style={{ display: 'grid', gap: 6, padding: 12, background: 'var(--color-muted)', border: 'var(--border)', borderRadius: 'var(--radius-sm)' }}>
                   {parseFriendlyPairs(selectedLog.oldValues).map((p, idx) => (
-                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 'var(--fs-xs)', flexWrap: 'wrap' }}>
-                      <span style={{ color: 'var(--color-muted-fg)', fontWeight: 700 }}>{p.label}:</span>
-                      <span style={{ fontWeight: 700, color: 'var(--color-fg)' }}>{p.value}</span>
+                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 'var(--type-helper)', flexWrap: 'wrap' }}>
+                      <span style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>{p.label}:</span>
+                      <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{p.value}</span>
                     </div>
                   ))}
                 </div>
@@ -766,12 +766,12 @@ export default function AuditLogsPage() {
 
             {parseFriendlyPairs(selectedLog.newValues).length > 0 && (
               <div>
-                <div style={{ fontWeight: 800, fontSize: 'var(--fs-sm)', marginBottom: 6 }}>Nội dung thực hiện / Giá trị mới</div>
+                <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', marginBottom: 6 }}>Nội dung thực hiện / Giá trị mới</div>
                 <div style={{ display: 'grid', gap: 6, padding: 12, background: '#ECFDF5', border: 'var(--border)', borderRadius: 'var(--radius-sm)' }}>
                   {parseFriendlyPairs(selectedLog.newValues).map((p, idx) => (
-                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 'var(--fs-xs)', flexWrap: 'wrap' }}>
-                      <span style={{ color: '#065F46', fontWeight: 700 }}>{p.label}:</span>
-                      <span style={{ fontWeight: 800, color: '#064E3B' }}>{p.value}</span>
+                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 'var(--type-helper)', flexWrap: 'wrap' }}>
+                      <span style={{ color: 'var(--text-success)', fontWeight: 700 }}>{p.label}:</span>
+                      <span style={{ fontWeight: 800, color: 'var(--text-success)' }}>{p.value}</span>
                     </div>
                   ))}
                 </div>
@@ -794,14 +794,14 @@ export default function AuditLogsPage() {
             {showRawTech && (
               <div style={{ display: 'grid', gap: 10 }}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 'var(--fs-xs)', marginBottom: 4 }}>OldValues</div>
-                  <pre style={{ margin: 0, padding: 10, background: 'var(--color-muted)', border: 'var(--border)', borderRadius: 10, overflowX: 'auto', fontSize: 11 }}>
+                  <div style={{ fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 4 }}>OldValues</div>
+                  <pre style={{ margin: 0, padding: 10, background: 'var(--color-muted)', border: 'var(--border)', borderRadius: 10, overflowX: 'auto', fontSize: 'var(--type-helper)' }}>
                     {formatJsonPretty(selectedLog.oldValues)}
                   </pre>
                 </div>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 'var(--fs-xs)', marginBottom: 4 }}>NewValues</div>
-                  <pre style={{ margin: 0, padding: 10, background: 'var(--color-muted)', border: 'var(--border)', borderRadius: 10, overflowX: 'auto', fontSize: 11 }}>
+                  <div style={{ fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 4 }}>NewValues</div>
+                  <pre style={{ margin: 0, padding: 10, background: 'var(--color-muted)', border: 'var(--border)', borderRadius: 10, overflowX: 'auto', fontSize: 'var(--type-helper)' }}>
                     {formatJsonPretty(selectedLog.newValues)}
                   </pre>
                 </div>

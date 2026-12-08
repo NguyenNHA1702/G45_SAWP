@@ -39,7 +39,7 @@ export default function DashboardPage() {
         <h1>
           Chào mừng, <span className="squiggle">{currentUser?.fullName || defaultGreetingName}</span>!
         </h1>
-        <p style={{ color: 'var(--color-muted-fg)' }}>
+        <p style={{ color: 'var(--text-secondary)' }}>
           Hệ thống Quản lý Hành chính & Dịch vụ Bán trú SAWP. Chọn nhanh chức năng dưới đây để bắt đầu.
         </p>
       </header>
@@ -74,7 +74,7 @@ export default function DashboardPage() {
               <GraduationCap size={22} color="var(--color-accent)" />
             </div>
             <h3>Lớp chủ nhiệm</h3>
-            <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+            <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               Xem danh sách chính thức học sinh của lớp, thông tin liên lạc phụ huynh và xuất danh sách.
             </p>
             <span className="badge badge--violet">Xem danh sách lớp →</span>
@@ -102,7 +102,7 @@ export default function DashboardPage() {
               <CalendarCheck2 size={22} color="var(--color-fg)" />
             </div>
             <h3>Điểm danh hằng ngày</h3>
-            <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+            <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               Điểm danh lớp chủ nhiệm / tiết đầu, tự động trừ suất ăn và lưu ghi chú liên hệ gia đình cho buổi vắng không phép.
             </p>
             <span className="badge badge--mint">Mở trang điểm danh →</span>
@@ -130,7 +130,7 @@ export default function DashboardPage() {
               <HeartHandshake size={22} color="var(--color-secondary)" />
             </div>
             <h3>Hồ sơ các con</h3>
-            <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+            <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               Theo dõi kết quả xếp lớp và thông tin GVCN của con.
             </p>
             <span className="badge badge--pink">Xem hồ sơ con →</span>
@@ -159,7 +159,7 @@ export default function DashboardPage() {
                 <Users size={22} color="var(--color-accent)" />
               </div>
               <h3>Hồ sơ học sinh</h3>
-              <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+              <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 Quản lý hồ sơ định danh, nhập Excel hàng loạt, xử lý trùng lặp và kích hoạt hồ sơ.
               </p>
               <span className="badge badge--violet">Quản lý hồ sơ →</span>
@@ -185,7 +185,7 @@ export default function DashboardPage() {
                 <GraduationCap size={22} color="var(--color-quaternary)" />
               </div>
               <h3>Lớp học & Phân công</h3>
-              <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+              <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 Quản lý lớp học, phân công giáo viên chủ nhiệm và xếp lớp học sinh.
               </p>
               <span className="badge badge--mint">Quản lý lớp học →</span>
@@ -214,7 +214,7 @@ export default function DashboardPage() {
               <UtensilsCrossed size={22} color="var(--color-fg)" />
             </div>
             <h3>Đăng ký & Lịch bán trú</h3>
-            <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+            <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               Chọn ngày đăng ký bán trú, xem thực đơn và trạng thái từng ngày hoặc hủy trực tiếp trước 08h15.
             </p>
             <span className="badge badge--amber">Mở lịch bán trú →</span>
@@ -242,7 +242,7 @@ export default function DashboardPage() {
               <ClipboardList size={22} color="var(--color-fg)" />
             </div>
             <h3>Chuyên cần của con</h3>
-            <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+            <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               Xem lịch sử có mặt, đi muộn, vắng học và trạng thái suất ăn trưa từng ngày của con.
             </p>
             <span className="badge badge--pink">Xem chuyên cần →</span>
@@ -270,7 +270,7 @@ export default function DashboardPage() {
               <UtensilsCrossed size={22} color="var(--color-fg)" />
             </div>
             <h3>Vận hành & Báo cáo Bán trú</h3>
-            <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+            <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               Cấu hình ngày phục vụ & thực đơn, tổng hợp suất ăn theo lớp, chốt số liệu 08h15 và theo dõi thống kê.
             </p>
             <span className="badge badge--amber">Xem thống kê bếp →</span>
@@ -298,7 +298,7 @@ export default function DashboardPage() {
               <ShieldAlert size={22} color="var(--color-accent)" />
             </div>
             <h3>Nhật ký hệ thống</h3>
-            <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+            <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               Tra cứu lịch sử thao tác, thay đổi phân quyền, điều chỉnh điểm danh và cấu hình hệ thống.
             </p>
             <span className="badge badge--violet">Xem nhật ký →</span>
@@ -327,7 +327,7 @@ export default function DashboardPage() {
                 <UserCog size={22} color="var(--color-quaternary)" />
               </div>
               <h3>Quản lý tài khoản</h3>
-              <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+              <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 Tạo tài khoản, phân quyền vai trò, khóa/mở khóa, đặt lại mật khẩu và nhập nhân sự Excel.
               </p>
               <span className="badge badge--mint">Quản lý người dùng →</span>
@@ -353,7 +353,7 @@ export default function DashboardPage() {
                 <Settings size={22} color="var(--color-fg)" />
               </div>
               <h3>Cấu hình hệ thống</h3>
-              <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+              <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 Thiết lập lịch ngày học / ngày nghỉ lễ và mốc giờ chốt suất ăn bán trú theo ngày.
               </p>
               <span className="badge badge--amber">Mở cấu hình →</span>
@@ -366,8 +366,8 @@ export default function DashboardPage() {
       <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <CheckCircle2 size={32} color="var(--color-quaternary)" />
         <div>
-          <h4 style={{ margin: 0, fontSize: 'var(--fs-base)' }}>Hướng dẫn sử dụng nhanh</h4>
-          <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+          <h4 style={{ margin: 0, fontSize: 'var(--type-body)' }}>Hướng dẫn sử dụng nhanh</h4>
+          <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
             Sử dụng thanh menu bên trái để chuyển đổi giữa các chức năng theo vai trò được phân công.
           </p>
         </div>

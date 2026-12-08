@@ -120,6 +120,22 @@ export const studentApi = {
   },
 
   /** The refused preview rows as a workbook to fix and import again (design B). */
+  /**
+   * OVR-17 option: the chosen file with the student and guardian names re-cased where only the capital letters were
+   * wrong, checked, with a "Kết quả" column. Nothing is saved; the user reviews it and imports it again.
+   */
+  async downloadNameCaseReview(file: File, mode: ImportMode): Promise<Blob> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('mode', mode);
+    const res = await apiClient.post('/students/import/normalize-names', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      responseType: 'blob',
+      timeout: 300000,
+    });
+    return res.data;
+  },
+
   async downloadInvalidRows(rows: ImportStudentRowDto[]): Promise<Blob> {
     const res = await apiClient.post('/students/import/invalid-rows', rows, { responseType: 'blob' });
     return res.data;

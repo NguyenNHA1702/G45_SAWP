@@ -109,7 +109,7 @@ export const AssignTeacherModal: React.FC<AssignTeacherModalProps> = ({
       maxWidth="md"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+        <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
           Lưu ý: Mỗi lớp học chỉ có 01 Giáo viên chủ nhiệm chính thức, và một giáo viên
           chỉ làm chủ nhiệm tối đa 01 lớp trong cùng năm học.
         </p>
@@ -162,7 +162,7 @@ export const AssignTeacherModal: React.FC<AssignTeacherModalProps> = ({
               <div style={{ fontWeight: 700 }}>
                 {teachers.find((t) => t.userId === selectedUserId)?.fullName}
               </div>
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 {(() => {
                   const selected = teachers.find((t) => t.userId === selectedUserId);
                   if (!selected) return null;

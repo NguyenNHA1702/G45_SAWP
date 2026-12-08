@@ -61,7 +61,7 @@ export default function ChildDashboardPage() {
             <h1 style={{ margin: '4px 0 8px' }}>
               Thông tin <span className="squiggle">các con</span>
             </h1>
-            <p style={{ color: 'var(--color-muted-fg)', margin: 0 }}>
+            <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
               Theo dõi kết quả xếp lớp, thông tin giáo viên chủ nhiệm và chuyên cần bán trú của con bạn.
             </p>
           </div>
@@ -78,7 +78,7 @@ export default function ChildDashboardPage() {
         <div className="card empty-state" style={{ textAlign: 'center', padding: 48 }}>
           <HeartHandshake size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 12px' }} />
           <h3>Bạn chưa liên kết với hồ sơ học sinh nào</h3>
-          <p style={{ color: 'var(--color-muted-fg)', maxWidth: 460, margin: '0 auto' }}>
+          <p style={{ color: 'var(--text-secondary)', maxWidth: 460, margin: '0 auto' }}>
             Chưa có học sinh nào được liên kết với tài khoản này. Vui lòng liên hệ Phòng Giáo vụ của nhà trường để được liên kết hồ sơ của con.
           </p>
         </div>
@@ -109,13 +109,13 @@ export default function ChildDashboardPage() {
                     height: 56,
                     borderRadius: '50%',
                     background: 'var(--color-secondary)',
-                    color: '#ffffff',
+                    color: 'var(--text-inverse)',
                     border: 'var(--border)',
                     boxShadow: 'var(--shadow-pop-active)',
                     display: 'grid',
                     placeItems: 'center',
                     fontFamily: 'var(--font-heading)',
-                    fontSize: 'var(--fs-lg)',
+                    fontSize: 'var(--type-display)',
                     fontWeight: 800,
                   }}
                 >
@@ -126,7 +126,7 @@ export default function ChildDashboardPage() {
                     <h3 style={{ margin: 0 }}>{child.fullName}</h3>
                     <span className="badge badge--pink badge--sm">{formatRelationship(child.relationshipName)}</span>
                   </div>
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginTop: 2 }}>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
                     Mã định danh: <strong>{child.studentCode}</strong> • Ngày sinh:{' '}
                     {formatDDMMYYYY(child.dateOfBirth)}
                   </div>
@@ -150,14 +150,14 @@ export default function ChildDashboardPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
                       <GraduationCap size={24} color="var(--color-accent)" />
                       <div>
-                        <div style={{ fontSize: 'var(--fs-xs)', textTransform: 'uppercase', color: 'var(--color-muted-fg)', fontWeight: 700 }}>
+                        <div style={{ fontSize: 'var(--type-helper)', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700 }}>
                           Lớp học chính thức
                         </div>
-                        <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 800, fontFamily: 'var(--font-heading)', color: 'var(--color-accent)' }}>
+                        <div style={{ fontSize: 'var(--type-display)', fontWeight: 800, fontFamily: 'var(--font-heading)', color: 'var(--text-link)' }}>
                           Lớp {child.currentClassName}
                         </div>
                         {child.homeroomTeacherName && (
-                          <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)', marginTop: 4, fontWeight: 600 }}>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginTop: 4, fontWeight: 600 }}>
                             GVCN: <strong>{child.homeroomTeacherName}</strong>
                             {child.homeroomTeacherPhone && (
                               <div style={{ marginTop: 4 }}>
@@ -171,10 +171,10 @@ export default function ChildDashboardPage() {
                   </div>
                 ) : (
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--color-tertiary)', fontWeight: 700, fontSize: 'var(--fs-sm)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-warning)', fontWeight: 700, fontSize: 'var(--type-helper)' }}>
                       <Clock size={16} /> Chưa có lớp trong năm học hiện tại
                     </div>
-                    <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                    <p style={{ margin: '6px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                       Lớp của học sinh sẽ hiển thị tại đây khi nhà trường kích hoạt năm học có kết quả xếp lớp.
                     </p>
                   </div>

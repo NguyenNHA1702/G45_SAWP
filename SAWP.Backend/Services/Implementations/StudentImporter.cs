@@ -1043,7 +1043,11 @@ public class StudentImporter : IStudentImporter
         $"{fieldLabel} '{value}' được Excel lưu dạng số nên có thể đã mất số 0 ở đầu. Hãy định dạng cột là Văn bản (Text) và nhập lại.";
 
     public byte[] BuildInvalidRowsWorkbook(IEnumerable<ImportStudentRowDto> rows) =>
-        ImportResultWorkbook.Build("DanhSachHocSinh", TemplateColumns, rows.Select(r => new ImportInvalidRowDto
+        ImportResultWorkbook.Build("DanhSachHocSinh", TemplateColumns, rows.Select(ToResultRow));
+
+    /// <summary>A preview row in the result workbook: the values as typed and the row's messages.</summary>
+    private static ImportInvalidRowDto ToResultRow(ImportStudentRowDto r) =>
+        new ImportInvalidRowDto
         {
             RowNumber = r.RowNumber,
             Values = new List<string>
@@ -1053,9 +1057,99 @@ public class StudentImporter : IStudentImporter
             },
             // Rows from an older client without messages still get their error texts
             Messages = r.Messages.Count > 0
-                ? r.Messages
+                ? new List<ImportMessageDto>(r.Messages)
                 : r.Errors.Select(e => ImportMessageDto.Error(null, null, e)).ToList()
-        }));
+        };
+
+    /// <summary>The two person-name columns the name-case option may re-case (OVR-17 option: student and guardian).</summary>
+    private static readonly string[] NameColumnsToNormalise = { ColFullName, ColGuardianName };
+
+    /// <summary>One name SAWP re-cased in the review file: the sheet row, the column label, the value before and after.</summary>
+    private sealed record NameCaseChange(int RowNumber, string ColumnLabel, string Before, string After);
+
+    public async Task<ApiResponse<byte[]>> BuildNameCaseReviewWorkbookAsync(Stream fileStream, string mode, CancellationToken cancellationToken = default)
+    {
+        // 1. Re-case the name cells in a copy of the uploaded workbook
+        var changes = new List<NameCaseChange>();
+        using var normalisedFile = new MemoryStream();
+        using (var workbook = new XLWorkbook(fileStream))
+        {
+            var worksheet = workbook.Worksheets.FirstOrDefault();
+            if (worksheet != null)
+            {
+                var lastRow = worksheet.LastRowUsed()?.RowNumber() ?? 0;
+                foreach (var columnLabel in NameColumnsToNormalise)
+                {
+                    var columnNumber = ColumnNumberOf(columnLabel);
+                    for (var rowNumber = 2; rowNumber <= lastRow; rowNumber++)
+                    {
+                        var cell = worksheet.Cell(rowNumber, columnNumber);
+                        var typedName = cell.GetString().Trim();
+                        var change = NormaliseNameCase(typedName);
+                        if (change != null)
+                        {
+                            cell.Value = change;
+                            changes.Add(new NameCaseChange(rowNumber, columnLabel, typedName, change));
+                        }
+                    }
+                }
+            }
+            workbook.SaveAs(normalisedFile);
+        }
+        normalisedFile.Position = 0;
+
+        // 2. Check the re-cased file exactly as an upload would be checked
+        var parsed = await ParseExcelAsync(normalisedFile, mode, cancellationToken);
+        if (!parsed.Success || parsed.Data == null)
+        {
+            // The file itself is wrong (template, size, no rows): the same answer as the preview gives
+            return ApiResponse<byte[]>.Fail(parsed.Message, parsed.Errors, parsed.Code);
+        }
+
+        // 3. Every row of the file, with its check result and a note on each re-cased name
+        var reviewRows = new List<ImportInvalidRowDto>();
+        foreach (var row in parsed.Data)
+        {
+            var reviewRow = ToResultRow(row);
+            foreach (var change in changes)
+            {
+                if (change.RowNumber != row.RowNumber) continue;
+                reviewRow.NormalisedColumns.Add(change.ColumnLabel);
+                reviewRow.Messages.Insert(0, ImportMessageDto.Info(change.ColumnLabel, change.After,
+                    $"Đã tự động chuẩn hóa viết hoa từ '{change.Before}' thành '{change.After}'. Vui lòng kiểm tra lại trước khi nhập."));
+            }
+            if (reviewRow.Messages.Count == 0)
+            {
+                reviewRow.Messages.Add(ImportMessageDto.Info(null, null, "Không có lỗi."));
+            }
+            reviewRows.Add(reviewRow);
+        }
+        return ApiResponse<byte[]>.Ok(ImportResultWorkbook.Build("DanhSachHocSinh", TemplateColumns, reviewRows));
+    }
+
+    /// <summary>
+    /// The name in the OVR-17 form when that is the only thing wrong with it; null when the name is empty, already right,
+    /// or breaks another name rule (OVR-16), which the check then reports as usual.
+    /// </summary>
+    private static string? NormaliseNameCase(string typedName)
+    {
+        if (typedName.Length == 0) return null;
+        var recasedName = StudentValidationHelper.SuggestNameCapitalisation(typedName);
+        if (recasedName == typedName) return null;
+        var recasedNameIsValid = StudentValidationHelper.ValidateFullName(recasedName) == null;
+        if (!recasedNameIsValid) return null;
+        return recasedName;
+    }
+
+    /// <summary>The 1-based sheet column of a template column.</summary>
+    private static int ColumnNumberOf(string columnLabel)
+    {
+        for (var index = 0; index < TemplateColumns.Length; index++)
+        {
+            if (TemplateColumns[index].Label == columnLabel) return index + 1;
+        }
+        throw new ArgumentException($"Unknown import column '{columnLabel}'.", nameof(columnLabel));
+    }
 
     /// <summary>The preview sends a valid date as yyyy-MM-dd; the file takes it back as dd/MM/yyyy, as the user typed it.</summary>
     private static string AsTypedDate(string? value) =>

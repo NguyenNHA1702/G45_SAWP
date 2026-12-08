@@ -195,13 +195,13 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
           </button>
           <input ref={fileInputRef} type="file" accept=".xlsx" hidden onChange={handleFile} aria-label="Tệp nhân sự" />
         </div>
-        <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+        <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
           Vai trò ghi đúng một trong: Giáo viên; Giáo vụ / Văn phòng; Nhân viên Bếp / Bán trú; Ban Giám hiệu. Tài khoản phụ huynh
           được tạo qua yêu cầu cấp tài khoản; tài khoản Quản trị hệ thống được tạo từng tài khoản.
         </p>
 
         {fileErrors.length > 0 && (
-          <div className="banner banner--danger" role="alert" data-testid="import-file-errors" style={{ fontSize: 'var(--fs-sm)' }}>
+          <div className="banner banner--danger" role="alert" data-testid="import-file-errors" style={{ fontSize: 'var(--type-helper)' }}>
             <strong>Tệp không được đọc, chưa có dòng nào được kiểm tra:</strong>
             <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
               {fileErrors.map((e, i) => (
@@ -230,7 +230,7 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
         )}
 
         {refusedRows.length > 0 && result === null && (
-          <div className="banner banner--warning" role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 'var(--fs-sm)' }}>
+          <div className="banner banner--warning" role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 'var(--type-helper)' }}>
             <span>
               <strong>Tệp có {refusedRows.length} dòng lỗi: chưa tài khoản nào được tạo.</strong> Tải các dòng lỗi về, sửa các ô được
               tô màu theo cột "Kết quả" rồi nhập lại toàn bộ tệp.
@@ -274,10 +274,10 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
             className="card"
             style={{ padding: '10px 14px', backgroundColor: '#FFFBEB', borderColor: '#F59E0B', maxHeight: 180, overflowY: 'auto' }}
           >
-            <strong style={{ fontSize: 'var(--fs-sm)', color: '#92400E' }}>
+            <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)' }}>
               Chi tiết lỗi theo dòng ({rowsWithMessages.length} dòng):
             </strong>
-            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 'var(--fs-xs)', color: '#78350F' }}>
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 'var(--type-helper)', color: 'var(--text-warning)' }}>
               {rowsWithMessages.map((r) => (
                 <li key={r.rowNumber} className="import-row-errors">
                   <strong>
@@ -292,7 +292,7 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
         )}
 
         {validRows.length > 0 && result === null && (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-sm)', cursor: 'pointer' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--type-helper)', cursor: 'pointer' }}>
             <input type="checkbox" checked={enableNow} onChange={(e) => setEnableNow(e.target.checked)} />
             <span>
               <strong>Bật tài khoản ngay</strong> và gửi email kích hoạt. Không chọn: tài khoản ở trạng thái <em>Đã khóa</em> cho tới khi
@@ -308,13 +308,13 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
               <span className="badge badge--mint">Tài khoản đã tạo: {result.createdCount}</span>
               {result.skippedCount > 0 && <span className="badge badge--amber">Không nhập: {result.skippedCount}</span>}
             </div>
-            <p style={{ margin: 0, fontSize: 'var(--fs-sm)' }}>
+            <p style={{ margin: 0, fontSize: 'var(--type-helper)' }}>
               {result.enableNow
                 ? 'Các tài khoản mới đang chờ kích hoạt; email kích hoạt đã được gửi.'
                 : 'Các tài khoản mới đang ở trạng thái Đã khóa; bật từng tài khoản trong danh sách để gửi email kích hoạt.'}
             </p>
             {result.activationLinksNotSent.length > 0 && (
-              <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: '#B45309' }}>
+              <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-warning)' }}>
                 Chưa gửi được email kích hoạt: {result.activationLinksNotSent.join(', ')}
               </p>
             )}

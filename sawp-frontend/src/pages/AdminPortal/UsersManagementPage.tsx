@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   KeyRound,
@@ -18,7 +19,6 @@ import toast from 'react-hot-toast';
 import { getAuthUser } from '../../services/apiClient';
 import { adminApi } from '../../services/implementations/adminApi';
 import { ProfileLinkModal } from '../../components/admin/ProfileLinkModal';
-import { StaffImportModal } from '../../components/admin/StaffImportModal';
 import { UserRole, type AdminUserDto, type RoleOptionDto } from '../../types/admin.types';
 import { getSystemMessage } from '../../constants/messages';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -38,6 +38,7 @@ const STATUS_BADGE: Record<AdminUserDto['status'], { label: string; className: s
 };
 
 export default function UsersManagementPage() {
+  const navigate = useNavigate();
   const [users, setUsers] = useState<AdminUserDto[]>([]);
   const [roles, setRoles] = useState<RoleOptionDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -95,7 +96,6 @@ export default function UsersManagementPage() {
     (getSystemMessage('MSG65')?.content || 'Bạn sắp kích hoạt tài khoản với vai trò "{vai trò}". Vui lòng xác nhận.')
       .replace('{vai trò}', roleText);
 
-  const [showStaffImport, setShowStaffImport] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -292,14 +292,14 @@ export default function UsersManagementPage() {
             <UserCog size={13} /> Quản trị hệ thống
           </span>
           <h1 style={{ margin: '4px 0 4px' }}>Quản lý Tài khoản & Phân quyền</h1>
-          <p style={{ margin: 0, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
             Cấp tài khoản mới, phân quyền vai trò, khóa/mở khóa, đặt lại mật khẩu và nhập nhân sự Excel.
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           {/* Import workflow: staff import with preview and confirm, see docs/import-workflow-redesign.md */}
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => setShowStaffImport(true)}>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={() => navigate('/admin/users/import')}>
             <Upload size={15} /> Nhập Nhân sự (.xlsx)
           </button>
           <button type="button" className="btn btn--primary btn--sm" onClick={() => setShowCreateModal(true)}>
@@ -319,7 +319,7 @@ export default function UsersManagementPage() {
           style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}
         >
           <div style={{ position: 'relative', flex: '1 1 240px' }}>
-            <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted-fg)' }} />
+            <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
             <input
               type="text"
               className="input"
@@ -361,8 +361,8 @@ export default function UsersManagementPage() {
           </CustomSelect>
 
           <button type="submit" className="btn btn--primary btn--sm">Lọc</button>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={loadData}>
-            <RefreshCw size={14} />
+          <button type="button" className="btn btn--secondary btn--sm" onClick={loadData} aria-label="Tải lại danh sách" title="Tải lại danh sách">
+            <RefreshCw size={14} aria-hidden="true" />
           </button>
         </form>
       </div>
@@ -370,7 +370,7 @@ export default function UsersManagementPage() {
       {/* Table */}
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {loading ? (
-          <div style={{ padding: 40, textAlign: 'center', color: 'var(--color-muted-fg)' }}>Đang tải danh sách tài khoản...</div>
+          <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-secondary)' }}>Đang tải danh sách tài khoản...</div>
         ) : users.length === 0 ? (
           <div style={{ padding: 40, textAlign: 'center', fontWeight: 700 }}>
             {getSystemMessage('MSG43')?.content || 'Không có dữ liệu phù hợp để hiển thị.'}
@@ -378,7 +378,7 @@ export default function UsersManagementPage() {
         ) : (
           <>
             <div className="desktop-table-wrap" style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', minWidth: 780, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+              <table style={{ width: '100%', minWidth: 780, borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
                 <thead>
                   <tr style={{ background: 'var(--color-muted)', borderBottom: 'var(--border)' }}>
                     <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Tài khoản</th>
@@ -396,7 +396,7 @@ export default function UsersManagementPage() {
                       </td>
                       <td style={{ padding: '10px 14px' }}>
                         <div style={{ wordBreak: 'break-word' }}>{u.email}</div>
-                        {u.phoneNumber && <div style={{ fontSize: 12, color: 'var(--color-muted-fg)' }}>{u.phoneNumber}</div>}
+                        {u.phoneNumber && <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>{u.phoneNumber}</div>}
                       </td>
                       <td style={{ padding: '10px 14px' }}>
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -491,7 +491,7 @@ export default function UsersManagementPage() {
                             <button
                               type="button"
                               className="btn btn--secondary btn--sm"
-                              style={{ color: '#DC2626', borderColor: '#FCA5A5' }}
+                              style={{ color: 'var(--text-error)', borderColor: '#FCA5A5' }}
                               title="Xóa tài khoản chưa kích hoạt"
                               onClick={() => handleDeleteUser(u)}
                             >
@@ -512,15 +512,15 @@ export default function UsersManagementPage() {
                 <div key={u.id} className="mobile-item-card">
                   <div className="mobile-item-card__head">
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', wordBreak: 'break-word' }}>{u.fullName}</div>
-                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', wordBreak: 'break-word' }}>{u.email}</div>
+                      <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', wordBreak: 'break-word' }}>{u.fullName}</div>
+                      <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', wordBreak: 'break-word' }}>{u.email}</div>
                     </div>
                     <span className={STATUS_BADGE[u.status].className} style={{ flexShrink: 0 }}>
                       {STATUS_BADGE[u.status].label}
                     </span>
                   </div>
 
-                  <div style={{ fontSize: 'var(--fs-sm)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div style={{ fontSize: 'var(--type-helper)', display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <div style={{ wordBreak: 'break-all' }}>
                       <strong>Email:</strong> {u.email}
                     </div>
@@ -600,7 +600,7 @@ export default function UsersManagementPage() {
                       <button
                         type="button"
                         className="btn btn--secondary btn--sm"
-                        style={{ color: '#DC2626', borderColor: '#FCA5A5' }}
+                        style={{ color: 'var(--text-error)', borderColor: '#FCA5A5' }}
                         onClick={() => handleDeleteUser(u)}
                       >
                         <Trash2 size={14} /> Xóa
@@ -614,7 +614,7 @@ export default function UsersManagementPage() {
         )}
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderTop: 'var(--border)' }}>
-          <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+          <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
             Tổng {totalCount} tài khoản • Trang {pageIndex}/{Math.max(1, totalPages)}
           </span>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -642,7 +642,7 @@ export default function UsersManagementPage() {
             </div>
             <input className="input" type="email" placeholder="Email *" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
             <input className="input" placeholder="Số điện thoại" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-sm)', cursor: 'pointer', fontWeight: 600 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--type-helper)', cursor: 'pointer', fontWeight: 600 }}>
               <input
                 type="checkbox"
                 checked={enableNow}
@@ -650,16 +650,16 @@ export default function UsersManagementPage() {
               />
               Kích hoạt tài khoản ngay (gửi liên kết đặt mật khẩu tới email)
             </label>
-            <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+            <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               {enableNow
                 ? 'Tài khoản sẽ ở trạng thái Chờ kích hoạt và gửi ngay liên kết đặt mật khẩu tới email trên.'
                 : 'Mặc định tài khoản được tạo ở trạng thái Vô hiệu hóa (chưa gửi email). Bạn có thể bật kích hoạt sau.'}
             </p>
             <div>
-              <div style={{ fontWeight: 700, fontSize: 'var(--fs-sm)', marginBottom: 6 }}>Vai trò:</div>
+              <div style={{ fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>Vai trò:</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {roles.filter((r) => r.name !== 'Parent').map((r) => (
-                  <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-sm)', cursor: 'pointer' }}>
+                  <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--type-helper)', cursor: 'pointer' }}>
                     <input
                       type="radio"
                       name="newRole"
@@ -690,7 +690,7 @@ export default function UsersManagementPage() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {editingRolesUser.roles.includes(UserRole.Parent) ? (
-                <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+                <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   Tài khoản Phụ huynh được tạo và quản lý qua luồng Yêu cầu cấp tài khoản, không thể chuyển sang vai trò khác.
                 </p>
               ) : (
@@ -704,7 +704,7 @@ export default function UsersManagementPage() {
                         onChange={() => toggleRoleInList(selectedRoles, r.name, setSelectedRoles)}
                       />
                       <strong>{r.name}</strong>
-                      {r.description && <span style={{ fontSize: 12, color: 'var(--color-muted-fg)' }}>— {r.description}</span>}
+                      {r.description && <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>— {r.description}</span>}
                     </label>
                   ))
               )}
@@ -727,7 +727,7 @@ export default function UsersManagementPage() {
               <h3 style={{ margin: 0 }}>Đặt lại mật khẩu: {resettingUser.email}</h3>
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setResettingUser(null)}><X size={15} /></button>
             </div>
-            <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+            <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               Nhập mật khẩu tạm thời và chuyển cho người dùng qua kênh của nhà trường. Người dùng phải đổi mật khẩu ở lần đăng nhập tiếp theo; các phiên đăng nhập hiện tại sẽ kết thúc.
             </p>
             <input
@@ -778,7 +778,7 @@ export default function UsersManagementPage() {
               <h3 style={{ margin: 0 }}>Đổi email: {emailChangeUser.fullName}</h3>
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setEmailChangeUser(null)}><X size={15} /></button>
             </div>
-            <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+            <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               Email hiện tại: <strong>{emailChangeUser.email}</strong>. Hệ thống sẽ gửi link xác nhận tới email mới; email cũ vẫn hoạt động cho đến khi người dùng xác nhận.
             </p>
             <input
@@ -797,7 +797,6 @@ export default function UsersManagementPage() {
       )}
 
       <ProfileLinkModal user={linkingUser} onClose={() => setLinkingUser(null)} onSaved={loadData} />
-      <StaffImportModal open={showStaffImport} onClose={() => setShowStaffImport(false)} onImported={loadData} />
     </div>
   );
 }

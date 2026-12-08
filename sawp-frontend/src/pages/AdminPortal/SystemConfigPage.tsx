@@ -192,7 +192,7 @@ export default function SystemConfigPage() {
               ? 'Mẫu thông báo hệ thống'
               : 'Lịch năm học & Giờ chốt bán trú'}
           </h1>
-          <p style={{ margin: 0, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
             {activeTab === 'calendar' || activeTab === 'lunch'
               ? 'Thiết lập ngày học / ngày nghỉ lễ và mốc giờ chốt suất ăn theo ngày.'
               : 'Quản trị phân quyền vai trò, danh mục dùng chung và mẫu thông báo toàn hệ thống.'}
@@ -201,8 +201,8 @@ export default function SystemConfigPage() {
 
         {(activeTab === 'calendar' || activeTab === 'lunch') && (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
-            <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700, whiteSpace: 'nowrap' }}>Tháng:</label>
-            <input type="month" className="input" style={{ minWidth: 160 }} value={month} onChange={(e) => setMonth(e.target.value)} />
+            <label htmlFor="system-config-month" style={{ fontSize: 'var(--type-label)', fontWeight: 700, whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>Tháng:</label>
+            <input id="system-config-month" type="month" className="input" style={{ minWidth: 160 }} value={month} onChange={(e) => setMonth(e.target.value)} />
           </div>
         )}
       </div>
@@ -261,7 +261,7 @@ export default function SystemConfigPage() {
           <form onSubmit={handleSaveCalendarDay} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <h3 style={{ margin: 0 }}>Cập nhật lịch ngày học / nghỉ</h3>
             {schoolYears.length > 0 && (
-              <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+              <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
                 Năm học
                 <CustomSelect
                   className="input"
@@ -279,7 +279,7 @@ export default function SystemConfigPage() {
               </label>
             )}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
-              <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+              <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
                 Từ ngày
                 <DateInput
                   style={{ width: '100%', marginTop: 4 }}
@@ -291,7 +291,7 @@ export default function SystemConfigPage() {
                   }}
                 />
               </label>
-              <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+              <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
                 Đến ngày
                 <DateInput
                   style={{ width: '100%', marginTop: 4 }}
@@ -303,15 +303,15 @@ export default function SystemConfigPage() {
               </label>
             </div>
             {calStartDate && calEndDate && calEndDate >= calStartDate && (
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 600 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                 Áp dụng cho {countRangeDays(calStartDate, calEndDate)} ngày
               </div>
             )}
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-sm)', fontWeight: 700, cursor: 'pointer' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--type-helper)', fontWeight: 700, cursor: 'pointer' }}>
               <input type="checkbox" checked={calIsSchoolDay} onChange={(e) => setCalIsSchoolDay(e.target.checked)} />
               Là ngày học chính thức (bỏ tích = ngày nghỉ)
             </label>
-            <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+            <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
               Ghi chú
               <input className="input" style={{ width: '100%', marginTop: 4 }} placeholder="VD: Nghỉ lễ Quốc khánh..." value={calNote} onChange={(e) => setCalNote(e.target.value)} />
             </label>
@@ -328,7 +328,7 @@ export default function SystemConfigPage() {
                 {getSystemMessage('MSG43')?.content || 'Không có dữ liệu phù hợp để hiển thị.'}
               </div>
             ) : (
-              <table className="roster-table" style={{ width: '100%', minWidth: 460, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+              <table className="roster-table" style={{ width: '100%', minWidth: 460, borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
                 <thead>
                   <tr style={{ background: 'var(--color-muted)', borderBottom: 'var(--border-subtle)' }}>
                     <th style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 800 }}>Ngày</th>
@@ -368,7 +368,7 @@ export default function SystemConfigPage() {
           <form onSubmit={handleSaveLunchCutoff} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <h3 style={{ margin: 0 }}>Cập nhật giờ chốt bán trú</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
-              <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+              <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
                 Từ ngày
                 <DateInput
                   style={{ width: '100%', marginTop: 4 }}
@@ -380,7 +380,7 @@ export default function SystemConfigPage() {
                   }}
                 />
               </label>
-              <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+              <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
                 Đến ngày
                 <DateInput
                   style={{ width: '100%', marginTop: 4 }}
@@ -392,19 +392,19 @@ export default function SystemConfigPage() {
               </label>
             </div>
             {lunchStartDate && lunchEndDate && lunchEndDate >= lunchStartDate && (
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 600 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                 Áp dụng cho {countRangeDays(lunchStartDate, lunchEndDate)} ngày
               </div>
             )}
-            <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+            <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
               Giờ chốt suất
               <input type="time" className="input" style={{ width: '100%', marginTop: 4 }} value={lunchCutoff} onChange={(e) => setLunchCutoff(e.target.value)} />
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-sm)', fontWeight: 700, cursor: 'pointer' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--type-helper)', fontWeight: 700, cursor: 'pointer' }}>
               <input type="checkbox" checked={lunchServing} onChange={(e) => setLunchServing(e.target.checked)} />
               Có phục vụ ăn trưa
             </label>
-            <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+            <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
               Ghi chú
               <input className="input" style={{ width: '100%', marginTop: 4 }} placeholder="Ghi chú vận hành..." value={lunchRemarks} onChange={(e) => setLunchRemarks(e.target.value)} />
             </label>
@@ -421,7 +421,7 @@ export default function SystemConfigPage() {
                 {getSystemMessage('MSG43')?.content || 'Không có dữ liệu phù hợp để hiển thị.'}
               </div>
             ) : (
-              <table className="roster-table" style={{ width: '100%', minWidth: 480, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+              <table className="roster-table" style={{ width: '100%', minWidth: 480, borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
                 <thead>
                   <tr style={{ background: 'var(--color-muted)', borderBottom: 'var(--border-subtle)' }}>
                     <th style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 800 }}>Ngày</th>

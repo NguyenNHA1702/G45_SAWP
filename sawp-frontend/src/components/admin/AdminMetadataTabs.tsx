@@ -75,7 +75,7 @@ export function PermissionsMatrixTab() {
           <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
             <ShieldCheck size={18} color="var(--color-accent)" /> Cấu hình Phân quyền theo Vai trò
           </h3>
-          <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+          <p style={{ margin: '4px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
             Chọn vai trò và bật/tắt các quyền thao tác chi tiết trong hệ thống.
           </p>
         </div>
@@ -112,11 +112,11 @@ export function PermissionsMatrixTab() {
             >
               <input type="checkbox" checked={checked} onChange={() => toggleCode(perm.code)} style={{ marginTop: 3 }} />
               <div>
-                <div style={{ fontWeight: 700, fontSize: 'var(--fs-sm)' }}>{perm.name}</div>
-                <div style={{ fontSize: 11, color: 'var(--color-muted-fg)' }}>
+                <div style={{ fontWeight: 700, fontSize: 'var(--type-helper)' }}>{perm.name}</div>
+                <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   <code>{perm.module}</code> • <code>{perm.code}</code>
                 </div>
-                {perm.description && <div style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>{perm.description}</div>}
+                {perm.description && <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>{perm.description}</div>}
               </div>
             </label>
           );
@@ -204,26 +204,26 @@ export function ReferenceItemsTab() {
         <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
           <BookOpen size={18} color="var(--color-accent)" /> {editingId ? 'Sửa mục danh mục' : 'Thêm mục danh mục'}
         </h3>
-        <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+        <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
           Nhóm danh mục
           <CustomSelect className="input" style={{ width: '100%', marginTop: 4 }} value={formCategory} onChange={(e) => setFormCategory(e.target.value)}>
             <option value="DocumentType">Loại giấy tờ</option>
             <option value="Relationship">Quan hệ gia đình</option>
           </CustomSelect>
         </label>
-        <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+        <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
           Mã tham chiếu *
           <input className="input" style={{ width: '100%', marginTop: 4 }} placeholder="Ví dụ: DOC_GIAY_KHAI_SINH" value={formCode} onChange={(e) => setFormCode(e.target.value)} required />
         </label>
-        <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+        <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
           Nhãn hiển thị *
           <input className="input" style={{ width: '100%', marginTop: 4 }} placeholder="Ví dụ: Giấy xác nhận chuyển lớp" value={formLabel} onChange={(e) => setFormLabel(e.target.value)} required />
         </label>
-        <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+        <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
           Thứ tự sắp xếp
           <input type="number" className="input" style={{ width: '100%', marginTop: 4 }} value={formSort} onChange={(e) => setFormSort(Number(e.target.value))} />
         </label>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--type-helper)', fontWeight: 700 }}>
           <input type="checkbox" checked={formActive} onChange={(e) => setFormActive(e.target.checked)} />
           Đang sử dụng (Hiển thị trên dropdown)
         </label>
@@ -251,7 +251,7 @@ export function ReferenceItemsTab() {
         {loading ? (
           <div style={{ padding: 24, textAlign: 'center' }}>Đang tải danh mục...</div>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
             <thead>
               <tr style={{ background: 'var(--color-muted)', borderBottom: 'var(--border)' }}>
                 <th style={{ padding: '10px 12px', textAlign: 'left' }}>Nhóm</th>
@@ -404,15 +404,15 @@ export function NotificationTemplatesTab() {
       {editing && (
         <form onSubmit={handleSave} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <h3 style={{ margin: 0 }}>Chỉnh sửa mẫu: <code>{editing.code}</code></h3>
-          <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+          <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
             Tiêu đề mẫu *
             <input className="input" style={{ width: '100%', marginTop: 4 }} value={title} onChange={(e) => setTitle(e.target.value)} required />
           </label>
-          <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+          <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
             Nội dung mẫu (hỗ trợ biến {'{StudentName}'}, {'{RequestNumber}'}, ...) *
             <textarea className="input" rows={4} style={{ width: '100%', marginTop: 4 }} value={body} onChange={(e) => setBody(e.target.value)} required />
           </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--type-helper)', fontWeight: 700 }}>
             <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
             Kích hoạt mẫu thông báo
           </label>

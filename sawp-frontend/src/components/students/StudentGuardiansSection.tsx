@@ -195,7 +195,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
   return (
     <div className="card" style={{ padding: 12 }} aria-label="Người giám hộ">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)', textTransform: 'uppercase', fontWeight: 700 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', textTransform: 'uppercase', fontWeight: 700 }}>
           <Users size={14} /> Người giám hộ ({guardians.length}/1)
         </div>
         {canManage && !adding && guardians.length === 0 && (
@@ -205,7 +205,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
         )}
       </div>
 
-      {guardians.length === 0 && <div style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>Chưa có người giám hộ.</div>}
+      {guardians.length === 0 && <div style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>Chưa có người giám hộ.</div>}
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {guardians.map((g) => (
@@ -219,7 +219,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                   </span>
                 )}{' '}
                 <span className="badge badge--violet">{g.userId ? 'Có tài khoản' : 'Chưa có tài khoản'}</span>
-                <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   {g.email || 'Chưa có email'}
                 </div>
                 {g.phoneNumber && (
@@ -277,7 +277,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                   </button>
                 </div>
               ) : (
-                <span style={{ fontSize: 'var(--fs-sm)' }}>{g.relationshipName}</span>
+                <span style={{ fontSize: 'var(--type-helper)' }}>{g.relationshipName}</span>
               )}
             </div>
             {canManage && editingGuardian?.guardianId === g.guardianId && (
@@ -292,7 +292,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                   gap: 8,
                 }}
               >
-                <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--color-accent)', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-link)', textTransform: 'uppercase' }}>
                   Cập nhật thông tin liên hệ
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -336,7 +336,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                   />
                 </div>
                 {g.userId && (
-                  <small style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>
+                  <small style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                     Người giám hộ đã có tài khoản đăng nhập nên không sửa trực tiếp Email tại đây.
                   </small>
                 )}
@@ -386,7 +386,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                 </button>
               </div>
               {results.map((r) => (
-                <label key={r.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-sm)', cursor: 'pointer' }}>
+                <label key={r.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--type-helper)', cursor: 'pointer' }}>
                   <input type="radio" name="guardian-pick" checked={selected?.id === r.id} onChange={() => setSelected(r)} />
                   <span>
                     <strong>{r.fullName}</strong> — {[r.email, r.phoneNumber].filter(Boolean).join(' • ')}{' '}
@@ -415,7 +415,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                 </option>
               ))}
             </CustomSelect>
-            <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)' }}>
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--type-helper)' }}>
               <input type="checkbox" checked={isPrimary} onChange={(e) => setIsPrimary(e.target.checked)} /> Liên hệ chính
             </label>
           </div>

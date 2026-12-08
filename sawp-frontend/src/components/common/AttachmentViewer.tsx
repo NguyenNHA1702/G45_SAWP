@@ -23,7 +23,7 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
     <div style={{ marginTop: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: compact ? 4 : 6 }}>
         <Paperclip size={14} color="#64748B" />
-        <span style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>
+        <span style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-secondary)' }}>
           {label} ({urls.length}):
         </span>
       </div>
@@ -46,8 +46,8 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
                 borderRadius: 8,
                 backgroundColor: '#EFF6FF',
                 border: '1.5px solid #BFDBFE',
-                color: '#1D4ED8',
-                fontSize: 12,
+                color: 'var(--text-link)',
+                fontSize: 'var(--type-helper)',
                 fontWeight: 600,
               }}
             >
@@ -61,8 +61,8 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
                   border: 'none',
                   background: 'none',
                   padding: 0,
-                  color: '#1D4ED8',
-                  fontSize: 12,
+                  color: 'var(--text-link)',
+                  fontSize: 'var(--type-helper)',
                   fontWeight: 600,
                   cursor: 'pointer',
                 }}
@@ -90,8 +90,8 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
                   borderRadius: 6,
                   backgroundColor: '#FFFFFF',
                   padding: '2px 6px',
-                  color: '#1E40AF',
-                  fontSize: 11,
+                  color: 'var(--text-link)',
+                  fontSize: 'var(--type-helper)',
                   fontWeight: 700,
                   cursor: 'pointer',
                 }}

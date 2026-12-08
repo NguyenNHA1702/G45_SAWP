@@ -92,7 +92,7 @@ export function ProfileLinkModal({ user, onClose, onSaved }: ProfileLinkModalPro
           </button>
         </div>
 
-        <div style={{ fontSize: 'var(--fs-sm)', background: 'var(--color-muted)', padding: '10px 12px', borderRadius: 10 }}>
+        <div style={{ fontSize: 'var(--type-helper)', background: 'var(--color-muted)', padding: '10px 12px', borderRadius: 10 }}>
           <div>
             <strong>Tài khoản:</strong> {user.fullName} (<code>{user.email}</code>)
           </div>
@@ -147,7 +147,7 @@ export function ProfileLinkModal({ user, onClose, onSaved }: ProfileLinkModalPro
         {loading ? (
           <div style={{ padding: 20, textAlign: 'center' }}>Đang tải danh sách hồ sơ...</div>
         ) : (
-          <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+          <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
             Chọn {activeType === 'Staff' ? 'Hồ sơ Nhân sự' : 'Hồ sơ Phụ huynh'} để liên kết
             <CustomSelect
               className="input"

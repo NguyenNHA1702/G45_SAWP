@@ -90,10 +90,10 @@ export default function ConfirmEmailChangePage() {
         {state === 'valid' && info && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="banner" style={{ background: '#F8FAFC', border: '2px solid var(--color-fg)', padding: '12px 14px', borderRadius: 12 }}>
-              <div style={{ fontSize: 'var(--fs-sm)', lineHeight: 1.5 }}>
+              <div style={{ fontSize: 'var(--type-helper)', lineHeight: 1.5 }}>
                 <div><strong>Tài khoản:</strong> {info.fullName}</div>
                 <div><strong>Email cũ:</strong> {info.currentEmail}</div>
-                <div><strong>Email mới:</strong> <span style={{ color: '#6D28D9', fontWeight: 700 }}>{info.newEmail}</span></div>
+                <div><strong>Email mới:</strong> <span style={{ color: 'var(--text-link)', fontWeight: 700 }}>{info.newEmail}</span></div>
               </div>
             </div>
             <button

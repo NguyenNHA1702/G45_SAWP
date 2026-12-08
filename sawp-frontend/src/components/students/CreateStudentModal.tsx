@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
 import { studentApi } from '../../services/implementations/studentApi';
 import type { CreateStudentDto, StudentProfileDto } from '../../types/student.types';
-import type { ClassSummaryDto } from '../../types/class.types';
 import { CustomSelect } from '../common/CustomSelect';
 import { STUDENT_CODE_REGEX, STUDENT_CODE_RULE, guardianFieldErrors, validatePersonFullName } from '../../utils/validation';
 import { toastErrors } from '../../utils/errorToast';
@@ -17,7 +16,6 @@ interface StudentFormState {
   dateOfBirth: string;
   gender: string;
   address?: string;
-  classId?: number;
   parentFullName?: string;
   parentPhone?: string;
   parentEmail?: string;
@@ -28,8 +26,8 @@ interface StudentFormState {
 const RELATIONSHIP_VALUE: Record<string, number> = { 'Bố': 1, 'Mẹ': 2, 'Người giám hộ': 3 };
 
 /**
- * Maps the form to POST /students. The form used to send classId / address / parent* fields that the backend does not
- * read, so the class, the address and the guardian were silently dropped.
+ * Maps the form to POST /students. OVR-18: a student is created without a class; placement is done later by the
+ * class-assignment import or by assigning students to a class, where the school year is explicit.
  */
 const toCreateStudentPayload = (f: StudentFormState): CreateStudentDto => {
   const guardianName = f.parentFullName?.trim();
@@ -39,7 +37,6 @@ const toCreateStudentPayload = (f: StudentFormState): CreateStudentDto => {
     dateOfBirth: f.dateOfBirth,
     gender: f.gender,
     residentialArea: f.address?.trim() || undefined,
-    initialClassId: f.classId,
     // OVR-15: every new student has its primary guardian
     initialGuardian: {
       fullName: guardianName ?? '',
@@ -55,7 +52,6 @@ const toCreateStudentPayload = (f: StudentFormState): CreateStudentDto => {
 interface CreateStudentModalProps {
   open: boolean;
   onClose: () => void;
-  classes: ClassSummaryDto[];
   onCreated: (student: StudentProfileDto) => void;
   onDuplicateDetected: (pending: CreateStudentDto, existing: StudentProfileDto) => void;
 }
@@ -66,7 +62,6 @@ const createInitialFormState = (): StudentFormState => ({
   dateOfBirth: '2020-01-01',
   gender: 'Nam',
   address: '',
-  classId: undefined,
   parentFullName: '',
   parentPhone: '',
   parentEmail: '',
@@ -78,7 +73,6 @@ const createInitialFormState = (): StudentFormState => ({
 export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
   open,
   onClose,
-  classes,
   onCreated,
   onDuplicateDetected,
 }) => {
@@ -138,15 +132,6 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
       return;
     }
 
-    if (formData.classId) {
-      const targetCls = classes.find((c) => c.id === formData.classId);
-      const enrolled = targetCls ? (targetCls.enrolledCount ?? targetCls.enrolledStudentsCount ?? 0) : 0;
-      if (targetCls && targetCls.capacity > 0 && enrolled >= targetCls.capacity) {
-        toast.error(`Lớp ${targetCls.className} đã đủ sĩ số (${enrolled}/${targetCls.capacity}). Vui lòng chọn lớp khác hoặc chọn "Chưa xếp lớp"!`);
-        return;
-      }
-    }
-
     const birthDate = new Date(formData.dateOfBirth);
     const today = new Date();
     if (isNaN(birthDate.getTime()) || birthDate >= today || birthDate.getFullYear() < 1900) {
@@ -196,8 +181,8 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
         // fetch existing info
         const dupRes = await studentApi.checkDuplicate(formData.studentCode.trim());
         if (dupRes.data?.existingStudent) {
+          // The caller shows the duplicate resolution; the form stays as typed underneath it.
           onDuplicateDetected(payload, dupRes.data.existingStudent);
-          onClose();
         }
       } else {
         // e.g. MSG01 with the reason (invalid email, conflicting identity card / email of guardian records)
@@ -215,20 +200,21 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
       title="Thêm hồ sơ học sinh mới"
       badgeText="Tạo mới hồ sơ"
       badgeColor="mint"
-      icon={<UserPlus size={24} color="#1E293B" strokeWidth={2.5} />}
+      icon={<UserPlus size={24} color="var(--color-fg)" strokeWidth={2.5} />}
       iconBg="var(--color-quaternary)"
       maxWidth="lg"
     >
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         {/* Section 1: Thông tin học sinh */}
         <div>
-          <h4 style={{ fontSize: 'var(--fs-sm)', textTransform: 'uppercase', color: 'var(--color-accent)', marginBottom: 12 }}>
+          <h2 style={{ fontSize: 'var(--type-heading-2)', color: 'var(--text-primary)', margin: '0 0 12px' }}>
             1. Thông tin học sinh
-          </h4>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          </h2>
+          <div className="form-grid-2">
             <div className="field">
-              <label className="label">Mã học sinh (*)</label>
+              <label className="label" htmlFor="new-student-code">Mã học sinh (*)</label>
               <input
+                id="new-student-code"
                 type="text"
                 className="input"
                 placeholder="VD: HS2026001"
@@ -240,17 +226,18 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
                 }}
                 onBlur={(e) => checkCodeDuplicate(e.target.value)}
               />
-              {dupChecking && <small style={{ color: 'var(--color-muted-fg)' }}>Đang kiểm tra trùng lặp...</small>}
+              {dupChecking && <small style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>Đang kiểm tra trùng lặp...</small>}
               {dupWarning && (
-                <div style={{ color: 'var(--color-secondary)', fontSize: 'var(--fs-xs)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                <div role="alert" style={{ color: 'var(--text-error)', fontSize: 'var(--type-helper)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
                   <AlertCircle size={14} /> {dupWarning}
                 </div>
               )}
             </div>
 
             <div className="field">
-              <label className="label">Họ và tên (*)</label>
+              <label className="label" htmlFor="new-student-name">Họ và tên (*)</label>
               <input
+                id="new-student-name"
                 type="text"
                 className="input"
                 placeholder="Nguyễn Văn An"
@@ -262,8 +249,9 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
             </div>
 
             <div className="field">
-              <label className="label">Ngày sinh (*)</label>
+              <label className="label" htmlFor="new-student-dob">Ngày sinh (*)</label>
               <input
+                id="new-student-dob"
                 type="date"
                 className="input"
                 required
@@ -272,14 +260,15 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
                 value={formData.dateOfBirth}
                 onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
               />
-              <small style={{ color: 'var(--color-muted-fg)', marginTop: 4, display: 'block' }}>
+              <small style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', marginTop: 4, display: 'block' }}>
                 Độ tuổi tiểu học chuẩn: từ 5 đến 15 tuổi. Trường hợp quá 15 tuổi sẽ yêu cầu xác nhận ngoại lệ khi lưu.
               </small>
             </div>
 
             <div className="field">
-              <label className="label">Giới tính</label>
+              <label className="label" htmlFor="new-student-gender">Giới tính</label>
               <CustomSelect
+                id="new-student-gender"
                 className="select"
                 value={formData.gender}
                 onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
@@ -290,8 +279,9 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
             </div>
 
             <div className="field" style={{ gridColumn: 'span 2' }}>
-              <label className="label">Địa chỉ thường trú</label>
+              <label className="label" htmlFor="new-student-address">Địa chỉ thường trú</label>
               <input
+                id="new-student-address"
                 type="text"
                 className="input"
                 placeholder="Số nhà, đường, phường/xã, quận/huyện..."
@@ -300,42 +290,24 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
               />
             </div>
 
-            <div className="field" style={{ gridColumn: 'span 2' }}>
-              <label className="label">Xếp lớp dự kiến (Tùy chọn)</label>
-              <CustomSelect
-                className="select"
-                value={formData.classId || ''}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    classId: e.target.value ? Number(e.target.value) : undefined,
-                  })
-                }
-              >
-                <option value="">-- Chưa xếp lớp (Xếp lớp sau) --</option>
-                {classes.map((c) => {
-                  const enrolled = c.enrolledCount ?? c.enrolledStudentsCount ?? 0;
-                  const isFull = c.capacity > 0 && enrolled >= c.capacity;
-                  return (
-                    <option key={c.id} value={c.id} disabled={isFull}>
-                      Lớp {c.className} (Khối {c.grade}) - {isFull ? `Đã đầy (${enrolled}/${c.capacity})` : `Hiện có ${enrolled}/${c.capacity} học sinh`}
-                    </option>
-                  );
-                })}
-              </CustomSelect>
-            </div>
           </div>
         </div>
 
+        <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+          Học sinh được xếp lớp sau khi tạo hồ sơ, bằng chức năng nhập xếp lớp từ tệp hoặc xếp học sinh vào lớp của năm học
+          tương ứng.
+        </p>
+
         {/* Section 2: Thông tin phụ huynh */}
         <div style={{ borderTop: '2px dashed var(--color-border)', paddingTop: 14 }}>
-          <h4 style={{ fontSize: 'var(--fs-sm)', textTransform: 'uppercase', color: 'var(--color-secondary)', marginBottom: 12 }}>
+          <h2 style={{ fontSize: 'var(--type-heading-2)', color: 'var(--text-primary)', margin: '0 0 12px' }}>
             2. Thông tin phụ huynh / Người giám hộ
-          </h4>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          </h2>
+          <div className="form-grid-2">
             <div className="field">
-              <label className="label">Họ tên phụ huynh (*)</label>
+              <label className="label" htmlFor="new-guardian-name">Họ tên phụ huynh (*)</label>
               <input
+                id="new-guardian-name"
                 type="text"
                 className="input"
                 placeholder="Nguyễn Văn Nam"
@@ -346,8 +318,9 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
             </div>
 
             <div className="field">
-              <label className="label">Số điện thoại liên hệ (SĐT hoặc Email *)</label>
+              <label className="label" htmlFor="new-guardian-phone">Số điện thoại liên hệ (SĐT hoặc Email *)</label>
               <input
+                id="new-guardian-phone"
                 type="tel"
                 className="input"
                 placeholder="0912345678"
@@ -355,28 +328,30 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
                 value={formData.parentPhone || ''}
                 onChange={(e) => setFormData({ ...formData, parentPhone: e.target.value })}
               />
-              <small style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>
+              <small style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                 Bao gồm đúng 10 chữ số, bắt đầu bằng số 0 (ví dụ: 0912345678).
               </small>
             </div>
 
             <div className="field">
-              <label className="label">Email phụ huynh (SĐT hoặc Email *)</label>
+              <label className="label" htmlFor="new-guardian-email">Email phụ huynh (SĐT hoặc Email *)</label>
               <input
+                id="new-guardian-email"
                 type="email"
                 className="input"
                 placeholder="ten@example.com"
                 value={formData.parentEmail || ''}
                 onChange={(e) => setFormData({ ...formData, parentEmail: e.target.value })}
               />
-              <small style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>
+              <small style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                 Cần ít nhất SĐT hoặc Email. Cần có email để sau này cấp tài khoản phụ huynh.
               </small>
             </div>
 
             <div className="field">
-              <label className="label">Mối quan hệ (*)</label>
+              <label className="label" htmlFor="new-guardian-relationship">Mối quan hệ (*)</label>
               <CustomSelect
+                id="new-guardian-relationship"
                 className="select"
                 value={formData.parentRelationship || 'Bố'}
                 onChange={(e) => setFormData({ ...formData, parentRelationship: e.target.value })}
@@ -388,9 +363,10 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
             </div>
 
             <div className="field" style={{ gridColumn: 'span 2' }}>
-              <label className="label">Địa chỉ phụ huynh (*)</label>
+              <label className="label" htmlFor="new-guardian-address">Địa chỉ phụ huynh (*)</label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
+                id="new-guardian-address"
                   type="text"
                   className="input"
                   placeholder="Địa chỉ liên hệ của phụ huynh"

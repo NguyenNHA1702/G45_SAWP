@@ -95,17 +95,17 @@ export const RequestHistoryModal: React.FC<RequestHistoryModalProps> = ({
                 borderRadius: 10,
                 backgroundColor: '#EEF2FF',
                 border: '2px solid #1E293B',
-                color: '#4F46E5',
+                color: 'var(--text-link)',
               }}
             >
               <Clock size={20} />
             </span>
             <div>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: '#1E293B' }}>
+              <h3 style={{ margin: 0, fontSize: 'var(--type-body)', fontWeight: 800, color: 'var(--text-primary)' }}>
                 Lịch sử tiến trình xử lý
               </h3>
-              <p style={{ margin: 0, fontSize: 13, color: '#64748B' }}>
-                Mã đơn: <strong style={{ color: '#4F46E5' }}>{requestNumber}</strong>
+              <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+                Mã đơn: <strong style={{ color: 'var(--text-link)' }}>{requestNumber}</strong>
               </p>
             </div>
           </div>
@@ -132,12 +132,12 @@ export const RequestHistoryModal: React.FC<RequestHistoryModalProps> = ({
         {/* Content */}
         <div style={{ padding: 20, overflowY: 'auto', flex: 1 }}>
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '40px 0', color: '#64748B' }}>
+            <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)' }}>
               <Clock size={32} className="animate-spin" style={{ margin: '0 auto 12px' }} />
               <p style={{ margin: 0 }}>Đang tải lịch sử tiến trình...</p>
             </div>
           ) : history.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px 0', color: '#64748B' }}>
+            <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)' }}>
               <FileText size={36} style={{ margin: '0 auto 12px', opacity: 0.5 }} />
               <p style={{ margin: 0 }}>Chưa có bản ghi lịch sử cho đơn này.</p>
             </div>
@@ -227,16 +227,16 @@ export const RequestHistoryModal: React.FC<RequestHistoryModalProps> = ({
                           gap: 6,
                         }}
                       >
-                        <strong style={{ fontSize: 14, color: '#1E293B' }}>{item.action}</strong>
-                        <span style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>
+                        <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>{item.action}</strong>
+                        <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                           {formatDDMMYYYYHHMM(item.timestamp)}
                         </span>
                       </div>
                       <p
                         style={{
                           margin: 0,
-                          fontSize: 13,
-                          color: '#475569',
+                          fontSize: 'var(--type-helper)',
+                          color: 'var(--text-secondary)',
                           lineHeight: 1.5,
                           whiteSpace: 'pre-wrap',
                         }}
@@ -247,24 +247,24 @@ export const RequestHistoryModal: React.FC<RequestHistoryModalProps> = ({
                         <div
                           style={{
                             marginTop: 6,
-                            fontSize: 12,
-                            color: '#94A3B8',
+                            fontSize: 'var(--type-helper)',
+                            color: 'var(--text-secondary)',
                             display: 'flex',
                             alignItems: 'center',
                             gap: 4,
                           }}
                         >
                           <span>Thực hiện:</span>
-                          <strong style={{ color: '#64748B' }}>{item.performedBy}</strong>
+                          <strong style={{ color: 'var(--text-secondary)' }}>{item.performedBy}</strong>
                           {item.performedByRole && (
                             <span
                               style={{
                                 marginLeft: 4,
                                 backgroundColor: '#EEF2FF',
-                                color: '#4338CA',
+                                color: 'var(--text-link)',
                                 borderRadius: 999,
                                 padding: '1px 8px',
-                                fontSize: 11,
+                                fontSize: 'var(--type-helper)',
                                 fontWeight: 700,
                               }}
                             >
@@ -297,10 +297,10 @@ export const RequestHistoryModal: React.FC<RequestHistoryModalProps> = ({
             style={{
               padding: '8px 20px',
               backgroundColor: '#1E293B',
-              color: '#FFFFFF',
+              color: 'var(--text-inverse)',
               border: '2px solid #1E293B',
               borderRadius: 10,
-              fontSize: 14,
+              fontSize: 'var(--type-helper)',
               fontWeight: 700,
               cursor: 'pointer',
               boxShadow: '2px 2px 0 #000000',

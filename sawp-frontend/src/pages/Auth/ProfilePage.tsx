@@ -199,7 +199,7 @@ export default function ProfilePage() {
             <h1 style={{ margin: '4px 0 8px' }}>
               Hồ Sơ <span className="squiggle">Cá Nhân</span>
             </h1>
-            <p style={{ color: 'var(--color-muted-fg)', margin: 0, fontSize: 'var(--fs-base)' }}>
+            <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: 'var(--type-body)' }}>
               Quản lý thông tin định danh, liên hệ cá nhân và vai trò công tác của bạn tại trường.
             </p>
           </div>
@@ -248,19 +248,19 @@ export default function ProfilePage() {
                 boxShadow: '3px 3px 0 0 var(--color-fg)',
                 display: 'grid',
                 placeItems: 'center',
-                fontSize: 'var(--fs-2xl)',
+                fontSize: 'var(--type-display)',
                 fontWeight: 900,
-                color: 'var(--color-accent)',
+                color: 'var(--text-link)',
                 fontFamily: 'var(--font-heading)',
               }}
             >
               {avatarText}
             </div>
 
-            <h2 style={{ fontSize: 'var(--fs-xl)', margin: '0 0 4px', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
+            <h2 style={{ fontSize: 'var(--type-heading-1)', margin: '0 0 4px', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
               {profile.fullName}
             </h2>
-            <div style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)', marginBottom: 14, fontWeight: 600 }}>
+            <div style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', marginBottom: 14, fontWeight: 600 }}>
               {profile.email}
             </div>
 
@@ -307,11 +307,11 @@ export default function ProfilePage() {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 12,
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: 'var(--color-muted-fg)', fontWeight: 600 }}>Trạng thái tài khoản</span>
+                <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Trạng thái tài khoản</span>
                 <span
                   className="badge badge--mint"
                   style={{ border: '1px solid var(--color-fg)', fontWeight: 700 }}
@@ -321,8 +321,8 @@ export default function ProfilePage() {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: 'var(--color-muted-fg)', fontWeight: 600 }}>Ngày tham gia</span>
-                <span style={{ fontWeight: 800, color: 'var(--color-fg)' }}>{formattedJoinDate}</span>
+                <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Ngày tham gia</span>
+                <span style={{ fontWeight: 800, color: 'var(--text-primary)' }}>{formattedJoinDate}</span>
               </div>
             </div>
 
@@ -376,10 +376,10 @@ export default function ProfilePage() {
                 <User size={22} color="#B45309" strokeWidth={2.5} />
               </div>
               <div>
-                <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--fs-md)' }}>
+                <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--type-heading-2)' }}>
                   Thông tin cá nhân & Liên hệ
                 </h3>
-                <p style={{ margin: '2px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                <p style={{ margin: '2px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   Cập nhật họ tên hiển thị và các kênh liên lạc của bạn
                 </p>
               </div>
@@ -388,8 +388,8 @@ export default function ProfilePage() {
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {/* Họ và tên */}
               <div className="field">
-                <label className="label" htmlFor="profile-fullname" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
-                  HỌ VÀ TÊN <span style={{ color: 'var(--color-secondary)' }}>*</span>
+                <label className="label" htmlFor="profile-fullname" style={{ fontSize: 'var(--type-helper)', fontWeight: 800, letterSpacing: '0.04em' }}>
+                  HỌ VÀ TÊN <span style={{ color: 'var(--text-error)' }}>*</span>
                 </label>
                 <div>
                   <input
@@ -414,7 +414,7 @@ export default function ProfilePage() {
 
               {/* Điện thoại */}
               <div className="field">
-                <label className="label" htmlFor="profile-phone" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
+                <label className="label" htmlFor="profile-phone" style={{ fontSize: 'var(--type-helper)', fontWeight: 800, letterSpacing: '0.04em' }}>
                   <Phone size={13} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }} />
                   SỐ ĐIỆN THOẠI
                 </label>
@@ -438,7 +438,7 @@ export default function ProfilePage() {
 
               {/* Địa chỉ Email (BR-69: chỉ xem, do nhà trường thay đổi qua xác minh) */}
               <div className="field">
-                <label className="label" htmlFor="profile-email" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
+                <label className="label" htmlFor="profile-email" style={{ fontSize: 'var(--type-helper)', fontWeight: 800, letterSpacing: '0.04em' }}>
                   <Mail size={13} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }} />
                   EMAIL ĐĂNG NHẬP
                 </label>
@@ -456,13 +456,13 @@ export default function ProfilePage() {
                     borderRadius: 'var(--radius-full)',
                     border: '2px solid var(--color-border)',
                     background: '#F1F5F9',
-                    color: '#475569',
+                    color: 'var(--text-secondary)',
                     padding: '9px 18px',
                     fontWeight: 700,
                     cursor: 'not-allowed',
                   }}
                 />
-                <small style={{ display: 'block', marginTop: 4, fontSize: '0.75rem', color: 'var(--color-muted-fg)' }}>
+                <small style={{ display: 'block', marginTop: 4, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   {profile.guardianProfile
                     ? 'Email đăng nhập không thể tự sửa. Vui lòng liên hệ Phòng Giáo vụ nếu cần yêu cầu đổi email.'
                     : 'Email đăng nhập không thể tự sửa. Vui lòng liên hệ Quản trị viên hệ thống để được hỗ trợ.'}
@@ -473,7 +473,7 @@ export default function ProfilePage() {
               {profile.guardianProfile && (
                 <>
                   <div className="field">
-                    <label className="label" htmlFor="profile-address" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
+                    <label className="label" htmlFor="profile-address" style={{ fontSize: 'var(--type-helper)', fontWeight: 800, letterSpacing: '0.04em' }}>
                       <MapPin size={13} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }} />
                       ĐỊA CHỈ LIÊN HỆ
                     </label>
@@ -497,7 +497,7 @@ export default function ProfilePage() {
                   </div>
 
                   <div className="field">
-                    <label className="label" htmlFor="profile-occupation" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
+                    <label className="label" htmlFor="profile-occupation" style={{ fontSize: 'var(--type-helper)', fontWeight: 800, letterSpacing: '0.04em' }}>
                       <Briefcase size={13} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }} />
                       NGHỀ NGHIỆP
                     </label>
@@ -535,7 +535,7 @@ export default function ProfilePage() {
                     fontWeight: 800,
                     padding: '10px 24px',
                     background: 'var(--color-accent)',
-                    color: '#FFFFFF',
+                    color: 'var(--text-inverse)',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 8,
@@ -589,10 +589,10 @@ export default function ProfilePage() {
                     <School size={22} color="var(--color-accent)" strokeWidth={2.5} />
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--fs-md)' }}>
+                    <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--type-heading-2)' }}>
                       Hồ sơ công tác cán bộ
                     </h3>
-                    <p style={{ margin: '2px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                    <p style={{ margin: '2px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                       Thông tin chức danh, tổ bộ môn do Nhà trường quản lý
                     </p>
                   </div>
@@ -618,10 +618,10 @@ export default function ProfilePage() {
                     borderRadius: 'var(--radius-md)',
                   }}
                 >
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>
                     Mã số cán bộ
                   </div>
-                  <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', fontFamily: 'var(--font-heading)', color: 'var(--color-accent)' }}>
+                  <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', fontFamily: 'var(--font-heading)', color: 'var(--text-link)' }}>
                     {profile.staffProfile.staffCode || 'Chưa cập nhật'}
                   </div>
                 </div>
@@ -635,10 +635,10 @@ export default function ProfilePage() {
                     borderRadius: 'var(--radius-md)',
                   }}
                 >
-                  <div style={{ fontSize: 'var(--fs-xs)', color: '#047857', fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-success)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>
                     Phòng ban / Tổ chuyên môn
                   </div>
-                  <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', color: '#065F46' }}>
+                  <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-success)' }}>
                     {profile.staffProfile.department || 'Ban Giám Hiệu'}
                   </div>
                 </div>
@@ -652,10 +652,10 @@ export default function ProfilePage() {
                     borderRadius: 'var(--radius-md)',
                   }}
                 >
-                  <div style={{ fontSize: 'var(--fs-xs)', color: '#B45309', fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>
                     Vị trí / Chức vụ
                   </div>
-                  <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', color: '#78350F' }}>
+                  <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-warning)' }}>
                     {profile.staffProfile.position || 'Cán bộ'}
                   </div>
                 </div>
@@ -669,10 +669,10 @@ export default function ProfilePage() {
                     borderRadius: 'var(--radius-md)',
                   }}
                 >
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-accent)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-link)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>
                     Phân công Chủ nhiệm
                   </div>
-                  <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', color: 'var(--color-fg)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
                     <GraduationCap size={16} color="var(--color-accent)" />
                     {profile.staffProfile.isHomeroomTeacher
                       ? `Lớp ${profile.staffProfile.homeroomClassName || 'Đang phân công'}`
@@ -713,10 +713,10 @@ export default function ProfilePage() {
                     <HeartHandshake size={22} color="#059669" strokeWidth={2.5} />
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--fs-md)' }}>
+                    <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--type-heading-2)' }}>
                       Hồ sơ phụ huynh & Giám hộ
                     </h3>
-                    <p style={{ margin: '2px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                    <p style={{ margin: '2px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                       Danh sách các con đang theo học
                     </p>
                   </div>
@@ -725,17 +725,23 @@ export default function ProfilePage() {
 
               {/* Children Table */}
               <div style={{ marginTop: 12 }}>
-                <h4 style={{ fontSize: 'var(--fs-sm)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800 }}>
+                <h4 style={{ fontSize: 'var(--type-helper)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800 }}>
                   <GraduationCap size={16} color="var(--color-accent)" /> Danh sách học sinh phụ trách ({profile.guardianProfile.children.length})
                 </h4>
 
                 {profile.guardianProfile.children.length === 0 ? (
-                  <div className="banner banner--info" style={{ fontSize: 'var(--fs-sm)', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
+                  <div className="banner banner--info" style={{ fontSize: 'var(--type-helper)', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
                     Chưa có học sinh nào được liên kết với tài khoản này. Vui lòng liên hệ Phòng Giáo vụ của nhà trường để được liên kết hồ sơ của con.
                   </div>
                 ) : (
-                  <div style={{ overflowX: 'auto', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+                  // A region that scrolls sideways must take keyboard focus so it can be scrolled without a mouse (WCAG 2.1.1)
+                  <div
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Danh sách học sinh phụ trách"
+                    style={{ overflowX: 'auto', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}
+                  >
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
                       <thead>
                         <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
                           <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 800 }}>Mã HS</th>
@@ -766,21 +772,21 @@ export default function ProfilePage() {
                                   Lớp {child.className}
                                 </span>
                               ) : (
-                                <span style={{ color: 'var(--color-muted-fg)' }}>Chưa xếp lớp</span>
+                                <span style={{ color: 'var(--text-secondary)' }}>Chưa xếp lớp</span>
                               )}
                             </td>
-                            <td style={{ padding: '10px 12px', color: 'var(--color-muted-fg)' }}>
+                            <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>
                               <Calendar size={13} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }} />
                               {formatDDMMYYYY(child.dateOfBirth)}
                             </td>
                             <td style={{ padding: '10px 12px', fontWeight: 600 }}>{formatRelationship(child.relationship)}</td>
                             <td style={{ padding: '10px 12px', textAlign: 'center' }}>
                               {child.isPrimaryContact ? (
-                                <span className="badge badge--amber" style={{ fontSize: 'var(--fs-xs)', border: '1px solid var(--color-fg)', fontWeight: 700 }}>
+                                <span className="badge badge--amber" style={{ fontSize: 'var(--type-helper)', border: '1px solid var(--color-fg)', fontWeight: 700 }}>
                                   ⭐ Người liên hệ chính
                                 </span>
                               ) : (
-                                <span style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>
+                                <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                                   Phụ
                                 </span>
                               )}

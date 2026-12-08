@@ -27,10 +27,10 @@ const STATUS_LABEL: Record<AttendanceStatus, string> = {
 };
 
 const STATUS_BADGE_STYLE: Record<AttendanceStatus, { bg: string; color: string }> = {
-  Present: { bg: '#D1FAE5', color: '#065F46' },
-  Late: { bg: '#FEF3C7', color: '#92400E' },
-  ExcusedAbsence: { bg: '#EDE9FE', color: '#5B21B6' },
-  UnexcusedAbsence: { bg: '#FCE7F3', color: '#9D174D' },
+  Present: { bg: '#D1FAE5', color: 'var(--text-success)' },
+  Late: { bg: '#FEF3C7', color: 'var(--text-warning)' },
+  ExcusedAbsence: { bg: '#EDE9FE', color: 'var(--text-link)' },
+  UnexcusedAbsence: { bg: '#FCE7F3', color: 'var(--text-on-fill)' },
 };
 
 const WEEKDAY_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'] as const;
@@ -48,7 +48,7 @@ const weekdayLabel = (iso: string): string => {
 
 function StatusChip({ status }: { status?: AttendanceStatus }) {
   if (!status) {
-    return <span style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>—</span>;
+    return <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>—</span>;
   }
   const st = STATUS_BADGE_STYLE[status];
   return (
@@ -59,7 +59,7 @@ function StatusChip({ status }: { status?: AttendanceStatus }) {
         color: st.color,
         border: '1px solid rgba(30, 41, 59, 0.18)',
         fontWeight: 700,
-        fontSize: 'var(--fs-xs)',
+        fontSize: 'var(--type-helper)',
       }}
     >
       {STATUS_LABEL[status]}
@@ -137,8 +137,8 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                   textAlign: 'center',
                   fontWeight: 800,
                   padding: '4px 0',
-                  color: 'var(--color-muted-fg)',
-                  fontSize: 'var(--fs-sm)',
+                  color: 'var(--text-secondary)',
+                  fontSize: 'var(--type-helper)',
                 }}
               >
                 {d}
@@ -174,12 +174,12 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                     display: 'grid',
                     placeItems: 'center',
                     fontWeight: 700,
-                    fontSize: 'var(--fs-base)',
+                    fontSize: 'var(--type-body)',
                     border: isSelected ? '2.5px solid var(--color-accent)' : '1px solid rgba(30, 41, 59, 0.18)',
                     borderRadius: 10,
                     boxShadow: isSelected ? '0 0 0 2px var(--color-accent-soft)' : 'none',
                     background: rec ? TONE[rec.status] : 'var(--color-muted)',
-                    color: isDarkBg ? '#ffffff' : 'var(--color-fg)',
+                    color: isDarkBg ? 'var(--text-inverse)' : 'var(--text-primary)',
                     cursor: rec ? 'pointer' : 'default',
                   }}
                 >
@@ -197,7 +197,7 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
               marginTop: 20,
               paddingTop: 16,
               borderTop: '1px dashed var(--color-border)',
-              fontSize: 'var(--fs-sm)',
+              fontSize: 'var(--type-helper)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -262,7 +262,7 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                 background: '#F8FAFC',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 'var(--fs-sm)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 'var(--type-helper)' }}>
                 <CalendarDays size={18} />
                 <span>Nhật ký chuyên cần từng ngày</span>
               </div>
@@ -286,13 +286,13 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
             </div>
 
             {filteredRows.length === 0 ? (
-              <div style={{ padding: 28, textAlign: 'center', color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+              <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                 Không có ngày nghỉ hay đi muộn nào trong khoảng thời gian này.
               </div>
             ) : (
               <>
                 <div className="desktop-only-table table-scroll-cue">
-                  <table className="table" style={{ width: '100%', minWidth: 620, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+                  <table className="table" style={{ width: '100%', minWidth: 620, borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
                     <thead>
                       <tr style={{ borderBottom: 'var(--border-subtle)', background: '#FFFFFF', whiteSpace: 'nowrap' }}>
                         <th scope="col" style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 700 }}>Ngày</th>
@@ -343,10 +343,10 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                             <td style={{ padding: '10px 14px', textAlign: 'center' }}>
                               <StatusChip status={r.afternoon?.status} />
                             </td>
-                            <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 600, fontSize: 'var(--fs-xs)' }}>
+                            <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 600, fontSize: 'var(--type-helper)' }}>
                               {leave || '—'}
                             </td>
-                            <td style={{ padding: '10px 14px', color: '#334155', fontSize: 'var(--fs-xs)' }}>
+                            <td style={{ padding: '10px 14px', color: 'var(--text-primary)', fontSize: 'var(--type-helper)' }}>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                                 <span>{remarks || '—'}</span>
                                 {canContactTeacher && (
@@ -357,7 +357,7 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                                       e.stopPropagation();
                                       setSelectedDate(isExpanded ? null : r.date);
                                     }}
-                                    style={{ padding: '2px 8px', fontSize: 'var(--fs-xs)', minHeight: 24, borderRadius: 'var(--radius-full)' }}
+                                    style={{ padding: '2px 8px', fontSize: 'var(--type-helper)', minHeight: 24, borderRadius: 'var(--radius-full)' }}
                                   >
                                     <Phone size={11} /> Liên hệ GVCN
                                     {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
@@ -370,7 +370,7 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                             <tr style={{ borderBottom: '1px solid var(--color-border)', background: '#F5F3FF' }}>
                               <td colSpan={6} style={{ padding: '10px 16px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)' }}>
+                                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                                     <strong>Vắng không phép ngày {formatViDate(r.date)}</strong>
                                     {teacherName ? ` — Liên hệ GVCN ${teacherName}:` : ' — Liên hệ GVCN:'}
                                   </div>
@@ -414,17 +414,17 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                          <strong style={{ fontSize: 'var(--fs-sm)' }}>
+                          <strong style={{ fontSize: 'var(--type-helper)' }}>
                             {weekdayLabel(r.date)}, {formatViDate(r.date)}
                           </strong>
                           {leave && <span className="badge badge--violet">Đơn {leave}</span>}
                         </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', fontSize: 'var(--fs-xs)' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', fontSize: 'var(--type-helper)' }}>
                           <span>Sáng: <StatusChip status={r.morning?.status} /></span>
                           <span>Chiều: <StatusChip status={r.afternoon?.status} /></span>
                         </div>
                         {remarks && (
-                          <div style={{ fontSize: 'var(--fs-xs)', color: '#334155', lineHeight: 1.4 }}>{remarks}</div>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', lineHeight: 1.4 }}>{remarks}</div>
                         )}
                         {canContactTeacher && (
                           <div>

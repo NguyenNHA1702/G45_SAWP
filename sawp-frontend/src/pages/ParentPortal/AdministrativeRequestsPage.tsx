@@ -374,9 +374,9 @@ export default function AdministrativeRequestsPage() {
         <div>
           <h1
             style={{
-              fontSize: 26,
+              fontSize: 'var(--type-display)',
               fontWeight: 800,
-              color: '#1E293B',
+              color: 'var(--text-primary)',
               margin: '0 0 6px',
               display: 'flex',
               alignItems: 'center',
@@ -391,7 +391,7 @@ export default function AdministrativeRequestsPage() {
                 width: 40,
                 height: 40,
                 backgroundColor: '#E0E7FF',
-                color: '#4F46E5',
+                color: 'var(--text-link)',
                 borderRadius: 12,
                 border: '1.5px solid #1E293B',
                 boxShadow: '2px 2px 0 #1E293B',
@@ -401,7 +401,7 @@ export default function AdministrativeRequestsPage() {
             </span>
             Đơn Hành Chính & Giấy Tờ Học Sinh
           </h1>
-          <p style={{ margin: 0, color: '#64748B', fontSize: 14 }}>
+          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
             Gửi yêu cầu xin chuyển lớp hoặc xin cấp các loại giấy xác nhận, chứng nhận điện tử từ Nhà trường.
           </p>
         </div>
@@ -433,13 +433,13 @@ export default function AdministrativeRequestsPage() {
             backgroundColor: activeTab === 'list' ? '#FFFFFF' : 'transparent',
             boxShadow: activeTab === 'list' ? '2px 2px 0 #1E293B' : 'none',
             fontWeight: 700,
-            fontSize: 14,
+            fontSize: 'var(--type-helper)',
             cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: 8,
-            color: activeTab === 'list' ? '#1E293B' : '#64748B',
+            color: activeTab === 'list' ? 'var(--text-primary)' : 'var(--text-secondary)',
             transition: 'all 0.15s ease',
           }}
         >
@@ -449,10 +449,10 @@ export default function AdministrativeRequestsPage() {
             <span
               style={{
                 backgroundColor: '#6366F1',
-                color: '#FFFFFF',
+                color: 'var(--text-inverse)',
                 borderRadius: 20,
                 padding: '2px 8px',
-                fontSize: 12,
+                fontSize: 'var(--type-helper)',
                 fontWeight: 800,
               }}
             >
@@ -473,13 +473,13 @@ export default function AdministrativeRequestsPage() {
             backgroundColor: activeTab === 'transfer' ? '#ECFDF5' : 'transparent',
             boxShadow: activeTab === 'transfer' ? '2px 2px 0 #1E293B' : 'none',
             fontWeight: 700,
-            fontSize: 14,
+            fontSize: 'var(--type-helper)',
             cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: 8,
-            color: activeTab === 'transfer' ? '#065F46' : '#64748B',
+            color: activeTab === 'transfer' ? 'var(--text-success)' : 'var(--text-secondary)',
             transition: 'all 0.15s ease',
           }}
         >
@@ -499,13 +499,13 @@ export default function AdministrativeRequestsPage() {
             backgroundColor: activeTab === 'document' ? '#FDF2F8' : 'transparent',
             boxShadow: activeTab === 'document' ? '2px 2px 0 #1E293B' : 'none',
             fontWeight: 700,
-            fontSize: 14,
+            fontSize: 'var(--type-helper)',
             cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: 8,
-            color: activeTab === 'document' ? '#9D174D' : '#64748B',
+            color: activeTab === 'document' ? 'var(--text-on-fill)' : 'var(--text-secondary)',
             transition: 'all 0.15s ease',
           }}
         >
@@ -525,13 +525,13 @@ export default function AdministrativeRequestsPage() {
             backgroundColor: activeTab === 'other' ? '#EDE9FE' : 'transparent',
             boxShadow: activeTab === 'other' ? '2px 2px 0 #1E293B' : 'none',
             fontWeight: 700,
-            fontSize: 14,
+            fontSize: 'var(--type-helper)',
             cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: 8,
-            color: activeTab === 'other' ? '#5B21B6' : '#64748B',
+            color: activeTab === 'other' ? 'var(--text-link)' : 'var(--text-secondary)',
             transition: 'all 0.15s ease',
           }}
         >
@@ -546,7 +546,7 @@ export default function AdministrativeRequestsPage() {
       {activeTab === 'list' && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h2 style={{ fontSize: 18, fontWeight: 800, color: '#1E293B', margin: 0 }}>
+            <h2 style={{ fontSize: 'var(--type-heading-2)', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
               Tiến trình giải quyết hồ sơ ({requests.length})
             </h2>
             <button
@@ -554,7 +554,7 @@ export default function AdministrativeRequestsPage() {
               className="btn btn--outline"
               onClick={fetchMyRequests}
               disabled={loading}
-              style={{ fontSize: 13, padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              style={{ fontSize: 'var(--type-helper)', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Làm mới
             </button>
@@ -569,7 +569,7 @@ export default function AdministrativeRequestsPage() {
                 boxShadow: '2px 2px 0 #1E293B',
                 padding: '48px 24px',
                 textAlign: 'center',
-                color: '#64748B',
+                color: 'var(--text-secondary)',
                 fontWeight: 600,
               }}
             >
@@ -585,11 +585,11 @@ export default function AdministrativeRequestsPage() {
                 textAlign: 'center',
               }}
             >
-              <div style={{ fontSize: 44, marginBottom: 12 }}>📭</div>
-              <h3 style={{ fontSize: 16, fontWeight: 700, color: '#1E293B', margin: '0 0 6px' }}>
+              <div style={{ fontSize: 'var(--type-display)', marginBottom: 12 }}>📭</div>
+              <h3 style={{ fontSize: 'var(--type-body)', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 6px' }}>
                 Chưa có yêu cầu hành chính nào
               </h3>
-              <p style={{ fontSize: 14, color: '#64748B', maxWidth: 440, margin: '0 auto 20px' }}>
+              <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', maxWidth: 440, margin: '0 auto 20px' }}>
                 Học sinh chưa có đơn xin chuyển lớp hoặc đơn xin cấp giấy tờ nào được ghi nhận. Phụ huynh có thể tạo đơn mới ngay phía trên!
               </p>
               <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
@@ -647,19 +647,19 @@ export default function AdministrativeRequestsPage() {
                           style={{
                             padding: '4px 10px',
                             borderRadius: 8,
-                            fontSize: 12,
+                            fontSize: 'var(--type-helper)',
                             fontWeight: 800,
                             border: '1.5px solid #1E293B',
                             backgroundColor: isTransfer ? '#D1FAE5' : req.requestType === 'Other' ? '#EDE9FE' : '#FCE7F3',
-                            color: isTransfer ? '#065F46' : req.requestType === 'Other' ? '#5B21B6' : '#9D174D',
+                            color: isTransfer ? 'var(--text-success)' : req.requestType === 'Other' ? 'var(--text-link)' : 'var(--text-on-fill)',
                           }}
                         >
                           {isTransfer ? 'Chuyển Lớp' : req.requestType === 'Other' ? 'Loại Đơn Khác' : 'Cấp Giấy Tờ'}
                         </span>
-                        <span style={{ fontWeight: 800, fontSize: 15, color: '#1E293B' }}>
+                        <span style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-primary)' }}>
                           Mã đơn: {req.requestNumber}
                         </span>
-                        <span style={{ fontSize: 13, color: '#64748B' }}>
+                        <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                           (Học sinh: <strong>{req.studentName}</strong>)
                         </span>
                       </div>
@@ -677,7 +677,7 @@ export default function AdministrativeRequestsPage() {
                             borderRadius: 8,
                             border: '1.5px solid #1E293B',
                             backgroundColor: '#FFFFFF',
-                            fontSize: 12,
+                            fontSize: 'var(--type-helper)',
                             fontWeight: 700,
                             cursor: 'pointer',
                             display: 'inline-flex',
@@ -700,8 +700,8 @@ export default function AdministrativeRequestsPage() {
                               borderRadius: 8,
                               border: '1.5px solid #EF4444',
                               backgroundColor: '#FEF2F2',
-                              color: '#B91C1C',
-                              fontSize: 12,
+                              color: 'var(--text-error)',
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 700,
                               cursor: 'pointer',
                               display: 'inline-flex',
@@ -718,11 +718,11 @@ export default function AdministrativeRequestsPage() {
                           <span
                             style={{
                               backgroundColor: '#FEF3C7',
-                              color: '#92400E',
+                              color: 'var(--text-warning)',
                               border: '2px solid #F59E0B',
                               borderRadius: 20,
                               padding: '4px 12px',
-                              fontSize: 12,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 800,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -736,11 +736,11 @@ export default function AdministrativeRequestsPage() {
                           <span
                             style={{
                               backgroundColor: '#E0E7FF',
-                              color: '#3730A3',
+                              color: 'var(--text-link)',
                               border: '1.5px solid #1E293B',
                               borderRadius: 20,
                               padding: '4px 12px',
-                              fontSize: 12,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 700,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -753,11 +753,11 @@ export default function AdministrativeRequestsPage() {
                           <span
                             style={{
                               backgroundColor: '#F3E8FF',
-                              color: '#6B21A8',
+                              color: 'var(--text-link)',
                               border: '1.5px solid #1E293B',
                               borderRadius: 20,
                               padding: '4px 12px',
-                              fontSize: 12,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 700,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -770,11 +770,11 @@ export default function AdministrativeRequestsPage() {
                           <span
                             style={{
                               backgroundColor: '#DCFCE7',
-                              color: '#15803D',
+                              color: 'var(--text-success)',
                               border: '1.5px solid #1E293B',
                               borderRadius: 20,
                               padding: '4px 12px',
-                              fontSize: 12,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 800,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -792,11 +792,11 @@ export default function AdministrativeRequestsPage() {
                           <span
                             style={{
                               backgroundColor: '#E0E7FF',
-                              color: '#3730A3',
+                              color: 'var(--text-link)',
                               border: '1.5px solid #1E293B',
                               borderRadius: 20,
                               padding: '4px 12px',
-                              fontSize: 12,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 800,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -809,11 +809,11 @@ export default function AdministrativeRequestsPage() {
                           <span
                             style={{
                               backgroundColor: '#F1F5F9',
-                              color: '#475569',
+                              color: 'var(--text-secondary)',
                               border: '1.5px solid #1E293B',
                               borderRadius: 20,
                               padding: '4px 12px',
-                              fontSize: 12,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 700,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -826,11 +826,11 @@ export default function AdministrativeRequestsPage() {
                           <span
                             style={{
                               backgroundColor: '#FEE2E2',
-                              color: '#991B1B',
+                              color: 'var(--text-error)',
                               border: '1.5px solid #1E293B',
                               borderRadius: 20,
                               padding: '4px 12px',
-                              fontSize: 12,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 800,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -847,17 +847,17 @@ export default function AdministrativeRequestsPage() {
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
                       {isTransfer && req.classTransfer && (
                         <div>
-                          <div style={{ fontSize: 13, color: '#64748B', marginBottom: 4 }}>Lộ trình chuyển lớp:</div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14 }}>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginBottom: 4 }}>Lộ trình chuyển lớp:</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 'var(--type-helper)' }}>
                             <span style={{ padding: '3px 8px', backgroundColor: '#F1F5F9', borderRadius: 6 }}>
                               Lớp hiện tại: {req.classTransfer.fromClassName}
                             </span>
                             <ArrowRight size={16} color="#64748B" />
-                            <span style={{ padding: '3px 8px', backgroundColor: '#E0E7FF', color: '#4338CA', borderRadius: 6 }}>
+                            <span style={{ padding: '3px 8px', backgroundColor: '#E0E7FF', color: 'var(--text-link)', borderRadius: 6 }}>
                               Lớp xin chuyển: {req.classTransfer.toClassName}
                             </span>
                           </div>
-                          <div style={{ marginTop: 8, fontSize: 13, color: '#334155' }}>
+                          <div style={{ marginTop: 8, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                             <strong>Lý do:</strong> {req.classTransfer.transferReason}
                           </div>
                         </div>
@@ -865,13 +865,13 @@ export default function AdministrativeRequestsPage() {
 
                       {!isTransfer && req.documentRequest && (
                         <div>
-                          <div style={{ fontSize: 13, color: '#64748B', marginBottom: 4 }}>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginBottom: 4 }}>
                             {req.requestType === 'Other' ? 'Tiêu đề / Kiến nghị:' : 'Loại tài liệu yêu cầu:'}
                           </div>
-                          <div style={{ fontWeight: 800, fontSize: 14, color: '#0F172A' }}>
+                          <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                             {req.documentRequest.documentType}
                           </div>
-                          <div style={{ marginTop: 6, fontSize: 13, color: '#334155' }}>
+                          <div style={{ marginTop: 6, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                             <strong>{req.requestType === 'Other' ? 'Nội dung trình bày:' : 'Mục đích:'}</strong>{' '}
                             {req.documentRequest.purpose}
                           </div>
@@ -879,12 +879,12 @@ export default function AdministrativeRequestsPage() {
                       )}
 
                       <div>
-                        <div style={{ fontSize: 13, color: '#64748B', marginBottom: 4 }}>Thông tin thời gian:</div>
-                        <div style={{ fontSize: 13, color: '#334155' }}>
+                        <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginBottom: 4 }}>Thông tin thời gian:</div>
+                        <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                           Ngày nộp: <strong>{formatDDMMYYYYHHMM(req.submissionDate)}</strong>
                         </div>
                         {req.processedDate && (
-                          <div style={{ fontSize: 13, color: '#334155', marginTop: 4 }}>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginTop: 4 }}>
                             Ngày xử lý: <strong>{formatDDMMYYYYHHMM(req.processedDate)}</strong>
                           </div>
                         )}
@@ -911,10 +911,10 @@ export default function AdministrativeRequestsPage() {
                         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
                           <AlertCircle size={20} color="#D97706" style={{ flexShrink: 0, marginTop: 2 }} />
                           <div>
-                            <div style={{ fontWeight: 800, color: '#92400E', fontSize: 13 }}>
+                            <div style={{ fontWeight: 800, color: 'var(--text-warning)', fontSize: 'var(--type-helper)' }}>
                               GIÁO VỤ YÊU CẦU BỔ SUNG:
                             </div>
-                            <div style={{ fontSize: 13, color: '#78350F', marginTop: 2 }}>
+                            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)', marginTop: 2 }}>
                               {req.amendmentNotes || 'Vui lòng bổ sung hồ sơ và gửi lại theo yêu cầu.'}
                             </div>
                           </div>
@@ -927,7 +927,7 @@ export default function AdministrativeRequestsPage() {
                             setResubmitOpen(true);
                           }}
                           style={{
-                            fontSize: 13,
+                            fontSize: 'var(--type-helper)',
                             padding: '8px 14px',
                             backgroundColor: '#F59E0B',
                             borderColor: '#1E293B',
@@ -957,10 +957,10 @@ export default function AdministrativeRequestsPage() {
                       >
                         <Clock size={22} color="#2563EB" style={{ flexShrink: 0 }} />
                         <div>
-                          <div style={{ fontWeight: 800, color: '#1E40AF', fontSize: 13 }}>
+                          <div style={{ fontWeight: 800, color: 'var(--text-link)', fontSize: 'var(--type-helper)' }}>
                             BAN GIÁM HIỆU ĐÃ PHÊ DUYỆT ĐƠN CHUYỂN LỚP — CHỜ NHÀ TRƯỜNG ĐIỀU CHUYỂN
                           </div>
-                          <div style={{ fontSize: 13, color: '#1E3A8A', marginTop: 2 }}>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-link)', marginTop: 2 }}>
                             Ban Giám Hiệu đã đồng ý điều chuyển học sinh sang Lớp {req.classTransfer?.toClassName}. Nhà trường / Văn phòng Giáo vụ sẽ thực hiện thao tác chuyển lớp theo ngày hiệu lực {req.classTransfer?.effectiveDate ? `(${formatDDMMYYYY(req.classTransfer.effectiveDate)})` : ''}.
                           </div>
                         </div>
@@ -983,10 +983,10 @@ export default function AdministrativeRequestsPage() {
                       >
                         <CheckCircle2 size={22} color="#16A34A" style={{ flexShrink: 0 }} />
                         <div>
-                          <div style={{ fontWeight: 800, color: '#166534', fontSize: 13 }}>
+                          <div style={{ fontWeight: 800, color: 'var(--text-success)', fontSize: 'var(--type-helper)' }}>
                             CHÚC MỪNG: HỌC SINH ĐÃ ĐƯỢC CHUYỂN LỚP THÀNH CÔNG!
                           </div>
-                          <div style={{ fontSize: 13, color: '#14532D', marginTop: 2 }}>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-success)', marginTop: 2 }}>
                             Học sinh đã chính thức được chuyển sang Lớp {req.classTransfer?.toClassName}. Quý phụ huynh vui lòng theo dõi thời khóa biểu mới của con.
                           </div>
                         </div>
@@ -1011,14 +1011,14 @@ export default function AdministrativeRequestsPage() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                             <CheckCircle2 size={22} color="#16A34A" style={{ flexShrink: 0 }} />
                             <div>
-                              <div style={{ fontWeight: 800, color: '#166534', fontSize: 13 }}>
+                              <div style={{ fontWeight: 800, color: 'var(--text-success)', fontSize: 'var(--type-helper)' }}>
                                 {req.requestType === 'Other'
                                   ? 'ĐƠN YÊU CẦU ĐÃ ĐƯỢC NHÀ TRƯỜNG GIẢI QUYẾT / PHÊ DUYỆT!'
                                   : req.documentRequest?.issuedDocumentUrl
                                     ? 'VĂN BẢN ĐÃ ĐƯỢC KÝ DUYỆT & PHÁT HÀNH CHÍNH THỨC!'
                                     : 'ĐƠN ĐÃ ĐƯỢC PHÊ DUYỆT (CHƯA CÓ TỆP ĐÍNH KÈM)'}
                               </div>
-                              <div style={{ fontSize: 13, color: '#14532D', marginTop: 2 }}>
+                              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-success)', marginTop: 2 }}>
                                 {req.schoolBoardNotes || req.documentRequest?.staffEndorsement || req.documentRequest?.digitalSignatureInfo || 'Đã hoàn tất xử lý.'}
                               </div>
                             </div>
@@ -1030,7 +1030,7 @@ export default function AdministrativeRequestsPage() {
                               className="btn btn--primary"
                               onClick={() => handleDownload(req)}
                               style={{
-                                fontSize: 13,
+                                fontSize: 'var(--type-helper)',
                                 padding: '8px 14px',
                                 backgroundColor: '#16A34A',
                                 borderColor: '#1E293B',
@@ -1046,7 +1046,7 @@ export default function AdministrativeRequestsPage() {
 
                         {req.documentRequest?.issuedDocumentUrl && !req.documentRequest.issuedDocumentUrl.includes('/download-document') && (
                           <div>
-                            <div style={{ fontSize: 12, fontWeight: 800, color: '#166534', marginBottom: 4 }}>
+                            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-success)', marginBottom: 4 }}>
                               Tệp văn bản chính thức / kết quả từ Nhà trường:
                             </div>
                             <AttachmentViewer url={req.documentRequest.issuedDocumentUrl} />
@@ -1066,10 +1066,10 @@ export default function AdministrativeRequestsPage() {
                           padding: 14,
                         }}
                       >
-                        <div style={{ fontWeight: 800, color: '#991B1B', fontSize: 13, marginBottom: 2 }}>
+                        <div style={{ fontWeight: 800, color: 'var(--text-error)', fontSize: 'var(--type-helper)', marginBottom: 2 }}>
                           LÝ DO KHÔNG ĐƯỢC PHÊ DUYỆT:
                         </div>
-                        <div style={{ fontSize: 13, color: '#7F1D1D' }}>
+                        <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-error)' }}>
                           {req.schoolBoardNotes || req.reviewerNotes || 'Hồ sơ chưa đáp ứng tiêu chí xét duyệt của Ban Giám Hiệu.'}
                         </div>
                       </div>
@@ -1108,12 +1108,12 @@ export default function AdministrativeRequestsPage() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
-            <span style={{ fontSize: 24 }}>🏫</span>
+            <span style={{ fontSize: 'var(--type-display)' }}>🏫</span>
             <div>
-              <h2 style={{ fontSize: 20, fontWeight: 800, color: '#1E293B', margin: 0 }}>
+              <h2 style={{ fontSize: 'var(--type-heading-2)', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                 Lập đơn xin chuyển lớp học
               </h2>
-              <p style={{ margin: 0, color: '#64748B', fontSize: 13 }}>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                 Đơn sẽ được bộ phận Giáo vụ kiểm tra sĩ số, điều kiện lớp học và trình Ban Giám Hiệu phê duyệt.
               </p>
             </div>
@@ -1130,10 +1130,10 @@ export default function AdministrativeRequestsPage() {
                 marginBottom: 20,
               }}
             >
-              <div style={{ fontWeight: 800, color: '#991B1B', fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ fontWeight: 800, color: 'var(--text-error)', fontSize: 'var(--type-helper)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <AlertCircle size={18} /> Đang có đơn xin chuyển lớp chờ xử lý
               </div>
-              <div style={{ fontSize: 13, color: '#7F1D1D', marginTop: 4 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-error)', marginTop: 4 }}>
                 Học sinh này hiện đang có 1 đơn xin chuyển lớp đang trong quá trình xét duyệt. Theo quy định, mỗi học sinh chỉ được có 1 yêu cầu chuyển lớp hoạt động tại một thời điểm. Quý phụ huynh vui lòng chờ đơn hiện tại được giải quyết xong hoặc hủy đơn trước khi nộp đơn mới.
               </div>
             </div>
@@ -1155,14 +1155,14 @@ export default function AdministrativeRequestsPage() {
             }}
           >
             <div>
-              <span style={{ fontSize: 12, fontWeight: 800, color: '#047857' }}>HỌC SINH ĐANG CHỌN:</span>
-              <div style={{ fontWeight: 800, fontSize: 16, color: '#064E3B' }}>
+              <span style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-success)' }}>HỌC SINH ĐANG CHỌN:</span>
+              <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-success)' }}>
                 {activeChild?.fullName || 'Chưa chọn học sinh'} (Mã: {activeChild?.studentCode})
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <span style={{ fontSize: 12, fontWeight: 800, color: '#047857' }}>LỚP HIỆN TẠI:</span>
-              <div style={{ fontWeight: 800, fontSize: 16, color: '#064E3B' }}>
+              <span style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-success)' }}>LỚP HIỆN TẠI:</span>
+              <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-success)' }}>
                 {activeChild?.currentClassName || 'Chưa phân lớp'}
               </div>
             </div>
@@ -1170,12 +1170,12 @@ export default function AdministrativeRequestsPage() {
 
           <form onSubmit={handleSubmitTransfer} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 14, marginBottom: 6 }}>
-                Chọn lớp muốn chuyển tới: <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Chọn lớp muốn chuyển tới: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <CustomSelect
                 className="input"
-                style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 600 }}
+                style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 'var(--type-helper)', fontWeight: 600 }}
                 value={targetClassId}
                 onChange={(e) => setTargetClassId(Number(e.target.value))}
                 required
@@ -1192,40 +1192,40 @@ export default function AdministrativeRequestsPage() {
                   );
                 })}
               </CustomSelect>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12, color: '#0369A1' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 'var(--type-helper)', color: 'var(--text-link)' }}>
                 <span>ℹ️</span>
                 <span>
                   Quy định chuyển lớp: <strong>Chỉ chuyển trong cùng khối {currentChildGrade ? `(Khối ${currentChildGrade})` : ''}</strong>. Hệ thống đã tự động lọc các lớp phù hợp và sẽ kiểm tra sĩ số lớp tiếp nhận.
                 </span>
               </div>
               {availableTargetClasses.length === 0 && (
-                <div style={{ marginTop: 6, fontSize: 12, color: '#B91C1C', fontWeight: 600 }}>
+                <div style={{ marginTop: 6, fontSize: 'var(--type-helper)', color: 'var(--text-error)', fontWeight: 600 }}>
                   ⚠️ Hiện không có lớp học nào khác cùng Khối {currentChildGrade ?? ''} để tiếp nhận chuyển lớp.
                 </div>
               )}
             </div>
 
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 14, marginBottom: 6 }}>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 Thời điểm mong muốn chuyển (nếu có):
               </label>
               <input
                 type="date"
                 className="input"
-                style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 14 }}
+                style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 'var(--type-helper)' }}
                 value={effectiveDate}
                 onChange={(e) => setEffectiveDate(e.target.value)}
                 min={todayIso()}
                 disabled={hasPendingTransfer}
               />
-              <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
                 (Mặc định là Thứ Hai tuần tới ({formatDDMMYYYY(getNextMondayIso())}). Phụ huynh có thể thay đổi ngày khác hoặc bỏ trống nếu không yêu cầu ngày cụ thể; ngày chuyển chính thức sẽ do Ban Giám Hiệu ấn định).
               </div>
             </div>
 
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 14, marginBottom: 6 }}>
-                Lý do xin chuyển lớp: <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Lý do xin chuyển lớp: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"
@@ -1281,12 +1281,12 @@ export default function AdministrativeRequestsPage() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
-            <span style={{ fontSize: 24 }}>📑</span>
+            <span style={{ fontSize: 'var(--type-display)' }}>📑</span>
             <div>
-              <h2 style={{ fontSize: 20, fontWeight: 800, color: '#1E293B', margin: 0 }}>
+              <h2 style={{ fontSize: 'var(--type-heading-2)', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                 Xin cấp giấy xác nhận / chứng nhận học sinh
               </h2>
-              <p style={{ margin: 0, color: '#64748B', fontSize: 13 }}>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                 Sau khi được Ban Giám Hiệu phê duyệt, văn bản sẽ được ký số điện tử và có thể tải trực tiếp về máy.
               </p>
             </div>
@@ -1308,14 +1308,14 @@ export default function AdministrativeRequestsPage() {
             }}
           >
             <div>
-              <span style={{ fontSize: 12, fontWeight: 800, color: '#9D174D' }}>HỌC SINH ĐANG CHỌN:</span>
-              <div style={{ fontWeight: 800, fontSize: 16, color: '#831843' }}>
+              <span style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-on-fill)' }}>HỌC SINH ĐANG CHỌN:</span>
+              <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-on-fill)' }}>
                 {activeChild?.fullName || 'Chưa chọn học sinh'} (Mã: {activeChild?.studentCode})
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <span style={{ fontSize: 12, fontWeight: 800, color: '#9D174D' }}>LỚP HIỆN TẠI:</span>
-              <div style={{ fontWeight: 800, fontSize: 16, color: '#831843' }}>
+              <span style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-on-fill)' }}>LỚP HIỆN TẠI:</span>
+              <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-on-fill)' }}>
                 {activeChild?.currentClassName || 'Chưa phân lớp'}
               </div>
             </div>
@@ -1332,10 +1332,10 @@ export default function AdministrativeRequestsPage() {
                 marginBottom: 20,
               }}
             >
-              <div style={{ fontWeight: 800, color: '#991B1B', fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ fontWeight: 800, color: 'var(--text-error)', fontSize: 'var(--type-helper)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <AlertCircle size={18} /> Đang có đơn xin cấp cùng loại giấy tờ chờ xử lý
               </div>
-              <div style={{ fontSize: 13, color: '#7F1D1D', marginTop: 4 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-error)', marginTop: 4 }}>
                 Học sinh này hiện đang có đơn xin cấp "<strong>{documentType}</strong>" đang trong quá trình xét duyệt. Quý phụ huynh vui lòng chờ kết quả đơn trước đó hoặc chọn loại giấy tờ khác cần cấp.
               </div>
             </div>
@@ -1344,12 +1344,12 @@ export default function AdministrativeRequestsPage() {
           <form onSubmit={handleSubmitDocument} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
               <div>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: 14, marginBottom: 6 }}>
-                  Loại giấy tờ / chứng nhận cần cấp: <span style={{ color: '#EF4444' }}>*</span>
+                <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                  Loại giấy tờ / chứng nhận cần cấp: <span style={{ color: 'var(--text-error)' }}>*</span>
                 </label>
                 <CustomSelect
                   className="input"
-                  style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 600 }}
+                  style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 'var(--type-helper)', fontWeight: 600 }}
                   value={documentType}
                   onChange={(e) => setDocumentType(e.target.value)}
                   required
@@ -1371,8 +1371,8 @@ export default function AdministrativeRequestsPage() {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 14, marginBottom: 6 }}>
-                Mục đích sử dụng văn bản: <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Mục đích sử dụng văn bản: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"
@@ -1433,12 +1433,12 @@ export default function AdministrativeRequestsPage() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
-            <span style={{ fontSize: 24 }}>📝</span>
+            <span style={{ fontSize: 'var(--type-display)' }}>📝</span>
             <div>
-              <h2 style={{ fontSize: 20, fontWeight: 800, color: '#1E293B', margin: 0 }}>
+              <h2 style={{ fontSize: 'var(--type-heading-2)', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
                 Gửi Loại Đơn Khác / Kiến Nghị
               </h2>
-              <p style={{ margin: 0, color: '#64748B', fontSize: 13 }}>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                 Dành cho các đề xuất, kiến nghị hoặc thủ tục ngoài danh mục chuyển lớp và cấp giấy tờ thông thường. Giáo vụ sẽ tiếp nhận phân loại và giải quyết trực tiếp hoặc trình Ban Giám Hiệu xem xét.
               </p>
             </div>
@@ -1459,14 +1459,14 @@ export default function AdministrativeRequestsPage() {
             }}
           >
             <div>
-              <span style={{ fontSize: 12, fontWeight: 800, color: '#5B21B6' }}>HỌC SINH ĐANG CHỌN:</span>
-              <div style={{ fontWeight: 800, fontSize: 16, color: '#4C1D95' }}>
+              <span style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-link)' }}>HỌC SINH ĐANG CHỌN:</span>
+              <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-link)' }}>
                 {activeChild?.fullName || 'Chưa chọn học sinh'} (Mã: {activeChild?.studentCode})
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <span style={{ fontSize: 12, fontWeight: 800, color: '#5B21B6' }}>LỚP HIỆN TẠI:</span>
-              <div style={{ fontWeight: 800, fontSize: 16, color: '#4C1D95' }}>
+              <span style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-link)' }}>LỚP HIỆN TẠI:</span>
+              <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-link)' }}>
                 {activeChild?.currentClassName || 'Chưa phân lớp'}
               </div>
             </div>
@@ -1474,13 +1474,13 @@ export default function AdministrativeRequestsPage() {
 
           <form onSubmit={handleSubmitOther} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 14, marginBottom: 6 }}>
-                Tiêu đề / Tên loại đơn: <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Tiêu đề / Tên loại đơn: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <input
                 type="text"
                 className="input"
-                style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 14 }}
+                style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 'var(--type-helper)' }}
                 value={otherTitle}
                 onChange={(e) => setOtherTitle(e.target.value)}
                 placeholder="Ví dụ: Đơn xin bảo lưu kết quả học tập, Đơn xin đón muộn định kỳ, Kiến nghị..."
@@ -1490,8 +1490,8 @@ export default function AdministrativeRequestsPage() {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 14, marginBottom: 6 }}>
-                Nội dung chi tiết / Lý do trình bày: <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Nội dung chi tiết / Lý do trình bày: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"

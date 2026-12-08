@@ -1,7 +1,10 @@
 # SAWP UI/UX Improvement Plan (By Workflow & Mobile)
 
-> **Text sizes and colours:** follow [ui-guidelines.md](ui-guidelines.md) (WCAG 2.2 AA, role tokens, nothing below
-> 12 px). It is the rule for every screen whose UI code changes.
+> **Text sizes, colours and small screens:** follow [ui-guidelines.md](ui-guidelines.md) (WCAG 2.2 AA, role tokens,
+> nothing below 12 px, no sideways scroll at the smallest size of the screen's tier). It is the rule for every screen
+> whose UI code changes; the mobile rules below are part of it (see its "How the rule is checked"). Only
+> the phone-tier screens (sign-in, Parent portal, Teacher daily screens) need a phone layout; see the guideline's
+> "Supported screen sizes".
 
 > **Committee Feedback:** *"Test to improve usability for users. Current UI is hard to see/read."* ("Test để nâng cao tính dễ dùng cho người dùng. UI hiện tại khó nhìn.")
 > **Team Direction:** Keep the existing **Playful Geometric** theme (no full redesign or rigid new style guide), focus on **visual clarity, contrast, and long-session readability**, **prioritize a truly Mobile-Friendly UI (phones `360px–430px` and tablets)**, and **split the work by Workflow (WF)** so each owner updates their own WF.

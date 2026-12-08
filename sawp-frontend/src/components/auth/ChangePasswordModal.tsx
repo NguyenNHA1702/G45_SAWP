@@ -103,13 +103,13 @@ export function ChangePasswordModal({ open, onClose }: Props) {
           boxShadow: '2px 2px 0 0 var(--color-fg)',
           borderRadius: 'var(--radius-md)',
           marginBottom: 18,
-          fontSize: 'var(--fs-xs)',
+          fontSize: 'var(--type-helper)',
           lineHeight: 1.5,
         }}
       >
         <ShieldCheck size={18} color="var(--color-accent)" style={{ flexShrink: 0, marginTop: 2 }} />
         <div>
-          <strong style={{ color: 'var(--color-fg)' }}>Yêu cầu độ mạnh mật khẩu (bắt buộc):</strong>{' '}
+          <strong style={{ color: 'var(--text-primary)' }}>Yêu cầu độ mạnh mật khẩu (bắt buộc):</strong>{' '}
           Tối thiểu 8 ký tự, bắt buộc gồm chữ in hoa, chữ thường, chữ số, ký tự đặc biệt và phải khác mật khẩu hiện tại.
         </div>
       </div>
@@ -117,8 +117,8 @@ export function ChangePasswordModal({ open, onClose }: Props) {
       <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         {/* 1. Mật khẩu hiện tại */}
         <div className="field" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <label className="label" htmlFor="cur-pass" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
-            MẬT KHẨU HIỆN TẠI <span style={{ color: 'var(--color-secondary)' }}>*</span>
+          <label className="label" htmlFor="cur-pass" style={{ fontSize: 'var(--type-helper)', fontWeight: 800, letterSpacing: '0.04em' }}>
+            MẬT KHẨU HIỆN TẠI <span style={{ color: 'var(--text-error)' }}>*</span>
           </label>
           <div style={{ position: 'relative', width: '100%' }}>
             <input
@@ -136,7 +136,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
                 border: '2px solid var(--color-fg)',
                 padding: '10px 46px 10px 18px',
                 fontWeight: 600,
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
               }}
               required
             />
@@ -152,7 +152,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
                 background: 'none',
                 border: 'none',
                 cursor: 'pointer',
-                color: 'var(--color-muted-fg)',
+                color: 'var(--text-secondary)',
                 display: 'grid',
                 placeItems: 'center',
                 padding: 4,
@@ -165,8 +165,8 @@ export function ChangePasswordModal({ open, onClose }: Props) {
 
         {/* 2. Mật khẩu mới */}
         <div className="field" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <label className="label" htmlFor="new-pass" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
-            MẬT KHẨU MỚI <span style={{ color: 'var(--color-secondary)' }}>*</span>
+          <label className="label" htmlFor="new-pass" style={{ fontSize: 'var(--type-helper)', fontWeight: 800, letterSpacing: '0.04em' }}>
+            MẬT KHẨU MỚI <span style={{ color: 'var(--text-error)' }}>*</span>
           </label>
           <div style={{ position: 'relative', width: '100%' }}>
             <input
@@ -184,7 +184,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
                 border: '2px solid var(--color-fg)',
                 padding: '10px 46px 10px 18px',
                 fontWeight: 600,
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
               }}
               required
             />
@@ -200,7 +200,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
                 background: 'none',
                 border: 'none',
                 cursor: 'pointer',
-                color: 'var(--color-muted-fg)',
+                color: 'var(--text-secondary)',
                 display: 'grid',
                 placeItems: 'center',
                 padding: 4,
@@ -213,23 +213,23 @@ export function ChangePasswordModal({ open, onClose }: Props) {
           {/* Validation Chips */}
           {newPassword.length > 0 && (
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-              <span className={`badge ${hasMinLength ? 'badge--mint' : 'badge--muted'}`} style={{ fontSize: 11, padding: '2px 8px', border: hasMinLength ? '1px solid #059669' : '1px solid var(--color-border)' }}>
+              <span className={`badge ${hasMinLength ? 'badge--mint' : 'badge--muted'}`} style={{ fontSize: 'var(--type-helper)', padding: '2px 8px', border: hasMinLength ? '1px solid #059669' : '1px solid var(--color-border)' }}>
                 {hasMinLength ? '✓' : '○'} ≥ 8 ký tự
               </span>
-              <span className={`badge ${hasUpper ? 'badge--mint' : 'badge--muted'}`} style={{ fontSize: 11, padding: '2px 8px', border: hasUpper ? '1px solid #059669' : '1px solid var(--color-border)' }}>
+              <span className={`badge ${hasUpper ? 'badge--mint' : 'badge--muted'}`} style={{ fontSize: 'var(--type-helper)', padding: '2px 8px', border: hasUpper ? '1px solid #059669' : '1px solid var(--color-border)' }}>
                 {hasUpper ? '✓' : '○'} Chữ hoa (A–Z)
               </span>
-              <span className={`badge ${hasLower ? 'badge--mint' : 'badge--muted'}`} style={{ fontSize: 11, padding: '2px 8px', border: hasLower ? '1px solid #059669' : '1px solid var(--color-border)' }}>
+              <span className={`badge ${hasLower ? 'badge--mint' : 'badge--muted'}`} style={{ fontSize: 'var(--type-helper)', padding: '2px 8px', border: hasLower ? '1px solid #059669' : '1px solid var(--color-border)' }}>
                 {hasLower ? '✓' : '○'} Chữ thường (a–z)
               </span>
-              <span className={`badge ${hasDigit ? 'badge--mint' : 'badge--muted'}`} style={{ fontSize: 11, padding: '2px 8px', border: hasDigit ? '1px solid #059669' : '1px solid var(--color-border)' }}>
+              <span className={`badge ${hasDigit ? 'badge--mint' : 'badge--muted'}`} style={{ fontSize: 'var(--type-helper)', padding: '2px 8px', border: hasDigit ? '1px solid #059669' : '1px solid var(--color-border)' }}>
                 {hasDigit ? '✓' : '○'} Chữ số (0–9)
               </span>
-              <span className={`badge ${hasSpecial ? 'badge--mint' : 'badge--muted'}`} style={{ fontSize: 11, padding: '2px 8px', border: hasSpecial ? '1px solid #059669' : '1px solid var(--color-border)' }}>
+              <span className={`badge ${hasSpecial ? 'badge--mint' : 'badge--muted'}`} style={{ fontSize: 'var(--type-helper)', padding: '2px 8px', border: hasSpecial ? '1px solid #059669' : '1px solid var(--color-border)' }}>
                 {hasSpecial ? '✓' : '○'} Ký tự đặc biệt
               </span>
               {currentPassword.length > 0 && (
-                <span className={`badge ${isDifferentFromCurrent ? 'badge--mint' : 'badge--pink'}`} style={{ fontSize: 11, padding: '2px 8px', border: '1px solid var(--color-border)' }}>
+                <span className={`badge ${isDifferentFromCurrent ? 'badge--mint' : 'badge--pink'}`} style={{ fontSize: 'var(--type-helper)', padding: '2px 8px', border: '1px solid var(--color-border)' }}>
                   {isDifferentFromCurrent ? '✓' : '✕'} Khác mật khẩu cũ
                 </span>
               )}
@@ -239,8 +239,8 @@ export function ChangePasswordModal({ open, onClose }: Props) {
 
         {/* 3. Xác nhận mật khẩu mới */}
         <div className="field" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <label className="label" htmlFor="cfm-pass" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, letterSpacing: '0.04em' }}>
-            XÁC NHẬN MẬT KHẨU MỚI <span style={{ color: 'var(--color-secondary)' }}>*</span>
+          <label className="label" htmlFor="cfm-pass" style={{ fontSize: 'var(--type-helper)', fontWeight: 800, letterSpacing: '0.04em' }}>
+            XÁC NHẬN MẬT KHẨU MỚI <span style={{ color: 'var(--text-error)' }}>*</span>
           </label>
           <div style={{ position: 'relative', width: '100%' }}>
             <input
@@ -258,7 +258,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
                 border: '2px solid var(--color-fg)',
                 padding: '10px 46px 10px 18px',
                 fontWeight: 600,
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
               }}
               required
             />
@@ -274,7 +274,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
                 background: 'none',
                 border: 'none',
                 cursor: 'pointer',
-                color: 'var(--color-muted-fg)',
+                color: 'var(--text-secondary)',
                 display: 'grid',
                 placeItems: 'center',
                 padding: 4,
@@ -287,11 +287,11 @@ export function ChangePasswordModal({ open, onClose }: Props) {
           {confirmPassword.length > 0 && (
             <div style={{ marginTop: 2 }}>
               {isMatch ? (
-                <span className="badge badge--mint" style={{ fontSize: 11, padding: '2px 8px', border: '1px solid #059669' }}>
+                <span className="badge badge--mint" style={{ fontSize: 'var(--type-helper)', padding: '2px 8px', border: '1px solid #059669' }}>
                   ✓ Mật khẩu xác nhận trùng khớp
                 </span>
               ) : (
-                <span className="badge badge--pink" style={{ fontSize: 11, padding: '2px 8px', border: '1px solid #E11D48' }}>
+                <span className="badge badge--pink" style={{ fontSize: 'var(--type-helper)', padding: '2px 8px', border: '1px solid #E11D48' }}>
                   ✕ Mật khẩu xác nhận chưa khớp
                 </span>
               )}
@@ -327,7 +327,7 @@ export function ChangePasswordModal({ open, onClose }: Props) {
               fontWeight: 800,
               padding: '10px 24px',
               background: 'var(--color-accent)',
-              color: '#FFFFFF',
+              color: 'var(--text-inverse)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
