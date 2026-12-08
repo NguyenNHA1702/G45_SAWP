@@ -1,6 +1,10 @@
 # Batch import workflow – planned redesign
 
-Status: **planned, not built** (06/12/2026). Needs a team decision on the open questions below before anyone
+Status: **first increment built** (06/12/2026): designs A–C below (per-row result model, export of the invalid rows,
+staff import preview and confirm). The rest is planned and waits for the open questions. Every import rule, with its source and status, is in
+[import-spec.md](import-spec.md) (draft): change a rule there first, then the code. How the imports work today, layer by layer:
+[import-code-walkthrough.md](import-code-walkthrough.md). The batch imports have one owner in the team
+([system-parts.md](system-parts.md), part 7). Needs a team decision on the open questions below before anyone
 implements it.
 
 > **For team members and AI coding agents:** the import code carries a comment pointing here. Do not refactor,
@@ -19,8 +23,8 @@ gaps, and it is uneven across the three imports:
 | Import | Who | Today |
 |---|---|---|
 | Students and guardians (UC-09) – `StudentImporter` | Office Staff | Preview lists every error per row; confirm skips the rows with errors and returns counts plus a list of skipped rows. Nothing is kept after the dialog closes. |
-| Class placement (UC-69) – `ClassImporter` | Office Staff | Preview with a change summary (classes and students added, removed, moved), row errors and warnings; rows can be corrected in the preview and checked again. Result: counts and errors. |
-| Staff accounts – `StaffImporter` | System Administrator | **No preview.** Rows with a missing field, a duplicate username/email or an unknown role are skipped **silently**; the result is only a count. |
+| Class placement (UC-69) – `ClassImporter` | Office Staff | Preview with a change summary (classes and students added, removed, moved), row errors and warnings; the rows can be checked again when the mode changes (`import/preview-rows`), but no cell can be edited in the preview. Result: counts and errors. |
+| Staff accounts – `StaffImporter` | System Administrator | *Before 06/12:* no preview, rows skipped **silently**, an unknown role became Teacher, the result was only a count. *Now (design C):* preview with every row's result, confirm, Disabled accounts. |
 
 What users and reviewers cannot see today:
 
@@ -58,8 +62,8 @@ One model for all three imports, so users learn it once.
 3. **Fix and retry** (open question 2). Options:
    - (a) **Download the checked file**: the same workbook with a "Kết quả" column and the cells in error marked,
      to fix in Excel and upload again.
-   - (b) **Correct in the preview**: edit the cell values in the table and check them again (the class import
-     already does this through `import/preview-rows`).
+   - (b) **Correct in the preview**: edit the cell values in the table and check them again (the class import has
+     an endpoint that checks sent rows again, `import/preview-rows`, but its dialog has no editable cells yet).
    - (c) **Keep refused rows**: save them as an open list to finish later.
 4. **Confirm.** The user sees what will be imported, warned and left out, and confirms. The server checks every row
    again (the preview sent by the client is never trusted).
@@ -78,6 +82,76 @@ ImportReport     { id, kind (students | classes | staff), fileName, importedBy, 
 
 The three importers would map their existing checks onto this model; the frontend would show it with one shared
 preview/report component instead of three different modals.
+
+## Detailed design – first increment (06/12/2026, built)
+
+Built by the import owner without waiting for the open questions below, because none of it depends on them:
+**(A)** a per-row result model, **(B)** export of the invalid rows, **(C)** a preview and confirm step for the staff
+import. The file split, update imports, required fields and name capitalisation stay open.
+
+### (A) Per-row result model
+
+One message shape for every import (`Core/DTOs/Import/ImportResultDtos.cs`):
+
+```text
+ImportMessageDto { Severity: Error | Warning | Info,
+                   Column   (the template header the message is about, e.g. "SĐT phụ huynh"; empty for a whole-row message),
+                   Value    (the cell value as typed),
+                   Code     (SRS message id when one exists, e.g. MSG122),
+                   Text     (what is wrong and how to fix it) }
+```
+
+Every preview row carries `Outcome` and `Messages`:
+
+| Outcome | When (student import) | Imported? |
+|---|---|---|
+| `Create` | Valid; a new guardian record | Yes |
+| `Reuse` | Valid; the guardian record with this email is reused | Yes |
+| `Warning` | Valid, needs attention: over-age (needs the over-age confirmation), guardian reused under another name | Yes (over-age only after the confirmation) |
+| `Duplicate` | The student code is already in the system or earlier in the file | No (duplicate resolution) |
+| `Error` | At least one error message | No |
+
+Priority when several apply: `Error` > `Duplicate` > `Warning` > `Reuse` > `Create`. The existing `Errors` /
+`ErrorMessage` fields stay (the texts of the error messages) so older screens keep working.
+
+UI: one counter per outcome at the top of the preview, each a filter; the list under the table shows each row's
+messages as "Column: 'value' – text".
+
+### (B) Export of the invalid rows
+
+- Button **"Tải các dòng lỗi (.xlsx)"** in the preview when rows are refused.
+- `POST /api/students/import/invalid-rows` and `POST /api/admin/staff/import/invalid-rows` take the refused preview
+  rows and return a workbook: the import template's columns, the values as typed (dates as dd/MM/yyyy, every cell as
+  text), a last column **"Kết quả"** with every message of the row, and each cell a message names highlighted.
+- The user fixes the cells in Excel and imports the same file again; the "Kết quả" column is ignored when importing.
+- The server only formats what it is sent; nothing is stored. The confirm step still checks every row again.
+- One shared writer (`ImportResultWorkbook`) is used by every import.
+
+### (C) Staff import: preview, confirm, no silent skips
+
+Today: no preview, rows skipped without a reason, an unknown role silently becomes Teacher, activation links sent at
+once. New flow, following the single-account rules of UC-53 and OVR-07:
+
+| Step | API | What happens |
+|---|---|---|
+| Template | `GET /api/admin/staff/import/template` | 8 columns: Tên đăng nhập, Họ và tên, Email, SĐT, Vai trò, Mã nhân viên, Chức vụ, Tổ / Bộ phận |
+| Preview | `POST /api/admin/staff/import/preview` | Reads only; every row checked; outcome `Create` or `Error` / `Duplicate` with messages |
+| Confirm | `POST /api/admin/staff/import/confirm` `{ rows, enableNow }` | Rows checked again; accounts created **Disabled** (OVR-07), or Pending Activation with an activation link when "Bật tài khoản ngay" is ticked; one audit entry for the import; result per row |
+| Invalid rows | `POST /api/admin/staff/import/invalid-rows` | As (B) |
+
+Row rules: username, full name and email required, checked as typed (same rules as the account form); phone
+optional; email and username unique in the system and in the file; **role exactly one of the labels the app shows** –
+"Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu"; Parent accounts come only from
+account requests (OVR-04) and System Administrator accounts are created one by one, so neither is accepted; staff
+code, position and department optional (≤ 50 / 100 / 100 characters, no HTML), staff code unique.
+
+The old `POST /api/admin/staff/import` is removed with its silent path.
+
+### Tests
+
+- Unit: the outcome and messages of each student row; the invalid-row workbook (columns, values as typed, "Kết quả",
+  highlighted cells); every staff row rule, no silent skip, Disabled accounts, links only with "enable now".
+- Browser (Playwright): the outcome counters and filters, the download of invalid rows, the staff preview and confirm.
 
 ## Rules that already apply
 

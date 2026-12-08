@@ -151,8 +151,14 @@ public class ImportStudentRowDto
     public bool IsValid { get; set; } = true;
     public bool IsDuplicate { get; set; } = false;
     public string? ErrorMessage { get; set; }
-    /// <summary>Every check the row failed, one message each (ErrorMessage joins them).</summary>
+    /// <summary>Every check the row failed, one message each (ErrorMessage joins them); the texts of the error messages.</summary>
     public List<string> Errors { get; set; } = new();
+
+    /// <summary>Preview only: what happens to the row (<see cref="ImportRowOutcomes"/>).</summary>
+    public string Outcome { get; set; } = ImportRowOutcomes.Create;
+
+    /// <summary>Preview only: every finding of the row with its column and the value as typed (errors and warnings).</summary>
+    public List<ImportMessageDto> Messages { get; set; } = new();
 }
 
 public class ImportStudentsConfirmDto

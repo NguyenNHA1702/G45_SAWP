@@ -1,0 +1,326 @@
+import React, { useRef, useState } from 'react';
+import { CheckCircle2, Download, FileSpreadsheet, UploadCloud } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { GeometricModal } from '../common/GeometricModal';
+import { adminApi } from '../../services/implementations/adminApi';
+import type { StaffImportResultDto, StaffImportRowDto } from '../../types/import.types';
+import { LeftOutRowsNotice, OutcomeBadge, OutcomeFilterBar, RowMessageList } from '../import/ImportResultParts';
+import { useConfirm } from '../../contexts/ConfirmContext';
+import { getSystemMessage } from '../../constants/messages';
+import { isRefused, saveBlob, type OutcomeFilter } from '../../utils/importResult';
+
+interface StaffImportModalProps {
+  open: boolean;
+  onClose: () => void;
+  onImported: () => void;
+}
+
+const apiErrorText = (err: unknown, fallback: string) => {
+  const data = (err as { response?: { data?: { message?: string; errors?: string[] } } })?.response?.data;
+  return data?.errors?.[0] || data?.message || fallback;
+};
+
+// Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
+// validation messages or its result model unless the team agreed on the task; keep the rules listed there.
+/**
+ * Staff account import (design C): download the template, preview every row with its result, download the refused
+ * rows to fix, then confirm. Accounts are created Disabled (OVR-07) unless "Bật tài khoản ngay" is ticked.
+ */
+export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClose, onImported }) => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const confirm = useConfirm();
+  const [file, setFile] = useState<File | null>(null);
+  const [rows, setRows] = useState<StaffImportRowDto[]>([]);
+  const [filter, setFilter] = useState<OutcomeFilter>('All');
+  const [enableNow, setEnableNow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<StaffImportResultDto | null>(null);
+  // File-level errors (wrong template header, empty sheet, unreadable file): listed on the page, not only in a toast
+  const [fileErrors, setFileErrors] = useState<string[]>([]);
+
+  const validRows = rows.filter((r) => !isRefused(r.outcome));
+  const refusedRows = rows.filter((r) => isRefused(r.outcome));
+  const shownRows = filter === 'All' ? rows : rows.filter((r) => r.outcome === filter);
+  const rowsWithMessages = shownRows.filter((r) => r.messages.length > 0);
+
+  const reset = () => {
+    setFile(null);
+    setRows([]);
+    setFilter('All');
+    setEnableNow(false);
+    setResult(null);
+    setFileErrors([]);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleClose = () => {
+    reset();
+    onClose();
+  };
+
+  const handleTemplate = async () => {
+    try {
+      saveBlob(await adminApi.downloadStaffImportTemplate(), 'Mau_Nhan_Su_SAWP.xlsx');
+    } catch {
+      toast.error('Không tải được tệp mẫu.');
+    }
+  };
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const chosen = e.target.files?.[0];
+    // Reset the input so that choosing the same file again (after fixing it in Excel) previews it again
+    e.target.value = '';
+    if (!chosen) return;
+    if (!chosen.name.toLowerCase().endsWith('.xlsx')) {
+      toast.error('Vui lòng chọn tệp Excel định dạng .xlsx!');
+      return;
+    }
+    setFile(chosen);
+    setResult(null);
+    setRows([]);
+    setFileErrors([]);
+    setBusy(true);
+    try {
+      const res = await adminApi.previewStaffImport(chosen);
+      if (res.success && res.data) {
+        setRows(res.data);
+        setFilter('All');
+        const refused = res.data.filter((r) => isRefused(r.outcome)).length;
+        if (refused > 0) {
+          toast.error(`${refused} dòng có lỗi và sẽ không được nhập. Lỗi cần sửa được liệt kê dưới bảng.`, { duration: 8000 });
+        }
+      } else {
+        setRows([]);
+        toast.error(res.errors?.[0] || res.message || 'Không đọc được tệp Excel.');
+        setFileErrors(res.errors ?? []);
+      }
+    } catch (err) {
+      setRows([]);
+      toast.error(apiErrorText(err, 'Không đọc được tệp Excel.'));
+      const errors = (err as { response?: { data?: { errors?: string[] } } })?.response?.data?.errors ?? [];
+      setFileErrors(errors.length > 0 ? errors : [apiErrorText(err, 'Không đọc được tệp Excel.')]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDownloadInvalid = async () => {
+    try {
+      saveBlob(await adminApi.downloadStaffInvalidRows(refusedRows), 'Nhan_su_dong_loi.xlsx');
+    } catch {
+      toast.error('Không tải được tệp các dòng lỗi.');
+    }
+  };
+
+  const handleConfirm = async () => {
+    if (validRows.length === 0) {
+      toast.error('Không có dòng hợp lệ nào để nhập!');
+      return;
+    }
+    // Refused rows are never left out silently: the Administrator confirms it
+    if (
+      refusedRows.length > 0 &&
+      !(await confirm({
+        title: 'Bỏ qua các dòng có lỗi?',
+        body: (
+          <LeftOutRowsNotice
+            count={refusedRows.length}
+            importCount={validRows.length}
+          />
+        ),
+        confirmText: `Chỉ nhập ${validRows.length} dòng hợp lệ`,
+      }))
+    ) {
+      return;
+    }
+    // MSG65 (as for one account): enabling the accounts at once gives their roles access now, so the roles are named
+    if (enableNow) {
+      const roles = [...new Set(validRows.map((r) => r.role))].join(', ');
+      const ok = await confirm({
+        title: 'Bật tài khoản ngay',
+        body: (getSystemMessage('MSG65')?.content || 'Bạn sắp kích hoạt tài khoản với vai trò "{vai trò}". Vui lòng xác nhận.')
+          .replace('{vai trò}', roles) + `\n(${validRows.length} tài khoản)`,
+      });
+      if (!ok) return;
+    }
+    setBusy(true);
+    try {
+      const res = await adminApi.confirmStaffImport({ rows, enableNow });
+      if (res.success && res.data) {
+        setResult(res.data);
+        setRows(res.data.rows);
+        toast.success(`Đã tạo ${res.data.createdCount} tài khoản nhân sự.`);
+        if (res.errors?.length) toast.error(res.errors[0], { duration: 8000 });
+        onImported();
+      } else {
+        toast.error(res.errors?.[0] || res.message || 'Nhập dữ liệu thất bại.');
+      }
+    } catch (err) {
+      toast.error(apiErrorText(err, 'Nhập dữ liệu thất bại.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <GeometricModal
+      open={open}
+      onClose={handleClose}
+      title="Nhập tài khoản nhân sự từ Excel"
+      badgeText="Nhập liệu hàng loạt"
+      badgeColor="amber"
+      icon={<FileSpreadsheet size={24} color="#1E293B" strokeWidth={2.5} />}
+      iconBg="var(--color-tertiary)"
+      maxWidth="xl"
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={handleTemplate}>
+            <Download size={14} /> Tải tệp mẫu
+          </button>
+          <button type="button" className="btn btn--primary btn--sm" onClick={() => fileInputRef.current?.click()} disabled={busy}>
+            <UploadCloud size={14} /> {file ? `Chọn tệp khác (${file.name})` : 'Chọn tệp Excel (.xlsx)'}
+          </button>
+          <input ref={fileInputRef} type="file" accept=".xlsx" hidden onChange={handleFile} aria-label="Tệp nhân sự" />
+        </div>
+        <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+          Vai trò ghi đúng một trong: Giáo viên; Giáo vụ / Văn phòng; Nhân viên Bếp / Bán trú; Ban Giám hiệu. Tài khoản phụ huynh
+          được tạo qua yêu cầu cấp tài khoản; tài khoản Quản trị hệ thống được tạo từng tài khoản.
+        </p>
+
+        {fileErrors.length > 0 && (
+          <div className="banner banner--danger" role="alert" data-testid="import-file-errors" style={{ fontSize: 'var(--fs-sm)' }}>
+            <strong>Tệp không được đọc, chưa có dòng nào được kiểm tra:</strong>
+            <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+              {fileErrors.map((e, i) => (
+                <li key={i}>{e}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {rows.length > 0 && (
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span className="badge badge--mint">
+              <CheckCircle2 size={14} /> Hợp lệ sẵn sàng nhập: <strong>{result ? 0 : validRows.length}</strong>
+            </span>
+            <OutcomeFilterBar outcomes={rows.map((r) => r.outcome)} value={filter} onChange={setFilter} />
+          </div>
+        )}
+
+        {refusedRows.length > 0 && result === null && (
+          <div className="banner banner--warning" role="alert" style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 'var(--fs-sm)' }}>
+            <span>
+              <strong>{refusedRows.length} dòng có lỗi sẽ không được nhập.</strong> Tải các dòng lỗi về, sửa các ô được tô màu theo cột
+              "Kết quả" rồi nhập lại tệp đó, hoặc chỉ nhập {validRows.length} dòng hợp lệ.
+            </span>
+            <div>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={handleDownloadInvalid}>
+                <Download size={14} /> Tải các dòng lỗi (.xlsx)
+              </button>
+            </div>
+          </div>
+        )}
+
+        {rows.length > 0 && (
+          <div className="data-table-wrapper" style={{ maxHeight: 300 }}>
+            <table className="data-table" aria-label="Xem trước tệp nhân sự">
+              <thead>
+                <tr>
+                  <th>Dòng</th>
+                  <th>Kết quả</th>
+                  <th>Tên đăng nhập</th>
+                  <th>Họ và tên</th>
+                  <th>Email</th>
+                  <th>Vai trò</th>
+                  <th>Mã nhân viên</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shownRows.map((r) => (
+                  <tr key={r.rowNumber}>
+                    <td>{r.rowNumber}</td>
+                    <td>
+                      <OutcomeBadge outcome={r.outcome} />
+                    </td>
+                    <td>{r.username}</td>
+                    <td>{r.fullName}</td>
+                    <td>{r.email}</td>
+                    <td>{r.role}</td>
+                    <td>{r.staffCode || '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {rowsWithMessages.length > 0 && (
+          <div
+            className="card"
+            style={{ padding: '10px 14px', backgroundColor: '#FFFBEB', borderColor: '#F59E0B', maxHeight: 180, overflowY: 'auto' }}
+          >
+            <strong style={{ fontSize: 'var(--fs-sm)', color: '#92400E' }}>
+              Chi tiết lỗi theo dòng ({rowsWithMessages.length} dòng):
+            </strong>
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 'var(--fs-xs)', color: '#78350F' }}>
+              {rowsWithMessages.map((r) => (
+                <li key={r.rowNumber} className="import-row-errors">
+                  <strong>
+                    Dòng {r.rowNumber}
+                    {r.username ? ` (${r.username})` : ''}:
+                  </strong>
+                  <RowMessageList messages={r.messages} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {validRows.length > 0 && result === null && (
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-sm)', cursor: 'pointer' }}>
+            <input type="checkbox" checked={enableNow} onChange={(e) => setEnableNow(e.target.checked)} />
+            <span>
+              <strong>Bật tài khoản ngay</strong> và gửi email kích hoạt. Không chọn: tài khoản ở trạng thái <em>Đã khóa</em> cho tới khi
+              Quản trị hệ thống bật từng tài khoản.
+            </span>
+          </label>
+        )}
+
+        {result && (
+          <div className="card" role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <strong>Kết quả nhập dữ liệu</strong>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <span className="badge badge--mint">Tài khoản đã tạo: {result.createdCount}</span>
+              {result.skippedCount > 0 && <span className="badge badge--amber">Không nhập: {result.skippedCount}</span>}
+            </div>
+            <p style={{ margin: 0, fontSize: 'var(--fs-sm)' }}>
+              {result.enableNow
+                ? 'Các tài khoản mới đang chờ kích hoạt; email kích hoạt đã được gửi.'
+                : 'Các tài khoản mới đang ở trạng thái Đã khóa; bật từng tài khoản trong danh sách để gửi email kích hoạt.'}
+            </p>
+            {result.activationLinksNotSent.length > 0 && (
+              <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: '#B45309' }}>
+                Chưa gửi được email kích hoạt: {result.activationLinksNotSent.join(', ')}
+              </p>
+            )}
+          </div>
+        )}
+
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+          <button type="button" className="btn btn--secondary" onClick={handleClose} disabled={busy}>
+            Đóng
+          </button>
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={handleConfirm}
+            disabled={busy || validRows.length === 0 || result !== null}
+          >
+            {busy ? 'Đang xử lý...' : `Xác nhận nhập ${validRows.length} tài khoản hợp lệ`}
+          </button>
+        </div>
+      </div>
+    </GeometricModal>
+  );
+};

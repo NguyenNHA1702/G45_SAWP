@@ -1,3 +1,5 @@
+import type { ImportMessageDto, ImportRowOutcome } from './import.types';
+
 export interface StudentProfileDto {
   id: number;
   studentCode: string;
@@ -116,6 +118,10 @@ export interface ImportStudentRowDto {
   errorMessage?: string;
   /** Every check the row failed, one message each. */
   errors?: string[];
+  /** What happens to the row (design A). */
+  outcome?: ImportRowOutcome;
+  /** Every finding of the row with its column and the value as typed (errors and warnings). */
+  messages?: ImportMessageDto[];
 }
 
 export interface ImportStudentsConfirmDto {

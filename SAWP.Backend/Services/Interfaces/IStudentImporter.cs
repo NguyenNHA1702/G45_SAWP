@@ -9,4 +9,7 @@ public interface IStudentImporter
     Task<ApiResponse<List<ImportStudentRowDto>>> ParseExcelAsync(Stream fileStream, CancellationToken cancellationToken = default);
     Task<ApiResponse<ImportStudentsResultDto>> ImportStudentsAsync(ImportStudentsConfirmDto request, int? actorUserId = null, CancellationToken cancellationToken = default);
     Task<byte[]> GenerateExcelTemplateAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The refused preview rows written back into the template with a "Kết quả" column (design B).</summary>
+    byte[] BuildInvalidRowsWorkbook(IEnumerable<ImportStudentRowDto> rows);
 }

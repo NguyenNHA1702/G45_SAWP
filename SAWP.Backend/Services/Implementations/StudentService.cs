@@ -296,6 +296,9 @@ public class StudentService : IStudentService
             }
         }
 
+        // Same length rules as the import; a longer value would fail at the database (Students columns)
+        errors.AddRange(ValidateStudentTextFields(request.ResidentialArea, request.SpecialNeedsNotes));
+
         var hasGuardianInput = request.InitialGuardian != null
             && (!string.IsNullOrWhiteSpace(request.InitialGuardian.FullName)
                 || !string.IsNullOrWhiteSpace(request.InitialGuardian.PhoneNumber)
@@ -461,6 +464,12 @@ public class StudentService : IStudentService
         if (nameErr != null)
         {
             return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { nameErr });
+        }
+
+        var textErrors = ValidateStudentTextFields(request.ResidentialArea, request.SpecialNeedsNotes);
+        if (textErrors.Count > 0)
+        {
+            return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, textErrors);
         }
 
         var validUpdateGenders = new[] { "Nam", "Nữ", "Male", "Female" };
@@ -736,6 +745,12 @@ public class StudentService : IStudentService
                 return ApiResponse<StudentProfileDto>.Fail(
                     SystemMessages.MSG01,
                     new List<string> { "Giới tính không hợp lệ. Vui lòng chọn 'Nam' hoặc 'Nữ'." });
+            }
+
+            var resolveTextErrors = ValidateStudentTextFields(profileData.ResidentialArea, null);
+            if (resolveTextErrors.Count > 0)
+            {
+                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, resolveTextErrors);
             }
 
             Class? resolveTargetClass = null;
@@ -1302,6 +1317,23 @@ public class StudentService : IStudentService
             LunchSummary = lunchSummary,
             AuditLogs = auditLogs
         });
+    }
+
+    /// <summary>Permanent address and special-needs notes: optional, no HTML, at most the column length.</summary>
+    private static List<string> ValidateStudentTextFields(string? residentialArea, string? specialNeedsNotes)
+    {
+        var errors = new List<string>();
+        if (TextValidationHelper.ValidateOptionalText(residentialArea, "địa chỉ thường trú",
+                StudentValidationHelper.ResidentialAreaMaxLength) is { } addressError)
+        {
+            errors.Add(addressError);
+        }
+        if (TextValidationHelper.ValidateOptionalText(specialNeedsNotes, "ghi chú hỗ trợ đặc biệt",
+                StudentValidationHelper.SpecialNeedsNotesMaxLength) is { } notesError)
+        {
+            errors.Add(notesError);
+        }
+        return errors;
     }
 
     private static bool IsActive(Student student) => string.Equals(student.Status, "Active", StringComparison.OrdinalIgnoreCase);

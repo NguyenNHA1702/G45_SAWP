@@ -1,3 +1,4 @@
+import type { StaffImportConfirmDto, StaffImportResultDto, StaffImportRowDto } from '../../types/import.types';
 import type { ApiResponse, PaginatedResult } from '../../types/common.types';
 import type {
   AdminProfileLinkingOverviewDto,
@@ -29,7 +30,10 @@ export interface IAdminApi {
   resendActivationLink(userId: number): Promise<ApiResponse<boolean>>;
   changeUserEmail(userId: number, newEmail: string): Promise<ApiResponse<boolean>>;
   resetUserPassword(userId: number, newPassword: string): Promise<ApiResponse<boolean>>;
-  importStaff(file: File): Promise<ApiResponse<number>>;
+  downloadStaffImportTemplate(): Promise<Blob>;
+  previewStaffImport(file: File): Promise<ApiResponse<StaffImportRowDto[]>>;
+  confirmStaffImport(payload: StaffImportConfirmDto): Promise<ApiResponse<StaffImportResultDto>>;
+  downloadStaffInvalidRows(rows: StaffImportRowDto[]): Promise<Blob>;
   getCalendarDays(month?: string, schoolYearId?: number): Promise<ApiResponse<SchoolCalendarDayDto[]>>;
   upsertCalendarDay(payload: UpdateCalendarDayPayload): Promise<ApiResponse<SchoolCalendarDayDto>>;
   upsertCalendarRange(payload: UpdateCalendarRangePayload): Promise<ApiResponse<SchoolCalendarDayDto[]>>;

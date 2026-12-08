@@ -117,6 +117,12 @@ export const studentApi = {
     return res.data;
   },
 
+  /** The refused preview rows as a workbook to fix and import again (design B). */
+  async downloadInvalidRows(rows: ImportStudentRowDto[]): Promise<Blob> {
+    const res = await apiClient.post('/students/import/invalid-rows', rows, { responseType: 'blob' });
+    return res.data;
+  },
+
   async downloadTemplate(): Promise<Blob> {
     const res = await apiClient.get('/students/import/template', {
       responseType: 'blob',

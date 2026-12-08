@@ -114,6 +114,8 @@
 .badge--amber  { background: var(--color-tertiary-soft); border-color: #fcd34d; color: #92400e; }
 .badge--violet { background: var(--color-accent-soft); border-color: #c4b5fd; color: #5b21b6; }
 .badge--pink   { background: var(--color-secondary-soft); border-color: #f9a8d4; color: #9d174d; }
+/* Import row refused with an error (design A of docs/import-workflow-redesign.md) */
+.import-badge--error { background: #fee2e2; border-color: #f87171; color: #991b1b; }
 .badge--muted  { border-color: var(--color-border); color: var(--color-muted-fg); }
 
 /* ================= SUMMARY BAR & CHIP ================= */

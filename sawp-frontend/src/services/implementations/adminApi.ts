@@ -1,3 +1,4 @@
+import type { StaffImportConfirmDto, StaffImportResultDto, StaffImportRowDto } from '../../types/import.types';
 import { apiClient } from '../apiClient';
 import type { ApiResponse, PaginatedResult } from '../../types/common.types';
 import type {
@@ -85,12 +86,28 @@ export const adminApi: IAdminApi = {
 
   // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
   // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
-  importStaff: async (file: File): Promise<ApiResponse<number>> => {
+  // Import workflow: staff import with preview and confirm (design C); see docs/import-workflow-redesign.md
+  downloadStaffImportTemplate: async (): Promise<Blob> => {
+    const res = await apiClient.get('/admin/staff/import/template', { responseType: 'blob' });
+    return res.data;
+  },
+
+  previewStaffImport: async (file: File): Promise<ApiResponse<StaffImportRowDto[]>> => {
     const formData = new FormData();
     formData.append('file', file);
-    const res = await apiClient.post<ApiResponse<number>>('/admin/staff/import', formData, {
+    const res = await apiClient.post<ApiResponse<StaffImportRowDto[]>>('/admin/staff/import/preview', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+    return res.data;
+  },
+
+  confirmStaffImport: async (payload: StaffImportConfirmDto): Promise<ApiResponse<StaffImportResultDto>> => {
+    const res = await apiClient.post<ApiResponse<StaffImportResultDto>>('/admin/staff/import/confirm', payload);
+    return res.data;
+  },
+
+  downloadStaffInvalidRows: async (rows: StaffImportRowDto[]): Promise<Blob> => {
+    const res = await apiClient.post('/admin/staff/import/invalid-rows', rows, { responseType: 'blob' });
     return res.data;
   },
 

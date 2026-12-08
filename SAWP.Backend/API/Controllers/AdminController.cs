@@ -131,10 +131,17 @@ public class AdminController : BaseApiController
 
     // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
     // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
-    [HttpPost("staff/import")]
+    /// <summary>Staff import template (design C): 8 columns and a sheet listing the accepted role labels.</summary>
+    [HttpGet("staff/import/template")]
+    [Authorize(Roles = "Admin")]
+    public IActionResult DownloadStaffImportTemplate()
+        => File(_staffImporter.GenerateTemplate(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Mau_Nhan_Su_SAWP.xlsx");
+
+    /// <summary>Reads and checks every row of the staff file; writes nothing.</summary>
+    [HttpPost("staff/import/preview")]
     [Authorize(Roles = "Admin")]
     [RequestSizeLimit(10 * 1024 * 1024)]
-    public async Task<IActionResult> ImportStaff(IFormFile file, CancellationToken ct = default)
+    public async Task<IActionResult> PreviewStaffImport(IFormFile file, CancellationToken ct = default)
     {
         if (file == null || file.Length == 0 || !file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
         {
@@ -142,8 +149,30 @@ public class AdminController : BaseApiController
         }
 
         await using var stream = file.OpenReadStream();
-        var result = await _staffImporter.ImportStaffAsync(stream, ct);
+        var result = await _staffImporter.PreviewAsync(stream, ct);
         return ToActionResult(result);
+    }
+
+    /// <summary>Checks every row again and creates the valid accounts (Disabled unless EnableNow, OVR-07).</summary>
+    [HttpPost("staff/import/confirm")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> ConfirmStaffImport([FromBody] StaffImportConfirmDto request, CancellationToken ct = default)
+    {
+        var result = await _staffImporter.ImportAsync(request, User.GetUserId(), ct);
+        return ToActionResult(result);
+    }
+
+    /// <summary>The refused rows as a workbook to fix and import again (design B); nothing is stored.</summary>
+    [HttpPost("staff/import/invalid-rows")]
+    [Authorize(Roles = "Admin")]
+    public IActionResult DownloadStaffInvalidRows([FromBody] List<StaffImportRowDto> rows)
+    {
+        if (rows == null || rows.Count == 0)
+        {
+            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Không có dòng lỗi nào để tải về." }));
+        }
+        return File(_staffImporter.BuildInvalidRowsWorkbook(rows),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Nhan_su_dong_loi.xlsx");
     }
 
     [HttpGet("calendar")]

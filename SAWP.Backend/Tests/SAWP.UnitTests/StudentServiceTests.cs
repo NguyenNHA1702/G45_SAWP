@@ -332,6 +332,32 @@ public class StudentServiceTests : TestBase
 
     #endregion
 
+    #region Address and notes lengths: the column lengths, same rule as the import (IMP-S12)
+
+    [Fact]
+    public async Task IMPS12_CreateStudent_AddressAndNotesOverColumnLength_RefusedWithEveryError()
+    {
+        var request = new CreateStudentDto
+        {
+            StudentCode = "HS991",
+            FullName = "Nguyen Van A",
+            DateOfBirth = new DateTime(2018, 1, 1),
+            Gender = "Nam",
+            ResidentialArea = new string('a', 201),
+            SpecialNeedsNotes = new string('b', 251)
+        };
+
+        var result = await _service.CreateStudentAsync(request, 10);
+
+        result.Success.Should().BeFalse("the database columns hold 200 and 250 characters");
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().Contain(e => e.Contains("Địa chỉ thường trú") && e.Contains("200"));
+        result.Errors.Should().Contain(e => e.Contains("Ghi chú hỗ trợ đặc biệt") && e.Contains("250"));
+        StudentRepoMock.Verify(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    #endregion
+
     #region Method 03: CreateStudentAsync (UTCID01 - UTCID05)
 
     [Fact]
