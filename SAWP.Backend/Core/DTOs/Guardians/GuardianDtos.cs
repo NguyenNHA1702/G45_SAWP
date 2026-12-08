@@ -1,3 +1,4 @@
+using Core.Common;
 using Core.Enums;
 
 namespace Core.DTOs;
@@ -6,6 +7,7 @@ public class LinkedChildSummaryDto
 {
     public int StudentId { get; set; }
     public string StudentCode { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public DateTime DateOfBirth { get; set; }
     public string Gender { get; set; } = string.Empty;

@@ -1,8 +1,9 @@
 # People's names – why SAWP does not auto-format them
 
-Status: **team guidance** (07/12/2026). The detailed rule for the name format is **not defined yet** (see
-[Still to decide](#still-to-decide)). Until it is, names are stored as typed, with only leading and trailing spaces
-removed. Related: [import-spec.md](import-spec.md) (IMP-G01, IMP-S04, IMP-S20, decision D7).
+Status: **team guidance** (07/12/2026); the accepted name format is **decided** (08/12/2026, OVR-16 in
+[srs-overrides.md](srs-overrides.md)); only letter case is still open (see [Still to decide](#still-to-decide)). Names
+are stored as typed, with only leading and trailing spaces removed. Related: [import-spec.md](import-spec.md) (IMP-G01,
+IMP-S04, IMP-S20, decision D7).
 
 > **For team members and AI coding agents:** do not add code that changes a name the user typed – no upper-casing,
 > no "Title Case", no collapsing spaces, no moving tone marks – in a form, an import, an API or the database. If a
@@ -11,10 +12,16 @@ removed. Related: [import-spec.md](import-spec.md) (IMP-G01, IMP-S04, IMP-S20, d
 
 ## What SAWP does today
 
-- **Stored as typed.** A name (student, guardian, staff) is stored as typed, trimmed only.
-- **Checked, never fixed.** A name must be 2–100 characters, letters and single spaces only
-  (`StudentValidationHelper.ValidateFullName`). A name that fails is refused with the reason, never changed to pass.
-- **No conversion.** Nothing converts the letter case, the Unicode form or the tone-mark placement.
+- **Stored as typed.** A name (student, guardian, staff) is stored as typed, trimmed only – in the composed Unicode
+  form (see below).
+- **Checked, never fixed.** A name has at least 2 words (family name and given name) of Vietnamese letters, single
+  spaces between them, at most 100 characters (OVR-16, `StudentValidationHelper.ValidateFullName`). A name that fails
+  is refused with the reason, never changed to pass. Apostrophes, hyphens, foreign letters and one-word names are out
+  of scope (OVR-16 lists them).
+- **No conversion except the Unicode form.** Nothing converts the letter case or the tone-mark placement. Names and
+  addresses are converted once to the composed Unicode form (NFC) where they enter SAWP – the `[VietnameseText]` DTO
+  properties and the importers' name and address cells – which never changes how they look (OVR-16). Every other
+  field (codes, emails, phones, passwords) is read exactly as typed.
 
 ## Why not convert names automatically
 
@@ -70,12 +77,9 @@ names.
 
 ## Still to decide
 
-- **The name format rule** (TODO): exactly which names are accepted – letter case (must every word start with a
-  capital?), the characters allowed, the length, and whether a typed name that only needs its letter case changed is
-  refused or offered a one-click correction that the user sees and confirms (import spec D7). Until this is decided,
-  only the current check applies.
-- **Foreign names** (TODO for the SRS): names with hyphens, apostrophes or letters outside Vietnamese (e.g.
-  "O'Brien", "Anne-Marie") are refused today. The proposal is to state in the SRS scope that SAWP supports Vietnamese
-  names only, and to record foreign names in the closest form the school uses on its own records.
-- **Unicode form:** whether names are stored in NFC (an encoding fix that leaves the visible name unchanged, so it is
-  not a change of the typed value).
+- **Letter case** (import spec D7): must every word start with a capital, and is a name that only needs its letter
+  case changed refused or offered a one-click correction that the user sees and confirms? Until decided, any case is
+  accepted.
+- Decided 08/12 (OVR-16): the characters allowed, the length, the two-word minimum; foreign names, apostrophes and
+  hyphens are out of scope; names and addresses are converted to NFC where they enter (no other field), and database
+  searches treat both Unicode forms as equal anyway.

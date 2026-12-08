@@ -1,3 +1,4 @@
+using Core.Common;
 namespace Core.DTOs;
 
 public class CreateSchoolYearDto
@@ -70,6 +71,7 @@ public class TeacherOptionDto
 {
     public int StaffProfileId { get; set; }
     public int UserId { get; set; }
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string StaffCode { get; set; } = string.Empty;
     public string Department { get; set; } = string.Empty;
@@ -91,11 +93,13 @@ public class RosterStudentItemDto
 {
     public int StudentId { get; set; }
     public string StudentCode { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public DateTime DateOfBirth { get; set; }
     public string Gender { get; set; } = string.Empty;
     public string Status { get; set; } = "Active";
     public string? AvatarUrl { get; set; }
+    [VietnameseText]
     public string? ResidentialArea { get; set; }
     public bool IsSpecialNeeds { get; set; }
     public string? SpecialNeedsNotes { get; set; }

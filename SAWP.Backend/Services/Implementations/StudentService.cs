@@ -1076,7 +1076,7 @@ public class StudentService : IStudentService
                 errors.Add((null, "Người giám hộ đã có tài khoản đăng nhập. Vui lòng gửi Yêu cầu đổi Email (BR-69)."));
             }
         }
-        else if (!string.IsNullOrWhiteSpace(request.Email) && !GuardianMatcher.IsValidEmail(request.Email))
+        else if (!string.IsNullOrWhiteSpace(request.Email) && !EmailAddressRules.IsValid(request.Email))
         {
             errors.Add((SystemMessages.MSG123, SystemMessages.MSG123.Content));
         }
@@ -1362,7 +1362,7 @@ public class StudentService : IStudentService
         {
             errors.Add(SystemMessages.MSG122.Content);
         }
-        if (!string.IsNullOrWhiteSpace(input.Email) && !GuardianMatcher.IsValidEmail(input.Email))
+        if (!string.IsNullOrWhiteSpace(input.Email) && !EmailAddressRules.IsValid(input.Email))
         {
             errors.Add(SystemMessages.MSG123.Content);
         }

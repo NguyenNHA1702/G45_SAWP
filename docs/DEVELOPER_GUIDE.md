@@ -225,7 +225,7 @@ This section documents all available, pre-implemented methods across the Unit of
 
 | Method | Parameters | Return Type | Description |
 | :--- | :--- | :--- | :--- |
-| `LoginAsync` | `LoginRequestDto request` (`Username`, `Password`), `CancellationToken cancellationToken = default` | `Task<ApiResponse<LoginResponseDto>>` | Validates credentials, issues JWT bearer token, and returns user roles and session expiry. |
+| `LoginAsync` | `LoginRequestDto request` (`Username`, `Password`), `CancellationToken cancellationToken = default` | `Task<ApiResponse<LoginResponseDto>>` | Validates credentials, issues JWT bearer token, and returns user roles and session expiry. `Username` already accepts the email address; the field is being removed (OVR-09). |
 | `ChangePasswordAsync` | `int userId`, `ChangePasswordRequestDto request` (`CurrentPassword`, `NewPassword`), `CancellationToken cancellationToken = default` | `Task<ApiResponse<bool>>` | Verifies the old password and sets the newly hashed password. |
 
 #### `IStudentService`
@@ -516,7 +516,7 @@ if (response.data.success) {
 | Code | Type | Context | Default Vietnamese Message |
 | :--- | :--- | :--- | :--- |
 | **MSG01** | Inline / Toast (Error) | Required or invalid input | Vui lòng kiểm tra và nhập đầy đủ thông tin hợp lệ. |
-| **MSG02** | Toast (Error) | Invalid login/current password | Tên đăng nhập hoặc mật khẩu không chính xác. |
+| **MSG02** | Toast (Error) | Invalid login/current password | Email hoặc mật khẩu không chính xác. |
 | **MSG03** | Toast (Error) | Inactive/deactivated account | Tài khoản hiện không hoạt động. Vui lòng liên hệ quản trị viên. |
 | **MSG04** | Inline (Error) | New password policy or confirmation fails | Mật khẩu mới chưa đáp ứng yêu cầu hoặc xác nhận mật khẩu không khớp. |
 | **MSG05** | Toast (Success) | Login successful | Đăng nhập thành công. |

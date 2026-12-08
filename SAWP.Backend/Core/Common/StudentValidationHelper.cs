@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.Net.Mail;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Core.Common;
@@ -22,18 +22,118 @@ public static class StudentValidationHelper
         "d/M/yyyy"
     };
 
+    // -----------------------------------------------------------------------------------------------------------------
+    // Regular expressions. Each one says in words what it accepts, with examples that match and examples that do not.
+    // [0-9] is written instead of \d on purpose: in .NET \d also matches full-width and other Unicode digits ("１２３").
+    // -----------------------------------------------------------------------------------------------------------------
+
+    // Student code: "HS" followed by 1 to 28 characters, each one an upper-case English letter (no accents), a digit,
+    // "_" or "-".
+    //   matches:        "HS2026001", "HS-1A_02"
+    //   does not match: "hs2026001" (lower case), "HS" (nothing after HS), "HS 2026" (space), "HSĐ01" (accent)
     private static readonly Regex StudentCodeRegex = new(@"^HS[A-Z0-9_-]{1,28}$", RegexOptions.Compiled);
+
+    // Username: 3 to 50 characters; English letters, digits, ".", "_" or "-", and the first and the last character
+    // must be a letter or a digit.
+    //   matches:        "nguyenvana", "gv.lan-2", "a1b"
+    //   does not match: ".lan" (starts with a dot), "lan_" (ends with "_"), "ab" (too short), "nguyễn" (accent)
     private static readonly Regex UsernameRegex = new(@"^[A-Za-z0-9][A-Za-z0-9._-]{1,48}[A-Za-z0-9]$", RegexOptions.Compiled);
-    private static readonly Regex EmailLocalPartRegex = new(@"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+$", RegexOptions.Compiled);
-    private static readonly Regex EmailDomainLabelRegex = new(@"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$", RegexOptions.Compiled);
-    private static readonly Regex EmailTldRegex = new(@"^[A-Za-z]{2,}$", RegexOptions.Compiled);
-    // ASCII digits only: in .NET "\d" also matches full-width and other Unicode digits (e.g. "１２３")
+
+    // Phone number: exactly 10 ASCII digits, the first one 0.
+    //   matches:        "0912345678"
+    //   does not match: "912345678" (9 digits), "1912345678" (does not start with 0), "０９１２３４５６７８" (full-width)
     private static readonly Regex PhoneRegex = new(@"^0[0-9]{9}$", RegexOptions.Compiled);
+
+    // Two or more whitespace characters in a row, or a single whitespace character that is not the ordinary space
+    // (a tab, a line break, a non-breaking space …).
+    //   matches:        "Nguyễn  Văn" (two spaces), "Nguyễn\tVăn" (tab), "Nguyễn\u00A0Văn" (non-breaking space)
+    //   does not match: "Nguyễn Văn An" (single ordinary spaces)
     private static readonly Regex RepeatedOrSpecialSpaceRegex = new(@"\s{2,}|[^\S ]", RegexOptions.Compiled);
-    private static readonly Regex ValidPersonNameRegex = new(@"^[\p{L}\s]+$", RegexOptions.Compiled);
-    private static readonly Regex ContainsLetterRegex = new(@"\p{L}", RegexOptions.Compiled);
+
+    // An HTML tag: "<", then any characters except ">", then ">".
+    //   matches:        "<b>", "<script src=x>"
+    //   does not match: "a < b" (no closing ">")
     private static readonly Regex HtmlTagRegex = new(@"<[^>]*>", RegexOptions.Compiled);
+
+    // The class section letter after the grade ("A" in "1A"): exactly one English letter.
+    //   matches:        "A", "b"
+    //   does not match: "AB" (two letters), "1" (digit), "Đ" (accent)
     private static readonly Regex SectionSuffixRegex = new(@"^[A-Za-z]$", RegexOptions.Compiled);
+
+    // -----------------------------------------------------------------------------------------------------------------
+    // OVR-16: the letters of the Vietnamese alphabet (the same list as the frontend's utils/validation.ts).
+    // -----------------------------------------------------------------------------------------------------------------
+
+    // The letters that never carry a tone mark: the English alphabet (f, j, w, z included, as in names of ethnic
+    // groups) and the Vietnamese letters with a stroke, a breve, a circumflex or a horn.
+    private const string BaseLetters = "abcdefghijklmnopqrstuvwxyz" + "đ" + "ă" + "â" + "ê" + "ô" + "ơ" + "ư";
+
+    // The twelve vowels; each one can also carry one of the five tone marks below.
+    private static readonly string[] Vowels = { "a", "ă", "â", "e", "ê", "i", "o", "ô", "ơ", "u", "ư", "y" };
+
+    // The five Vietnamese tone marks as Unicode "combining" characters. A combining character is not a letter by
+    // itself: it is drawn on (or under) the letter just before it. "a" followed by U+0300 shows as "à" but is two
+    // characters; to get the single character "à" the pair is composed (NFC, see ComposeLetter below).
+    private static readonly string[] ToneMarks =
+    {
+        "\u0300", // dấu huyền – combining grave accent: a → à
+        "\u0301", // dấu sắc – combining acute accent:   a → á
+        "\u0303", // dấu ngã – combining tilde:          a → ã
+        "\u0309", // dấu hỏi – combining hook above:     a → ả
+        "\u0323", // dấu nặng – combining dot below:     a → ạ
+    };
+
+    /// <summary>Every letter a person name may contain, lower and upper case, each as one composed character.</summary>
+    private static readonly HashSet<char> VietnameseLetters = BuildVietnameseLetters();
+
+    /// <summary>Joins a letter and its marks into one character, e.g. "ê" + dấu sắc ("ê\u0301", two characters) → 'ế'.</summary>
+    private static char ComposeLetter(string letterWithMarks)
+    {
+        var composed = letterWithMarks.Normalize(NormalizationForm.FormC);
+        if (composed.Length != 1)
+        {
+            throw new InvalidOperationException($"'{letterWithMarks}' does not compose into a single character.");
+        }
+        return composed[0];
+    }
+
+    private static HashSet<char> BuildVietnameseLetters()
+    {
+        var letters = new HashSet<char>();
+
+        foreach (var letter in BaseLetters)
+        {
+            letters.Add(letter);
+            letters.Add(char.ToUpperInvariant(letter));
+        }
+
+        foreach (var vowel in Vowels)
+        {
+            foreach (var toneMark in ToneMarks)
+            {
+                var vowelWithTone = ComposeLetter(vowel + toneMark); // e.g. "ơ" + dấu ngã → 'ỡ'
+                letters.Add(vowelWithTone);
+                letters.Add(char.ToUpperInvariant(vowelWithTone));
+            }
+        }
+
+        return letters;
+    }
+
+    /// <summary>The first character of the name that is neither a Vietnamese letter nor a space, or null if none.</summary>
+    private static char? FindCharacterNotAllowedInName(string name)
+    {
+        foreach (var character in name)
+        {
+            var isSpace = character == ' ';
+            var isVietnameseLetter = VietnameseLetters.Contains(character);
+            if (!isSpace && !isVietnameseLetter)
+            {
+                return character;
+            }
+        }
+        return null;
+    }
 
     /// <summary>
     /// The relationship labels an import file may use, exactly as the app shows them (UC-10). One guardian per
@@ -96,19 +196,39 @@ public static class StudentValidationHelper
         if (string.IsNullOrWhiteSpace(fullName))
             return $"Thiếu {fieldLabel}.";
 
-        // Checked as typed: only leading/trailing spaces are ignored; repeated spaces are an error, not collapsed
-        var cleaned = fullName.Trim();
-        if (cleaned.Length < 2 || cleaned.Length > 100)
-            return $"Độ dài {fieldLabel} phải từ 2 đến 100 ký tự.";
+        // Checked as typed: only leading/trailing spaces are ignored; repeated spaces are an error, not collapsed.
+        // OVR-16: names from requests and import cells already arrive in the composed form (NFC, see UnicodeText); the
+        // check converts again so a caller that skipped that step gets the same result.
+        var name = fullName.Trim().Normalize(NormalizationForm.FormC);
 
-        if (cleaned.Contains('<') || cleaned.Contains('>'))
+        // OVR-16: at most 100 characters; no character minimum (the two-word rule below sets the shortest name, "Lê Y")
+        if (name.Length > 100)
+        {
+            return $"Trường {fieldLabel} không được dài quá 100 ký tự.";
+        }
+
+        if (name.Contains('<') || name.Contains('>'))
+        {
             return $"Trường {fieldLabel} không được chứa thẻ HTML.";
+        }
 
-        if (!ValidPersonNameRegex.IsMatch(cleaned) || !ContainsLetterRegex.IsMatch(cleaned))
-            return $"Trường {fieldLabel} chỉ được chứa chữ cái và khoảng trắng, không được chứa chữ số hoặc ký tự đặc biệt.";
-
-        if (RepeatedOrSpecialSpaceRegex.IsMatch(cleaned))
+        if (RepeatedOrSpecialSpaceRegex.IsMatch(name))
+        {
             return $"Trường {fieldLabel} không được chứa nhiều khoảng trắng liền nhau, dấu tab hoặc xuống dòng.";
+        }
+
+        var characterNotAllowed = FindCharacterNotAllowedInName(name);
+        if (characterNotAllowed != null)
+        {
+            return $"Trường {fieldLabel} chỉ được chứa chữ cái tiếng Việt và khoảng trắng, không được chứa chữ số hoặc ký tự đặc biệt (ký tự '{characterNotAllowed}' không hợp lệ).";
+        }
+
+        // OVR-16: a family name and a given name at least (Civil Code art. 26); a word may be a single letter
+        var words = name.Split(' ');
+        if (words.Length < 2)
+        {
+            return $"Trường {fieldLabel} phải gồm ít nhất họ và tên (ít nhất 2 từ).";
+        }
 
         return null;
     }
@@ -240,49 +360,6 @@ public static class StudentValidationHelper
             return "Tên đăng nhập phải từ 3 đến 50 ký tự, bắt đầu và kết thúc bằng chữ cái hoặc chữ số, chỉ gồm chữ cái không dấu, chữ số và '.', '_', '-' (không chứa '..').";
 
         return null;
-    }
-
-    public static bool IsValidEmail(string? email)
-    {
-        if (string.IsNullOrWhiteSpace(email)) return false;
-        var trimmed = email.Trim();
-        if (trimmed.Length > 254 || trimmed.Any(char.IsWhiteSpace) || ContainsHtmlTags(trimmed))
-            return false;
-
-        if (!System.Text.Ascii.IsValid(trimmed))
-            return false;
-
-        var atIndex = trimmed.IndexOf('@');
-        if (atIndex <= 0 || atIndex != trimmed.LastIndexOf('@'))
-            return false;
-
-        var localPart = trimmed[..atIndex];
-        var domain = trimmed[(atIndex + 1)..];
-
-        if (localPart.Length is < 1 or > 64)
-            return false;
-        if (localPart.StartsWith('.') || localPart.EndsWith('.') || localPart.Contains(".."))
-            return false;
-        if (!EmailLocalPartRegex.IsMatch(localPart))
-            return false;
-
-        if (domain.Length is < 1 or > 253)
-            return false;
-        if (!domain.Contains('.') || domain.StartsWith('.') || domain.EndsWith('.') || domain.Contains(".."))
-            return false;
-
-        var labels = domain.Split('.');
-        if (labels.Length < 2)
-            return false;
-        foreach (var label in labels)
-        {
-            if (label.Length is < 1 or > 63 || !EmailDomainLabelRegex.IsMatch(label))
-                return false;
-        }
-        if (!EmailTldRegex.IsMatch(labels[^1]))
-            return false;
-
-        return MailAddress.TryCreate(trimmed, out var parsed) && parsed.Address == trimmed;
     }
 
     public static string NormalizeWhitespace(string value) =>

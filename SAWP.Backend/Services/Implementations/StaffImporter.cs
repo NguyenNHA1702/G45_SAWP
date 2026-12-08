@@ -303,7 +303,7 @@ public class StaffImporter : IStaffImporter
             {
                 RowNumber = r,
                 Username = values[0],
-                FullName = values[1],
+                FullName = UnicodeText.Nfc(values[1])!, // OVR-16: the name in the composed Unicode form (NFC)
                 Email = values[2],
                 PhoneNumber = values[3].Length == 0 ? null : values[3],
                 Role = values[4],
@@ -357,7 +357,7 @@ public class StaffImporter : IStaffImporter
             {
                 m.Add(ImportMessageDto.Error(ColEmail, row.Email, "Thiếu email."));
             }
-            else if (!StudentValidationHelper.IsValidEmail(row.Email))
+            else if (!EmailAddressRules.IsValid(row.Email))
             {
                 m.Add(ImportMessageDto.Error(ColEmail, row.Email, $"Email '{row.Email}' không hợp lệ."));
             }

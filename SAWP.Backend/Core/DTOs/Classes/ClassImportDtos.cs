@@ -1,3 +1,4 @@
+using Core.Common;
 namespace Core.DTOs;
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
@@ -38,6 +39,7 @@ public class ClassImportStudentRowDto
     public string StudentCode { get; set; } = string.Empty;
 
     /// <summary>Cross-check only; never written to the student record.</summary>
+    [VietnameseText]
     public string? FullName { get; set; }
 
     public string ClassName { get; set; } = string.Empty;
@@ -77,6 +79,7 @@ public class ClassImportClassSummaryDto
 public class ClassImportStudentChangeDto
 {
     public string StudentCode { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string? FromClass { get; set; }
     public string? ToClass { get; set; }

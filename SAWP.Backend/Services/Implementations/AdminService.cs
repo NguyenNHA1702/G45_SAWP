@@ -260,7 +260,7 @@ public class AdminService : IAdminService
         }
         var fullName = StudentValidationHelper.NormalizeWhitespace(rawFullName);
 
-        if (!StudentValidationHelper.IsValidEmail(email))
+        if (!EmailAddressRules.IsValid(email))
         {
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Email không hợp lệ." });
         }
@@ -584,7 +584,7 @@ public class AdminService : IAdminService
         }
 
         var trimmed = newEmail?.Trim() ?? string.Empty;
-        if (!StudentValidationHelper.IsValidEmail(trimmed))
+        if (!EmailAddressRules.IsValid(trimmed))
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Địa chỉ email mới không hợp lệ." });
         }

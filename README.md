@@ -32,9 +32,12 @@
 - **Database & ORM:** Microsoft SQL Server (LocalDB / Express), Entity Framework Core 8 (Code-First)
 - **Architecture Pattern:** Clean / Onion Architecture with Contract-First separation:
   - `Core`: Domain Entities, Enums, DTOs, Repository & UnitOfWork Interfaces (Zero external dependencies).
-  - `Services`: Business Logic Service Interfaces & Implementations, Excel Importers (`ClosedXML`).
+  - `Services`: Business Logic Service Interfaces & Implementations, Excel Importers (`ClosedXML`), email address check (`EmailValidation`).
   - `Infrastructure`: EF Core `ApplicationDbContext`, Fluent API Configurations, Repositories, Migrations, External Integrations (`MailKit`, File Storage).
   - `API`: ASP.NET Core Controllers, Custom Middlewares (JWT, Exception Handling, Data Scope Filter), Swagger OpenAPI, and DI Composition Root.
+
+Why each library is used, and the checks left to a library or the platform instead of our own code (email
+addresses, Vietnamese text): [docs/dependencies.md](docs/dependencies.md).
 
 ### Frontend
 - **Framework:** React 18, TypeScript, Vite
@@ -144,6 +147,9 @@ First production start:
    (or in a secret store). Never put them in a committed file.
 2. Start the API. The log shows `Created the first admin account ...`.
 3. Remove `Seed__Admin__Password` and restart. Log in as that admin and create the other accounts in the app.
+
+> **Note:** the username is being removed (OVR-09 in [docs/srs-overrides.md](docs/srs-overrides.md)); users sign
+> in with their email address. `Seed:Admin:Username` is still required today and will be dropped with it.
 
 If no Admin exists and `Seed:Admin` is not set, the log warns `No admin account exists ...`.
 

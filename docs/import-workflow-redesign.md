@@ -155,6 +155,9 @@ once. New flow, following the single-account rules of UC-53 and OVR-07:
 | Confirm | `POST /api/admin/staff/import/confirm` `{ rows, enableNow }` | Rows checked again; accounts created **Disabled** (OVR-07), or Pending Activation with an activation link when "Bật tài khoản ngay" is ticked; one audit entry for the import; result per row |
 | Invalid rows | `POST /api/admin/staff/import/invalid-rows` | As (B) |
 
+> **Note:** the username is being removed (OVR-09 in [srs-overrides.md](srs-overrides.md)); the Tên đăng nhập
+> column and the username checks below go with it (import-spec D9).
+
 Row rules: username, full name and email required, checked as typed (same rules as the account form); phone
 optional; email and username unique in the system and in the file; **role exactly one of the labels the app shows** –
 "Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu"; Parent accounts come only from

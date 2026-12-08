@@ -97,7 +97,7 @@ public class ClassImporter : IClassImporter
                 {
                     RowNumber = rowNumber,
                     StudentCode = cells[StudentCodeHeader],
-                    FullName = NullIfEmpty(cells.GetValueOrDefault(FullNameHeader)),
+                    FullName = UnicodeText.Nfc(NullIfEmpty(cells.GetValueOrDefault(FullNameHeader))), // OVR-16: NFC
                     ClassName = cells[ClassNameHeader]
                 });
             }

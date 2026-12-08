@@ -6,9 +6,8 @@ import { ArrowLeft, KeyRound, Mail, Send } from 'lucide-react';
 import { authApi } from '../../services/implementations/authApi';
 import { asApiError } from '../../utils/apiError';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
+import { isEmailFormatValid } from '../../utils/validation';
 import './LoginPage.css';
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** UC-66 steps 1-5: request a password recovery link (or a new activation link). */
 export default function ForgotPasswordPage() {
@@ -19,7 +18,7 @@ export default function ForgotPasswordPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const value = email.trim();
-    if (!EMAIL_PATTERN.test(value)) {
+    if (!isEmailFormatValid(value)) {
       toast.error(SYSTEM_MESSAGES.MSG01.content); // E1
       return;
     }

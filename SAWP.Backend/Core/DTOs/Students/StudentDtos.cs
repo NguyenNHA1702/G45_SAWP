@@ -1,7 +1,9 @@
+using Core.Common;
 namespace Core.DTOs;
 
 public class GuardianInputDto
 {
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
 
@@ -9,6 +11,7 @@ public class GuardianInputDto
     public string? Email { get; set; }
 
     public string? Occupation { get; set; }
+    [VietnameseText]
     public string? Address { get; set; }
     public int Relationship { get; set; } = 3; // RelationshipTypes.Guardian = 3
     public bool IsPrimaryContact { get; set; } = true;
@@ -17,12 +20,14 @@ public class GuardianInputDto
 public class CreateStudentDto
 {
     public string StudentCode { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public DateTime DateOfBirth { get; set; }
     public string Gender { get; set; } = string.Empty;
     public int? InitialClassId { get; set; }
     public string? AvatarUrl { get; set; }
     public string? Status { get; set; } = "Active";
+    [VietnameseText]
     public string? ResidentialArea { get; set; }
     public bool IsSpecialNeeds { get; set; } = false;
     public string? SpecialNeedsNotes { get; set; }
@@ -33,11 +38,13 @@ public class CreateStudentDto
 
 public class UpdateStudentDto
 {
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public DateTime DateOfBirth { get; set; }
     public string Gender { get; set; } = string.Empty;
     public string Status { get; set; } = "Active";
     public string? AvatarUrl { get; set; }
+    [VietnameseText]
     public string? ResidentialArea { get; set; }
     public bool IsSpecialNeeds { get; set; } = false;
     public string? SpecialNeedsNotes { get; set; }
@@ -50,10 +57,12 @@ public class StudentGuardianItemDto
 {
     public int GuardianId { get; set; }
     public int? UserId { get; set; } // null = guardian record without an account
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
     public string? Email { get; set; }
     public string? Occupation { get; set; }
+    [VietnameseText]
     public string? Address { get; set; }
     public int Relationship { get; set; }
     public string RelationshipName { get; set; } = string.Empty;
@@ -64,12 +73,14 @@ public class StudentProfileDto
 {
     public int Id { get; set; }
     public string StudentCode { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public DateTime DateOfBirth { get; set; }
     public string Gender { get; set; } = string.Empty;
     public DateTime EnrollmentDate { get; set; }
     public string Status { get; set; } = "Active";
     public string? AvatarUrl { get; set; }
+    [VietnameseText]
     public string? ResidentialArea { get; set; }
     public bool IsSpecialNeeds { get; set; }
     public string? SpecialNeedsNotes { get; set; }
@@ -78,6 +89,7 @@ public class StudentProfileDto
     public int? CurrentGrade { get; set; }
     public string? CurrentRoomNumber { get; set; }
     public string? HomeroomTeacherName { get; set; }
+    [VietnameseText]
     public string? Address { get; set; }
     public string? PrimaryGuardianName { get; set; }
     public string? PrimaryGuardianPhone { get; set; }
@@ -127,14 +139,17 @@ public class ImportStudentRowDto
 {
     public int RowNumber { get; set; }
     public string StudentCode { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string DateOfBirth { get; set; } = string.Empty;
     public string Gender { get; set; } = string.Empty;
     /// <summary>Preview only: active class name of an existing (duplicate) student in DB; never read from Excel or used to assign classes.</summary>
     public string ClassName { get; set; } = string.Empty;
+    [VietnameseText]
     public string? ResidentialArea { get; set; }
     public bool IsSpecialNeeds { get; set; } = false;
     public string? SpecialNeedsNotes { get; set; }
+    [VietnameseText]
     public string GuardianName { get; set; } = string.Empty;
     public string GuardianPhone { get; set; } = string.Empty;
     public string? GuardianEmail { get; set; }
@@ -201,6 +216,7 @@ public class ImportStudentsResultDto
 public class GuardianRecordDto
 {
     public int Id { get; set; }
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
     public string? Email { get; set; }
@@ -227,10 +243,12 @@ public class UpdateGuardianLinkRequestDto
 /// <summary>UC-11: Office Staff updates contact info of a Guardian record.</summary>
 public class UpdateGuardianContactDto
 {
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
     public string? Email { get; set; }
     public string? Occupation { get; set; }
+    [VietnameseText]
     public string? Address { get; set; }
 }
 
@@ -239,6 +257,7 @@ public class StudentHistoryDto
 {
     public int StudentId { get; set; }
     public string StudentCode { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public DateTime EnrollmentDate { get; set; }

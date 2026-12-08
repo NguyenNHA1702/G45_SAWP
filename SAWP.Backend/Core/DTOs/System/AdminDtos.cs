@@ -1,3 +1,4 @@
+using Core.Common;
 namespace Core.DTOs;
 
 public class RoleOptionDto
@@ -12,6 +13,7 @@ public class AdminUserDto
     public int Id { get; set; }
     public string Username { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
     public bool IsActive { get; set; }
@@ -30,6 +32,7 @@ public class CreateUserRequestDto
 {
     public string Username { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
     // No password: the account starts Disabled (unless EnableNow = true -> Pending Activation + sends activation link).
@@ -141,6 +144,7 @@ public class AdminProfileLinkOptionDto
     public int ProfileId { get; set; }
     public string ProfileType { get; set; } = string.Empty; // Staff | Guardian
     public string CodeOrPhone { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string? SecondaryInfo { get; set; }
     public int? LinkedUserId { get; set; }
@@ -151,6 +155,7 @@ public class AdminUserProfileLinkInfoDto
 {
     public int UserId { get; set; }
     public string Username { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public List<string> Roles { get; set; } = new();

@@ -29,6 +29,7 @@ Rules for code changes:
 | [OVR-13](#ovr-13) | Excel imports: one explicit mode, all or nothing | 08/12/2026 | Built |
 | [OVR-14](#ovr-14) | One standard lunch, no meal types, diets or allergy tracking | 08/12/2026 | Not built |
 | [OVR-15](#ovr-15) | A student always has a guardian with name, relationship, address and phone or email | 08/12/2026 | Built |
+| [OVR-16](#ovr-16) | Person names: Vietnamese letters and single spaces only | 08/12/2026 | Built |
 
 ---
 
@@ -129,6 +130,16 @@ enabled accounts only.
 personal email address for that person (no shared or placeholder addresses).
 
 - Code: partly built – sign-in accepts the email address, but the `Username` column and username lookups still exist.
+- **The username is being removed.** Do not build anything new on it: no new `Username` property, column, form
+  field, import column, lookup, message or email value. Identify an account by its email address (or its id). What
+  still uses the username and goes when OVR-09 is finished:
+  - `Users.Username` (column and unique index) and `User.Username`;
+  - sign-in: `LoginRequestDto.Username` (it already accepts an email), `GetByUsernameOrEmailWithRolesAsync`, the
+    `username` field the login page sends the email in, and the DTO's "Vui lòng nhập tên đăng nhập." required message;
+  - the JWT name claim (`ClaimTypes.Name`) and the `Username` of the login and profile responses;
+  - the account form and the account list (Admin), the staff import's "Tên đăng nhập" column (import-spec D9);
+  - `Seed:Admin:Username` (first Admin) and the demo accounts' usernames;
+  - the activation email's `{{Username}}` value and the username shown in the audit log.
 
 ## OVR-10
 
@@ -231,3 +242,47 @@ but cannot receive a Parent account (BR-64) and is not matched to other rows (si
   address field, "Giống địa chỉ học sinh") and `StudentGuardiansSection`.
 - Not changed: the update-only import still ignores the guardian columns; existing guardian records without an address
   or contact stay as they are until someone edits them.
+
+## OVR-16
+
+**Person names: the Vietnamese alphabet, at least a family name and a given name** (decided 08/12/2026). SAWP supports
+the usual Vietnamese name; less common forms are out of scope and are typed in the closest supported form. The rule is
+the same for every person name – student, guardian, staff account, own profile – in every form and import.
+
+In scope (checked):
+
+1. A name is required; only leading and trailing spaces are removed, nothing else is changed (values are checked as
+   typed).
+2. **At least 2 words** – family name and given name, with an optional middle name (Civil Code 2015, art. 26) –
+   separated by **one** space. A word may be one letter ("Lê Y", "Phạm Như Ý").
+3. Words use only the letters of the Vietnamese alphabet: a–z (f, j, w, z included), đ, and the vowels
+   a ă â e ê i o ô ơ u ư y with or without one of the five tone marks; upper or lower case.
+4. At most **100 characters**. There is no character minimum: rule 2 sets the shortest name.
+5. **One Unicode form for names and addresses.** A Vietnamese letter can be stored composed ("ễ" as one character, NFC)
+   or decomposed ("e" plus separate accent marks, NFD; some keyboards, text pasted from PDFs, some Excel files); both
+   look the same. Person names and addresses are converted to NFC where they enter: every `FullName`, `GuardianName`,
+   `Address` and `ResidentialArea` property of a DTO carries `[VietnameseText]` (a unit test fails on one without
+   it), and the importers convert the name and address cells. Checks, comparisons and stored values then see one
+   form, and the length counts letters, not marks. This invisible conversion is the one change SAWP makes to typed
+   text.
+   **Every other field is read exactly as typed** – codes, emails, phones, usernames, passwords, tokens: NFC also maps
+   a few look-alike characters to ASCII (the Kelvin sign U+212A becomes "K"), which would let an invalid student code
+   pass its check. Gender and relationship cells are matched in either form and saved as fixed values. Database
+   searches find text in either form anyway (the collation treats both forms as equal).
+6. One message per broken rule, checked in this order: missing, too long, HTML, repeated spaces / tab / line break,
+   character not allowed (the message names it), fewer than 2 words.
+
+Out of scope (refused; the school types the closest supported form):
+
+- Single-word names (some elderly people of ethnic groups): add the family name used on the school's records.
+- Apostrophes and hyphens, e.g. the Ê Đê prefix "H'Hen Niê": typed "H Hen Niê", as official records also do.
+- Letters of other alphabets and foreign names (ü, ñ, Cyrillic, Chinese …): typed without them ("Muller Hans").
+- Names longer than 100 characters.
+- Letter case: kept as typed; automatic capitalisation is a separate open question (import spec D7).
+- Names stored before this change are not converted or re-checked until someone edits them (database searches find
+  them in either form).
+
+- Code: `StudentValidationHelper.ValidateFullName` and `VietnameseLetters`; `Core/Common/UnicodeText.cs` (`Nfc`,
+  `NfcStringJsonConverter`, `VietnameseTextAttribute`); the importers' name and address cells; frontend `validatePersonFullName` (`utils/validation.ts`), which the
+  student detail form uses too. Every form and import calls these.
+- MSG103 ("2 đến 100 ký tự") is no longer used for names; the SRS messages are to be updated.

@@ -1,3 +1,4 @@
+using Core.Common;
 namespace Core.DTOs;
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
@@ -8,6 +9,7 @@ public class StaffImportRowDto
 {
     public int RowNumber { get; set; }
     public string Username { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }

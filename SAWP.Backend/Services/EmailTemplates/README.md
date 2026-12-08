@@ -13,5 +13,5 @@ One file per email, compiled into `Services.dll` as embedded resources (no file 
 
 | Template | Sent by | Values |
 | --- | --- | --- |
-| `Activation.html` | `AccountLinkService.SendActivationLinkAsync` (BR-63, UC-66 A3) | FullName, Username, Link, Hours |
+| `Activation.html` | `AccountLinkService.SendActivationLinkAsync` (BR-63, UC-66 A3) | FullName, Username (being removed with the username, OVR-09: show the email address instead), Link, Hours |
 | `PasswordRecovery.html` | `AccountLinkService.SendRecoveryLinkAsync` (UC-66) | FullName, Link, Minutes |

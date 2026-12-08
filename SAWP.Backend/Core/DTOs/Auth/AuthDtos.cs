@@ -1,3 +1,4 @@
+using Core.Common;
 using System.ComponentModel.DataAnnotations;
 
 namespace Core.DTOs;
@@ -24,6 +25,7 @@ public class LoginResponseDto
 {
     public string Token { get; set; } = string.Empty;
     public string Username { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
     public List<string> Roles { get; set; } = new();
     public DateTime ExpiresAt { get; set; }
@@ -67,5 +69,6 @@ public class EmailChangeLinkCheckResultDto
 {
     public string CurrentEmail { get; set; } = string.Empty;
     public string NewEmail { get; set; } = string.Empty;
+    [VietnameseText]
     public string FullName { get; set; } = string.Empty;
 }
