@@ -54,6 +54,12 @@ const FIELD_LABELS: Record<string, string> = {
   IsSchoolDay: 'Ngày học chính thức',
   Note: 'Ghi chú',
   ParentsNotified: 'Số phụ huynh đã báo',
+  Email: 'Email',
+  LoggedInAt: 'Thời điểm đăng nhập',
+  LoggedOutAt: 'Thời điểm đăng xuất',
+  Result: 'Kết quả',
+  Purpose: 'Loại liên kết',
+  Step: 'Bước',
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -64,9 +70,14 @@ const ACTION_LABELS: Record<string, string> = {
   USERDEACTIVATE: 'Tạm khóa tài khoản',
   USERRESETPASSWORD: 'Đặt lại mật khẩu',
   USERCHANGEPASSWORD: 'Đổi mật khẩu',
+  USERCHANGEPASSWORDFAILED: 'Đổi mật khẩu thất bại',
+  USERPASSWORDLINKREQUEST: 'Yêu cầu liên kết đặt mật khẩu',
+  USERLINKREJECTED: 'Liên kết bị từ chối',
   USERRECOVERPASSWORD: 'Khôi phục mật khẩu',
   USERACTIVATEBYLINK: 'Kích hoạt qua email',
   USERACTIVATIONLINKSENT: 'Gửi link kích hoạt',
+  USERLOGIN: 'Đăng nhập hệ thống',
+  USERLOGINFAILED: 'Đăng nhập thất bại',
   USERLOGOUT: 'Đăng xuất hệ thống',
   USERCHANGEEMAIL: 'Đổi email đăng nhập',
   EMAILCHANGEREQUESTSUBMIT: 'Gửi yêu cầu đổi email',
@@ -169,6 +180,21 @@ function formatEntityId(entityId: string | null): string {
     .replace(/:FullDay\b/gi, ' · Cả ngày');
 }
 
+// Audit actions written before anybody is signed in (backend AuditActions): a refused sign-in, a "forgot password"
+// request and a refused link. Their entries have no user because the actor is unknown.
+const ACTIONS_WITHOUT_SIGNED_IN_USER = ['USER_LOGIN_FAILED', 'USER_PASSWORD_LINK_REQUEST', 'USER_LINK_REJECTED'];
+
+// Who did the action. Any other entry without a user was written by the system itself.
+function actorName(log: AuditLogDto): string {
+  if (log.userFullName) {
+    return log.userFullName;
+  }
+  if (ACTIONS_WITHOUT_SIGNED_IN_USER.includes(log.action)) {
+    return 'Người dùng chưa đăng nhập';
+  }
+  return 'Hệ thống tự động';
+}
+
 function translateAction(action: string): string {
   const normalized = action.replace(/[\s_-]+/g, '').toUpperCase();
   if (ACTION_LABELS[normalized]) return ACTION_LABELS[normalized];
@@ -203,6 +229,29 @@ function formatFriendlyValue(val: unknown): string {
   if (str === 'Late') return 'Đi muộn';
   if (str === 'ExcusedAbsence') return 'Vắng có phép';
   if (str === 'UnexcusedAbsence') return 'Vắng không phép';
+  // Reasons of a refused sign-in (USER_LOGIN_FAILED)
+  if (str === 'UnknownEmail') return 'Email không thuộc tài khoản nào';
+  if (str === 'WrongPassword') return 'Sai mật khẩu';
+  if (str === 'NoPasswordYet') return 'Tài khoản chưa đặt mật khẩu';
+  if (str === 'AccountNotActive') return 'Tài khoản không hoạt động';
+  // Refused own password change (USER_CHANGE_PASSWORD_FAILED)
+  if (str === 'WrongCurrentPassword') return 'Sai mật khẩu hiện tại';
+  // Results of a "forgot password" request (USER_PASSWORD_LINK_REQUEST)
+  if (str === 'LinkSent') return 'Đã gửi liên kết';
+  if (str === 'NoAccount') return 'Email không thuộc tài khoản nào';
+  if (str === 'NoLinkForAccount') return 'Tài khoản không được nhận liên kết';
+  if (str === 'TooManyRequests') return 'Yêu cầu quá nhiều lần';
+  if (str === 'EmailServiceDown') return 'Dịch vụ email không hoạt động';
+  // Refused links (USER_LINK_REJECTED)
+  if (str === 'UnknownLink') return 'Liên kết không tồn tại';
+  if (str === 'AlreadyUsed') return 'Liên kết đã được dùng';
+  if (str === 'Expired') return 'Liên kết đã hết hạn';
+  if (str === 'NotForThisAccount') return 'Liên kết không còn phù hợp với tài khoản';
+  if (str === 'Open') return 'Mở liên kết';
+  if (str === 'Use') return 'Dùng liên kết';
+  if (str === 'Activation') return 'Kích hoạt tài khoản';
+  if (str === 'PasswordRecovery') return 'Khôi phục mật khẩu';
+  if (str === 'EmailChange') return 'Đổi email';
   return str;
 }
 
@@ -503,7 +552,7 @@ export default function AuditLogsPage() {
                         {formatViFullDateTime(log.timestamp)}
                       </td>
                       <td>
-                        <div style={{ fontWeight: 700 }}>{log.userFullName || 'Hệ thống tự động'}</div>
+                        <div style={{ fontWeight: 700 }}>{actorName(log)}</div>
                         {log.userEmail && (
                           <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>{log.userEmail}</div>
                         )}
@@ -540,7 +589,7 @@ export default function AuditLogsPage() {
                   <div className="mobile-item-card__head">
                     <div>
                       <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
-                        {log.userFullName || 'Hệ thống tự động'}
+                        {actorName(log)}
                       </strong>
                       <div className="mobile-item-card__meta" style={{ marginTop: 4 }}>
                         <Clock size={12} />
@@ -682,7 +731,7 @@ export default function AuditLogsPage() {
                 <User size={16} color="var(--color-accent)" />
                 <div>
                   <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 700 }}>NGƯỜI THỰC HIỆN</div>
-                  <strong>{selectedLog.userFullName || 'Hệ thống tự động'}</strong>
+                  <strong>{actorName(selectedLog)}</strong>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

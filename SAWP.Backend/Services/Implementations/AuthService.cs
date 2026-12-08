@@ -59,6 +59,13 @@ public class AuthService : IAuthService
         _linkOptions = linkOptions.Value;
     }
 
+    // Reasons stored in the audit log for a refused sign-in (AuditActions.UserLoginFailed). They are kept in the log
+    // only: the caller always gets the same MSG02 for the first three.
+    private const string LoginFailedUnknownEmail = "UnknownEmail";
+    private const string LoginFailedWrongPassword = "WrongPassword";
+    private const string LoginFailedNoPasswordYet = "NoPasswordYet"; // Pending Activation, no password set (BR-63)
+    private const string LoginFailedAccountNotActive = "AccountNotActive"; // correct password, account not Active (MSG03)
+
     public async Task<ApiResponse<LoginResponseDto>> LoginAsync(LoginRequestDto request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
@@ -69,23 +76,63 @@ public class AuthService : IAuthService
         var user = await _unitOfWork.Users.GetByEmailWithRolesAsync(request.Email, cancellationToken);
         if (user == null)
         {
+            // An unknown email costs the same time as a known one: without this check the quicker answer
+            // would tell a caller that no account uses this email.
+            VerifyAgainstPlaceholderHash(request.Password);
+            await LogFailedLoginAsync(null, request.Email, LoginFailedUnknownEmail, cancellationToken);
             return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG02);
         }
 
-        // BR-01, BR-63 (BUG-AUTH-02): check account status BEFORE VerifyPassword so PendingActivation / Deactivated returns MSG03
+        // BR-01: the password is checked first. An unknown email and a wrong password both get the same MSG02, so a
+        // caller without the password never learns whether an account exists or what state it is in. An account
+        // waiting for activation has no password yet, so it also gets MSG02 (its holder uses the activation email).
+        bool hasPassword = !string.IsNullOrEmpty(user.PasswordHash);
+        if (!VerifyPassword(user, request.Password))
+        {
+            string reason = LoginFailedWrongPassword;
+            if (!hasPassword)
+            {
+                reason = LoginFailedNoPasswordYet;
+            }
+            await LogFailedLoginAsync(user, request.Email, reason, cancellationToken);
+            return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG02);
+        }
+
+        // BR-01, BR-63: only with the correct password is the holder told that the account is not active (MSG03).
         if (user.Status != AccountStatus.Active)
         {
+            await LogFailedLoginAsync(user, request.Email, LoginFailedAccountNotActive, cancellationToken);
             return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG03);
         }
 
-        // BR-01: Verify password using BCrypt
-        if (!VerifyPassword(user, request.Password))
+        var responseData = BuildLoginResponse(user);
+        await _auditService.LogActionAsync(user.Id, AuditActions.UserLogin, nameof(User), user.Id.ToString(),
+            null, new { LoggedInAt = DateTime.UtcNow }, null, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return ApiResponse<LoginResponseDto>.Ok(responseData, SystemMessages.MSG05);
+    }
+
+    // Writes a refused sign-in to the audit log. The actor is unknown (nobody signed in), so the entry has no user;
+    // a known account is named as the entity. The typed email is stored only when it is a valid email address, so a
+    // password typed into the email field by mistake never ends up in the log.
+    private async Task LogFailedLoginAsync(User? user, string typedEmail, string reason, CancellationToken cancellationToken)
+    {
+        string? attemptedEmail = null;
+        string trimmedEmail = typedEmail.Trim();
+        if (EmailAddressRules.IsValid(trimmedEmail))
         {
-            return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG02);
+            attemptedEmail = trimmedEmail;
         }
 
-        var responseData = BuildLoginResponse(user);
-        return ApiResponse<LoginResponseDto>.Ok(responseData, SystemMessages.MSG05);
+        string? accountId = null;
+        if (user != null)
+        {
+            accountId = user.Id.ToString();
+        }
+
+        await _auditService.LogActionAsync(null, AuditActions.UserLoginFailed, nameof(User), accountId,
+            null, new { Email = attemptedEmail, Reason = reason }, null, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<ApiResponse<LoginResponseDto>> ChangePasswordAsync(int userId, ChangePasswordRequestDto request, CancellationToken cancellationToken = default)
@@ -120,13 +167,21 @@ public class AuthService : IAuthService
         }
 
         var user = await _unitOfWork.Users.GetByIdWithRolesAsync(userId, cancellationToken);
-        if (user == null || user.Status != AccountStatus.Active)
+        if (user == null)
         {
             return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG03);
         }
 
+        if (user.Status != AccountStatus.Active)
+        {
+            await LogFailedPasswordChangeAsync(user, ChangePasswordFailedAccountNotActive, cancellationToken);
+            return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG03);
+        }
+
+        // A wrong current password is logged: with a stolen session, someone may be guessing it
         if (!VerifyPassword(user, request.CurrentPassword))
         {
+            await LogFailedPasswordChangeAsync(user, ChangePasswordFailedWrongCurrentPassword, cancellationToken);
             return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG02);
         }
 
@@ -149,6 +204,41 @@ public class AuthService : IAuthService
         return ApiResponse<LoginResponseDto>.Ok(BuildLoginResponse(user), SystemMessages.MSG46);
     }
 
+    // Reasons stored for a refused own password change (AuditActions.UserChangePasswordFailed). Input errors (empty
+    // fields, weak or repeated new password) are not logged: they say nothing about who is using the session.
+    private const string ChangePasswordFailedWrongCurrentPassword = "WrongCurrentPassword";
+    private const string ChangePasswordFailedAccountNotActive = "AccountNotActive";
+
+    private async Task LogFailedPasswordChangeAsync(User user, string reason, CancellationToken cancellationToken)
+    {
+        await _auditService.LogActionAsync(user.Id, AuditActions.UserChangePasswordFailed, nameof(User), user.Id.ToString(),
+            null, new { Reason = reason }, null, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    // Results stored for a "forgot password" request (AuditActions.UserPasswordLinkRequest). The caller always gets
+    // the same answer whatever the result (MSG56), except for the request limit (MSG58) and the Email Service (MSG59).
+    private const string LinkRequestLinkSent = "LinkSent"; // a link is being emailed in the background
+    private const string LinkRequestNoAccount = "NoAccount"; // no account that is not disabled uses the email
+    private const string LinkRequestNoLinkForAccount = "NoLinkForAccount"; // System Administrator account (BR-04)
+    private const string LinkRequestTooManyRequests = "TooManyRequests"; // MSG58
+    private const string LinkRequestEmailServiceDown = "EmailServiceDown"; // MSG59
+
+    // Writes the "forgot password" request to the audit log. Nobody is signed in, so the entry has no user. Every
+    // path that answers MSG56 writes exactly one entry, so the response time does not depend on the result.
+    private async Task LogPasswordLinkRequestAsync(string email, User? user, string result, CancellationToken cancellationToken)
+    {
+        string? accountId = null;
+        if (user != null)
+        {
+            accountId = user.Id.ToString();
+        }
+
+        await _auditService.LogActionAsync(null, AuditActions.UserPasswordLinkRequest, nameof(User), accountId,
+            null, new { Email = email, Result = result }, null, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<ApiResponse<bool>> RequestPasswordLinkAsync(ForgotPasswordRequestDto request, CancellationToken cancellationToken = default)
     {
         var email = request.Email?.Trim() ?? string.Empty;
@@ -160,12 +250,14 @@ public class AuthService : IAuthService
         // E5: limit per email address entered, whether or not it is registered
         if (!TryCountLinkRequest(email))
         {
+            await LogPasswordLinkRequestAsync(email, null, LinkRequestTooManyRequests, cancellationToken);
             return ApiResponse<bool>.Fail(SystemMessages.MSG58);
         }
 
         // E2: while the Email Service is down every request gets MSG59, so the answer never depends on the address
         if (!await _emailService.IsAvailableAsync(cancellationToken))
         {
+            await LogPasswordLinkRequestAsync(email, null, LinkRequestEmailServiceDown, cancellationToken);
             return ApiResponse<bool>.Fail(SystemMessages.MSG59);
         }
 
@@ -179,13 +271,24 @@ public class AuthService : IAuthService
         // A4 / BR-04: no link for System Administrator accounts or accounts that cannot sign in; same answer (MSG56).
         // The link is created and emailed after the response: doing it here would make the answer slower for a
         // registered address, which tells a caller that it is registered. A failed send is only logged (E2).
-        if (user != null && !IsAdministrator(user)
-            && (user.Status == AccountStatus.PendingActivation || user.Status == AccountStatus.Active))
+        string result;
+        if (user == null)
         {
+            result = LinkRequestNoAccount;
+        }
+        else if (IsAdministrator(user))
+        {
+            result = LinkRequestNoLinkForAccount;
+        }
+        else
+        {
+            // The query above leaves out Disabled accounts, so this account is Pending Activation or Active
+            result = LinkRequestLinkSent;
             var userId = user.Id;
             _backgroundWork.Enqueue($"password link for user {userId}", (services, ct) => SendPasswordLinkAsync(services, userId, ct));
         }
 
+        await LogPasswordLinkRequestAsync(email, user, result, cancellationToken);
         return ApiResponse<bool>.Ok(true, SystemMessages.MSG56);
     }
 
@@ -217,6 +320,7 @@ public class AuthService : IAuthService
         var token = await FindPasswordLinkAsync(request.Token, cancellationToken);
         if (token == null)
         {
+            await LogRejectedLinkAsync(request.Token, LinkStepOpen, cancellationToken);
             return ApiResponse<PasswordLinkCheckResultDto>.Fail(SystemMessages.MSG57); // E3
         }
 
@@ -229,6 +333,7 @@ public class AuthService : IAuthService
         var token = await FindPasswordLinkAsync(request.Token, cancellationToken);
         if (token == null)
         {
+            await LogRejectedLinkAsync(request.Token, LinkStepUse, cancellationToken);
             return ApiResponse<bool>.Fail(SystemMessages.MSG57); // E3
         }
 
@@ -292,6 +397,7 @@ public class AuthService : IAuthService
         var token = await FindEmailChangeLinkAsync(rawToken, cancellationToken);
         if (token == null)
         {
+            await LogRejectedLinkAsync(rawToken, LinkStepOpen, cancellationToken);
             return ApiResponse<EmailChangeLinkCheckResultDto>.Fail(SystemMessages.MSG57);
         }
 
@@ -308,6 +414,7 @@ public class AuthService : IAuthService
         var token = await FindEmailChangeLinkAsync(rawToken, cancellationToken);
         if (token == null)
         {
+            await LogRejectedLinkAsync(rawToken, LinkStepUse, cancellationToken);
             return ApiResponse<bool>.Fail(SystemMessages.MSG57);
         }
 
@@ -396,6 +503,51 @@ public class AuthService : IAuthService
         return token;
     }
 
+    // Where a refused link was met: opening its page, or submitting the form (new password, email change)
+    private const string LinkStepOpen = "Open";
+    private const string LinkStepUse = "Use";
+
+    // Why a link was refused (AuditActions.UserLinkRejected). The caller always gets the same MSG57.
+    private const string LinkRejectedUnknown = "UnknownLink"; // no link has this value (mistyped, cut off or made up)
+    private const string LinkRejectedAlreadyUsed = "AlreadyUsed";
+    private const string LinkRejectedExpired = "Expired";
+    private const string LinkRejectedNotForThisAccount = "NotForThisAccount"; // e.g. the account was disabled or activated since
+
+    // Writes a refused link to the audit log, with the reason and, when the link exists, its account and purpose.
+    // The link value itself is never stored: an unused one could still be valid for another page.
+    private async Task LogRejectedLinkAsync(string rawToken, string step, CancellationToken cancellationToken)
+    {
+        var token = await _accountLinks.FindAnyAsync(rawToken, cancellationToken);
+        string reason;
+        string? purpose = null;
+        string? accountId = null;
+        if (token == null)
+        {
+            reason = LinkRejectedUnknown;
+        }
+        else
+        {
+            purpose = token.Purpose.ToString();
+            accountId = token.UserId.ToString();
+            if (token.UsedAt != null)
+            {
+                reason = LinkRejectedAlreadyUsed;
+            }
+            else if (token.ExpiresAt <= DateTime.UtcNow)
+            {
+                reason = LinkRejectedExpired;
+            }
+            else
+            {
+                reason = LinkRejectedNotForThisAccount;
+            }
+        }
+
+        await _auditService.LogActionAsync(null, AuditActions.UserLinkRejected, nameof(User), accountId,
+            null, new { Purpose = purpose, Step = step, Reason = reason }, null, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
     /// <summary>An activation or recovery link that may still be used: unused, unexpired, and for an account in the matching state.</summary>
     private async Task<VerificationToken?> FindPasswordLinkAsync(string rawToken, CancellationToken ct)
     {
@@ -461,7 +613,10 @@ public class AuthService : IAuthService
     {
         if (string.IsNullOrEmpty(user.PasswordHash))
         {
-            return false; // no usable password yet (Pending Activation, BR-63)
+            // No usable password yet (Pending Activation, BR-63). The check still runs once, against a placeholder,
+            // so this answer takes as long as a wrong password and does not show that the account has no password.
+            VerifyAgainstPlaceholderHash(password);
+            return false;
         }
 
         try
@@ -473,6 +628,24 @@ public class AuthService : IAuthService
             _logger.LogWarning("User {UserId} has a stored password that is not a BCrypt hash; the password was rejected.", user.Id);
             return false;
         }
+    }
+
+    // A BCrypt hash of a random value, made once with the same work factor as real passwords
+    // (BCrypt.HashPassword's default). Checking a password against it costs as long as a real check
+    // and never succeeds, because nobody knows the random value.
+    private static readonly Lazy<string> PlaceholderPasswordHash = new Lazy<string>(CreatePlaceholderPasswordHash);
+
+    private static string CreatePlaceholderPasswordHash()
+    {
+        string randomValue = Guid.NewGuid().ToString();
+        return BCrypt.Net.BCrypt.HashPassword(randomValue);
+    }
+
+    // Spends the time of one password check when there is no real hash to check against (unknown email,
+    // account without a password), so the response time does not tell those cases apart. The result is ignored.
+    private static void VerifyAgainstPlaceholderHash(string password)
+    {
+        BCrypt.Net.BCrypt.Verify(password, PlaceholderPasswordHash.Value);
     }
 
     private string GenerateJwtToken(User user, List<string> roles, DateTime expiresAt)

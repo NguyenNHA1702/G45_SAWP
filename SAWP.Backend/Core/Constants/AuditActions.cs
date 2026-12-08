@@ -13,9 +13,14 @@ public static class AuditActions
     public const string UserDeactivate = "USER_DEACTIVATE";
     public const string UserResetPassword = "USER_RESET_PASSWORD";
     public const string UserChangePassword = "USER_CHANGE_PASSWORD";
+    public const string UserChangePasswordFailed = "USER_CHANGE_PASSWORD_FAILED"; // refused own password change; reason in the new values
     public const string UserRecoverPassword = "USER_RECOVER_PASSWORD"; // new password set through an emailed link (UC-66)
     public const string UserActivateByLink = "USER_ACTIVATE_BY_LINK"; // first password set through the activation link (UC-66 A3)
     public const string UserActivationLinkSent = "USER_ACTIVATION_LINK_SENT";
+    public const string UserPasswordLinkRequest = "USER_PASSWORD_LINK_REQUEST"; // "forgot password" form sent (UC-66); result in the new values
+    public const string UserLinkRejected = "USER_LINK_REJECTED"; // an activation, recovery or email-change link that cannot be used (MSG57)
+    public const string UserLogin = "USER_LOGIN";
+    public const string UserLoginFailed = "USER_LOGIN_FAILED"; // refused sign-in; the reason is in the new values
     public const string UserLogout = "USER_LOGOUT";
     public const string UserChangeEmail = "USER_CHANGE_EMAIL";
     public const string EmailChangeRequestSubmit = "EMAIL_CHANGE_REQUEST_SUBMIT";

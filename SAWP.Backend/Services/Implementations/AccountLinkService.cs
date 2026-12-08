@@ -112,6 +112,18 @@ public class AccountLinkService : IAccountLinkService
             .FirstOrDefaultAsync(t => t.TokenHash == hash && t.UsedAt == null && t.ExpiresAt > now, ct);
     }
 
+    public async Task<VerificationToken?> FindAnyAsync(string rawToken, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(rawToken) || rawToken.Length > 200)
+        {
+            return null;
+        }
+
+        var hash = Hash(rawToken.Trim());
+        return await _unitOfWork.Repository<VerificationToken>().Query()
+            .FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
+    }
+
     public Task<bool> SendActivationLinkAsync(User user, CancellationToken ct = default) =>
         SendLinkAsync(user, VerificationTokenPurpose.Activation, ct);
 
