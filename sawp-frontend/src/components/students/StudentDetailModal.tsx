@@ -23,6 +23,7 @@ import { formatDDMMYYYY } from '../../utils/date';
 import { validatePersonFullName } from '../../utils/validation';
 import type { StudentHistoryDto, StudentProfileDto } from '../../types/student.types';
 import { CustomSelect } from '../common/CustomSelect';
+import NameCaseHint from '../common/NameCaseHint';
 
 export interface StudentDetailModalProps {
   open: boolean;
@@ -477,6 +478,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                   value={editForm.fullName}
                   onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
                 />
+                <NameCaseHint value={editForm.fullName} onAccept={(suggestedName) => setEditForm({ ...editForm, fullName: suggestedName })} />
               </div>
 
               <div className="field">

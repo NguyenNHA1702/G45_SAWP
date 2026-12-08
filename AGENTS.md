@@ -8,9 +8,10 @@ named there first.
 **Code:** read [docs/srs-overrides.md](docs/srs-overrides.md) before changing sign-in, accounts, guardians,
 attendance or imports, and [docs/import-spec.md](docs/import-spec.md) before changing an import.
 
-**Username:** the username is being removed: users sign in with their email address (OVR-09 in
-[docs/srs-overrides.md](docs/srs-overrides.md), which lists what still uses it). Do not add new uses of `Username`
-(properties, columns, form fields, import columns, lookups, messages); identify an account by its email or id.
+**Username:** there is none. Users sign in with their email address (OVR-09 in
+[docs/srs-overrides.md](docs/srs-overrides.md)); the `Users.Username` column was dropped (migration `RemoveUsername`).
+Do not bring a username back (properties, columns, form fields, import columns, lookups, messages); identify an account
+by its email or id. `Smtp:Username` is the mail server's login, not a user's.
 
 **Email addresses:** check them only with `EmailAddressRules.IsValid` (backend, EmailValidation library)
 and `isEmailFormatValid` (frontend, the browser's own email check). Never write another email regex.
@@ -31,10 +32,13 @@ before changing names, addresses or their checks. In short:
 - Person names and addresses are converted to NFC where they enter: put `[VietnameseText]` on every new `FullName`,
   `GuardianName`, `Address` or `ResidentialArea` DTO property (a unit test fails without it), and call
   `UnicodeText.Nfc` on a new import cell that holds a name or an address.
-- Never convert other fields (codes, emails, phones, usernames, passwords, tokens): NFC maps look-alike characters to
+- Never convert other fields (codes, emails, phones, passwords, tokens): NFC maps look-alike characters to
   ASCII (the Kelvin sign becomes "K"), which lets invalid input pass its check. Check them as typed.
 - Matching fixed Vietnamese words in code (e.g. "Nữ", "Bố") must accept both forms: compare
   `value.Normalize(NormalizationForm.FormC)`, never the raw string. Database searches already treat both forms as equal.
 - Person names: at least 2 words of Vietnamese letters, single spaces, at most 100 characters
-  (`StudentValidationHelper.ValidateFullName`, frontend `validatePersonFullName`). Do not auto-format names (letter
-  case, spaces, tone-mark placement).
+  (`StudentValidationHelper.ValidateFullName`, frontend `validatePersonFullName`). This holds for every person name
+  (student, guardian, staff, own profile, first admin): call both checks on any new form, import or API field that
+  takes a name, and store it trimmed only. Do not auto-format names (letter
+  case, spaces, tone-mark placement). Letter case (OVR-17): each word starts with a capital; a wrong name is refused
+  with the suggested form, and a new name field gets `NameCaseHint`, which puts the suggestion in only on a click.

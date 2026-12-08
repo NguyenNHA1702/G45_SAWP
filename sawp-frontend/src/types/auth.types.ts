@@ -1,5 +1,6 @@
 export interface LoginRequest {
-  username: string;
+  /** OVR-09: the email address is the sign-in name; there is no username. */
+  email: string;
   password: string;
 }
 
@@ -11,7 +12,7 @@ export interface ChangePasswordRequest {
 
 export interface LoginResponse {
   token: string;
-  username: string;
+  email: string;
   fullName: string;
   roles: string[];
   expiresAt: string;
@@ -38,7 +39,6 @@ export interface SetPasswordWithLinkRequest {
 
 export interface CurrentUser {
   userId: number;
-  username: string;
   fullName: string;
   email: string;
   roles: string[];

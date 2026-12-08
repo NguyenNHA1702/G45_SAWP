@@ -558,7 +558,7 @@ export const SYSTEM_MESSAGES = {
     code: "MSG92",
     messageType: "Email",
     context: "Account activation email",
-    content: "Tiêu đề: SAWP - Kích hoạt tài khoản / Nội dung: Xin chào {họ tên}, tài khoản {tên đăng nhập} đã được tạo cho bạn trên hệ thống SAWP. Vui lòng mở đường liên kết để đặt mật khẩu và kích hoạt tài khoản. Đường liên kết chỉ dùng được một lần và hết hạn sau {số giờ} giờ. Nếu đã hết hạn, hãy chọn \"Quên mật khẩu\" trên trang đăng nhập để nhận liên kết mới.",
+    content: "Tiêu đề: SAWP - Kích hoạt tài khoản / Nội dung: Xin chào {họ tên}, tài khoản {email} đã được tạo cho bạn trên hệ thống SAWP. Vui lòng mở đường liên kết để đặt mật khẩu và kích hoạt tài khoản. Đường liên kết chỉ dùng được một lần và hết hạn sau {số giờ} giờ. Nếu đã hết hạn, hãy chọn \"Quên mật khẩu\" trên trang đăng nhập để nhận liên kết mới.",
   },
   MSG93: {
     code: "MSG93",

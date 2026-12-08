@@ -12,7 +12,7 @@ public class EmailTemplateRendererTests
     /// <summary>The values each template needs (keep in step with EmailTemplates/README.md).</summary>
     public static TheoryData<string, Dictionary<string, string>> AllTemplates => new()
     {
-        { EmailTemplates.Activation, new() { ["FullName"] = "Nguyễn Văn A", ["Username"] = "gv01", ["Link"] = "http://web.test/activate?token=abc", ["Hours"] = "72" } },
+        { EmailTemplates.Activation, new() { ["FullName"] = "Nguyễn Văn A", ["Email"] = "gv01@school.vn", ["Link"] = "http://web.test/activate?token=abc", ["Hours"] = "72" } },
         { EmailTemplates.PasswordRecovery, new() { ["FullName"] = "Nguyễn Văn A", ["Link"] = "http://web.test/reset-password?token=abc", ["Minutes"] = "15" } },
         { EmailTemplates.EmailChange, new() { ["FullName"] = "Nguyễn Văn A", ["OldEmail"] = "cu@school.vn", ["NewEmail"] = "moi@school.vn", ["Link"] = "http://web.test/confirm-email-change?token=abc", ["Hours"] = "72" } },
     };
@@ -58,7 +58,7 @@ public class EmailTemplateRendererTests
     {
         var act = () => EmailTemplateRenderer.Render(EmailTemplates.Activation, new Dictionary<string, string> { ["FullName"] = "A" });
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*Username*");
+        act.Should().Throw<InvalidOperationException>().WithMessage("*Email*");
     }
 
     [Fact]

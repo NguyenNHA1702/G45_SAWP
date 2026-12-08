@@ -131,7 +131,7 @@ proposes to replace it with two imports; the column rules below carry over.
 | IMP-S17 | Each imported student is linked to the row's guardian as the primary guardian. | BR-13; UC-09 step 5 | Built |
 | IMP-S18 | The import places no student in a class; placement is UC-69. | BR-70 | Built |
 | IMP-S19 | *Withdrawn* – students are not tied to a school year; the check only applies to a year id the dialog never sends. | – | Withdrawn |
-| IMP-S20 | Name capitalisation: values stay as typed (IMP-G01) unless the team decides otherwise. | D7 | Open |
+| IMP-S20 | Name capitalisation: each word starts with a capital letter, the rest lower case; a row that breaks it is an error whose message gives the suggested form ("Nguyễn Văn An"). Never capitalised silently (IMP-G01). | OVR-17 (D7) | Built |
 
 ## 5. Student age (proposed)
 
@@ -280,14 +280,15 @@ only works on a Draft school year, which nothing refers to yet (BR-72).
 **Scope warning:** the SRS has no staff import. UC-53 creates one account at a time; the import exists only in the
 code. Keeping it needs a team decision and an SRS change (D8). Until then, every rule here follows UC-53.
 
-Template columns: Tên đăng nhập, Họ và tên, Email, SĐT, Vai trò, Mã nhân viên, Chức vụ, Tổ / Bộ phận.
+Template columns: Họ và tên, Email, SĐT, Vai trò, Mã nhân viên, Chức vụ, Tổ / Bộ phận.
 
-> **Note:** the username is being removed (OVR-09): the Tên đăng nhập column and IMP-A01 go with it (D9), and the
-> email address becomes the only sign-in name. Do not add rules or checks that depend on the username.
+> **Note:** there is no username (OVR-09): the Tên đăng nhập column and IMP-A01 were removed (D9), and the email
+> address is the only sign-in name. A file in the old layout (with a Tên đăng nhập column) is refused with its own
+> reason, because every later column would be read one place off. Do not add rules or checks that depend on a username.
 
 | ID | Rule | Source | Status |
 |---|---|---|---|
-| IMP-A01 | Tên đăng nhập follows the account form's rule and is unique in the system and in the file. | UC-53 | Built – conflicts with OVR-09 (D9) |
+| IMP-A01 | *Withdrawn* (OVR-09, D9): there is no username column; a file that still has one is refused with the reason. | OVR-09 | Withdrawn (removed 08/12) |
 | IMP-A02 | Họ và tên follows IMP-S04. Email is required, valid and unique among enabled accounts (a Disabled account does not reserve it) and in the file. SĐT is optional; when given it follows IMP-S10. | UC-53; BR-64 | Partly built: Disabled accounts also block the email |
 | IMP-A03 | Vai trò is exactly one of the labels the app shows: "Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu". Any other value is an error; there is no default role. | UC-53 | Built |
 | IMP-A04 | Parent accounts are never imported (they come from account requests); System Administrator accounts are created one at a time. | OVR-04; BR-66; BR-68 | Built |
@@ -337,9 +338,9 @@ Texts for the proposed rules, as the user would read them. Each needs an id in S
 | D4 | *Decided 08/12 (OVR-15):* the guardian is required; name, relationship and address required, and a phone number or an email (at least one). | IMP-S10, IMP-S11, IMP-S12, IMP-P02 |
 | D5 | *Proposed answer:* split into a student file and a guardian file (sections 6–7). | Sections 6, 7 |
 | D6 | Row and size limits: keep 5,000 / 1,000 rows and 5 MB, or one limit for all imports? | IMP-F02, IMP-F05 |
-| D7 | Name capitalisation: keep as typed, automatic and shown, or on request? | IMP-S20 |
+| D7 | *Decided 08/12 (OVR-17):* each word starts with a capital letter; refused with the suggested form, which a form saves only when the user accepts it; never capitalised silently. | IMP-S20 |
 | D8 | Keep the staff import (and add it to the SRS under UC-53), or remove it? | Section 10 |
-| D9 | The SRS has no username (OVR-09, BR-01): drop the Tên đăng nhập column when OVR-09 is built. | IMP-A01 |
+| D9 | *Decided 08/12:* the SRS has no username (OVR-09, BR-01); the Tên đăng nhập column was dropped with OVR-09. | IMP-A01 |
 | D10 | Add to the SRS: updates by import (UC-09) and deleting a student with no history (UC-08)? | Sections 6–8 |
 | D11 | Age exceptions: record which exception applies (late entry, commune decision, repeating, skipping) on the student, or only acknowledge the warning (IMP-Y08)? | IMP-Y07, IMP-Y08 |
 | D12 | Contact history: read the audit log (proposed), or keep a separate history table if the import becomes slow? | IMP-P08, IMP-P09 |

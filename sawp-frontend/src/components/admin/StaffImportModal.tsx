@@ -245,7 +245,6 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
                 <tr>
                   <th>Dòng</th>
                   <th>Kết quả</th>
-                  <th>Tên đăng nhập</th>
                   <th>Họ và tên</th>
                   <th>Email</th>
                   <th>Vai trò</th>
@@ -259,7 +258,6 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
                     <td>
                       <OutcomeBadge outcome={r.outcome} />
                     </td>
-                    <td>{r.username}</td>
                     <td>{r.fullName}</td>
                     <td>{r.email}</td>
                     <td>{r.role}</td>
@@ -284,7 +282,7 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
                 <li key={r.rowNumber} className="import-row-errors">
                   <strong>
                     Dòng {r.rowNumber}
-                    {r.username ? ` (${r.username})` : ''}:
+                    {r.email ? ` (${r.email})` : ''}:
                   </strong>
                   <RowMessageList messages={r.messages} />
                 </li>

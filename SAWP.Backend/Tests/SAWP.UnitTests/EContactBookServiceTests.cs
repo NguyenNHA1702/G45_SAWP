@@ -143,8 +143,8 @@ public class EContactBookServiceTests
         var teacherComment = new PostComment { Id = 101, PostId = 1, UserId = teacherUserId, Content = "Phản hồi của giáo viên" };
 
         _context.Users.AddRange(
-            new User { Id = teacherUserId, Username = "gv01", Email = "gv01@s.vn", FullName = "GV 1" },
-            new User { Id = parentUserId, Username = "ph01", Email = "ph01@s.vn", FullName = "PH 1" });
+            new User { Id = teacherUserId, Email = "gv01@s.vn", FullName = "GV 1" },
+            new User { Id = parentUserId, Email = "ph01@s.vn", FullName = "PH 1" });
         _context.StaffProfiles.Add(staff);
         _context.Classes.Add(homeroomClass);
         _context.ClassPosts.Add(post);
@@ -306,7 +306,7 @@ public class EContactBookServiceTests
     public async Task GetClassEvaluationsRoster_ByUnauthorizedRole_ShouldFail_MSG10()
     {
         var kitchenRole = new Role { Id = 5, Name = "ServiceStaff" };
-        var kitchenUser = new User { Id = 50, Username = "kitchen1", FullName = "Kitchen" };
+        var kitchenUser = new User { Id = 50, FullName = "Kitchen" };
         var cls = new Class { Id = 1, ClassName = "2A", HomeroomTeacherId = 99 };
         _context.Roles.Add(kitchenRole);
         _context.Users.Add(kitchenUser);
@@ -324,8 +324,8 @@ public class EContactBookServiceTests
     public async Task GetStudentEvaluations_ByParent_ShouldIncludePrivateRemind()
     {
         var parentRole = new Role { Id = 6, Name = "Parent" };
-        var teacherUser = new User { Id = 10, Username = "gv1", FullName = "GV 1" };
-        var parentUser = new User { Id = 60, Username = "parent1", FullName = "Parent 1" };
+        var teacherUser = new User { Id = 10, FullName = "GV 1" };
+        var parentUser = new User { Id = 60, FullName = "Parent 1" };
         var guardian = new Guardian { Id = 10, UserId = 60 };
         var student = new Student { Id = 1, StudentCode = "HS001", FullName = "Bé An" };
         var cls = new Class { Id = 1, ClassName = "2A" };
@@ -362,7 +362,7 @@ public class EContactBookServiceTests
     public async Task OVR12_GetStudentEvaluations_ByContactWhoDoesNotManage_MSG10()
     {
         _context.Roles.Add(new Role { Id = 6, Name = "Parent" });
-        _context.Users.Add(new User { Id = 61, Username = "father", FullName = "Father" });
+        _context.Users.Add(new User { Id = 61, FullName = "Father" });
         _context.UserRoles.Add(new UserRole { UserId = 61, RoleId = 6 });
         _context.Guardians.Add(new Guardian { Id = 11, UserId = 61 });
         _context.Students.Add(new Student { Id = 1, StudentCode = "HS001", FullName = "Bé An" });
@@ -378,7 +378,7 @@ public class EContactBookServiceTests
     [Fact]
     public async Task CreateOrUpdateEvaluation_ExceedingMaxLengths_ShouldFail()
     {
-        var teacher = new User { Id = 10, Username = "gv1", FullName = "GV 1" };
+        var teacher = new User { Id = 10, FullName = "GV 1" };
         var staff = new StaffProfile { Id = 1, UserId = 10, StaffCode = "GV01" };
         var cls = new Class { Id = 1, ClassName = "2A", HomeroomTeacherId = 1 };
         var student = new Student { Id = 1, StudentCode = "HS001", FullName = "Bé An" };
@@ -417,7 +417,7 @@ public class EContactBookServiceTests
     {
         var staff = new StaffProfile { Id = 1, UserId = 10, StaffCode = "GV01" };
         var cls = new Class { Id = 1, ClassName = "2A", HomeroomTeacherId = 1 };
-        var parentUser = new User { Id = 60, Username = "parent1", FullName = "Phụ huynh 1" };
+        var parentUser = new User { Id = 60, FullName = "Phụ huynh 1" };
         var guardian = new Guardian { Id = 10, UserId = 60 };
         var student = new Student { Id = 1, StudentCode = "HS001", FullName = "Bé An" };
         var post = new ClassPost { Id = 1, ClassId = 1, AuthorUserId = 10, Title = new string('T', 120), Content = "Nội dung", AllowComments = true };
@@ -657,8 +657,8 @@ public class EContactBookServiceTests
     {
         var teacherRole = new Role { Id = 4, Name = "Teacher" };
         var parentRole = new Role { Id = 6, Name = "Parent" };
-        var teacherUser = new User { Id = 10, Username = "gv1", Email = "gv@s.vn", FullName = "GV 1" };
-        var parentUser = new User { Id = 20, Username = "ph1", Email = "ph@s.vn", FullName = "PH 1" };
+        var teacherUser = new User { Id = 10, Email = "gv@s.vn", FullName = "GV 1" };
+        var parentUser = new User { Id = 20, Email = "ph@s.vn", FullName = "PH 1" };
         var staff = new StaffProfile { Id = 1, UserId = 10, StaffCode = "GV01" };
         var cls = new Class { Id = 1, ClassName = "1A", HomeroomTeacherId = 1 };
         var post = new ClassPost { Id = 1, ClassId = 1, AuthorUserId = 10, Title = "Thông báo mới", Content = "Chi tiết bài đăng", AllowComments = true };
@@ -695,9 +695,9 @@ public class EContactBookServiceTests
     {
         _context.Roles.AddRange(new Role { Id = 4, Name = "Teacher" }, new Role { Id = 6, Name = "Parent" });
         _context.Users.AddRange(
-            new User { Id = 10, Username = "gv1a", Email = "gv1a@s.vn", FullName = "GV 1A" },
-            new User { Id = 20, Username = "ph1a", Email = "ph1a@s.vn", FullName = "PH 1A" },
-            new User { Id = 21, Username = "ph2b", Email = "ph2b@s.vn", FullName = "PH 2B" });
+            new User { Id = 10, Email = "gv1a@s.vn", FullName = "GV 1A" },
+            new User { Id = 20, Email = "ph1a@s.vn", FullName = "PH 1A" },
+            new User { Id = 21, Email = "ph2b@s.vn", FullName = "PH 2B" });
         _context.UserRoles.AddRange(
             new UserRole { UserId = 10, RoleId = 4 },
             new UserRole { UserId = 20, RoleId = 6 },
@@ -812,7 +812,7 @@ public class EContactBookServiceTests
 
         // BUG-SEC-04 hardening: Admin cannot read class posts, attachments, or student evaluations
         _context.Roles.Add(new Role { Id = 1, Name = "Admin" });
-        _context.Users.Add(new User { Id = 999, Username = "sysadmin", Email = "sysadmin@test.vn", FullName = "SysAdmin", Status = Core.Enums.AccountStatus.Active });
+        _context.Users.Add(new User { Id = 999, Email = "sysadmin@test.vn", FullName = "SysAdmin", Status = Core.Enums.AccountStatus.Active });
         _context.UserRoles.Add(new UserRole { UserId = 999, RoleId = 1 });
         await _context.SaveChangesAsync();
 

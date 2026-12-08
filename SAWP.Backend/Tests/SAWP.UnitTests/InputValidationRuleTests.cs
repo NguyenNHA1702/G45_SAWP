@@ -95,7 +95,7 @@ public class InputValidationRuleTests
 
     [Theory]
     [InlineData("Nguyễn Văn An")]
-    [InlineData("ĐẶNG THỊ THÙY DƯƠNG")]
+    [InlineData("Đặng Thị Thùy Dương")]
     [InlineData("Lò Văn Pằng")]          // ethnic minority name
     [InlineData("Phạm Quỳnh Như Ý")]
     [InlineData("Hoàng Ngọc Fương")]     // f, j, w, z are allowed
@@ -132,9 +132,9 @@ public class InputValidationRuleTests
     [Fact]
     public void OVR16_FullName_LengthCountsTheComposedForm()
     {
-        var hundred = "Lê " + string.Concat(Enumerable.Repeat("Ễ", 97));
+        var hundred = "Lê " + "Ễ" + string.Concat(Enumerable.Repeat("ễ", 96)); // 100 characters, capitalised (OVR-17)
         StudentValidationHelper.ValidateFullName(hundred.Normalize(System.Text.NormalizationForm.FormD)).Should().BeNull();
-        StudentValidationHelper.ValidateFullName(hundred + "A").Should().Contain("không được dài quá 100 ký tự");
+        StudentValidationHelper.ValidateFullName(hundred + "a").Should().Contain("không được dài quá 100 ký tự");
     }
 
     [Theory]
@@ -150,5 +150,39 @@ public class InputValidationRuleTests
     public void OVR16_FullName_ApostropheIsOutOfScope()
     {
         StudentValidationHelper.ValidateFullName("H'Hen Niê").Should().Contain("ký tự '''");
+    }
+
+    // OVR-17: each word starts with a capital letter and the rest is lower case; the error gives the suggested form,
+    // and the name itself is never changed
+    [Theory]
+    [InlineData("nguyễn văn an", "Nguyễn Văn An")]             // all lower case
+    [InlineData("ĐẶNG THỊ THÙY DƯƠNG", "Đặng Thị Thùy Dương")] // all capitals
+    [InlineData("Nguyễn văn An", "Nguyễn Văn An")]             // one word in lower case
+    [InlineData("NGuyễn Văn An", "Nguyễn Văn An")]             // a capital inside a word
+    [InlineData("lê y", "Lê Y")]                               // a one-letter word is a capital
+    [InlineData("đỗ ữu ơn", "Đỗ Ữu Ơn")]                       // đ and toned vowels with a horn
+    public void OVR17_FullName_WrongLetterCase_RefusedWithTheSuggestion(string typed, string suggested)
+    {
+        var error = StudentValidationHelper.ValidateFullName(typed);
+
+        error.Should().Contain("viết hoa chữ cái đầu của mỗi từ").And.Contain($"gợi ý: {suggested}");
+    }
+
+    [Fact]
+    public void OVR17_FullName_DecomposedLowerCase_SuggestionIsComposed()
+    {
+        var typed = "nguyễn thị ánh".Normalize(System.Text.NormalizationForm.FormD);
+
+        var error = StudentValidationHelper.ValidateFullName(typed);
+
+        error.Should().Contain("gợi ý: Nguyễn Thị Ánh".Normalize(System.Text.NormalizationForm.FormC));
+    }
+
+    [Fact]
+    public void OVR17_FullName_OtherRulesAreReportedFirst()
+    {
+        // The letter case is checked last: a name with a digit gets the character message, not a suggestion
+        StudentValidationHelper.ValidateFullName("nguyễn văn 2").Should().Contain("ký tự '2' không hợp lệ");
+        StudentValidationHelper.ValidateFullName("an").Should().Contain("ít nhất 2 từ");
     }
 }

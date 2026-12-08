@@ -117,7 +117,7 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      const res = await authApi.login({ username: email.trim(), password });
+      const res = await authApi.login({ email: email.trim(), password });
       toast.success(res.message || SYSTEM_MESSAGES.MSG05.content);
 
       // A temporary password from an administrator must be changed first (UC-60 A1); otherwise every role
@@ -229,7 +229,7 @@ export default function LoginPage() {
                 title={`Bấm để điền: ${acc.email} (${acc.description})`}
               >
                 <span className={`badge ${acc.badgeClass} badge--sm`}>{acc.roleName}</span>
-                <span className="demo-username">{acc.email}</span>
+                <span className="demo-email">{acc.email}</span>
               </button>
             ))}
           </div>

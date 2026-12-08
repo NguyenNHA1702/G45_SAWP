@@ -60,7 +60,6 @@ public class AdminService : IAdminService
         {
             var q = search.Trim().ToLower();
             query = query.Where(u =>
-                u.Username.ToLower().Contains(q) ||
                 u.FullName.ToLower().Contains(q) ||
                 u.Email.ToLower().Contains(q) ||
                 (u.PhoneNumber != null && u.PhoneNumber.Contains(q)));
@@ -89,7 +88,6 @@ public class AdminService : IAdminService
             .Select(u => new AdminUserDto
             {
                 Id = u.Id,
-                Username = u.Username,
                 Email = u.Email,
                 FullName = u.FullName,
                 PhoneNumber = u.PhoneNumber,
@@ -152,7 +150,6 @@ public class AdminService : IAdminService
         {
             var q = search.Trim().ToLower();
             query = query.Where(u =>
-                u.Username.ToLower().Contains(q) ||
                 u.FullName.ToLower().Contains(q) ||
                 u.Email.ToLower().Contains(q) ||
                 (u.PhoneNumber != null && u.PhoneNumber.Contains(q)) ||
@@ -184,7 +181,6 @@ public class AdminService : IAdminService
             .Select(u => new AdminUserDto
             {
                 Id = u.Id,
-                Username = u.Username,
                 Email = u.Email,
                 FullName = u.FullName,
                 PhoneNumber = u.PhoneNumber,
@@ -238,19 +234,12 @@ public class AdminService : IAdminService
 
     public async Task<ApiResponse<AdminUserDto>> CreateUserAsync(int adminUserId, CreateUserRequestDto request, CancellationToken ct = default)
     {
-        var username = request.Username?.Trim() ?? string.Empty;
         var email = request.Email?.Trim() ?? string.Empty;
         var rawFullName = request.FullName?.Trim() ?? string.Empty;
 
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(rawFullName))
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(rawFullName))
         {
-            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng nhập đầy đủ Tên đăng nhập, Email và Họ tên." });
-        }
-
-        var usernameErr = StudentValidationHelper.ValidateUsername(username);
-        if (usernameErr != null)
-        {
-            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { usernameErr });
+            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng nhập đầy đủ Email và Họ tên." });
         }
 
         var fullNameErr = StudentValidationHelper.ValidateFullName(rawFullName, "họ và tên");
@@ -258,7 +247,8 @@ public class AdminService : IAdminService
         {
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { fullNameErr });
         }
-        var fullName = StudentValidationHelper.NormalizeWhitespace(rawFullName);
+        // OVR-16: stored as typed, trimmed only; the check above refuses repeated spaces instead of collapsing them
+        var fullName = rawFullName;
 
         if (!EmailAddressRules.IsValid(email))
         {
@@ -288,11 +278,11 @@ public class AdminService : IAdminService
 
         var exists = await _unitOfWork.Repository<User>()
             .Query()
-            .AnyAsync(u => u.Username.ToLower() == username.ToLower() || u.Email.ToLower() == email.ToLower(), ct);
+            .AnyAsync(u => u.Email.ToLower() == email.ToLower(), ct);
 
         if (exists)
         {
-            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Tên đăng nhập hoặc Email đã tồn tại trong hệ thống." });
+            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Email đã tồn tại trong hệ thống." });
         }
 
         var dbRoles = await _unitOfWork.Repository<Role>()
@@ -313,7 +303,6 @@ public class AdminService : IAdminService
 
         var user = new User
         {
-            Username = username,
             Email = email,
             FullName = fullName,
             PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim(),
@@ -352,7 +341,7 @@ public class AdminService : IAdminService
             nameof(User),
             user.Id.ToString(),
             null,
-            new { user.Username, user.FullName, user.Email, Roles = dbRoles.Select(r => r.Name), request.EnableNow },
+            new { user.FullName, user.Email, Roles = dbRoles.Select(r => r.Name), request.EnableNow },
             null,
             ct);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -730,7 +719,7 @@ public class AdminService : IAdminService
             AuditActions.UserDelete,
             nameof(User),
             user.Id.ToString(),
-            new { user.Username, user.Email, user.FullName, Status = user.Status.ToString() },
+            new { user.Email, user.FullName, Status = user.Status.ToString() },
             null,
             null,
             ct);
@@ -810,7 +799,7 @@ public class AdminService : IAdminService
             nameof(User),
             user.Id.ToString(),
             null,
-            new { user.Username, ResetAt = DateTime.UtcNow },
+            new { user.Email, ResetAt = DateTime.UtcNow },
             null, // TODO: pass the client IP address; it is not recorded yet.
             ct);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -1393,7 +1382,7 @@ public class AdminService : IAdminService
                 FullName = sp.User.FullName,
                 SecondaryInfo = $"{sp.Position} • {sp.Department}",
                 LinkedUserId = sp.UserId,
-                LinkedUsername = sp.User.Username
+                LinkedUserEmail = sp.User.Email
             })
             .ToListAsync(ct);
 
@@ -1423,7 +1412,7 @@ public class AdminService : IAdminService
                 FullName = g.FullName,
                 SecondaryInfo = g.Email,
                 LinkedUserId = g.UserId,
-                LinkedUsername = g.User != null ? g.User.Username : null
+                LinkedUserEmail = g.User != null ? g.User.Email : null
             })
             .ToListAsync(ct);
 
@@ -1434,7 +1423,6 @@ public class AdminService : IAdminService
             User = new AdminUserProfileLinkInfoDto
             {
                 UserId = user.Id,
-                Username = user.Username,
                 FullName = user.FullName,
                 Email = user.Email,
                 Roles = user.UserRoles.Select(ur => ur.Role.Name).ToList(),
@@ -1580,7 +1568,7 @@ public class AdminService : IAdminService
                 null,
                 ct);
             await _unitOfWork.SaveChangesAsync(ct);
-            return ApiResponse<bool>.Ok(true, $"Đã gắn hồ sơ nhân sự {targetStaff.StaffCode} cho tài khoản {user.Username}.");
+            return ApiResponse<bool>.Ok(true, $"Đã gắn hồ sơ nhân sự {targetStaff.StaffCode} cho tài khoản {user.Email}.");
         }
 
         return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Loại hồ sơ phải là Staff hoặc Guardian." });
@@ -2121,7 +2109,6 @@ public class AdminService : IAdminService
     private static AdminUserDto MapToUserDto(User u) => new()
     {
         Id = u.Id,
-        Username = u.Username,
         Email = u.Email,
         FullName = u.FullName,
         PhoneNumber = u.PhoneNumber,

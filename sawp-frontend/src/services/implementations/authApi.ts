@@ -19,7 +19,7 @@ const storeSession = (data: LoginResponse) => {
   sessionStorage.setItem(
     USER_KEY,
     JSON.stringify({
-      username: data.username,
+      email: data.email,
       fullName: data.fullName,
       roles: data.roles,
       mustChangePassword: data.mustChangePassword,

@@ -40,15 +40,15 @@ files:
       gender: Nam
       relationship: Bố
     rows:
-      - { code: HS2026801, full_name: "nguyễn minh khang", guardian_name: "nguyễn văn hùng", guardian_phone: "0912345801",
+      - { code: HS2026801, full_name: "Nguyễn Minh Khang", guardian_name: "Nguyễn Văn Hùng", guardian_phone: "0912345801",
           guardian_email: "hung.nguyen801@gmail.com", address: "Số 12 Phố Huế, Hai Bà Trưng, Hà Nội", expect: valid }
-      - { code: HS2026802, full_name: "nguyễn thảo vy", date_of_birth: "20/08/2019", gender: Nữ, guardian_name: "nguyễn văn hùng",
+      - { code: HS2026802, full_name: "Nguyễn Thảo Vy", date_of_birth: "20/08/2019", gender: Nữ, guardian_name: "Nguyễn Văn Hùng",
           guardian_phone: "0912345801", guardian_email: "hung.nguyen801@gmail.com",
           address: "Số 12 Phố Huế, Hai Bà Trưng, Hà Nội", expect: valid, note: sibling of HS2026801 (same guardian email) }
-      - { code: HS2026803, full_name: "trần gia bảo", date_of_birth: "10/03/2020", guardian_name: "lê thị thu hương",
+      - { code: HS2026803, full_name: "Trần Gia Bảo", date_of_birth: "10/03/2020", guardian_name: "Lê Thị Thu Hương",
           guardian_phone: "0987654803", relationship: Mẹ, guardian_email: "huong.le803@gmail.com",
           address: "Số 45 Cầu Giấy, Cầu Giấy, Hà Nội", expect: valid }
-      - { code: HS2026804, full_name: "phạm ngọc diệp", date_of_birth: "02/11/2018", gender: Nữ, guardian_name: "phạm quốc tuấn",
+      - { code: HS2026804, full_name: "Phạm Ngọc Diệp", date_of_birth: "02/11/2018", gender: Nữ, guardian_name: "Phạm Quốc Tuấn",
           guardian_phone: "0905123804", relationship: Người giám hộ, guardian_email: "tuan.pham804@gmail.com",
           address: "Số 88 Nguyễn Trãi, Thanh Xuân, Hà Nội", expect: valid }
 
@@ -114,12 +114,12 @@ files:
       gender: Nữ
       relationship: Mẹ
     rows:
-      - { code: HS2026991, full_name: "nguyễn văn lớn", date_of_birth: "15/05/2009", gender: Nam, guardian_name: "nguyễn văn cha",
+      - { code: HS2026991, full_name: "Nguyễn Văn Lớn", date_of_birth: "15/05/2009", gender: Nam, guardian_name: "Nguyễn Văn Cha",
           guardian_phone: "0912345991", relationship: Bố, guardian_email: "cha991@gmail.com",
           address: "Số 1 Đại Cồ Việt, Hà Nội", expect: { over_age: true } }
-      - { code: HS2026999, full_name: "trần bảo ngọc", date_of_birth: "12/04/2020", guardian_name: "trần thị thu",
+      - { code: HS2026999, full_name: "Trần Bảo Ngọc", date_of_birth: "12/04/2020", guardian_name: "Trần Thị Thu",
           guardian_phone: "0912345992", guardian_email: "thu992@gmail.com", address: "Số 2 Giải Phóng, Hà Nội", expect: valid,
           note: valid until imported once; then refused as an existing code }
-      - { code: HS2026999, full_name: "trần bảo trùng", date_of_birth: "12/04/2020", guardian_name: "trần thị thu",
+      - { code: HS2026999, full_name: "Trần Bảo Trùng", date_of_birth: "12/04/2020", guardian_name: "Trần Thị Thu",
           guardian_phone: "0912345992", guardian_email: "thu992@gmail.com", address: "Số 2 Giải Phóng, Hà Nội",
           expect: { duplicate: true }, note: same code as the previous row }

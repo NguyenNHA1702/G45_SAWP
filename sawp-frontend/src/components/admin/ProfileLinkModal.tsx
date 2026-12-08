@@ -160,7 +160,7 @@ export function ProfileLinkModal({ user, onClose, onSaved }: ProfileLinkModalPro
               {options.map((opt) => (
                 <option key={opt.profileId} value={opt.profileId}>
                   {opt.fullName} ({opt.codeOrPhone})
-                  {opt.linkedUserId && opt.linkedUserId !== user.id ? ` [Đang gắn: ${opt.linkedUsername}]` : ''}
+                  {opt.linkedUserId && opt.linkedUserId !== user.id ? ` [Đang gắn: ${opt.linkedUserEmail}]` : ''}
                 </option>
               ))}
             </CustomSelect>

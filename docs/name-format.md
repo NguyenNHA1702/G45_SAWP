@@ -1,7 +1,7 @@
 # People's names – why SAWP does not auto-format them
 
 Status: **team guidance** (07/12/2026); the accepted name format is **decided** (08/12/2026, OVR-16 in
-[srs-overrides.md](srs-overrides.md)); only letter case is still open (see [Still to decide](#still-to-decide)). Names
+[srs-overrides.md](srs-overrides.md)), and so is letter case (08/12/2026, OVR-17). Names
 are stored as typed, with only leading and trailing spaces removed. Related: [import-spec.md](import-spec.md) (IMP-G01,
 IMP-S04, IMP-S20, decision D7).
 
@@ -14,6 +14,19 @@ IMP-S04, IMP-S20, decision D7).
 
 - **Stored as typed.** A name (student, guardian, staff) is stored as typed, trimmed only – in the composed Unicode
   form (see below).
+- **Spaces: trimmed at the ends, checked inside.**
+  - Leading and trailing spaces are removed before the check and are not stored, in every form, API request and
+    import cell (`FullName.Trim()` in the services, the trimmed cell in the importers, `validatePersonFullName` in the
+    frontend). Nobody means to type them and nobody can see them, so removing them changes nothing the user meant.
+  - Spaces inside the name are **not** changed. Two or more spaces in a row, a tab, a line break or a non-breaking
+    space is refused with "… không được chứa nhiều khoảng trắng liền nhau, dấu tab hoặc xuống dòng." It usually means
+    something went wrong (a pasted cell, a missing word, merged columns), and the error makes the person look at it.
+  - This follows IMP-G01 in [import-spec.md](import-spec.md) (team decision 05/12/2026: checked as typed, only
+    leading and trailing spaces removed). Collapsing inner spaces automatically, or offering a one-click fix, would be a
+    new team decision, not a code detail.
+- **Every name, everywhere.** The same rule applies to students, guardians, staff accounts, every user's own profile
+  and the first Admin from `Seed:Admin`, in every form, import and API request. The table in OVR-16
+  ([srs-overrides.md](srs-overrides.md)) lists where it is checked.
 - **Checked, never fixed.** A name has at least 2 words (family name and given name) of Vietnamese letters, single
   spaces between them, at most 100 characters (OVR-16, `StudentValidationHelper.ValidateFullName`). A name that fails
   is refused with the reason, never changed to pass. Apostrophes, hyphens, foreign letters and one-word names are out
@@ -54,7 +67,8 @@ IMP-S04, IMP-S20, decision D7).
 
 | Need | Do | Do not |
 |---|---|---|
-| A name typed in lower case or with double spaces | Refuse it with the reason ("viết hoa chữ cái đầu mỗi từ", "không được có nhiều khoảng trắng liền nhau") – once the format rule is decided | Fix it silently |
+| A name with double spaces, a tab or a line break inside | Refuse it with the reason (built, OVR-16); only spaces at the ends are trimmed | Collapse the spaces silently |
+| A name typed in lower case or all capitals | Refuse it with the reason and the suggested form ("Nguyễn Văn An"); save the suggestion only when the user accepts it (OVR-17, `NameCaseHint` under each name field) | Fix it silently |
 | A document that needs capitals | Convert to capitals **when printing or exporting** (`ToUpperInvariant()` is correct for every Vietnamese letter) | Store the capitals |
 | Finding the same person spelled differently ("Hoà" / "Hòa", decomposed Unicode) | Compare with a **comparison key**: Unicode NFC, lower case, single spaces, tone placement made uniform | Rewrite either stored name |
 | Searching without accents ("nguyen" → "Nguyễn") | Search on an accent-free key | Store names without accents |
@@ -75,11 +89,11 @@ as the name and never replace it.
 Tests: đ/Đ, every vowel with every tone, decomposed input, old and new tone placement, one-word names, 100-character
 names.
 
-## Still to decide
+## Decided
 
-- **Letter case** (import spec D7): must every word start with a capital, and is a name that only needs its letter
-  case changed refused or offered a one-click correction that the user sees and confirms? Until decided, any case is
-  accepted.
-- Decided 08/12 (OVR-16): the characters allowed, the length, the two-word minimum; foreign names, apostrophes and
-  hyphens are out of scope; names and addresses are converted to NFC where they enter (no other field), and database
-  searches treat both Unicode forms as equal anyway.
+- 08/12 (OVR-16): the characters allowed, the length, the two-word minimum (a word may be one letter); foreign names,
+  apostrophes and hyphens are out of scope; names and addresses are converted to NFC where they enter (no other
+  field), and database searches treat both Unicode forms as equal anyway.
+- 08/12 (OVR-17, settles import spec D7): **letter case**. Each word starts with a capital letter and the rest is lower
+  case; a one-letter word is a capital ("Lê Y"). A name that breaks it is refused with the suggested form, which a form
+  saves only when the user accepts it; an import row gets the suggestion in its error message. Built 08/12.

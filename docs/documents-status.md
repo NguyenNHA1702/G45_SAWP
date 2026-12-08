@@ -33,7 +33,7 @@ documents: **TungNQ**.
 | Area | What is out of date | Correct state |
 |---|---|---|
 | Guardian ID number | UC-09, UC-10, UC-11 and their messages still mention the guardian CCCD / CMND. | Removed: no ID number is stored; guardian records are matched by email only (OVR-11, [guardian-id-number-removal.md](guardian-id-number-removal.md)). The SRS edit is pending. |
-| Sign-in | Parts of the text still speak of a username. | Users sign in with their email address (OVR-09); the app still has a username column, which is being removed. Do not describe a username in any report. |
+| Sign-in | Parts of the text still speak of a username. | Users sign in with their email address (OVR-09); the app has no username (removed 08/12/2026). Do not describe a username in any report. |
 | Accounts | Account status texts. | New and imported staff accounts stay Disabled until the System Administrator enables them, with a role confirmation (OVR-07, MSG65). |
 | Absence notice | Any text about the school notifying parents of an absence. | Replaced by contact notes on unexcused absences (OVR-10). |
 | Guardians per student | BR-12 allows several guardians per student; nothing says how many Parent accounts manage a child. | Decided (OVR-12): several contacts per child in calling order, **one** managing Parent account. The app still allows one guardian per student (not built yet). Keep BR-12; the SRS edit adds the managing-account rule. |

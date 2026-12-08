@@ -10,6 +10,7 @@ import { CustomSelect } from '../common/CustomSelect';
 import { ContactActions } from '../common/ContactActions';
 import { guardianFieldErrors } from '../../utils/validation';
 import { toastErrors } from '../../utils/errorToast';
+import NameCaseHint from '../common/NameCaseHint';
 
 const RELATIONSHIPS: { value: number; label: string }[] = [
   { value: 1, label: 'Bố' },
@@ -295,13 +296,16 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                   Cập nhật thông tin liên hệ
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <input
-                    className="input input--sm"
-                    placeholder="Họ và tên *"
-                    required
-                    value={editContact.fullName}
-                    onChange={(e) => setEditContact({ ...editContact, fullName: e.target.value })}
-                  />
+                  <div>
+                    <input
+                      className="input input--sm"
+                      placeholder="Họ và tên *"
+                      required
+                      value={editContact.fullName}
+                      onChange={(e) => setEditContact({ ...editContact, fullName: e.target.value })}
+                    />
+                    <NameCaseHint value={editContact.fullName} onAccept={(suggestedName) => setEditContact({ ...editContact, fullName: suggestedName })} />
+                  </div>
                   <input
                     className="input input--sm"
                     placeholder="Số điện thoại (10 số; SĐT hoặc Email *)"
@@ -393,7 +397,10 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
             </>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              <input id="new-guardian-name" className="input" placeholder="Họ tên *" value={newGuardian.fullName} onChange={(e) => setNewGuardian({ ...newGuardian, fullName: e.target.value })} />
+              <div>
+                <input id="new-guardian-name" className="input" placeholder="Họ tên *" value={newGuardian.fullName} onChange={(e) => setNewGuardian({ ...newGuardian, fullName: e.target.value })} />
+                <NameCaseHint value={newGuardian.fullName} onAccept={(suggestedName) => setNewGuardian({ ...newGuardian, fullName: suggestedName })} />
+              </div>
               <input id="new-guardian-phone" className="input" placeholder="Số điện thoại (SĐT hoặc Email *)" value={newGuardian.phoneNumber} onChange={(e) => setNewGuardian({ ...newGuardian, phoneNumber: e.target.value })} />
               <input id="new-guardian-email" className="input" type="email" placeholder="Email (cần để cấp tài khoản)" value={newGuardian.email} onChange={(e) => setNewGuardian({ ...newGuardian, email: e.target.value })} />
               <input id="new-guardian-address" className="input" placeholder="Địa chỉ *" value={newGuardian.address} onChange={(e) => setNewGuardian({ ...newGuardian, address: e.target.value })} />

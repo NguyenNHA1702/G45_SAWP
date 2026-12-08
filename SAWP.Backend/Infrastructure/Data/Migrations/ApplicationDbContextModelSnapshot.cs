@@ -1842,18 +1842,9 @@ namespace Infrastructure.Data.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("Username")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
-                        .IsUnique()
-                        .HasFilter("[Status] <> 3");
-
-                    b.HasIndex("Username")
                         .IsUnique()
                         .HasFilter("[Status] <> 3");
 

@@ -2465,7 +2465,6 @@ public class AttendanceServiceTests : TestBase
         var teacherUser = new User
         {
             Id = 30,
-            Username = "teacher1",
             FullName = "Cô Hương",
             Status = AccountStatus.Active,
             UserRoles = new List<UserRole> { new() { Role = new Role { Id = 4, Name = "Teacher" } } }
@@ -2473,7 +2472,6 @@ public class AttendanceServiceTests : TestBase
         var officeUser = new User
         {
             Id = 20,
-            Username = "office1",
             FullName = "Cô Hà Giáo vụ",
             Status = AccountStatus.Active,
             UserRoles = new List<UserRole> { new() { Role = new Role { Id = 3, Name = "OfficeStaff" } } }

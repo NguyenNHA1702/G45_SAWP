@@ -11,8 +11,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.HasKey(u => u.Id);
-        builder.Property(u => u.Username).HasMaxLength(100).IsRequired();
-        builder.HasIndex(u => u.Username).IsUnique().HasFilter("[Status] <> 3");
         builder.Property(u => u.Email).HasMaxLength(256).IsRequired();
         // Unique login email among non-deactivated accounts (BR-64); the database collation is case-insensitive.
         builder.HasIndex(u => u.Email).IsUnique().HasFilter("[Status] <> 3");

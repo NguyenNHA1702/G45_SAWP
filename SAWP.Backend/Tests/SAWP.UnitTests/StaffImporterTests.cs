@@ -28,11 +28,11 @@ public class StaffImporterTests : TestBase
     private readonly List<User> _users;
 
     private static readonly string[] Header =
-        { "Tên đăng nhập (*)", "Họ và tên (*)", "Email (*)", "SĐT (10 số)", "Vai trò (*)", "Mã nhân viên", "Chức vụ", "Tổ / Bộ phận" };
+        { "Họ và tên (*)", "Email (*)", "SĐT (10 số)", "Vai trò (*)", "Mã nhân viên", "Chức vụ", "Tổ / Bộ phận" };
 
     public StaffImporterTests()
     {
-        _users = new List<User> { new() { Id = 1, Username = "giaovu", Email = "giaovu@sawp.edu.vn", FullName = "Giáo Vụ" } };
+        _users = new List<User> { new() { Id = 1, Email = "giaovu@sawp.edu.vn", FullName = "Giáo Vụ" } };
         SetupRepository(_users);
         SetupRepository(new List<Role>
         {
@@ -57,9 +57,17 @@ public class StaffImporterTests : TestBase
         return ms;
     }
 
-    private static string[] Row(string username, string role = "Giáo viên", string email = "", string name = "Nguyễn Văn An",
-        string phone = "", string code = "") =>
-        new[] { username, name, email.Length > 0 ? email : $"{username}@truong.edu.vn", phone, role, code, "", "" };
+    // One row of the file. The email address is "<mailbox>@truong.edu.vn" unless an email is given.
+    private static string[] Row(string mailbox, string role = "Giáo viên", string email = "", string name = "Nguyễn Văn An",
+        string phone = "", string code = "")
+    {
+        var address = email;
+        if (address.Length == 0)
+        {
+            address = mailbox + "@truong.edu.vn";
+        }
+        return new[] { name, address, phone, role, code, "", "" };
+    }
 
     [Fact]
     public async Task IMPF04_Preview_SwappedColumns_FileRefusedWithEachColumnNamed()
@@ -67,8 +75,8 @@ public class StaffImporterTests : TestBase
         var wb = new XLWorkbook();
         var ws = wb.Worksheets.Add("NhanSu");
         for (var c = 0; c < Header.Length; c++) ws.Cell(1, c + 1).Value = Header[c];
-        ws.Cell(1, 2).Value = Header[2];
-        ws.Cell(1, 3).Value = Header[1];
+        ws.Cell(1, 1).Value = Header[1];
+        ws.Cell(1, 2).Value = Header[0];
         var values = Row("nguyenvana");
         for (var c = 0; c < values.Length; c++) ws.Cell(2, c + 1).Value = values[c];
         using var ms = new MemoryStream();
@@ -78,7 +86,29 @@ public class StaffImporterTests : TestBase
         var result = await _importer.PreviewAsync(ms);
 
         result.Success.Should().BeFalse("the email would be read as the full name");
-        result.Errors.Should().Contain(e => e.StartsWith("Cột B")).And.Contain(e => e.StartsWith("Cột C"));
+        result.Errors.Should().Contain(e => e.StartsWith("Cột A")).And.Contain(e => e.StartsWith("Cột B"));
+    }
+
+    // OVR-09: the template lost its first column, "Tên đăng nhập"; a file in the old layout would be read one column off
+    [Fact]
+    public async Task OVR09_Preview_FileWithTheFormerUsernameColumn_RefusedWithTheReason()
+    {
+        var wb = new XLWorkbook();
+        var ws = wb.Worksheets.Add("NhanSu");
+        var oldHeader = new[] { "Tên đăng nhập (*)", "Họ và tên (*)", "Email (*)", "SĐT (10 số)", "Vai trò (*)", "Mã nhân viên", "Chức vụ", "Tổ / Bộ phận" };
+        for (var c = 0; c < oldHeader.Length; c++) ws.Cell(1, c + 1).Value = oldHeader[c];
+        var oldRow = new[] { "nguyenvana", "Nguyễn Văn An", "nguyenvana@truong.edu.vn", "", "Giáo viên", "", "", "" };
+        for (var c = 0; c < oldRow.Length; c++) ws.Cell(2, c + 1).Value = oldRow[c];
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        ms.Position = 0;
+
+        var result = await _importer.PreviewAsync(ms);
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG41.Code);
+        result.Errors.Should().ContainSingle().Which.Should().Contain("mẫu cũ").And.Contain("Tên đăng nhập");
+        _users.Should().HaveCount(1, "nothing is written");
     }
 
     [Fact]
@@ -86,12 +116,12 @@ public class StaffImporterTests : TestBase
     {
         using var file = Workbook(
             Row("nguyenvana"),                                    // valid
-            Row("x"),                                             // username too short
+            Row("x", email: "x@"),                                // invalid email
             Row("tranb", role: "Teacher"),                        // system name, not the label shown in the app
             Row("lec", role: "Phụ huynh"),                        // Parent accounts come from account requests
             Row("adminx", role: "Quản trị hệ thống"),             // System Administrator accounts are created one by one
             Row("phamd", email: "giaovu@sawp.edu.vn"),            // email already in the system
-            Row("nguyenvana", email: "khac@truong.edu.vn"),       // username earlier in the file
+            Row("nguyenvana", name: "Trần Văn Bình"),             // email earlier in the file
             Row("hoange", name: "Hoàng  E", phone: "12345", role: "")); // several errors: all listed
 
         var result = await _importer.PreviewAsync(file);
@@ -100,7 +130,7 @@ public class StaffImporterTests : TestBase
         var rows = result.Data!;
         rows.Should().HaveCount(8, "every non-empty row is returned, none is skipped");
         rows[0].Outcome.Should().Be(ImportRowOutcomes.Create);
-        rows[1].Messages.Should().ContainSingle(m => m.Column == "Tên đăng nhập" && m.Value == "x");
+        rows[1].Messages.Should().ContainSingle(m => m.Column == "Email" && m.Value == "x@");
         rows[2].Outcome.Should().Be(ImportRowOutcomes.Error);
         rows[2].Messages.Single().Text.Should().Contain("Vai trò 'Teacher' không hợp lệ").And.Contain("Giáo viên");
         rows[3].Messages.Single().Text.Should().Contain("yêu cầu cấp tài khoản");
@@ -136,7 +166,7 @@ public class StaffImporterTests : TestBase
         result.Success.Should().BeTrue();
         result.Data!.CreatedCount.Should().Be(1);
         result.Data.SkippedCount.Should().Be(0);
-        var created = _users.Single(u => u.Username == "nguyenvana");
+        var created = _users.Single(u => u.Email == "nguyenvana@truong.edu.vn");
         created.Status.Should().Be(AccountStatus.Deactivated, "accounts stay Disabled until the Administrator enables them (OVR-07)");
         created.PasswordHash.Should().BeEmpty();
         created.StaffProfile!.StaffCode.Should().Be("GV101");
@@ -154,8 +184,8 @@ public class StaffImporterTests : TestBase
         var result = await _importer.ImportAsync(new StaffImportConfirmDto { Rows = rows, EnableNow = true });
 
         result.Data!.CreatedCount.Should().Be(1);
-        _users.Single(u => u.Username == "nguyenvana").Status.Should().Be(AccountStatus.PendingActivation);
-        _links.Verify(l => l.SendActivationLinkAsync(It.Is<User>(u => u.Username == "nguyenvana"), It.IsAny<CancellationToken>()), Times.Once);
+        _users.Single(u => u.Email == "nguyenvana@truong.edu.vn").Status.Should().Be(AccountStatus.PendingActivation);
+        _links.Verify(l => l.SendActivationLinkAsync(It.Is<User>(u => u.Email == "nguyenvana@truong.edu.vn"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -179,18 +209,18 @@ public class StaffImporterTests : TestBase
 
         var result = await _importer.ImportAsync(new StaffImportConfirmDto { Rows = rows, EnableNow = true });
 
-        var created = result.Data!.Rows.Single(r => r.Username == "nguyenvana");
+        var created = result.Data!.Rows.Single(r => r.Email == "nguyenvana@truong.edu.vn");
         created.Messages.Should().Contain(m => m.Severity == ImportSeverities.Info && m.Text.StartsWith("Đã tạo tài khoản"));
         created.Messages.Should().Contain(m => m.Code == SystemMessages.MSG59.Code, "the activation email could not be sent");
 
         using var wb = new XLWorkbook(new MemoryStream(_importer.BuildInvalidRowsWorkbook(result.Data.Rows)));
-        wb.Worksheet(1).Cell(2, 9).GetString().Should().StartWith("Đã tạo tài khoản", "a row note is written without a 'Ghi chú' prefix");
+        wb.Worksheet(1).Cell(2, 8).GetString().Should().StartWith("Đã tạo tài khoản", "a row note is written without a 'Ghi chú' prefix");
     }
 
     [Fact]
     public async Task OVR13_Confirm_OneRefusedRow_NoAccountCreated_EveryRowSaysWhy()
     {
-        var rows = (await _importer.PreviewAsync(Workbook(Row("nguyenvana"), Row("x")))).Data!;
+        var rows = (await _importer.PreviewAsync(Workbook(Row("nguyenvana"), Row("x", email: "x@")))).Data!;
         var before = _users.Count;
 
         var result = await _importer.ImportAsync(new StaffImportConfirmDto { Rows = rows });
@@ -200,11 +230,11 @@ public class StaffImporterTests : TestBase
         result.Message.Should().Be(ImportTexts.NothingImported(1));
         _users.Should().HaveCount(before, "no account is created");
         result.Data!.CreatedCount.Should().Be(0);
-        result.Data.Rows.Single(r => r.Username == "nguyenvana").Messages.Last().Text.Should().Be(ImportTexts.ValidButNotImported);
-        result.Data.Rows.Single(r => r.Username == "x").Messages.Last().Text.Should().Be(ImportTexts.RowNotImported);
+        result.Data.Rows.Single(r => r.Email == "nguyenvana@truong.edu.vn").Messages.Last().Text.Should().Be(ImportTexts.ValidButNotImported);
+        result.Data.Rows.Single(r => r.Email == "x@").Messages.Last().Text.Should().Be(ImportTexts.RowNotImported);
 
         using var wb = new XLWorkbook(new MemoryStream(_importer.BuildInvalidRowsWorkbook(result.Data.Rows)));
-        wb.Worksheet(1).Cell(3, 9).GetString().Should().Contain("Lỗi – Tên đăng nhập").And.EndWith(ImportTexts.RowNotImported);
+        wb.Worksheet(1).Cell(3, 8).GetString().Should().Contain("Lỗi – Email").And.EndWith(ImportTexts.RowNotImported);
     }
 
     [Fact]
@@ -225,11 +255,32 @@ public class StaffImporterTests : TestBase
         using var wb = new XLWorkbook(new MemoryStream(_importer.BuildInvalidRowsWorkbook(rows)));
         var ws = wb.Worksheet(1);
 
-        ws.Cell(1, 9).GetString().Should().Be("Kết quả");
-        ws.Cell(2, 1).GetString().Should().Be("hoange");
-        ws.Cell(2, 4).GetString().Should().Be("012", "the phone keeps its leading zero (text cell)");
-        ws.Cell(2, 9).GetString().Should().Contain("SĐT").And.Contain("Vai trò");
-        ws.Cell(2, 4).Style.Fill.BackgroundColor.Should().NotBe(ws.Cell(2, 1).Style.Fill.BackgroundColor, "the wrong cells are highlighted");
-        ws.Cell(2, 5).Style.Fill.BackgroundColor.Should().Be(ws.Cell(2, 4).Style.Fill.BackgroundColor);
+        ws.Cell(1, 8).GetString().Should().Be("Kết quả");
+        ws.Cell(2, 2).GetString().Should().Be("hoange@truong.edu.vn");
+        ws.Cell(2, 3).GetString().Should().Be("012", "the phone keeps its leading zero (text cell)");
+        ws.Cell(2, 8).GetString().Should().Contain("SĐT").And.Contain("Vai trò");
+        ws.Cell(2, 3).Style.Fill.BackgroundColor.Should().NotBe(ws.Cell(2, 1).Style.Fill.BackgroundColor, "the wrong cells are highlighted");
+        ws.Cell(2, 4).Style.Fill.BackgroundColor.Should().Be(ws.Cell(2, 3).Style.Fill.BackgroundColor);
+    }
+
+    // OVR-16: names in the staff import follow the same person-name rule as every other name in SAWP
+    [Fact]
+    public async Task OVR16_Preview_NamesBreakingTheRule_AreErrorsInTheNameColumn()
+    {
+        using var file = Workbook(
+            Row("nguyenvana", name: "Nguyễn Văn An"),              // valid
+            Row("hieutruong", name: "Thầy Trần Đức Minh (Hiệu trưởng)"), // a role in brackets
+            Row("minh", name: "Minh"),                              // one word
+            Row("tranb", name: "Trần Văn B2"));                      // a digit
+
+        var result = await _importer.PreviewAsync(file);
+
+        var rows = result.Data!;
+        rows[0].Outcome.Should().Be(ImportRowOutcomes.Create);
+        for (var index = 1; index < rows.Count; index++)
+        {
+            rows[index].Outcome.Should().Be(ImportRowOutcomes.Error);
+            rows[index].Messages.Should().ContainSingle(m => m.Column == "Họ và tên");
+        }
     }
 }

@@ -1,3 +1,4 @@
+using Core.Common;
 using Core.Configuration;
 using Core.Constants;
 using Core.Entities;
@@ -133,7 +134,7 @@ public static class DbInitializer
 
     // Creates the first Admin account from configuration while no Admin account exists.
     // Throws when the settings are incomplete, the password breaks the password policy,
-    // or the username/email already belongs to another account.
+    // or the email already belongs to another account.
     public static async Task<FirstAdminResult> SeedFirstAdminAsync(ApplicationDbContext context, FirstAdminOptions? options)
     {
         var adminRoleName = UserRoles.Admin.ToString();
@@ -148,11 +149,10 @@ public static class DbInitializer
         }
 
         var section = FirstAdminOptions.SectionName;
-        var username = options.Username?.Trim();
         var email = options.Email?.Trim();
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(options.Password))
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrEmpty(options.Password))
         {
-            throw new InvalidOperationException($"{section}: Username, Email and Password are all required to create the first admin account.");
+            throw new InvalidOperationException($"{section}: Email and Password are both required to create the first admin account.");
         }
 
         if (!PasswordPolicy.IsValid(options.Password))
@@ -160,18 +160,30 @@ public static class DbInitializer
             throw new InvalidOperationException($"{section}:Password must have at least {PasswordPolicy.MinLength} characters with an upper-case letter, a lower-case letter, a digit and a special character.");
         }
 
-        var taken = await context.Users.AnyAsync(u => u.Username.ToLower() == username.ToLower() || u.Email.ToLower() == email.ToLower());
+        // OVR-16: the same name rule as every other account; the name is read in the composed Unicode form (NFC)
+        var fullName = FirstAdminOptions.DefaultFullName;
+        if (!string.IsNullOrWhiteSpace(options.FullName))
+        {
+            fullName = UnicodeText.Nfc(options.FullName.Trim())!;
+        }
+
+        var fullNameError = StudentValidationHelper.ValidateFullName(fullName, "họ và tên");
+        if (fullNameError != null)
+        {
+            throw new InvalidOperationException($"{section}:FullName is not a valid person name: {fullNameError}");
+        }
+
+        var taken = await context.Users.AnyAsync(u => u.Email.ToLower() == email.ToLower());
         if (taken)
         {
-            throw new InvalidOperationException($"{section}: the username or email already belongs to another account.");
+            throw new InvalidOperationException($"{section}: the email already belongs to another account.");
         }
 
         var adminRoleId = await context.Roles.Where(r => r.Name == adminRoleName).Select(r => r.Id).SingleAsync();
         var admin = new User
         {
-            Username = username,
             Email = email,
-            FullName = string.IsNullOrWhiteSpace(options.FullName) ? username : options.FullName.Trim(),
+            FullName = fullName,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(options.Password),
             Status = AccountStatus.Active
         };
@@ -194,11 +206,12 @@ public static class DbInitializer
         var passwordHash = BCrypt.Net.BCrypt.HashPassword(data.Password);
 
         // 1. Accounts
-        async Task<User> EnsureUserAsync(string username, string email, string fullName, string? phone, string role)
+        // Demo accounts are found by their email address, the sign-in name (OVR-09).
+        async Task<User> EnsureUserAsync(string email, string fullName, string? phone, string role)
         {
-            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == username);
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Email == email);
             if (user != null) return user;
-            user = new User { Username = username, Email = email, FullName = fullName, PhoneNumber = phone, PasswordHash = passwordHash, Status = AccountStatus.Active };
+            user = new User { Email = email, FullName = fullName, PhoneNumber = phone, PasswordHash = passwordHash, Status = AccountStatus.Active };
             context.Users.Add(user);
             await context.SaveChangesAsync();
             context.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = rolesMap[role] });
@@ -208,8 +221,8 @@ public static class DbInitializer
 
         foreach (var a in data.Accounts)
         {
-            var existed = await context.Users.AnyAsync(u => u.Username == a.Username);
-            var user = await EnsureUserAsync(a.Username, a.Email, a.Name, a.Phone, a.Role);
+            var existed = await context.Users.AnyAsync(u => u.Email == a.Email);
+            var user = await EnsureUserAsync(a.Email, a.Name, a.Phone, a.Role);
             if (existed) continue;
             if (a.Staff != null)
                 context.StaffProfiles.Add(new StaffProfile { UserId = user.Id, StaffCode = a.Staff.Code, Position = a.Staff.Position, Department = a.Staff.Department, IsHomeroomTeacher = false });
@@ -220,9 +233,9 @@ public static class DbInitializer
 
         foreach (var t in data.Teachers)
         {
-            var username = $"teacher{t.N}";
-            var existed = await context.Users.AnyAsync(u => u.Username == username);
-            var user = await EnsureUserAsync(username, $"teacher{t.N}@sawp.edu.vn", t.Name, t.Phone ?? $"09876543{t.N:00}", UserRoles.Teacher.ToString());
+            var teacherEmail = DemoSeedData.TeacherEmail(t.N);
+            var existed = await context.Users.AnyAsync(u => u.Email == teacherEmail);
+            var user = await EnsureUserAsync(teacherEmail, t.Name, t.Phone ?? $"09876543{t.N:00}", UserRoles.Teacher.ToString());
             if (existed) continue;
             context.StaffProfiles.Add(new StaffProfile { UserId = user.Id, StaffCode = $"GV{t.N:000}", Position = "Giáo viên chủ nhiệm", Department = $"Khối {t.Grade}", IsHomeroomTeacher = true });
             await context.SaveChangesAsync();
@@ -251,7 +264,7 @@ public static class DbInitializer
         await context.SaveChangesAsync();
 
         // 3. Bootstrap classes; only 1A gets its homeroom teacher here (the others are assigned with the demo data).
-        var teacherStaff = await context.StaffProfiles.FirstOrDefaultAsync(sp => sp.User.Username == "teacher1");
+        var teacherStaff = await context.StaffProfiles.FirstOrDefaultAsync(sp => sp.User.Email == DemoSeedData.TeacherEmail(1));
         foreach (var c in data.Classes.Where(c => c.Bootstrap))
         {
             var cls = await context.Classes.FirstOrDefaultAsync(x => x.ClassName == c.Name && x.SchoolYearId == schoolYear.Id);
@@ -324,7 +337,7 @@ public static class DbInitializer
         await context.SaveChangesAsync();
 
         // Students, their guardians and class assignments.
-        var parent1Guardian = await context.Guardians.FirstAsync(g => g.User!.Username == "parent1");
+        var parent1Guardian = await context.Guardians.FirstAsync(g => g.User!.Email == DemoSeedData.Parent1Email);
         var students = new Dictionary<int, Student>();
         var guardians = new Dictionary<int, Guardian>();
         for (var n = 1; n <= data.StudentCount; n++)
@@ -366,8 +379,8 @@ public static class DbInitializer
         var days = data.SchoolDays();
         var teacherUserByClass = new Dictionary<string, int>();
         foreach (var c in data.Classes)
-            teacherUserByClass[c.Name] = (await context.Users.FirstAsync(u => u.Username == $"teacher{c.Teacher}")).Id;
-        var kitchenId = (await context.Users.FirstAsync(u => u.Username == "kitchen1")).Id;
+            teacherUserByClass[c.Name] = (await context.Users.FirstAsync(u => u.Email == DemoSeedData.TeacherEmail(c.Teacher))).Id;
+        var kitchenId = (await context.Users.FirstAsync(u => u.Email == DemoSeedData.Kitchen1Email)).Id;
 
         // Lunch service days, locked at the end of each history day, with the menu remark.
         var cutoff = TimeSpan.Parse(data.Lunch.Cutoff, System.Globalization.CultureInfo.InvariantCulture);
@@ -420,7 +433,7 @@ public static class DbInitializer
         await context.SaveChangesAsync();
 
         // Approved leave requests of the demo child (the attendance above already shows those days excused).
-        var parentUser = await context.Users.FirstAsync(u => u.Username == "parent1");
+        var parentUser = await context.Users.FirstAsync(u => u.Email == DemoSeedData.Parent1Email);
         var reviewerId = teacherUserByClass[data.Student(data.Leave.Student).ClassName];
         foreach (var d in data.Leave.DayIndices)
         {

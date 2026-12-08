@@ -8,6 +8,7 @@ import type { ClassSummaryDto } from '../../types/class.types';
 import { CustomSelect } from '../common/CustomSelect';
 import { STUDENT_CODE_REGEX, STUDENT_CODE_RULE, guardianFieldErrors, validatePersonFullName } from '../../utils/validation';
 import { toastErrors } from '../../utils/errorToast';
+import NameCaseHint from '../common/NameCaseHint';
 
 /** What the form edits; sent to the API with the backend's field names (toCreateStudentPayload). */
 interface StudentFormState {
@@ -257,6 +258,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
                 value={formData.fullName}
                 onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
               />
+              <NameCaseHint value={formData.fullName} onAccept={(suggestedName) => setFormData({ ...formData, fullName: suggestedName })} />
             </div>
 
             <div className="field">
@@ -340,6 +342,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
                 value={formData.parentFullName || ''}
                 onChange={(e) => setFormData({ ...formData, parentFullName: e.target.value })}
               />
+              <NameCaseHint value={formData.parentFullName || ''} onAccept={(suggestedName) => setFormData({ ...formData, parentFullName: suggestedName })} />
             </div>
 
             <div className="field">

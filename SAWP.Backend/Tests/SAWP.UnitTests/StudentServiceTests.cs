@@ -1711,9 +1711,9 @@ public class StudentServiceTests : TestBase
         dup.Success.Should().BeFalse();
         dup.Errors.Should().ContainSingle().Which.Should().Contain("hồ sơ người giám hộ khác");
 
-        var ok = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { Address = "Số 1 Phố Huế, Hà Nội", PhoneNumber = "0901234567", FullName = "  Nguyen van bo " }, 10);
+        var ok = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { Address = "Số 1 Phố Huế, Hà Nội", PhoneNumber = "0901234567", FullName = "  Nguyen Van Bo " }, 10);
         ok.Success.Should().BeTrue();
-        guardians.Single(g => g.Id == 6).FullName.Should().Be("Nguyen van bo", "trimmed only, never re-capitalized");
+        guardians.Single(g => g.Id == 6).FullName.Should().Be("Nguyen Van Bo", "trimmed only");
     }
 
     [Fact]
@@ -1791,4 +1791,44 @@ public class StudentServiceTests : TestBase
     }
 
     #endregion
+
+    // OVR-16: guardian names (create student, edit a guardian's contact) follow the same person-name rule
+    [Theory]
+    [InlineData("Bố")]                      // one word
+    [InlineData("Phụ huynh (Trần Văn Nam)")] // brackets
+    [InlineData("Trần Văn Nam 2")]           // a digit
+    public async Task OVR16_CreateStudent_GuardianNameBreaksTheRule_IsRefused_NothingSaved(string guardianName)
+    {
+        StudentRepoMock.Setup(r => r.ExistsByStudentCodeAsync("HS_GN", null, It.IsAny<CancellationToken>())).ReturnsAsync(false);
+
+        var result = await _service.CreateStudentAsync(new CreateStudentDto
+        {
+            StudentCode = "HS_GN", FullName = "Nguyễn Văn An", DateOfBirth = new DateTime(2019, 5, 1), Gender = "Nam",
+            InitialGuardian = new GuardianInputDto
+            {
+                FullName = guardianName, PhoneNumber = "0901234567", Address = "Số 1 Phố Huế, Hà Nội", Relationship = 1
+            }
+        }, 10);
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.StartsWith("Trường họ tên phụ huynh"));
+        StudentRepoMock.Verify(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("Bố")]
+    [InlineData("Phụ huynh (Trần Văn Nam)")]
+    [InlineData("Trần  Văn Nam")]
+    public async Task OVR16_UpdateGuardianContact_NameBreaksTheRule_IsRefused(string guardianName)
+    {
+        SetupStudentWithGuardians();
+
+        var result = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto
+        {
+            FullName = guardianName, Address = "Số 1 Phố Huế, Hà Nội", PhoneNumber = "0901234567"
+        }, 10);
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.StartsWith("Trường họ tên người giám hộ"));
+    }
 }

@@ -4,16 +4,6 @@ import { SYSTEM_MESSAGES } from '../constants/messages';
 // Regular expressions. Each one says in words what it accepts, with examples that match and examples that do not.
 // ---------------------------------------------------------------------------------------------------------------------
 
-// Username: 3 to 50 characters, each one an English letter (no accents), a digit, a dot, an underscore or a hyphen.
-//   matches:        "nguyenvana", "office_1", "gv.lan-2"
-//   does not match: "ab" (too short), "nguyễn" (accent), "van a" (space), "lan@school" (@)
-const USERNAME_REGEX = /^[A-Za-z0-9._-]{3,50}$/;
-
-// Any whitespace character: a space, a tab, a line break, a non-breaking space …
-//   matches:        "van a", "van\ta"
-//   does not match: "vana"
-const ANY_WHITESPACE_REGEX = /\s/;
-
 // Phone number: exactly 10 ASCII digits, the first one 0.
 //   matches:        "0912345678"
 //   does not match: "912345678" (9 digits), "1912345678" (does not start with 0), "0912 345 678" (spaces)
@@ -41,16 +31,6 @@ export const STUDENT_CODE_RULE = "bắt đầu bằng 'HS', 3–30 ký tự, ch�
 
 export function containsHtmlTags(value: string): boolean {
   return value.includes('<') || value.includes('>') || HTML_TAG_REGEX.test(value);
-}
-
-export function validateUsername(username: string): string | null {
-  const trimmed = username.trim();
-  if (!trimmed) return 'Vui lòng nhập tên đăng nhập.';
-  if (ANY_WHITESPACE_REGEX.test(trimmed)) return 'Tên đăng nhập không được chứa khoảng trắng.';
-  if (containsHtmlTags(trimmed) || !USERNAME_REGEX.test(trimmed)) {
-    return "Tên đăng nhập chỉ được gồm chữ cái không dấu, chữ số và ký tự '.', '_', '-' (từ 3 đến 50 ký tự).";
-  }
-  return null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -114,15 +94,8 @@ function findCharacterNotAllowedInName(name: string): string | null {
   return null;
 }
 
-/**
- * Person name, checked as typed (only leading/trailing spaces ignored), the same rule as the backend
- * (StudentValidationHelper.ValidateFullName, OVR-16): at most 100 characters, Vietnamese letters, at least 2 words
- * separated by single spaces.
- * The check reads the composed form (NFC), so a name typed with separate accent marks passes too.
- */
-export function validatePersonFullName(fullName: string, label = 'Họ và tên'): string | null {
-  const name = fullName.trim().normalize('NFC');
-
+/** The checks of OVR-16 (everything except letter case), on the trimmed, composed (NFC) name. */
+function findNameFormatError(name: string, label: string): string | null {
   if (name === '') {
     return `Vui lòng nhập ${label.toLowerCase()}.`;
   }
@@ -149,6 +122,62 @@ export function validatePersonFullName(fullName: string, label = 'Họ và tên'
   const words = name.split(' ');
   if (words.length < 2) {
     return `${label} phải gồm ít nhất họ và tên (ít nhất 2 từ).`;
+  }
+
+  return null;
+}
+
+/**
+ * OVR-17: the name with each word's first letter in upper case and the rest in lower case, e.g.
+ * "nguyễn văn AN" → "Nguyễn Văn An", "lê y" → "Lê Y" (the same as the backend's SuggestNameCapitalisation).
+ * Only a suggestion: a form uses it only when the user accepts it.
+ */
+export function suggestNameCapitalisation(name: string): string {
+  const words = name.split(' ');
+  const capitalisedWords: string[] = [];
+  for (const word of words) {
+    const firstLetter = word.charAt(0).toUpperCase();
+    const restOfWord = word.slice(1).toLowerCase();
+    capitalisedWords.push(firstLetter + restOfWord);
+  }
+  return capitalisedWords.join(' ');
+}
+
+/**
+ * OVR-17: the suggested spelling of a name whose only problem is its letter case, or null when there is nothing to
+ * suggest (the name is empty, breaks another rule, or is already written correctly). Used by NameCaseHint.
+ */
+export function nameCapitalisationSuggestion(fullName: string): string | null {
+  const name = fullName.trim().normalize('NFC');
+  if (findNameFormatError(name, 'Họ và tên') !== null) {
+    return null;
+  }
+
+  const suggestedName = suggestNameCapitalisation(name);
+  if (suggestedName === name) {
+    return null;
+  }
+  return suggestedName;
+}
+
+/**
+ * Person name, checked as typed (only leading/trailing spaces ignored), the same rule as the backend
+ * (StudentValidationHelper.ValidateFullName): OVR-16 – at most 100 characters, Vietnamese letters, at least 2 words
+ * separated by single spaces; OVR-17 – each word starts with a capital letter, the rest is lower case.
+ * The check reads the composed form (NFC), so a name typed with separate accent marks passes too.
+ */
+export function validatePersonFullName(fullName: string, label = 'Họ và tên'): string | null {
+  const name = fullName.trim().normalize('NFC');
+
+  const formatError = findNameFormatError(name, label);
+  if (formatError !== null) {
+    return formatError;
+  }
+
+  // OVR-17: refused with the suggested form; the name is never capitalised here (NameCaseHint offers the fix)
+  const suggestedName = suggestNameCapitalisation(name);
+  if (suggestedName !== name) {
+    return `${label} phải viết hoa chữ cái đầu của mỗi từ (gợi ý: ${suggestedName}).`;
   }
 
   return null;

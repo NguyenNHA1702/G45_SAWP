@@ -11,9 +11,10 @@ public class UserRepository : Repository<User>, IUserRepository
     {
     }
 
-    public async Task<User?> GetByUsernameOrEmailWithRolesAsync(string usernameOrEmail, CancellationToken cancellationToken = default)
+    // Sign-in looks the account up by its email address only (OVR-09).
+    public async Task<User?> GetByEmailWithRolesAsync(string email, CancellationToken cancellationToken = default)
     {
-        var normalized = usernameOrEmail.Trim().ToLower();
+        var normalized = email.Trim().ToLower();
         return await _context.Users
             .Include(u => u.UserRoles)
                 .ThenInclude(ur => ur.Role)

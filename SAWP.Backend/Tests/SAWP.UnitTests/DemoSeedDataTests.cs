@@ -1,3 +1,4 @@
+using Core.Common;
 using FluentAssertions;
 using Infrastructure.Data;
 
@@ -17,7 +18,7 @@ public class DemoSeedDataTests
     {
         _data.Classes.Should().HaveCount(7);
         _data.StudentCount.Should().Be(159);
-        _data.Accounts.Select(a => a.Username).Should().Contain(new[] { "admin", "board1", "office1", "kitchen1", "parent1" });
+        _data.Accounts.Select(a => a.Email).Should().Contain(new[] { "admin@sawp.edu.vn", "hieutruong@sawp.edu.vn", "giaovu@sawp.edu.vn", DemoSeedData.Kitchen1Email, DemoSeedData.Parent1Email });
         _data.Teachers.Should().HaveCount(13);
     }
 
@@ -42,6 +43,33 @@ public class DemoSeedDataTests
         rows.Select(r => r.Code).Should().OnlyHaveUniqueItems();
         rows.Where(r => r.GuardianEmail != null).Select(r => r.GuardianEmail).Should().OnlyHaveUniqueItems();
         foreach (var r in rows) r.FullName.Replace(" ", "").All(char.IsLetter).Should().BeTrue(r.FullName);
+    }
+
+    // OVR-16: the demo data follows the same person-name rule as everything typed into SAWP, so a demo user can edit
+    // their own profile without first having to fix their name (no titles such as "Cô" or roles in brackets)
+    [Fact]
+    public void Every_person_name_in_the_demo_data_follows_the_name_rule()
+    {
+        var names = new List<string>();
+        foreach (var account in _data.Accounts)
+        {
+            names.Add(account.Name);
+        }
+        foreach (var teacher in _data.Teachers)
+        {
+            names.Add(teacher.Name);
+        }
+        for (var studentNumber = 1; studentNumber <= _data.StudentCount; studentNumber++)
+        {
+            var student = _data.Student(studentNumber);
+            names.Add(student.FullName);
+            names.Add(student.GuardianName);
+        }
+
+        foreach (var name in names)
+        {
+            StudentValidationHelper.ValidateFullName(name, "họ và tên").Should().BeNull(name);
+        }
     }
 
     [Fact]

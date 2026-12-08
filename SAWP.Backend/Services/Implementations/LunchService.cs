@@ -1654,7 +1654,7 @@ public class LunchService : ILunchService
                         && a.EntityId == serviceDay.Id.ToString())
                     .OrderByDescending(a => a.Timestamp)
                     .FirstOrDefaultAsync(cancellationToken);
-                lockedByName = lastLock?.User?.FullName ?? lastLock?.User?.Username;
+                lockedByName = lastLock?.User?.FullName ?? lastLock?.User?.Email;
             }
         }
 
