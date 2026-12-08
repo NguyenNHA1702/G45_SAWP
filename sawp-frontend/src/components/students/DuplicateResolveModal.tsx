@@ -74,7 +74,7 @@ export const DuplicateResolveModal: React.FC<DuplicateResolveModalProps> = ({
       maxWidth="md"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div className="banner banner--danger" style={{ fontSize: 'var(--fs-sm)' }}>
+        <div className="banner banner--danger" style={{ fontSize: 'var(--type-helper)' }}>
           <div>
             Mã học sinh <strong>{pendingStudent.studentCode}</strong> đã tồn tại trong hệ thống với tên{' '}
             <strong>{existingStudent.fullName}</strong> (Trạng thái: {existingStudent.status}).
@@ -109,7 +109,7 @@ export const DuplicateResolveModal: React.FC<DuplicateResolveModalProps> = ({
                 <CopyCheck size={16} color="var(--color-accent)" /> Hợp nhất hồ sơ (Merge)
                 <span className="badge badge--violet badge--sm">Khuyên dùng</span>
               </div>
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginTop: 4 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
                 Giữ nguyên hồ sơ gốc, bổ sung thông tin phụ huynh và cập nhật phân lớp mới nếu chưa có.
               </div>
             </div>
@@ -139,7 +139,7 @@ export const DuplicateResolveModal: React.FC<DuplicateResolveModalProps> = ({
               <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <RefreshCw size={16} color="var(--color-secondary)" /> Ghi đè thông tin (Overwrite)
               </div>
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginTop: 4 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
                 Thay thế toàn bộ họ tên, ngày sinh, giới tính của học sinh cũ bằng thông tin mới nhập.
               </div>
             </div>
@@ -169,7 +169,7 @@ export const DuplicateResolveModal: React.FC<DuplicateResolveModalProps> = ({
               <div style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <CheckCircle2 size={16} color="var(--color-tertiary)" /> Đổi mã học sinh mới (Rename)
               </div>
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginTop: 4 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
                 Tạo một hồ sơ độc lập hoàn toàn với mã học sinh khác.
               </div>
               {action === 'Rename' && (

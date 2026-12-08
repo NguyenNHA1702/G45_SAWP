@@ -204,19 +204,19 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
         >
           {/* GVCN */}
           <div>
-            <div style={{ fontSize: 'var(--fs-xs)', textTransform: 'uppercase', color: 'var(--color-muted-fg)', fontWeight: 700 }}>
+            <div style={{ fontSize: 'var(--type-helper)', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700 }}>
               Giáo viên chủ nhiệm
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
               <UserCheck size={18} color="var(--color-quaternary)" />
-              <strong style={{ fontSize: 'var(--fs-base)' }}>
+              <strong style={{ fontSize: 'var(--type-body)' }}>
                 {targetClass.homeroomTeacherName || 'Chưa phân công'}
               </strong>
               {canManage && (
                 <button
                   type="button"
                   className="btn btn--secondary btn--sm"
-                  style={{ padding: '2px 8px', fontSize: 'var(--fs-xs)', marginLeft: 'auto' }}
+                  style={{ padding: '2px 8px', fontSize: 'var(--type-helper)', marginLeft: 'auto' }}
                   onClick={() => onOpenAssignTeacher(targetClass)}
                 >
                   {targetClass.homeroomTeacherName ? 'Đổi GVCN' : '+ Phân công'}
@@ -227,7 +227,7 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
 
           {/* Class size */}
           <div>
-            <div style={{ fontSize: 'var(--fs-xs)', textTransform: 'uppercase', color: 'var(--color-muted-fg)', fontWeight: 700 }}>
+            <div style={{ fontSize: 'var(--type-helper)', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700 }}>
               Sĩ số hiện tại
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
@@ -259,7 +259,7 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
                 disabled={removingBatch}
                 title="Gỡ các học sinh đã chọn ra khỏi lớp"
                 style={{
-                  color: '#DC2626',
+                  color: 'var(--text-error)',
                   borderColor: '#FECACA',
                   backgroundColor: '#FEF2F2',
                   fontWeight: 800,
@@ -271,7 +271,7 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
               </button>
             )}
           </div>
-          <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+          <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
             {selectedStudentIds.length > 0 ? (
               <>
                 Đã chọn <strong>{selectedStudentIds.length}</strong> / <strong>{roster?.students.length ?? 0}</strong> học sinh
@@ -290,7 +290,7 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
         ) : !roster || roster.students.length === 0 ? (
           <div className="card empty-state" style={{ padding: 28, textAlign: 'center' }}>
             <Users size={36} color="var(--color-muted-fg)" style={{ margin: '0 auto 8px' }} />
-            <p style={{ margin: 0, color: 'var(--color-muted-fg)' }}>
+            <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
               {canManage ? (
                 <>Lớp này hiện chưa có học sinh nào. Bấm nút <strong>&quot;Xếp thêm học sinh&quot;</strong> ở trên để thêm.</>
               ) : (
@@ -357,7 +357,7 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
                           <button
                             type="button"
                             className="btn btn--secondary btn--sm"
-                            style={{ padding: '4px 8px', color: '#DC2626', borderColor: '#FECACA', backgroundColor: '#FEF2F2' }}
+                            style={{ padding: '4px 8px', color: 'var(--text-error)', borderColor: '#FECACA', backgroundColor: '#FEF2F2' }}
                             onClick={() => handleRemoveStudent(s.studentId, s.fullName)}
                             title="Gỡ học sinh này khỏi lớp"
                           >
@@ -378,7 +378,7 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
             <button
               type="button"
               className="btn btn--secondary btn--sm"
-              style={{ color: '#DC2626', borderColor: '#FECACA', backgroundColor: '#FEF2F2', gap: 6 }}
+              style={{ color: 'var(--text-error)', borderColor: '#FECACA', backgroundColor: '#FEF2F2', gap: 6 }}
               onClick={handleDeleteClass}
               title="Xóa lớp học (chỉ khi sĩ số = 0)"
             >

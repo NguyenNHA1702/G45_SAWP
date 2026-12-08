@@ -285,7 +285,7 @@ export default function ParentLunchPage() {
             <h1 style={{ margin: '4px 0 8px' }}>
               Lịch & Đăng Ký <span className="squiggle">Bán Trú Của Con</span>
             </h1>
-            <p style={{ color: 'var(--color-muted-fg)', margin: 0, fontSize: 'var(--fs-base)' }}>
+            <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: 'var(--type-body)' }}>
               Chọn một hoặc nhiều ngày mở phục vụ để đăng ký suất ăn, xem thực đơn hoặc hủy trước giờ chốt.
             </p>
           </div>
@@ -321,8 +321,8 @@ export default function ParentLunchPage() {
                     border: 'none',
                     background: 'transparent',
                     fontWeight: 800,
-                    fontSize: 'var(--fs-sm)',
-                    color: 'var(--color-fg)',
+                    fontSize: 'var(--type-helper)',
+                    color: 'var(--text-primary)',
                     outline: 'none',
                     cursor: 'pointer',
                     fontFamily: 'inherit',
@@ -377,8 +377,8 @@ export default function ParentLunchPage() {
                   border: 'none',
                   background: 'transparent',
                   fontWeight: 800,
-                  fontSize: 'var(--fs-sm)',
-                  color: 'var(--color-fg)',
+                  fontSize: 'var(--type-helper)',
+                  color: 'var(--text-primary)',
                   outline: 'none',
                   cursor: 'pointer',
                   fontFamily: 'inherit',
@@ -401,9 +401,9 @@ export default function ParentLunchPage() {
                 border: '2px solid var(--color-fg)',
                 boxShadow: '3px 3px 0 0 var(--color-fg)',
                 background: '#FFFFFF',
-                color: 'var(--color-fg)',
+                color: 'var(--text-primary)',
                 fontWeight: 800,
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 padding: '0 18px',
                 height: 42,
                 boxSizing: 'border-box',
@@ -450,9 +450,10 @@ export default function ParentLunchPage() {
           >
             <Clock size={20} color="var(--color-fg)" />
           </div>
-          <div>
+          {/* minWidth 0: the text column may shrink below its content on a narrow phone (flex children do not by default) */}
+          <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <strong style={{ fontSize: 'var(--fs-md)', fontFamily: 'var(--font-heading)' }}>
+              <strong style={{ fontSize: 'var(--type-heading-2)', fontFamily: 'var(--font-heading)' }}>
                 Quy định đăng ký &amp; hủy suất ăn bán trú
               </strong>
               <span
@@ -461,6 +462,8 @@ export default function ParentLunchPage() {
                   border: '1.5px solid var(--color-fg)',
                   fontWeight: 800,
                   padding: '3px 10px',
+                  // A long badge wraps on a narrow phone instead of running off the screen
+                  whiteSpace: 'normal',
                 }}
               >
                 Hạn cuối thay đổi trong ngày: {todayCutoffLabel}
@@ -471,14 +474,16 @@ export default function ParentLunchPage() {
                   border: '1.5px solid var(--color-fg)',
                   fontWeight: 800,
                   padding: '3px 10px',
+                  // A long badge wraps on a narrow phone instead of running off the screen
+                  whiteSpace: 'normal',
                 }}
               >
                 Kỳ ĐK tháng: {schedule?.monthlyWindowStartDay ?? 25}–{schedule?.monthlyWindowEndDay ?? 28} cuối tháng
                 {schedule?.isInMonthlyRegistrationWindow ? ' • Đang mở kỳ' : ''}
               </span>
             </div>
-            <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
-              • Phụ huynh có thể đăng ký, đổi chế độ ăn hoặc hủy suất ăn trước mốc <strong>{LUNCH_CUTOFF_LABEL}</strong> của ngày phục vụ.<br />
+            <p style={{ margin: '4px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+              • Phụ huynh có thể đăng ký hoặc hủy suất ăn trước mốc <strong>{LUNCH_CUTOFF_LABEL}</strong> của ngày phục vụ.<br />
               • Đơn xin nghỉ học có bữa trưa được duyệt trước giờ chốt (không chọn &ldquo;Vẫn giữ suất ăn&rdquo;) sẽ tự động hủy suất ăn ngày đó.
             </p>
           </div>
@@ -495,9 +500,9 @@ export default function ParentLunchPage() {
               border: '2px solid var(--color-fg)',
               boxShadow: '2.5px 2.5px 0 0 var(--color-fg)',
               background: '#FFFFFF',
-              color: 'var(--color-fg)',
+              color: 'var(--text-primary)',
               fontWeight: 800,
-              fontSize: 'var(--fs-sm)',
+              fontSize: 'var(--type-helper)',
               padding: '8px 18px',
               display: 'inline-flex',
               alignItems: 'center',
@@ -517,9 +522,9 @@ export default function ParentLunchPage() {
                 border: '2px solid var(--color-fg)',
                 boxShadow: '3px 3px 0 0 var(--color-fg)',
                 background: 'var(--color-accent)',
-                color: '#FFFFFF',
+                color: 'var(--text-inverse)',
                 fontWeight: 800,
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 padding: '8px 20px',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -538,7 +543,7 @@ export default function ParentLunchPage() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
             gap: 20,
             marginBottom: 28,
             paddingTop: 12,
@@ -573,7 +578,7 @@ export default function ParentLunchPage() {
               <GraduationCap size={18} color="var(--color-fg)" />
             </div>
             <div className="label" style={{ fontWeight: 800 }}>HỌC SINH ĐANG XEM</div>
-            <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 900, fontFamily: 'var(--font-heading)', marginTop: 4 }}>
+            <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, fontFamily: 'var(--font-heading)', marginTop: 4 }}>
               {schedule.studentName}
             </div>
             <p style={{ margin: '6px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
@@ -624,11 +629,11 @@ export default function ParentLunchPage() {
               <UtensilsCrossed size={18} color="#FFFFFF" />
             </div>
             <div className="label" style={{ fontWeight: 800 }}>NGÀY NHÀ TRƯỜNG PHỤC VỤ</div>
-            <div style={{ fontSize: 'var(--fs-2xl)', fontWeight: 900, fontFamily: 'var(--font-heading)' }}>
+            <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, fontFamily: 'var(--font-heading)' }}>
               {schedule.totalServingDays}{' '}
-              <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--color-muted-fg)' }}>ngày</span>
+              <span style={{ fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-secondary)' }}>ngày</span>
             </div>
-            <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+            <p style={{ margin: '6px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               Còn <strong>{openSelectableDates.length}</strong> ngày đang mở đăng ký
             </p>
           </div>
@@ -661,12 +666,12 @@ export default function ParentLunchPage() {
             >
               <Soup size={18} color="var(--color-fg)" />
             </div>
-            <div className="label" style={{ color: '#047857', fontWeight: 800 }}>ĐÃ ĐĂNG KÝ CÒN HIỆU LỰC</div>
-            <div style={{ fontSize: 'var(--fs-2xl)', fontWeight: 900, color: '#065f46', fontFamily: 'var(--font-heading)' }}>
+            <div className="label" style={{ color: 'var(--text-success)', fontWeight: 800 }}>ĐÃ ĐĂNG KÝ CÒN HIỆU LỰC</div>
+            <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-success)', fontFamily: 'var(--font-heading)' }}>
               {schedule.totalRegisteredDays}{' '}
-              <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 700, color: '#047857' }}>suất ăn</span>
+              <span style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-success)' }}>suất ăn</span>
             </div>
-            <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-xs)', color: '#047857', fontWeight: 600 }}>
+            <p style={{ margin: '6px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-success)', fontWeight: 600 }}>
               Tổng số ngày ăn bán trú trong tháng
             </p>
           </div>
@@ -700,11 +705,11 @@ export default function ParentLunchPage() {
               <XCircle size={18} color="#FFFFFF" />
             </div>
             <div className="label" style={{ color: 'var(--text-error)', fontWeight: 800 }}>SUẤT ĐÃ HỦY TRONG THÁNG</div>
-            <div style={{ fontSize: 'var(--fs-2xl)', fontWeight: 900, color: 'var(--text-error)', fontFamily: 'var(--font-heading)' }}>
+            <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-error)', fontFamily: 'var(--font-heading)' }}>
               {schedule.totalCancelledDays}{' '}
-              <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 600, color: 'var(--color-muted-fg)' }}>ngày</span>
+              <span style={{ fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-secondary)' }}>ngày</span>
             </div>
-            <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+            <p style={{ margin: '6px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               Gồm PH hủy trực tiếp & tự hủy từ đơn nghỉ
             </p>
           </div>
@@ -736,12 +741,12 @@ export default function ParentLunchPage() {
                 border: '1.5px solid var(--color-fg)',
                 fontWeight: 800,
                 padding: '4px 12px',
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
               }}
             >
               Đang chọn {selectedDates.length} ngày
             </span>
-            <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--color-fg)' }}>
+            <span style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-primary)' }}>
               {selectedDates
                 .slice(0, 6)
                 .map((d) => formatDateDDMMYYYY(d))
@@ -760,10 +765,10 @@ export default function ParentLunchPage() {
                 border: '2px solid var(--color-fg)',
                 boxShadow: '2px 2px 0 0 var(--color-fg)',
                 fontWeight: 700,
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 padding: '8px 18px',
                 background: '#FFFFFF',
-                color: 'var(--color-fg)',
+                color: 'var(--text-primary)',
                 cursor: 'pointer',
               }}
             >
@@ -778,10 +783,10 @@ export default function ParentLunchPage() {
                 border: '2px solid var(--color-fg)',
                 boxShadow: '3px 3px 0 0 var(--color-fg)',
                 fontWeight: 800,
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 padding: '8px 22px',
                 background: 'var(--color-accent)',
-                color: '#FFFFFF',
+                color: 'var(--text-inverse)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
@@ -807,13 +812,13 @@ export default function ParentLunchPage() {
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
-          <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--fs-lg)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--type-display)', display: 'flex', alignItems: 'center', gap: 8 }}>
             <Calendar size={22} color="var(--color-accent)" />
             Lịch Phục Vụ Bán Trú Tháng {month}
           </h3>
 
           {/* Legend with crisp Neo-Brutalist borders */}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 'var(--fs-xs)' }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 'var(--type-helper)' }}>
             <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
               ✓ Đã đăng ký
             </span>
@@ -825,7 +830,7 @@ export default function ParentLunchPage() {
               style={{
                 border: '1.5px solid var(--color-fg)',
                 background: '#FAF5FF',
-                color: 'var(--color-accent)',
+                color: 'var(--text-link)',
                 fontWeight: 800,
               }}
             >
@@ -860,8 +865,8 @@ export default function ParentLunchPage() {
                 borderRadius: 'var(--radius-sm)',
                 border: '1.5px solid var(--color-fg)',
                 boxShadow: '2px 2px 0 0 var(--color-fg)',
-                fontSize: 'var(--fs-xs)',
-                color: i >= 5 ? 'var(--color-muted-fg)' : 'var(--color-fg)',
+                fontSize: 'var(--type-helper)',
+                color: i >= 5 ? 'var(--text-secondary)' : 'var(--text-primary)',
               }}
             >
               {dow}
@@ -945,9 +950,9 @@ export default function ParentLunchPage() {
                     <span
                       style={{
                         fontWeight: 900,
-                        fontSize: 'var(--fs-base)',
+                        fontSize: 'var(--type-body)',
                         fontFamily: 'var(--font-heading)',
-                        color: !day.isServing ? 'var(--color-muted-fg)' : 'var(--color-fg)',
+                        color: !day.isServing ? 'var(--text-secondary)' : 'var(--text-primary)',
                       }}
                     >
                       {dayNum}
@@ -961,7 +966,7 @@ export default function ParentLunchPage() {
                           borderRadius: 'var(--radius-full)',
                           background: '#EDE9FE',
                           border: '1px solid #7C3AED',
-                          color: '#5B21B6',
+                          color: 'var(--text-link)',
                         }}
                         title="Ngày học bù theo lịch nhà trường"
                       >
@@ -975,7 +980,7 @@ export default function ParentLunchPage() {
                       style={{
                         fontSize: 'var(--type-min)',
                         fontWeight: 700,
-                        color: day.isCutoffPassed ? 'var(--color-muted-fg)' : '#B45309',
+                        color: day.isCutoffPassed ? 'var(--text-secondary)' : 'var(--text-warning)',
                         background: day.isCutoffPassed ? 'transparent' : '#FEF3C7',
                         padding: day.isCutoffPassed ? '0' : '1px 6px',
                         borderRadius: 'var(--radius-full)',
@@ -989,7 +994,7 @@ export default function ParentLunchPage() {
                 {/* Middle: Clean Status Badge */}
                 <div style={{ margin: '4px 0' }}>
                   {!day.isServing ? (
-                    <span style={{ fontSize: 'var(--type-min)', color: 'var(--color-muted-fg)', fontStyle: 'italic' }}>
+                    <span style={{ fontSize: 'var(--type-min)', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
                       Nghỉ
                     </span>
                   ) : isSelected ? (
@@ -1064,7 +1069,7 @@ export default function ParentLunchPage() {
                         padding: '2px 8px',
                         fontSize: 'var(--type-min)',
                         fontWeight: 800,
-                        color: 'var(--color-accent)',
+                        color: 'var(--text-link)',
                         background: '#FAF5FF',
                       }}
                     >
@@ -1078,7 +1083,7 @@ export default function ParentLunchPage() {
                       style={{
                         margin: '4px 0 0',
                         fontSize: 'var(--type-min)',
-                        color: 'var(--color-muted-fg)',
+                        color: 'var(--text-secondary)',
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -1105,7 +1110,7 @@ export default function ParentLunchPage() {
                         border: 'none',
                         padding: 0,
                         fontSize: 'var(--type-min)',
-                        color: 'var(--color-accent)',
+                        color: 'var(--text-link)',
                         fontWeight: 800,
                         cursor: 'pointer',
                         display: 'inline-flex',
@@ -1163,20 +1168,20 @@ export default function ParentLunchPage() {
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--fs-md)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--type-heading-2)', display: 'flex', alignItems: 'center', gap: 8 }}>
             <Soup size={20} color="var(--color-accent)" />
             Danh sách các ngày Đã đăng ký & Biến động trong tháng ({registeredOrCancelledDays.length} ngày)
           </h3>
         </div>
 
         {registeredOrCancelledDays.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--color-muted-fg)', background: '#FFFDF5', borderRadius: 'var(--radius-md)', border: '1.5px dashed var(--color-fg)' }}>
+          <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--text-secondary)', background: '#FFFDF5', borderRadius: 'var(--radius-md)', border: '1.5px dashed var(--color-fg)' }}>
             Chưa có bản ghi đăng ký bán trú nào trong tháng {month}. Phụ huynh hãy tích chọn các ngày còn mở trên lịch để đăng ký cho con.
           </div>
         ) : (
           <>
             <div className="desktop-table-wrap" style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#FFFDF5' }}>
                   <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Ngày phục vụ</th>
@@ -1202,7 +1207,7 @@ export default function ParentLunchPage() {
                       <td style={{ padding: '14px', fontWeight: 800 }}>
                         {formatWeekdayDateDDMMYYYY(day.date)}
                       </td>
-                      <td style={{ padding: '14px', color: 'var(--color-fg)', maxWidth: 360 }}>
+                      <td style={{ padding: '14px', color: 'var(--text-primary)', maxWidth: 360 }}>
                         <div style={{ fontWeight: 600 }}>{effectiveMenuText}</div>
                         {day.cancellationReason && (
                           <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-error)', marginTop: 4, fontWeight: 700 }}>
@@ -1255,7 +1260,7 @@ export default function ParentLunchPage() {
                                 background: '#FFE4E6',
                                 color: 'var(--text-error)',
                                 fontWeight: 800,
-                                fontSize: 'var(--fs-xs)',
+                                fontSize: 'var(--type-helper)',
                                 padding: '6px 14px',
                                 cursor: 'pointer',
                                 display: 'inline-flex',
@@ -1267,7 +1272,7 @@ export default function ParentLunchPage() {
                             </button>
                           </div>
                         ) : day.isRegistered ? (
-                          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 600 }}>
+                          <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                             Đã qua hạn {day.cutoffTime}
                           </span>
                         ) : !day.isCutoffPassed && day.isServing && !day.hasApprovedLeave ? (
@@ -1287,11 +1292,11 @@ export default function ParentLunchPage() {
                             Đăng ký lại
                           </button>
                         ) : day.hasApprovedLeave ? (
-                          <span style={{ fontSize: 'var(--fs-xs)', color: '#B45309', fontWeight: 700 }}>
+                          <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)', fontWeight: 700 }}>
                             Đang có đơn nghỉ đã duyệt
                           </span>
                         ) : (
-                          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>—</span>
+                          <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>—</span>
                         )}
                       </td>
                     </tr>
@@ -1311,7 +1316,7 @@ export default function ParentLunchPage() {
                 <div key={`m-${dKey}`} className="mobile-item-card">
                   <div className="mobile-item-card__head">
                     <div>
-                      <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
+                      <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                         {formatWeekdayDateDDMMYYYY(day.date)}
                       </strong>
                       <div className="mobile-item-card__meta" style={{ marginTop: 4 }}>
@@ -1355,14 +1360,14 @@ export default function ParentLunchPage() {
                             background: '#FFE4E6',
                             color: 'var(--text-error)',
                             fontWeight: 800,
-                            fontSize: 'var(--fs-xs)',
+                            fontSize: 'var(--type-helper)',
                           }}
                         >
                           <Trash2 size={13} /> Hủy đăng ký
                         </button>
                       </div>
                     ) : day.isRegistered ? (
-                      <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 600 }}>
+                      <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                         Đã qua hạn {day.cutoffTime}
                       </span>
                     ) : !day.isCutoffPassed && day.isServing && !day.hasApprovedLeave ? (
@@ -1374,11 +1379,11 @@ export default function ParentLunchPage() {
                         Đăng ký lại
                       </button>
                     ) : day.hasApprovedLeave ? (
-                      <span style={{ fontSize: 'var(--fs-xs)', color: '#B45309', fontWeight: 700 }}>
+                      <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)', fontWeight: 700 }}>
                         Đang có đơn nghỉ đã duyệt
                       </span>
                     ) : (
-                      <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>—</span>
+                      <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>—</span>
                     )}
                   </div>
                 </div>
@@ -1482,7 +1487,7 @@ export default function ParentLunchPage() {
                 fontWeight: 800,
                 padding: '10px 24px',
                 background: 'var(--color-accent)',
-                color: '#FFFFFF',
+                color: 'var(--text-inverse)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
@@ -1508,7 +1513,7 @@ export default function ParentLunchPage() {
       >
         {cancelTargetDay && (
           <div>
-            <p style={{ marginTop: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
+            <p style={{ marginTop: 0, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
               {SYSTEM_MESSAGES.MSG45.content} Bạn đang yêu cầu hủy suất ăn ngày{' '}
               <strong>{formatDateDDMMYYYY(cancelTargetDay.date)}</strong> của bé{' '}
               <strong>{schedule?.studentName}</strong>.
@@ -1561,7 +1566,7 @@ export default function ParentLunchPage() {
                   fontWeight: 800,
                   padding: '10px 24px',
                   background: '#E11D48',
-                  color: '#FFFFFF',
+                  color: 'var(--text-inverse)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
@@ -1612,7 +1617,7 @@ export default function ParentLunchPage() {
               </div>
               <div style={{ marginBottom: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span className="label" style={{ fontWeight: 800 }}>Hạn chốt ngày:</span>{' '}
-                <strong style={{ color: '#B45309' }}>{detailDay.cutoffTime} sáng</strong>
+                <strong style={{ color: 'var(--text-warning)' }}>{detailDay.cutoffTime} sáng</strong>
               </div>
               <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 10, marginTop: 10 }}>
                 <span className="label" style={{ fontWeight: 800, marginBottom: 6, display: 'block' }}>Thực đơn dinh dưỡng:</span>

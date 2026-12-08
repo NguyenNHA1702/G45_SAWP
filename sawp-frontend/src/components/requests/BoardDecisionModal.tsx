@@ -164,41 +164,41 @@ export function BoardDecisionModal({
           }}
         >
           <div>
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#64748B' }}>HỌC SINH ĐỀ NGHỊ:</div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', marginTop: 2 }}>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-secondary)' }}>HỌC SINH ĐỀ NGHỊ:</div>
+            <div style={{ fontSize: 'var(--type-body)', fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
               {request.studentName} ({request.studentCode})
             </div>
-            <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}>
+            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
               Lớp hiện tại: <strong>{request.currentClassName || 'Chưa xếp lớp'}</strong>
             </div>
-            <div style={{ fontSize: 13, color: '#64748B', marginTop: 2 }}>
+            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
               Phụ huynh nộp: <strong>{request.requesterName}</strong>
             </div>
           </div>
 
           <div>
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#64748B' }}>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-secondary)' }}>
               {isTransfer ? 'LỘ TRÌNH CHUYỂN LỚP:' : isOther ? 'TIÊU ĐỀ ĐƠN KHÁC:' : 'LOẠI VĂN BẢN ĐỀ NGHỊ:'}
             </div>
 
             {isTransfer && transfer && (
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                  <span style={{ padding: '3px 8px', backgroundColor: '#E2E8F0', borderRadius: 6, fontWeight: 700, fontSize: 13 }}>
+                  <span style={{ padding: '3px 8px', backgroundColor: '#E2E8F0', borderRadius: 6, fontWeight: 700, fontSize: 'var(--type-helper)' }}>
                     Lớp cũ: {transfer.fromClassName}
                   </span>
                   <ArrowRight size={16} color="#64748B" />
-                  <span style={{ padding: '3px 8px', backgroundColor: '#D1FAE5', color: '#065F46', borderRadius: 6, fontWeight: 800, fontSize: 13, border: '1px solid #059669' }}>
+                  <span style={{ padding: '3px 8px', backgroundColor: '#D1FAE5', color: 'var(--text-success)', borderRadius: 6, fontWeight: 800, fontSize: 'var(--type-helper)', border: '1px solid #059669' }}>
                     Lớp mới: {transfer.toClassName}
                   </span>
                 </div>
-                <div style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: '#15803D' }}>
+                <div style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-success)' }}>
                   <Users size={14} /> Sĩ số hiện tại: {transfer.targetClassCapacity ?? 0}/{transfer.targetClassMaxCapacity ?? 35} học sinh
                 </div>
                 {transfer.effectiveDate && (
-                  <div style={{ marginTop: 6, fontSize: 12, color: '#1E293B' }}>
+                  <div style={{ marginTop: 6, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                     📅 <strong>Ngày Giáo vụ đề xuất hiệu lực:</strong>{' '}
-                    <span style={{ padding: '2px 8px', backgroundColor: '#FEF3C7', color: '#92400E', borderRadius: 6, fontWeight: 700 }}>
+                    <span style={{ padding: '2px 8px', backgroundColor: '#FEF3C7', color: 'var(--text-warning)', borderRadius: 6, fontWeight: 700 }}>
                       {formatDDMMYYYY(transfer.effectiveDate)}
                     </span>
                   </div>
@@ -208,10 +208,10 @@ export function BoardDecisionModal({
 
             {!isTransfer && doc && (
               <div>
-                <div style={{ fontSize: 15, fontWeight: 800, color: '#6B21A8', marginTop: 4 }}>
+                <div style={{ fontSize: 'var(--type-body)', fontWeight: 800, color: 'var(--text-link)', marginTop: 4 }}>
                   {doc.documentType} {!isOther && `(${doc.numberOfCopies} bản)`}
                 </div>
-                <div style={{ fontSize: 13, color: '#334155', marginTop: 2 }}>
+                <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginTop: 2 }}>
                   <strong>{isOther ? 'Nội dung:' : 'Mục đích:'}</strong> {doc.purpose}
                 </div>
               </div>
@@ -228,10 +228,10 @@ export function BoardDecisionModal({
             padding: 14,
           }}
         >
-          <div style={{ fontSize: 12, fontWeight: 800, color: '#1D4ED8', marginBottom: 4 }}>
+          <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-link)', marginBottom: 4 }}>
             GHI CHÚ & Ý KIẾN THẨM ĐỊNH CỦA BỘ PHẬN GIÁO VỤ:
           </div>
-          <div style={{ fontSize: 14, color: '#1E40AF', lineHeight: 1.5, fontStyle: 'italic' }}>
+          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-link)', lineHeight: 1.5, fontStyle: 'italic' }}>
             &quot;{isTransfer ? transfer?.staffRecommendation || 'Hồ sơ đầy đủ, đủ điều kiện chuyển lớp.' : doc?.staffEndorsement || 'Hồ sơ xác thực hợp lệ.'}&quot;
           </div>
           <AttachmentViewer url={request.attachmentUrl} />
@@ -247,13 +247,13 @@ export function BoardDecisionModal({
               padding: 16,
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#334155', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
               <FileText size={15} color="#4F46E5" /> TỆP VĂN BẢN / TÀI LIỆU DO GIÁO VỤ GỬI LÊN (TẢI VỀ ĐỂ KÝ SỐ):
             </div>
             {staffUploadedDocUrl ? (
               <AttachmentViewer url={staffUploadedDocUrl} />
             ) : (
-              <div style={{ fontSize: 13, color: '#64748B', fontStyle: 'italic' }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
                 Giáo vụ chưa đính kèm tệp văn bản PDF/ảnh nào cho đơn này. Nếu cần Giáo vụ gửi bổ sung tệp văn bản, BGH có thể chọn &quot;Yêu cầu Giáo vụ trình lại&quot; bên dưới.
               </div>
             )}
@@ -284,14 +284,13 @@ export function BoardDecisionModal({
             >
               <div
                 style={{
-                  fontSize: 13,
+                  fontSize: 'var(--type-helper)',
                   fontWeight: 800,
-                  color:
-                    request.status === 'Approved' || request.status === 'Completed'
-                      ? '#047857'
+                  color: request.status === 'Approved' || request.status === 'Completed'
+                      ? 'var(--text-success)'
                       : isReturnedByBoard
-                        ? '#9A3412'
-                        : '#B91C1C',
+                        ? 'var(--text-warning)'
+                        : 'var(--text-error)',
                   marginBottom: 4,
                 }}
               >
@@ -301,11 +300,11 @@ export function BoardDecisionModal({
                     ? 'TRẠNG THÁI: ĐÃ YÊU CẦU GIÁO VỤ CHỈNH SỬA & TRÌNH LẠI'
                     : 'KẾT QUẢ: BAN GIÁM HIỆU ĐÃ TỪ CHỐI'}
               </div>
-              <div style={{ fontSize: 13, color: '#1E293B', fontWeight: 600, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', fontWeight: 600, lineHeight: 1.5 }}>
                 &quot;{request.schoolBoardNotes || request.reviewerNotes || 'Đã xử lý.'}&quot;
               </div>
               {request.schoolBoardApprovedAt && (
-                <div style={{ fontSize: 11, color: '#64748B', marginTop: 6 }}>
+                <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 6 }}>
                   Thời gian phê duyệt: {formatDDMMYYYYHHMM(request.schoolBoardApprovedAt)}
                 </div>
               )}
@@ -320,8 +319,8 @@ export function BoardDecisionModal({
         ) : (
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 800, color: '#1E293B', marginBottom: 8 }}>
-                QUYẾT ĐỊNH CỦA BAN GIÁM HIỆU: <span style={{ color: '#EF4444' }}>*</span>
+              <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)', marginBottom: 8 }}>
+                QUYẾT ĐỊNH CỦA BAN GIÁM HIỆU: <span style={{ color: 'var(--text-error)' }}>*</span>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
@@ -337,8 +336,8 @@ export function BoardDecisionModal({
                     boxShadow: decision === 'approve' ? '3px 3px 0 #16A34A' : 'none',
                     cursor: 'pointer',
                     fontWeight: 800,
-                    fontSize: 13,
-                    color: decision === 'approve' ? '#15803D' : '#64748B',
+                    fontSize: 'var(--type-helper)',
+                    color: decision === 'approve' ? 'var(--text-success)' : 'var(--text-secondary)',
                   }}
                 >
                   <input
@@ -365,8 +364,8 @@ export function BoardDecisionModal({
                       boxShadow: decision === 'return_to_staff' ? '3px 3px 0 #EA580C' : 'none',
                       cursor: 'pointer',
                       fontWeight: 800,
-                      fontSize: 13,
-                      color: decision === 'return_to_staff' ? '#9A3412' : '#64748B',
+                      fontSize: 'var(--type-helper)',
+                      color: decision === 'return_to_staff' ? 'var(--text-warning)' : 'var(--text-secondary)',
                     }}
                   >
                     <input
@@ -393,8 +392,8 @@ export function BoardDecisionModal({
                     boxShadow: decision === 'reject' ? '3px 3px 0 #EF4444' : 'none',
                     cursor: 'pointer',
                     fontWeight: 800,
-                    fontSize: 13,
-                    color: decision === 'reject' ? '#B91C1C' : '#64748B',
+                    fontSize: 'var(--type-helper)',
+                    color: decision === 'reject' ? 'var(--text-error)' : 'var(--text-secondary)',
                   }}
                 >
                   <input
@@ -412,19 +411,19 @@ export function BoardDecisionModal({
 
             {decision === 'approve' && isTransfer && (
               <div>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                  Ngày có hiệu lực chính thức: <span style={{ color: '#EF4444' }}>*</span>
+                <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                  Ngày có hiệu lực chính thức: <span style={{ color: 'var(--text-error)' }}>*</span>
                 </label>
                 <input
                   type="date"
                   className="input"
-                  style={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 14 }}
+                  style={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 'var(--type-helper)' }}
                   value={officialEffectiveDate}
                   onChange={(e) => setOfficialEffectiveDate(e.target.value)}
                   min={todayIso}
                   required
                 />
-                <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+                <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
                   Mặc định theo ngày đề xuất của Giáo vụ ({formatDDMMYYYY(officialEffectiveDate)}). Ban Giám Hiệu có thể điều chỉnh ngày bắt đầu có hiệu lực (không được chọn ngày quá khứ).
                 </div>
               </div>
@@ -448,13 +447,13 @@ export function BoardDecisionModal({
             )}
 
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 {decision === 'approve'
                   ? 'Ý kiến chỉ đạo / Ghi chú phê duyệt (tùy chọn):'
                   : decision === 'return_to_staff'
                     ? 'Nội dung yêu cầu Giáo vụ chỉnh sửa / gửi lại:'
                     : 'Lý do từ chối yêu cầu:'}{' '}
-                {decision !== 'approve' && <span style={{ color: '#EF4444' }}>*</span>}
+                {decision !== 'approve' && <span style={{ color: 'var(--text-error)' }}>*</span>}
               </label>
               <textarea
                 className="input"
@@ -483,10 +482,10 @@ export function BoardDecisionModal({
                 style={{
                   backgroundColor:
                     decision === 'approve'
-                      ? '#16A34A'
+                      ? '#047857'
                       : decision === 'return_to_staff'
-                        ? '#EA580C'
-                        : '#DC2626',
+                        ? '#C2410C'
+                        : '#B91C1C',
                   borderColor: '#1E293B',
                   display: 'inline-flex',
                   alignItems: 'center',

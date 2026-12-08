@@ -159,7 +159,7 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
               onChange={(e) => setCapacity(Number(e.target.value))}
             />
             {enrolled > 0 && (
-              <small style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>
+              <small style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                 Hiện có {enrolled} học sinh.
               </small>
             )}

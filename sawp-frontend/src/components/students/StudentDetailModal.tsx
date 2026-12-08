@@ -130,7 +130,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   if (!activeStudent) {
     return (
       <GeometricModal open={open} onClose={onClose} title="Hồ sơ học sinh" maxWidth="md">
-        <div style={{ padding: 32, textAlign: 'center', color: 'var(--color-muted-fg)' }}>
+        <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>
           {loading ? '⏳ Đang tải thông tin chi tiết học sinh...' : 'Không tìm thấy hồ sơ học sinh.'}
         </div>
       </GeometricModal>
@@ -319,10 +319,10 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               height: 56,
               borderRadius: '50%',
               background: 'var(--color-accent)',
-              color: '#ffffff',
+              color: 'var(--text-inverse)',
               display: 'grid',
               placeItems: 'center',
-              fontSize: 'var(--fs-lg)',
+              fontSize: 'var(--type-display)',
               fontFamily: 'var(--font-heading)',
               fontWeight: 800,
               border: 'var(--border)',
@@ -345,7 +345,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 </button>
               )}
             </div>
-            <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)', marginTop: 2 }}>
+            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
               Mã định danh: <strong>{activeStudent.studentCode}</strong> • Giới tính: {activeStudent.gender}
             </div>
           </div>
@@ -375,44 +375,44 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         {activeTab === 'history' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {loadingHistory ? (
-              <div style={{ padding: 24, textAlign: 'center', color: 'var(--color-muted-fg)' }}>
+              <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-secondary)' }}>
                 ⏳ Đang tổng hợp lịch sử học sinh...
               </div>
             ) : !history ? (
-              <div style={{ padding: 24, textAlign: 'center', color: 'var(--color-muted-fg)' }}>
+              <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-secondary)' }}>
                 Không có dữ liệu lịch sử.
               </div>
             ) : (
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
                   <div className="card" style={{ padding: 10 }}>
-                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>Có mặt</div>
-                    <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 800, color: '#059669' }}>{history.attendanceSummary.presentCount}</div>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>Có mặt</div>
+                    <div style={{ fontSize: 'var(--type-display)', fontWeight: 800, color: 'var(--text-success)' }}>{history.attendanceSummary.presentCount}</div>
                   </div>
                   <div className="card" style={{ padding: 10 }}>
-                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>Nghỉ có phép</div>
-                    <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 800 }}>{history.attendanceSummary.absentExcusedCount}</div>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>Nghỉ có phép</div>
+                    <div style={{ fontSize: 'var(--type-display)', fontWeight: 800 }}>{history.attendanceSummary.absentExcusedCount}</div>
                   </div>
                   <div className="card" style={{ padding: 10 }}>
-                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>Nghỉ không phép</div>
-                    <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 800, color: '#DC2626' }}>{history.attendanceSummary.absentUnexcusedCount}</div>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>Nghỉ không phép</div>
+                    <div style={{ fontSize: 'var(--type-display)', fontWeight: 800, color: 'var(--text-error)' }}>{history.attendanceSummary.absentUnexcusedCount}</div>
                   </div>
                   <div className="card" style={{ padding: 10 }}>
-                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>Suất ăn bán trú</div>
-                    <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 800, color: 'var(--color-accent)' }}>
-                      {history.lunchSummary.activeRegistrationsCount} <small style={{ fontSize: 11, fontWeight: 500 }}>(Hủy: {history.lunchSummary.cancelledCount})</small>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>Suất ăn bán trú</div>
+                    <div style={{ fontSize: 'var(--type-display)', fontWeight: 800, color: 'var(--text-link)' }}>
+                      {history.lunchSummary.activeRegistrationsCount} <small style={{ fontSize: 'var(--type-helper)', fontWeight: 500 }}>(Hủy: {history.lunchSummary.cancelledCount})</small>
                     </div>
                   </div>
                 </div>
 
                 <div className="card" style={{ padding: 12 }}>
-                  <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>Quá trình xếp lớp</div>
+                  <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', marginBottom: 8 }}>Quá trình xếp lớp</div>
                   {history.enrollmentHistory.length === 0 ? (
-                    <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>Chưa có dữ liệu xếp lớp.</div>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>Chưa có dữ liệu xếp lớp.</div>
                   ) : (
                     <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {history.enrollmentHistory.map((item) => (
-                        <li key={item.assignmentId} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-sm)', padding: '6px 8px', background: 'var(--color-bg)', borderRadius: 6 }}>
+                        <li key={item.assignmentId} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-helper)', padding: '6px 8px', background: 'var(--color-bg)', borderRadius: 6 }}>
                           <span>
                             <strong>Lớp {item.className}</strong> ({item.academicYear}) {item.homeroomTeacherName ? `• GVCN: ${item.homeroomTeacherName}` : ''}
                           </span>
@@ -426,18 +426,18 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 </div>
 
                 <div className="card" style={{ padding: 12 }}>
-                  <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>Đơn từ & yêu cầu hành chính ({history.requests.length})</div>
+                  <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', marginBottom: 8 }}>Đơn từ & yêu cầu hành chính ({history.requests.length})</div>
                   {history.requests.length === 0 ? (
-                    <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>Chưa có đơn từ nào.</div>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>Chưa có đơn từ nào.</div>
                   ) : (
                     <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {history.requests.map((req) => (
-                        <li key={req.requestId} style={{ fontSize: 'var(--fs-sm)', padding: '6px 8px', background: 'var(--color-bg)', borderRadius: 6 }}>
+                        <li key={req.requestId} style={{ fontSize: 'var(--type-helper)', padding: '6px 8px', background: 'var(--color-bg)', borderRadius: 6 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                             <span><strong>{req.requestNumber}</strong> • {req.requestType}</span>
                             <span className="badge badge--violet">{req.status}</span>
                           </div>
-                          {req.summary && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginTop: 2 }}>{req.summary}</div>}
+                          {req.summary && <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>{req.summary}</div>}
                         </li>
                       ))}
                     </ul>
@@ -446,10 +446,10 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
 
                 {history.auditLogs.length > 0 && (
                   <div className="card" style={{ padding: 12 }}>
-                    <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>Nhật ký thao tác hồ sơ ({history.auditLogs.length})</div>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', marginBottom: 8 }}>Nhật ký thao tác hồ sơ ({history.auditLogs.length})</div>
                     <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 160, overflowY: 'auto' }}>
                       {history.auditLogs.map((log, idx) => (
-                        <li key={idx} style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                        <li key={idx} style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                           <span><strong>{log.action}</strong> {log.actorName ? `bởi ${log.actorName}` : ''}</span>
                           <span>{formatDDMMYYYY(log.timestamp)}</span>
                         </li>
@@ -465,7 +465,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         {/* SC-04: Inline Edit Form or Read-only Details Grid */}
         {isEditing ? (
           <form onSubmit={handleSaveEdit} className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, background: '#FFFDF5' }}>
-            <div style={{ fontWeight: 800, fontSize: 13, color: 'var(--color-accent)', textTransform: 'uppercase' }}>
+            <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-link)', textTransform: 'uppercase' }}>
               Chỉnh sửa thông tin học sinh
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -531,7 +531,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               </div>
 
               <div className="field" style={{ gridColumn: 'span 2' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 'var(--type-helper)', fontWeight: 700 }}>
                   <input
                     type="checkbox"
                     checked={editForm.isSpecialNeeds}
@@ -564,7 +564,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         ) : (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <div className="card" style={{ padding: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)', textTransform: 'uppercase', fontWeight: 700 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', textTransform: 'uppercase', fontWeight: 700 }}>
               <Calendar size={14} /> Ngày sinh
             </div>
             <div style={{ fontWeight: 700, marginTop: 4 }}>
@@ -573,16 +573,16 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
           </div>
 
           <div className="card" style={{ padding: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)', textTransform: 'uppercase', fontWeight: 700 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', textTransform: 'uppercase', fontWeight: 700 }}>
               <GraduationCap size={14} /> Lớp đang học
             </div>
-            <div style={{ fontWeight: 700, marginTop: 4, color: activeStudent.currentClassName ? 'var(--color-accent)' : 'var(--color-muted-fg)' }}>
+            <div style={{ fontWeight: 700, marginTop: 4, color: activeStudent.currentClassName ? 'var(--text-link)' : 'var(--text-secondary)' }}>
               {activeStudent.currentClassName ? `Lớp ${activeStudent.currentClassName}` : 'Chưa xếp lớp'}
             </div>
           </div>
 
           <div className="card" style={{ padding: 12, gridColumn: 'span 2' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)', textTransform: 'uppercase', fontWeight: 700 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', textTransform: 'uppercase', fontWeight: 700 }}>
               <Users size={14} /> Giáo viên chủ nhiệm
             </div>
             <div style={{ fontWeight: 700, marginTop: 4 }}>
@@ -596,7 +596,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
           </div>
 
           <div className="card" style={{ padding: 12, gridColumn: 'span 2' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)', textTransform: 'uppercase', fontWeight: 700 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', textTransform: 'uppercase', fontWeight: 700 }}>
               <Phone size={14} /> Người giám hộ chính
             </div>
             <div style={{ fontWeight: 700, marginTop: 4 }}>
@@ -610,7 +610,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
           </div>
 
           <div className="card" style={{ padding: 12, gridColumn: 'span 2' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)', textTransform: 'uppercase', fontWeight: 700 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', textTransform: 'uppercase', fontWeight: 700 }}>
               <MapPin size={14} /> Địa chỉ thường trú
             </div>
             <div style={{ fontWeight: 500, marginTop: 4 }}>
@@ -656,7 +656,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 value={activeStudent.status}
                 disabled={statusUpdating}
                 onChange={(e) => void handleStatusChange(e.target.value)}
-                style={{ width: 'auto', minHeight: 34, fontSize: 'var(--fs-xs)' }}
+                style={{ width: 'auto', minHeight: 34, fontSize: 'var(--type-helper)' }}
               >
                 <option value="Active">Trạng thái: Đang học (Active)</option>
                 <option value="Inactive">Ngừng hoạt động (Inactive)</option>

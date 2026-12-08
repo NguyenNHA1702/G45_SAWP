@@ -19,10 +19,10 @@ const FULL_LABEL: Record<AttendanceStatus, string> = {
 };
 
 const CELL_STYLE: Record<AttendanceStatus, { bg: string; color: string }> = {
-  Present: { bg: '#D1FAE5', color: '#065F46' },
-  Late: { bg: '#FEF3C7', color: '#92400E' },
-  ExcusedAbsence: { bg: '#EDE9FE', color: '#5B21B6' },
-  UnexcusedAbsence: { bg: '#FCE7F3', color: '#9D174D' },
+  Present: { bg: '#D1FAE5', color: 'var(--text-success)' },
+  Late: { bg: '#FEF3C7', color: 'var(--text-warning)' },
+  ExcusedAbsence: { bg: '#EDE9FE', color: 'var(--text-link)' },
+  UnexcusedAbsence: { bg: '#FCE7F3', color: 'var(--text-on-fill)' },
 };
 
 const SEVERITY: Record<AttendanceStatus, number> = {
@@ -63,7 +63,7 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
           marginBottom: 14,
         }}
       >
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 'var(--fs-xs)', fontWeight: 700 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 'var(--type-helper)', fontWeight: 700 }}>
           {(['Present', 'Late', 'ExcusedAbsence', 'UnexcusedAbsence'] as AttendanceStatus[]).map((st) => (
             <span
               key={st}
@@ -81,7 +81,7 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
               <strong>{SHORT_CODE[st]}</strong> {FULL_LABEL[st]}
             </span>
           ))}
-          <span style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--color-muted-fg)', fontWeight: 500 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', color: 'var(--text-secondary)', fontWeight: 500 }}>
             S/C: Sáng/Chiều khác nhau · Bấm tên HS để xem chi tiết
           </span>
         </div>
@@ -100,7 +100,7 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
       >
         <span className="mobile-only-hint" style={{ padding: '10px 14px 0' }}>← Vuốt ngang ma trận để xem các ngày →</span>
         <div className="table-scroll-cue">
-          <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-xs)' }}>
+          <table className="table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
             <thead>
               <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
                 <th
@@ -149,7 +149,7 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
                       }}
                     >
                       <div>{fmtShortDate(key)}</div>
-                      <div style={{ fontSize: '0.65rem', color: 'var(--color-muted-fg)', fontWeight: 600 }}>
+                      <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                         {fmtWeekday(key)}
                       </div>
                     </th>
@@ -217,10 +217,10 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
                           cursor: 'pointer',
                         }}
                       >
-                        <strong style={{ display: 'block', color: 'var(--color-accent)', textDecoration: 'underline' }}>
+                        <strong style={{ display: 'block', color: 'var(--text-link)', textDecoration: 'underline' }}>
                           {st.fullName}
                         </strong>
-                        <span style={{ fontSize: '0.7rem', color: 'var(--color-muted-fg)', fontWeight: 600 }}>
+                        <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                           {st.studentCode}
                         </span>
                       </button>
@@ -229,7 +229,7 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
                       const key = d.slice(0, 10);
                       if (key < joinedKey) {
                         return (
-                          <td key={key} style={{ padding: '6px 4px', textAlign: 'center', color: '#CBD5E1' }} title="Chưa vào lớp">
+                          <td key={key} style={{ padding: '6px 4px', textAlign: 'center', color: 'var(--text-secondary)' }} title="Chưa vào lớp">
                             ·
                           </td>
                         );
@@ -237,7 +237,7 @@ export function ClassAttendanceMatrixTable({ matrix, onSelectStudent }: Props) {
                       const list = cellMap.get(key) ?? [];
                       if (list.length === 0) {
                         return (
-                          <td key={key} style={{ padding: '6px 4px', textAlign: 'center', color: 'var(--color-muted-fg)' }} title="Chưa điểm danh">
+                          <td key={key} style={{ padding: '6px 4px', textAlign: 'center', color: 'var(--text-secondary)' }} title="Chưa điểm danh">
                             —
                           </td>
                         );

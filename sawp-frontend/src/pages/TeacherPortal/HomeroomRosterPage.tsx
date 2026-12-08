@@ -136,7 +136,7 @@ export default function HomeroomRosterPage() {
             <h1 style={{ margin: '4px 0 8px' }}>
               Danh Sách <span className="squiggle">Lớp Chủ Nhiệm</span>
             </h1>
-            <p style={{ color: 'var(--color-muted-fg)', margin: 0, fontSize: 'var(--fs-base)' }}>
+            <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: 'var(--type-body)' }}>
               Xem danh sách chính thức học sinh của lớp, thông tin liên lạc phụ huynh và hồ sơ chuyên cần.
             </p>
           </div>
@@ -188,7 +188,7 @@ export default function HomeroomRosterPage() {
                   fontWeight: 800,
                   padding: '8px 22px',
                   background: 'var(--color-accent)',
-                  color: '#FFFFFF',
+                  color: 'var(--text-inverse)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
@@ -210,7 +210,7 @@ export default function HomeroomRosterPage() {
         <div className="card empty-state" style={{ textAlign: 'center', padding: 48, border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-lg)' }}>
           <GraduationCap size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 12px' }} />
           <h3>Bạn chưa được phân công làm Chủ nhiệm lớp nào</h3>
-          <p style={{ color: 'var(--color-muted-fg)', maxWidth: 460, margin: '0 auto 16px' }}>
+          <p style={{ color: 'var(--text-secondary)', maxWidth: 460, margin: '0 auto 16px' }}>
             Giáo viên chỉ có quyền truy xuất danh sách của lớp mà mình được phân công chủ nhiệm. Vui lòng liên hệ Ban Giáo vụ để được phân công lớp.
           </p>
           <button type="button" className="btn btn--secondary btn--sm" onClick={loadMyClass} style={{ borderRadius: 'var(--radius-full)' }}>
@@ -258,10 +258,10 @@ export default function HomeroomRosterPage() {
                 <GraduationCap size={24} color="var(--color-accent)" strokeWidth={2.5} />
               </div>
               <div>
-                <div style={{ fontSize: 'var(--fs-2xl)', fontFamily: 'var(--font-heading)', fontWeight: 800, color: 'var(--color-fg)' }}>
+                <div style={{ fontSize: 'var(--type-display)', fontFamily: 'var(--font-heading)', fontWeight: 800, color: 'var(--text-primary)' }}>
                   Lớp {roster.className}
                 </div>
-                <div style={{ fontSize: 'var(--fs-xs)', textTransform: 'uppercase', color: 'var(--color-muted-fg)', fontWeight: 700, marginTop: 2 }}>
+                <div style={{ fontSize: 'var(--type-helper)', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700, marginTop: 2 }}>
                   Khối {roster.grade} • Sức chứa {roster.capacity} học sinh
                 </div>
               </div>
@@ -297,10 +297,10 @@ export default function HomeroomRosterPage() {
                 <Users size={24} color="#047857" strokeWidth={2.5} />
               </div>
               <div>
-                <div style={{ fontSize: 'var(--fs-2xl)', fontFamily: 'var(--font-heading)', fontWeight: 900, color: '#065F46' }}>
+                <div style={{ fontSize: 'var(--type-display)', fontFamily: 'var(--font-heading)', fontWeight: 900, color: 'var(--text-success)' }}>
                   {totalCount} học sinh
                 </div>
-                <div style={{ fontSize: 'var(--fs-xs)', textTransform: 'uppercase', color: '#047857', fontWeight: 800, marginTop: 2 }}>
+                <div style={{ fontSize: 'var(--type-helper)', textTransform: 'uppercase', color: 'var(--text-success)', fontWeight: 800, marginTop: 2 }}>
                   ✓ {maleCount} Nam • {femaleCount} Nữ
                 </div>
               </div>
@@ -337,7 +337,7 @@ export default function HomeroomRosterPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{
                   paddingLeft: 36,
-                  fontSize: 'var(--fs-sm)',
+                  fontSize: 'var(--type-helper)',
                   borderRadius: 'var(--radius-full)',
                   border: 'var(--border-subtle)',
                 }}
@@ -355,7 +355,7 @@ export default function HomeroomRosterPage() {
                 style={{
                   minWidth: 150,
                   padding: '6px 14px',
-                  fontSize: 'var(--fs-sm)',
+                  fontSize: 'var(--type-helper)',
                   borderRadius: 'var(--radius-full)',
                   border: 'var(--border-subtle)',
                 }}
@@ -375,7 +375,7 @@ export default function HomeroomRosterPage() {
               style={{
                 minWidth: 130,
                 padding: '6px 12px',
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 borderRadius: 'var(--radius-full)',
                 border: 'var(--border-subtle)',
               }}
@@ -418,7 +418,7 @@ export default function HomeroomRosterPage() {
             }}
           >
             <div className="desktop-table-wrap" style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
                 <thead>
                   <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
                     <th style={{ padding: '10px 8px', textAlign: 'center', width: 42, whiteSpace: 'nowrap', fontWeight: 800 }}>STT</th>
@@ -477,7 +477,7 @@ export default function HomeroomRosterPage() {
                             }}
                             title="Bấm để xem hồ sơ học sinh"
                           >
-                            <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
+                            <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                               {s.fullName}
                             </strong>
                           </button>
@@ -492,7 +492,7 @@ export default function HomeroomRosterPage() {
                             </div>
                           )}
                         </td>
-                        <td style={{ padding: '10px 8px', textAlign: 'center', color: 'var(--color-muted-fg)', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        <td style={{ padding: '10px 8px', textAlign: 'center', color: 'var(--text-secondary)', fontWeight: 600, whiteSpace: 'nowrap' }}>
                           {formatDDMMYYYY(s.dateOfBirth)}
                         </td>
                         <td style={{ padding: '10px 8px', textAlign: 'center' }}>
@@ -507,7 +507,7 @@ export default function HomeroomRosterPage() {
                           )}
                         </td>
                         <td style={{ padding: '10px 10px', fontWeight: 600 }}>
-                          <div>{s.primaryGuardianName || <span style={{ color: 'var(--color-muted-fg)' }}>Chưa cập nhật</span>}</div>
+                          <div>{s.primaryGuardianName || <span style={{ color: 'var(--text-secondary)' }}>Chưa cập nhật</span>}</div>
                           {s.primaryGuardianPhone && (
                             <div style={{ marginTop: 3 }}>
                               <ContactActions phone={s.primaryGuardianPhone} size="sm" />
@@ -528,16 +528,16 @@ export default function HomeroomRosterPage() {
                               <button
                                 type="button"
                                 className="btn btn--secondary btn--sm no-print"
-                                style={{ padding: '2px 8px', fontSize: 12, minHeight: 22, whiteSpace: 'nowrap' }}
+                                style={{ padding: '2px 8px', fontSize: 'var(--type-helper)', minHeight: 22, whiteSpace: 'nowrap' }}
                                 onClick={() => setTrayModalStudent(meal)}
                               >
                                 <UtensilsCrossed size={11} /> Khay ăn
                               </button>
                             </div>
                           ) : meal ? (
-                            <span className="badge badge--pink" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>Đã hủy suất</span>
+                            <span className="badge badge--pink" style={{ fontSize: 'var(--type-helper)', whiteSpace: 'nowrap' }}>Đã hủy suất</span>
                           ) : (
-                            <span style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>Chưa ĐK</span>
+                            <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>Chưa ĐK</span>
                           )}
                         </td>
                         <td className="no-print" style={{ padding: '10px 8px', textAlign: 'center' }}>
@@ -546,7 +546,7 @@ export default function HomeroomRosterPage() {
                             className="btn btn--secondary btn--sm"
                             style={{
                               padding: '4px 9px',
-                              fontSize: 12,
+                              fontSize: 'var(--type-helper)',
                               borderRadius: 'var(--radius-full)',
                               border: '1.5px solid var(--color-fg)',
                               gap: 4,
@@ -566,7 +566,7 @@ export default function HomeroomRosterPage() {
                   })
                   ) : (
                     <tr>
-                      <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: 'var(--color-muted-fg)' }}>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-secondary)' }}>
                         Không tìm thấy học sinh nào phù hợp với bộ lọc tìm kiếm.
                       </td>
                     </tr>
@@ -582,10 +582,10 @@ export default function HomeroomRosterPage() {
                       <div className="mobile-item-card__head">
                         <div style={{ minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            <span style={{ fontWeight: 800, fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                            <span style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                               #{(pageIndex - 1) * pageSize + idx + 1}
                             </span>
-                            <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>{s.fullName}</strong>
+                            <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>{s.fullName}</strong>
                           </div>
                           <div className="mobile-item-card__meta" style={{ marginTop: 4 }}>
                             <span className="badge badge--violet" style={{ border: '1px solid var(--color-fg)', fontWeight: 700, padding: '1px 6px' }}>
@@ -601,13 +601,13 @@ export default function HomeroomRosterPage() {
                         </span>
                       </div>
 
-                      <div style={{ fontSize: 'var(--fs-xs)', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                      <div style={{ fontSize: 'var(--type-helper)', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                         <span>PH: <strong>{s.primaryGuardianName || 'Chưa cập nhật'}</strong></span>
                         {s.primaryGuardianPhone && (
                           <a
                             href={`tel:${s.primaryGuardianPhone}`}
                             style={{
-                              color: 'var(--color-accent)',
+                              color: 'var(--text-link)',
                               textDecoration: 'none',
                               fontWeight: 700,
                               display: 'inline-flex',
@@ -628,7 +628,7 @@ export default function HomeroomRosterPage() {
                         <button
                           type="button"
                           className="btn btn--secondary btn--sm"
-                          style={{ padding: '4px 10px', fontSize: 12 }}
+                          style={{ padding: '4px 10px', fontSize: 'var(--type-helper)' }}
                           onClick={() => {
                             setSelectedStudentId(s.studentId);
                             setDetailModalOpen(true);
@@ -640,7 +640,7 @@ export default function HomeroomRosterPage() {
                     </div>
                 ))
               ) : (
-                <div style={{ textAlign: 'center', padding: 24, color: 'var(--color-muted-fg)' }}>
+                <div style={{ textAlign: 'center', padding: 24, color: 'var(--text-secondary)' }}>
                   Không tìm thấy học sinh nào phù hợp với bộ lọc tìm kiếm.
                 </div>
               )}
@@ -656,18 +656,18 @@ export default function HomeroomRosterPage() {
                   padding: '12px 18px',
                   borderTop: 'var(--border-subtle)',
                   background: '#F8FAFC',
-                  fontSize: 'var(--fs-sm)',
+                  fontSize: 'var(--type-helper)',
                   flexWrap: 'wrap',
                   gap: 12,
                 }}
               >
                 <div>
                   Hiển thị <strong>{pagedStudents.length}</strong> / <strong>{filteredStudents.length}</strong> học sinh
-                  <span style={{ color: 'var(--color-muted-fg)', marginLeft: 8 }}>
+                  <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>
                     (Bản ghi {(pageIndex - 1) * pageSize + 1} – {Math.min(pageIndex * pageSize, filteredStudents.length)})
                   </span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     className="btn btn--secondary btn--sm"
@@ -727,7 +727,7 @@ export default function HomeroomRosterPage() {
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div>
-              <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 6 }}>Thực đơn khay ăn hôm nay:</div>
+              <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', marginBottom: 6 }}>Thực đơn khay ăn hôm nay:</div>
               {getTrayDishes().length > 0 ? (
                 <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {getTrayDishes().map((dish, idx) => (
@@ -735,13 +735,13 @@ export default function HomeroomRosterPage() {
                   ))}
                 </ul>
               ) : (
-                <div style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+                <div style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                   Chưa có thực đơn chi tiết cho ngày hôm nay.
                 </div>
               )}
             </div>
             {trayModalStudent.remarks && (
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 Ghi chú: {trayModalStudent.remarks}
               </div>
             )}

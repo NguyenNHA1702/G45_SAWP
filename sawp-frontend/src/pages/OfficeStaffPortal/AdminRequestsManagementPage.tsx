@@ -174,9 +174,9 @@ export default function AdminRequestsManagementPage() {
         <div>
           <h1
             style={{
-              fontSize: 26,
+              fontSize: 'var(--type-display)',
               fontWeight: 800,
-              color: '#1E293B',
+              color: 'var(--text-primary)',
               margin: '0 0 6px',
               display: 'flex',
               alignItems: 'center',
@@ -191,7 +191,7 @@ export default function AdminRequestsManagementPage() {
                 width: 40,
                 height: 40,
                 backgroundColor: '#DCFCE7',
-                color: '#16A34A',
+                color: 'var(--text-success)',
                 borderRadius: 12,
                 border: '1.5px solid #1E293B',
                 boxShadow: '2px 2px 0 #1E293B',
@@ -201,7 +201,7 @@ export default function AdminRequestsManagementPage() {
             </span>
             Xử Lý Đơn Hành Chính (Giáo Vụ)
           </h1>
-          <p style={{ margin: 0, color: '#64748B', fontSize: 14 }}>
+          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
             Thẩm định hồ sơ học sinh, kiểm tra sĩ số, soạn dự thảo văn bản và đề xuất Ban Giám Hiệu phê duyệt.
           </p>
         </div>
@@ -235,8 +235,8 @@ export default function AdminRequestsManagementPage() {
             boxShadow: '2px 2px 0 #1E293B',
           }}
         >
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#64748B' }}>TỔNG SỐ ĐƠN</div>
-          <div style={{ fontSize: 24, fontWeight: 900, color: '#1E293B', marginTop: 2 }}>
+          <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-secondary)' }}>TỔNG SỐ ĐƠN</div>
+          <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-primary)', marginTop: 2 }}>
             {stats.total}
           </div>
         </div>
@@ -250,8 +250,8 @@ export default function AdminRequestsManagementPage() {
             boxShadow: '2px 2px 0 #1E293B',
           }}
         >
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#1D4ED8' }}>CHỜ THẨM ĐỊNH</div>
-          <div style={{ fontSize: 24, fontWeight: 900, color: '#1E40AF', marginTop: 2 }}>
+          <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-link)' }}>CHỜ THẨM ĐỊNH</div>
+          <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-link)', marginTop: 2 }}>
             {stats.submitted}
           </div>
         </div>
@@ -265,8 +265,8 @@ export default function AdminRequestsManagementPage() {
             boxShadow: '2px 2px 0 #1E293B',
           }}
         >
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#B45309' }}>CẦN BỔ SUNG</div>
-          <div style={{ fontSize: 24, fontWeight: 900, color: '#92400E', marginTop: 2 }}>
+          <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-warning)' }}>CẦN BỔ SUNG</div>
+          <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-warning)', marginTop: 2 }}>
             {stats.amendment}
           </div>
         </div>
@@ -280,8 +280,8 @@ export default function AdminRequestsManagementPage() {
             boxShadow: '2px 2px 0 #1E293B',
           }}
         >
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#7E22CE' }}>ĐANG TRÌNH BGH</div>
-          <div style={{ fontSize: 24, fontWeight: 900, color: '#6B21A8', marginTop: 2 }}>
+          <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-link)' }}>ĐANG TRÌNH BGH</div>
+          <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-link)', marginTop: 2 }}>
             {stats.underReview}
           </div>
         </div>
@@ -295,8 +295,8 @@ export default function AdminRequestsManagementPage() {
             boxShadow: '2px 2px 0 #1E293B',
           }}
         >
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#047857' }}>CHỜ THỰC THI CHUYỂN</div>
-          <div style={{ fontSize: 24, fontWeight: 900, color: '#065F46', marginTop: 2 }}>
+          <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-success)' }}>CHỜ THỰC THI CHUYỂN</div>
+          <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-success)', marginTop: 2 }}>
             {stats.pendingExecution}
           </div>
         </div>
@@ -322,7 +322,7 @@ export default function AdminRequestsManagementPage() {
           <input
             type="text"
             className="input"
-            style={{ width: '100%', borderRadius: 10, padding: '10px 12px 10px 38px', fontSize: 13 }}
+            style={{ width: '100%', borderRadius: 10, padding: '10px 12px 10px 38px', fontSize: 'var(--type-helper)' }}
             placeholder="Tìm theo tên học sinh, mã đơn, phụ huynh..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -334,7 +334,7 @@ export default function AdminRequestsManagementPage() {
         <div style={{ minWidth: 160 }}>
           <CustomSelect
             className="input"
-            style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 13, fontWeight: 600 }}
+            style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 'var(--type-helper)', fontWeight: 600 }}
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
           >
@@ -349,7 +349,7 @@ export default function AdminRequestsManagementPage() {
         <div style={{ minWidth: 190 }}>
           <CustomSelect
             className="input"
-            style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 13, fontWeight: 600 }}
+            style={{ width: '100%', borderRadius: 10, padding: '9px 12px', fontSize: 'var(--type-helper)', fontWeight: 600 }}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
@@ -368,11 +368,11 @@ export default function AdminRequestsManagementPage() {
       {/* Mobile Card List (<= 768px) */}
       <div className="mobile-card-list" style={{ marginBottom: 14 }}>
         {loading ? (
-          <div className="mobile-item-card" style={{ textAlign: 'center', color: '#64748B', fontWeight: 600 }}>
+          <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--text-secondary)', fontWeight: 600 }}>
             ⏳ Đang tải danh sách đơn hành chính...
           </div>
         ) : filteredRequests.length === 0 ? (
-          <div className="mobile-item-card" style={{ textAlign: 'center', color: '#64748B' }}>
+          <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
             Không có đơn hành chính nào phù hợp với bộ lọc hiện tại.
           </div>
         ) : (
@@ -389,17 +389,17 @@ export default function AdminRequestsManagementPage() {
               >
                 <div className="mobile-item-card__head">
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 800, fontSize: 'var(--fs-sm)', color: '#1E293B' }}>{req.requestNumber}</div>
-                    <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', color: '#0F172A' }}>{req.studentName}</div>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>{req.requestNumber}</div>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-primary)' }}>{req.studentName}</div>
                   </div>
                   <span
                     style={{
                       padding: '2px 8px',
                       borderRadius: 6,
-                      fontSize: 12,
+                      fontSize: 'var(--type-helper)',
                       fontWeight: 800,
                       backgroundColor: isTransfer ? '#D1FAE5' : isOther ? '#FEF3C7' : '#FCE7F3',
-                      color: isTransfer ? '#065F46' : isOther ? '#92400E' : '#9D174D',
+                      color: isTransfer ? 'var(--text-success)' : isOther ? 'var(--text-warning)' : 'var(--text-on-fill)',
                       border: '1px solid #1E293B',
                       flexShrink: 0,
                     }}
@@ -414,24 +414,24 @@ export default function AdminRequestsManagementPage() {
                   <span>•</span>
                   <span>Lớp: <strong>{req.currentClassName || 'Chưa xếp'}</strong></span>
                 </div>
-                <div style={{ fontSize: 'var(--fs-xs)', color: '#475569' }}>
+                <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   PH: <strong>{req.requesterName}</strong>
                 </div>
                 {isTransfer && req.classTransfer && (
-                  <div style={{ fontSize: 'var(--fs-sm)', color: '#1E293B' }}>
-                    Xin chuyển sang: <strong style={{ color: '#047857' }}>{req.classTransfer.toClassName}</strong>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
+                    Xin chuyển sang: <strong style={{ color: 'var(--text-success)' }}>{req.classTransfer.toClassName}</strong>
                     {req.classTransfer.effectiveDate && (
-                      <div style={{ fontSize: 'var(--fs-xs)', color: '#B45309', fontWeight: 700 }}>
+                      <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)', fontWeight: 700 }}>
                         Hiệu lực: {formatDDMMYYYY(req.classTransfer.effectiveDate)}
                       </div>
                     )}
-                    <div style={{ fontSize: 'var(--fs-xs)', color: '#64748B' }}>Lý do: &quot;{req.classTransfer.transferReason}&quot;</div>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>Lý do: &quot;{req.classTransfer.transferReason}&quot;</div>
                   </div>
                 )}
                 {!isTransfer && req.documentRequest && (
-                  <div style={{ fontSize: 'var(--fs-sm)', color: '#1E293B' }}>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                     <strong>{req.documentRequest.documentType}</strong>
-                    <div style={{ fontSize: 'var(--fs-xs)', color: '#64748B' }}>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                       {isOther ? 'Nội dung:' : 'Mục đích:'} &quot;{req.documentRequest.purpose}&quot;
                     </div>
                   </div>
@@ -527,23 +527,23 @@ export default function AdminRequestsManagementPage() {
           <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1.5px solid #1E293B' }}>
-                <th style={{ padding: '12px 16px', fontSize: 13, fontWeight: 800, color: '#1E293B' }}>MÃ ĐƠN & NGÀY</th>
-                <th style={{ padding: '12px 16px', fontSize: 13, fontWeight: 800, color: '#1E293B' }}>HỌC SINH & LỚP</th>
-                <th style={{ padding: '12px 16px', fontSize: 13, fontWeight: 800, color: '#1E293B' }}>LOẠI ĐƠN & CHI TIẾT</th>
-                <th style={{ padding: '12px 16px', fontSize: 13, fontWeight: 800, color: '#1E293B' }}>TRẠNG THÁI</th>
-                <th style={{ padding: '12px 16px', fontSize: 13, fontWeight: 800, color: '#1E293B', textAlign: 'right' }}>THAO TÁC</th>
+                <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>MÃ ĐƠN & NGÀY</th>
+                <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>HỌC SINH & LỚP</th>
+                <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>LOẠI ĐƠN & CHI TIẾT</th>
+                <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>TRẠNG THÁI</th>
+                <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)', textAlign: 'right' }}>THAO TÁC</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} style={{ padding: '36px', textAlign: 'center', color: '#64748B', fontWeight: 600 }}>
+                  <td colSpan={5} style={{ padding: '36px', textAlign: 'center', color: 'var(--text-secondary)', fontWeight: 600 }}>
                     ⏳ Đang tải danh sách đơn hành chính...
                   </td>
                 </tr>
               ) : filteredRequests.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ padding: '36px', textAlign: 'center', color: '#64748B' }}>
+                  <td colSpan={5} style={{ padding: '36px', textAlign: 'center', color: 'var(--text-secondary)' }}>
                     Không có đơn hành chính nào phù hợp với bộ lọc hiện tại.
                   </td>
                 </tr>
@@ -565,23 +565,23 @@ export default function AdminRequestsManagementPage() {
                     >
                       {/* Cột 1: Mã đơn & Ngày */}
                       <td style={{ padding: '14px 16px', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
-                        <div style={{ fontWeight: 800, fontSize: 14, color: '#1E293B' }}>
+                        <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                           {req.requestNumber}
                         </div>
-                        <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                        <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
                           {formatDDMMYYYYHHMM(req.submissionDate)}
                         </div>
                       </td>
 
                       {/* Cột 2: Học sinh & Lớp */}
                       <td style={{ padding: '14px 16px', verticalAlign: 'top' }}>
-                        <div style={{ fontWeight: 800, fontSize: 14, color: '#0F172A' }}>
+                        <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                           {req.studentName}
                         </div>
-                        <div style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>
+                        <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
                           Mã: <strong>{req.studentCode}</strong> | Lớp hiện tại: <strong>{req.currentClassName || 'Chưa xếp'}</strong>
                         </div>
-                        <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                        <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
                           PH: {req.requesterName}
                         </div>
                       </td>
@@ -593,10 +593,10 @@ export default function AdminRequestsManagementPage() {
                             style={{
                               padding: '2px 8px',
                               borderRadius: 6,
-                              fontSize: 11,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 800,
                               backgroundColor: isTransfer ? '#D1FAE5' : isOther ? '#FEF3C7' : '#FCE7F3',
-                              color: isTransfer ? '#065F46' : isOther ? '#92400E' : '#9D174D',
+                              color: isTransfer ? 'var(--text-success)' : isOther ? 'var(--text-warning)' : 'var(--text-on-fill)',
                               border: '1px solid #1E293B',
                               whiteSpace: 'nowrap',
                             }}
@@ -606,24 +606,24 @@ export default function AdminRequestsManagementPage() {
                         </div>
 
                         {isTransfer && req.classTransfer && (
-                          <div style={{ fontSize: 13, color: '#1E293B' }}>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                             Xin chuyển sang:{' '}
-                            <strong style={{ color: '#047857' }}>{req.classTransfer.toClassName}</strong>
+                            <strong style={{ color: 'var(--text-success)' }}>{req.classTransfer.toClassName}</strong>
                             {req.classTransfer.effectiveDate && (
-                              <div style={{ fontSize: 12, color: '#B45309', marginTop: 2, fontWeight: 700 }}>
+                              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)', marginTop: 2, fontWeight: 700 }}>
                                 📅 Hiệu lực: {formatDDMMYYYY(req.classTransfer.effectiveDate)}
                               </div>
                             )}
-                            <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
                               Lý do: "{req.classTransfer.transferReason}"
                             </div>
                           </div>
                         )}
 
                         {!isTransfer && req.documentRequest && (
-                          <div style={{ fontSize: 13, color: '#1E293B' }}>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                             <strong>{req.documentRequest.documentType}</strong>
-                            <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
                               {isOther ? 'Nội dung:' : 'Mục đích:'} "{req.documentRequest.purpose}"
                             </div>
                           </div>
@@ -636,11 +636,11 @@ export default function AdminRequestsManagementPage() {
                           <span
                             style={{
                               backgroundColor: '#FEF3C7',
-                              color: '#92400E',
+                              color: 'var(--text-warning)',
                               border: '1.5px solid #F59E0B',
                               borderRadius: 16,
                               padding: '3px 10px',
-                              fontSize: 11,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 800,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -654,11 +654,11 @@ export default function AdminRequestsManagementPage() {
                           <span
                             style={{
                               backgroundColor: '#DCFCE7',
-                              color: '#15803D',
+                              color: 'var(--text-success)',
                               border: '1.5px solid #22C55E',
                               borderRadius: 16,
                               padding: '3px 10px',
-                              fontSize: 11,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 800,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -672,11 +672,11 @@ export default function AdminRequestsManagementPage() {
                           <span
                             style={{
                               backgroundColor: '#FEF3C7',
-                              color: '#92400E',
+                              color: 'var(--text-warning)',
                               border: '1.5px solid #F59E0B',
                               borderRadius: 16,
                               padding: '3px 10px',
-                              fontSize: 11,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 800,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -690,11 +690,11 @@ export default function AdminRequestsManagementPage() {
                           <span
                             style={{
                               backgroundColor: '#FFF7ED',
-                              color: '#9A3412',
+                              color: 'var(--text-warning)',
                               border: '1.5px solid #EA580C',
                               borderRadius: 16,
                               padding: '3px 10px',
-                              fontSize: 11,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 800,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -708,11 +708,11 @@ export default function AdminRequestsManagementPage() {
                           <span
                             style={{
                               backgroundColor: '#EFF6FF',
-                              color: '#1E40AF',
+                              color: 'var(--text-link)',
                               border: '1.5px solid #3B82F6',
                               borderRadius: 16,
                               padding: '3px 10px',
-                              fontSize: 11,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 700,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -725,11 +725,11 @@ export default function AdminRequestsManagementPage() {
                           <span
                             style={{
                               backgroundColor: '#F3E8FF',
-                              color: '#6B21A8',
+                              color: 'var(--text-link)',
                               border: '1.5px solid #A855F7',
                               borderRadius: 16,
                               padding: '3px 10px',
-                              fontSize: 11,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 700,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -742,11 +742,11 @@ export default function AdminRequestsManagementPage() {
                           <span
                             style={{
                               backgroundColor: '#DCFCE7',
-                              color: '#166534',
+                              color: 'var(--text-success)',
                               border: '1.5px solid #22C55E',
                               borderRadius: 16,
                               padding: '3px 10px',
-                              fontSize: 11,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 800,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -764,11 +764,11 @@ export default function AdminRequestsManagementPage() {
                           <span
                             style={{
                               backgroundColor: '#E0E7FF',
-                              color: '#3730A3',
+                              color: 'var(--text-link)',
                               border: '1.5px solid #6366F1',
                               borderRadius: 16,
                               padding: '3px 10px',
-                              fontSize: 11,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 800,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -781,11 +781,11 @@ export default function AdminRequestsManagementPage() {
                           <span
                             style={{
                               backgroundColor: '#F1F5F9',
-                              color: '#475569',
+                              color: 'var(--text-secondary)',
                               border: '1.5px solid #94A3B8',
                               borderRadius: 16,
                               padding: '3px 10px',
-                              fontSize: 11,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 700,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -798,11 +798,11 @@ export default function AdminRequestsManagementPage() {
                           <span
                             style={{
                               backgroundColor: '#FEE2E2',
-                              color: '#991B1B',
+                              color: 'var(--text-error)',
                               border: '1.5px solid #EF4444',
                               borderRadius: 16,
                               padding: '3px 10px',
-                              fontSize: 11,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 800,
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -824,13 +824,13 @@ export default function AdminRequestsManagementPage() {
                               setHistoryModalOpen(true);
                             }}
                             style={{
-                              fontSize: 12,
+                              fontSize: 'var(--type-helper)',
                               fontWeight: 600,
                               padding: '6px 10px',
                               borderRadius: 8,
                               border: '1px solid #CBD5E1',
                               backgroundColor: '#FFFFFF',
-                              color: '#334155',
+                              color: 'var(--text-primary)',
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -853,7 +853,7 @@ export default function AdminRequestsManagementPage() {
                                 disabled={executingId === req.id || lockedByEffectiveDate}
                                 title={lockedByEffectiveDate ? `Chỉ được áp dụng chuyển lớp từ ngày hiệu lực ${formatDDMMYYYY(req.classTransfer?.effectiveDate)}` : undefined}
                                 style={{
-                                  fontSize: 12,
+                                  fontSize: 'var(--type-helper)',
                                   fontWeight: 700,
                                   padding: '6px 11px',
                                   borderRadius: 8,
@@ -890,13 +890,13 @@ export default function AdminRequestsManagementPage() {
                                 }
                               }}
                               style={{
-                                fontSize: 12,
+                                fontSize: 'var(--type-helper)',
                                 fontWeight: 700,
                                 padding: '6px 11px',
                                 borderRadius: 8,
                                 borderColor: '#F59E0B',
                                 backgroundColor: '#FFFBEB',
-                                color: '#B45309',
+                                color: 'var(--text-warning)',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 5,
@@ -919,7 +919,7 @@ export default function AdminRequestsManagementPage() {
                                 }
                               }}
                               style={{
-                                fontSize: 12,
+                                fontSize: 'var(--type-helper)',
                                 fontWeight: 700,
                                 padding: '6px 11px',
                                 borderRadius: 8,
@@ -940,7 +940,7 @@ export default function AdminRequestsManagementPage() {
                               className="btn btn--outline"
                               onClick={() => handleDownloadDoc(req)}
                               style={{
-                                fontSize: 12,
+                                fontSize: 'var(--type-helper)',
                                 fontWeight: 700,
                                 padding: '6px 11px',
                                 borderRadius: 8,
@@ -965,12 +965,12 @@ export default function AdminRequestsManagementPage() {
                                   setDocModalOpen(true);
                                 }
                               }}
-                              style={{ fontSize: 12, fontWeight: 600, padding: '6px 11px', borderRadius: 8, color: '#6B21A8', whiteSpace: 'nowrap' }}
+                              style={{ fontSize: 'var(--type-helper)', fontWeight: 600, padding: '6px 11px', borderRadius: 8, color: 'var(--text-link)', whiteSpace: 'nowrap' }}
                             >
                               Xem đề xuất
                             </button>
                           ) : (
-                            <span style={{ fontSize: 12, color: '#94A3B8', whiteSpace: 'nowrap' }}>Đã đóng hồ sơ</span>
+                            <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Đã đóng hồ sơ</span>
                           )}
                         </div>
                       </td>

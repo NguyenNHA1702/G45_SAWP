@@ -136,7 +136,7 @@ export const AssignStudentsModal: React.FC<AssignStudentsModalProps> = ({
           className={`banner ${
             selectedIds.length > availableSpots ? 'banner--danger' : 'banner--info'
           }`}
-          style={{ fontSize: 'var(--fs-sm)' }}
+          style={{ fontSize: 'var(--type-helper)' }}
         >
           {selectedIds.length > availableSpots ? (
             <>
@@ -185,7 +185,7 @@ export const AssignStudentsModal: React.FC<AssignStudentsModalProps> = ({
         ) : eligibleStudents.length === 0 ? (
           <div className="card empty-state" style={{ padding: 24, textAlign: 'center' }}>
             <Users size={36} color="var(--color-muted-fg)" style={{ margin: '0 auto 8px' }} />
-            <p style={{ margin: 0, color: 'var(--color-muted-fg)' }}>
+            <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
               Không có học sinh nào chưa được phân lớp (hoặc không tìm thấy kết quả phù hợp).
             </p>
           </div>

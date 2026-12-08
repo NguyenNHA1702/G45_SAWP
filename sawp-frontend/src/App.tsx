@@ -12,6 +12,9 @@ import ChildAttendancePage from './pages/ParentPortal/ChildAttendancePage';
 import MealHeadcountPage from './pages/ServiceStaffPortal/MealHeadcountPage';
 import StudentsPage from './pages/OfficeStaffPortal/StudentsPage';
 import ClassesPage from './pages/OfficeStaffPortal/ClassesPage';
+import ClassImportPage from './pages/OfficeStaffPortal/ClassImportPage';
+import { StudentCreatePage, StudentDetailPage, StudentImportPage } from './pages/OfficeStaffPortal/StudentFormPages';
+import StaffImportPage from './pages/AdminPortal/StaffImportPage';
 import LeaveRequestPage from './pages/ParentPortal/LeaveRequestPage';
 import LeaveApprovalPage from './pages/TeacherPortal/LeaveApprovalPage';
 import HomeroomRosterPage from './pages/TeacherPortal/HomeroomRosterPage';
@@ -229,6 +232,38 @@ export default function App() {
             }
           />
           <Route
+            path="/students/new"
+            element={
+              <RequireRole roles={['OfficeStaff']}>
+                <StudentCreatePage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/students/import"
+            element={
+              <RequireRole roles={['OfficeStaff']}>
+                <StudentImportPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/students/:studentId"
+            element={
+              <RequireRole roles={['OfficeStaff', 'SchoolBoard']}>
+                <StudentDetailPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/classes/import"
+            element={
+              <RequireRole roles={['OfficeStaff']}>
+                <ClassImportPage />
+              </RequireRole>
+            }
+          />
+          <Route
             path="/classes"
             element={
               <RequireRole roles={['OfficeStaff', 'SchoolBoard']}>
@@ -289,6 +324,14 @@ export default function App() {
             element={
               <RequireRole roles={['Admin']}>
                 <UsersManagementPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/users/import"
+            element={
+              <RequireRole roles={['Admin']}>
+                <StaffImportPage />
               </RequireRole>
             }
           />

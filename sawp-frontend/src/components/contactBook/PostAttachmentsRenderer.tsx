@@ -66,7 +66,7 @@ function ProtectedImage({ fileUrl, fileName }: { fileUrl: string; fileName?: str
             padding: 0,
             cursor: 'pointer',
             fontWeight: 600,
-            color: '#2563EB',
+            color: 'var(--text-link)',
             wordBreak: 'break-all',
             textAlign: 'left',
           }}
@@ -85,8 +85,8 @@ function ProtectedImage({ fileUrl, fileName }: { fileUrl: string; fileName?: str
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: 'var(--color-muted-fg)',
-          fontSize: '0.85rem',
+          color: 'var(--text-secondary)',
+          fontSize: 'var(--type-helper)',
         }}
       >
         Đang tải ảnh...
@@ -162,8 +162,8 @@ export function PostAttachmentsRenderer({ attachments }: PostAttachmentsRenderer
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   background: '#1E293B',
-                  color: '#F8FAFC',
-                  fontSize: '0.8rem',
+                  color: 'var(--text-inverse)',
+                  fontSize: 'var(--type-helper)',
                 }}
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
@@ -173,7 +173,7 @@ export function PostAttachmentsRenderer({ attachments }: PostAttachmentsRenderer
                   href={att.fileUrl}
                   target="_blank"
                   rel="noreferrer"
-                  style={{ color: '#93C5FD', display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none' }}
+                  style={{ color: 'var(--text-inverse)', display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'underline' }}
                 >
                   Mở tab mới <ExternalLink size={12} />
                 </a>
@@ -241,9 +241,9 @@ export function PostAttachmentsRenderer({ attachments }: PostAttachmentsRenderer
             <div style={{ flex: 1, minWidth: 0 }}>
               <div
                 style={{
-                  fontSize: '0.72rem',
+                  fontSize: 'var(--type-helper)',
                   fontWeight: 700,
-                  color: 'var(--color-muted-fg)',
+                  color: 'var(--text-secondary)',
                   textTransform: 'uppercase',
                 }}
               >
@@ -258,8 +258,8 @@ export function PostAttachmentsRenderer({ attachments }: PostAttachmentsRenderer
                   padding: 0,
                   cursor: 'pointer',
                   fontWeight: 600,
-                  fontSize: '0.85rem',
-                  color: '#1E293B',
+                  fontSize: 'var(--type-helper)',
+                  color: 'var(--text-primary)',
                   textAlign: 'left',
                   display: 'block',
                   width: '100%',
@@ -276,7 +276,7 @@ export function PostAttachmentsRenderer({ attachments }: PostAttachmentsRenderer
               type="button"
               onClick={() => openProtectedFile(att.fileUrl, true, att.fileName)}
               className="btn btn--outline btn--sm"
-              style={{ flexShrink: 0, padding: '4px 10px', fontSize: '0.75rem' }}
+              style={{ flexShrink: 0, padding: '4px 10px', fontSize: 'var(--type-helper)' }}
             >
               Mở / Tải
             </button>

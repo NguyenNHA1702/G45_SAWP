@@ -72,7 +72,7 @@ function renderLunchBadge(e: AttendanceSheetEntry) {
         style={{
           fontWeight: 600,
           background: '#F1F5F9',
-          color: '#475569',
+          color: 'var(--text-secondary)',
         }}
         title={
           e.lunchCancelledBy === LUNCH_CANCELLATION_SOURCE.Leave
@@ -84,7 +84,7 @@ function renderLunchBadge(e: AttendanceSheetEntry) {
       </span>
     );
   }
-  return <span style={{ color: 'var(--color-muted-fg)' }}>—</span>;
+  return <span style={{ color: 'var(--text-secondary)' }}>—</span>;
 }
 
 export function AttendanceRosterTable({
@@ -114,7 +114,7 @@ export function AttendanceRosterTable({
         }}
       >
         <div style={{ overflowX: 'auto' }}>
-        <table className="table roster-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+        <table className="table roster-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
           <thead>
             <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
               <th scope="col" style={{ padding: '10px 6px', textAlign: 'center', width: 34, fontWeight: 800 }}>#</th>
@@ -153,17 +153,17 @@ export function AttendanceRosterTable({
                           display: 'grid',
                           placeItems: 'center',
                           fontWeight: 700,
-                          fontSize: '0.78rem',
+                          fontSize: 'var(--type-helper)',
                           background: '#EDE9FE',
-                          color: '#5B21B6',
+                          color: 'var(--text-link)',
                           flexShrink: 0,
                         }}
                       >
                         {initials(e.fullName)}
                       </span>
                       <div style={{ minWidth: 0 }}>
-                        <strong style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>{e.fullName}</strong>
-                        <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 600 }}>{e.studentCode}</span>
+                        <strong style={{ display: 'block', fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>{e.fullName}</strong>
+                        <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>{e.studentCode}</span>
                       </div>
                     </div>
                   </td>
@@ -191,7 +191,7 @@ export function AttendanceRosterTable({
                       style={{
                         borderRadius: 'var(--radius-sm)',
                         border: '1.5px solid var(--color-input-border)',
-                        fontSize: 'var(--fs-xs)',
+                        fontSize: 'var(--type-helper)',
                         padding: '6px 8px',
                         width: '100%',
                       }}
@@ -218,7 +218,7 @@ export function AttendanceRosterTable({
                           Sửa
                         </button>
                       ) : (
-                        <span style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>—</span>
+                        <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>—</span>
                       )}
                     </td>
                   )}
@@ -236,7 +236,7 @@ export function AttendanceRosterTable({
                             style={{
                               borderRadius: 'var(--radius-full)',
                               fontWeight: 600,
-                              fontSize: 'var(--fs-xs)',
+                              fontSize: 'var(--type-helper)',
                               padding: '4px 10px',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -248,7 +248,7 @@ export function AttendanceRosterTable({
                           </button>
                         </div>
                       ) : (
-                        <span style={{ color: 'var(--color-muted-fg)' }}>—</span>
+                        <span style={{ color: 'var(--text-secondary)' }}>—</span>
                       )}
                     </td>
                   )}
@@ -277,10 +277,10 @@ export function AttendanceRosterTable({
                   {initials(e.fullName)}
                 </span>
                 <div style={{ minWidth: 0 }}>
-                  <strong style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--color-fg)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <strong style={{ display: 'block', fontSize: 'var(--type-helper)', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {e.fullName}
                   </strong>
-                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 600 }}>
+                  <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                     {e.studentCode}
                   </span>
                 </div>
@@ -311,7 +311,7 @@ export function AttendanceRosterTable({
                 style={{
                   borderRadius: 'var(--radius-sm)',
                   border: '1.5px solid var(--color-input-border)',
-                  fontSize: 'var(--fs-xs)',
+                  fontSize: 'var(--type-helper)',
                   padding: '6px 10px',
                   flex: 1,
                 }}

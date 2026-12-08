@@ -105,7 +105,7 @@ export default function BroadcastNotificationsPage() {
             <Megaphone size={13} /> Thông báo nhà trường
           </span>
           <h1 style={{ margin: '4px 0' }}>Phát Thông báo Chung</h1>
-          <p style={{ margin: 0, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
             Gửi thông báo trực tiếp tới chuông thông báo của toàn trường, theo vai trò, khối hoặc lớp học.
           </p>
         </div>
@@ -117,7 +117,7 @@ export default function BroadcastNotificationsPage() {
             <BellRing size={18} color="var(--color-accent)" /> Soạn thông báo mới
           </h3>
 
-          <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+          <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
             Đối tượng nhận
             <CustomSelect
               className="input"
@@ -133,7 +133,7 @@ export default function BroadcastNotificationsPage() {
           </label>
 
           {targetScope === 'Role' && (
-            <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+            <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
               Chọn vai trò
               <CustomSelect className="input" style={{ width: '100%', marginTop: 4 }} value={targetRole} onChange={(e) => setTargetRole(e.target.value)}>
                 {ROLE_OPTIONS.map((r) => (
@@ -144,7 +144,7 @@ export default function BroadcastNotificationsPage() {
           )}
 
           {targetScope === 'Grade' && (
-            <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+            <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
               Chọn khối học
               <CustomSelect className="input" style={{ width: '100%', marginTop: 4 }} value={grade} onChange={(e) => setGrade(Number(e.target.value))}>
                 {[1, 2, 3, 4, 5].map((g) => (
@@ -155,7 +155,7 @@ export default function BroadcastNotificationsPage() {
           )}
 
           {targetScope === 'Class' && (
-            <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+            <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
               Chọn lớp học
               <CustomSelect
                 className="input"
@@ -172,7 +172,7 @@ export default function BroadcastNotificationsPage() {
             </label>
           )}
 
-          <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+          <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
             Tiêu đề thông báo *
             <input
               type="text"
@@ -186,7 +186,7 @@ export default function BroadcastNotificationsPage() {
             />
           </label>
 
-          <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+          <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
             Nội dung thông báo (5–450 ký tự) *
             <textarea
               className="input"
@@ -198,12 +198,12 @@ export default function BroadcastNotificationsPage() {
               onChange={(e) => setContent(e.target.value)}
               required
             />
-            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginTop: 4 }}>
+            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
               {content.length}/450 ký tự
             </div>
           </label>
 
-          <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>
+          <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
             Đường dẫn điều hướng khi bấm vào thông báo
             <input
               type="text"
@@ -227,7 +227,7 @@ export default function BroadcastNotificationsPage() {
           {loadingHistory ? (
             <div style={{ padding: 24, textAlign: 'center' }}>Đang tải lịch sử...</div>
           ) : history.length === 0 ? (
-            <div style={{ padding: 24, textAlign: 'center', color: 'var(--color-muted-fg)' }}>
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-secondary)' }}>
               Chưa có thông báo chung nào được phát từ cổng nhà trường.
             </div>
           ) : (
@@ -243,13 +243,13 @@ export default function BroadcastNotificationsPage() {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <strong style={{ fontSize: 'var(--fs-sm)' }}>{h.title}</strong>
+                    <strong style={{ fontSize: 'var(--type-helper)' }}>{h.title}</strong>
                     <span className="badge badge--mint" style={{ whiteSpace: 'nowrap' }}>
                       <CheckCircle2 size={12} /> Đã đọc: {h.readCount}/{h.recipientCount}
                     </span>
                   </div>
-                  <p style={{ margin: '0 0 6px', fontSize: 'var(--fs-xs)', color: '#475569' }}>{h.content}</p>
-                  <div style={{ fontSize: 11, color: 'var(--color-muted-fg)' }}>
+                  <p style={{ margin: '0 0 6px', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>{h.content}</p>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                     Thời gian phát: {formatDDMMYYYYHHMM(h.sentAt)}
                   </div>
                 </div>

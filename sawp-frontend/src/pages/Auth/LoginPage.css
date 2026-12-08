@@ -1,10 +1,14 @@
 .login-page {
   min-height: 100vh;
   display: grid;
+  /* minmax(0, 1fr): the column is the screen width, never the width of the content; without it the card grew to its
+     440 px maximum on a 360 px phone and was cut off on the right */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: var(--space-4);
   position: relative;
-  overflow: hidden;
+  /* Only the decorative shapes may be clipped; clip sideways only, so a tall card still scrolls */
+  overflow-x: clip;
 }
 
 .login-decor-circle {
@@ -25,6 +29,7 @@
 .login-card {
   width: 100%;
   max-width: 440px;
+  min-width: 0;
   padding: var(--space-7) var(--space-6) var(--space-6);
   z-index: 1;
 }
@@ -43,14 +48,14 @@
 }
 
 .login-desc {
-  font-size: var(--fs-sm);
-  color: var(--color-muted-fg);
+  font-size: var(--type-helper);
+  color: var(--text-secondary);
   margin: 0;
 }
 
 .login-banner {
   margin-bottom: var(--space-4);
-  font-size: var(--fs-sm);
+  font-size: var(--type-helper);
 }
 
 .login-form {
@@ -79,9 +84,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--fs-xs);
+  font-size: var(--type-helper);
   font-weight: 700;
-  color: var(--color-fg);
+  color: var(--text-primary);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin-bottom: var(--space-2);
@@ -89,7 +94,8 @@
 
 .demo-accounts-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  /* minmax(0, 1fr) lets a long email wrap inside its column instead of widening the grid */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
@@ -104,6 +110,7 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
   text-align: left;
+  min-width: 0;
   transition: transform var(--dur) var(--ease-bounce), box-shadow var(--dur) var(--ease-bounce), border-color 150ms;
 }
 
@@ -115,9 +122,12 @@
 
 .demo-email {
   font-family: var(--mono);
-  font-size: var(--fs-xs);
+  font-size: var(--type-helper);
   font-weight: 700;
-  color: var(--color-fg);
+  color: var(--text-primary);
+  /* An email has no spaces: allow a break anywhere so it never pushes the chip wider than its column */
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 /* ===================================================================== */
 
@@ -129,8 +139,25 @@
 }
 
 .login-note {
-  font-size: var(--fs-xs);
-  color: var(--color-muted-fg);
+  font-size: var(--type-helper);
+  color: var(--text-secondary);
   margin: 0;
   line-height: 1.5;
+}
+
+/* Small phones (up to 480 px, e.g. 360 x 740): less padding, one demo account per row */
+@media (max-width: 480px) {
+  .login-page {
+    /* The card's floating icon sits 20 px above the card: keep room for it at the top */
+    padding: var(--space-6) var(--space-3) var(--space-3);
+  }
+  .login-card {
+    padding: var(--space-6) var(--space-4) var(--space-4);
+  }
+  .demo-accounts-box {
+    padding: var(--space-3);
+  }
+  .demo-accounts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

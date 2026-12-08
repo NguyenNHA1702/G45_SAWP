@@ -265,7 +265,7 @@ export default function AccountRequestsPage() {
     <div className="container pop-in" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <header>
         <h1 style={{ margin: '0 0 4px' }}>Yêu cầu cấp tài khoản phụ huynh</h1>
-        <p style={{ margin: 0, color: 'var(--color-muted-fg)' }}>
+        <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
           Tài khoản phụ huynh chỉ được tạo từ hồ sơ người giám hộ có email, sau khi Quản trị viên duyệt yêu cầu.
         </p>
       </header>
@@ -331,7 +331,7 @@ export default function AccountRequestsPage() {
                           title={stripSpecCodes(g.checkMessage)}
                           style={{
                             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                            maxWidth: 260, fontSize: 'var(--fs-sm)', color: '#B45309', lineHeight: 1.4,
+                            maxWidth: 260, fontSize: 'var(--type-helper)', color: 'var(--text-warning)', lineHeight: 1.4,
                           }}
                         >
                           {stripSpecCodes(g.checkMessage)}
@@ -357,21 +357,21 @@ export default function AccountRequestsPage() {
                       onChange={(e) => setSelected(e.target.checked ? [...selected, g.guardianId] : selected.filter((x) => x !== g.guardianId))}
                       style={{ flexShrink: 0 }}
                     />
-                    <strong style={{ fontSize: 'var(--fs-base)', wordBreak: 'break-word' }}>{g.fullName}</strong>
+                    <strong style={{ fontSize: 'var(--type-body)', wordBreak: 'break-word' }}>{g.fullName}</strong>
                   </label>
                   {g.canRequest && <span className="badge badge--mint" style={{ flexShrink: 0 }}>Đủ điều kiện</span>}
                 </div>
-                <div style={{ fontSize: 'var(--fs-sm)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div style={{ fontSize: 'var(--type-helper)', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <div style={{ wordBreak: 'break-all' }}><strong>Email:</strong> {g.email || '—'}</div>
                   <div><strong>Học sinh:</strong> {g.students.join(', ') || '—'}</div>
                   {!g.canRequest && g.checkMessage && (
-                    <div style={{ fontSize: 'var(--fs-xs)', color: '#B45309' }}><strong>Kiểm tra:</strong> {stripSpecCodes(g.checkMessage)}</div>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)' }}><strong>Kiểm tra:</strong> {stripSpecCodes(g.checkMessage)}</div>
                   )}
                 </div>
               </div>
             ))}
             {guardians.length === 0 && (
-              <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--color-muted-fg)' }}>
+              <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
                 Không có hồ sơ người giám hộ nào chưa có tài khoản.
               </div>
             )}
@@ -420,7 +420,7 @@ export default function AccountRequestsPage() {
                         // A short status pill; the rule text wraps under it instead of stretching the cell.
                         <div style={{ maxWidth: 300 }}>
                           <span className="badge badge--pink">Cần sửa</span>
-                          <div title={stripSpecCodes(r.message)} style={{ marginTop: 4, fontSize: 'var(--fs-sm)', lineHeight: 1.4, whiteSpace: 'normal' }}>
+                          <div title={stripSpecCodes(r.message)} style={{ marginTop: 4, fontSize: 'var(--type-helper)', lineHeight: 1.4, whiteSpace: 'normal' }}>
                             {stripSpecCodes(r.message)}
                           </div>
                         </div>
@@ -438,7 +438,7 @@ export default function AccountRequestsPage() {
               </tbody>
             </table>
           </div>
-          <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+          <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
             Khi gửi, các dòng không hợp lệ sẽ không được đưa vào yêu cầu.
           </p>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -475,8 +475,8 @@ export default function AccountRequestsPage() {
               <div key={r.id} className="mobile-item-card" style={{ cursor: 'pointer' }} onClick={() => openDetail(r.id)}>
                 <div className="mobile-item-card__head">
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 700 }}>#{r.id}</div>
-                    <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', wordBreak: 'break-word' }}>{r.title}</div>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 700 }}>#{r.id}</div>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', wordBreak: 'break-word' }}>{r.title}</div>
                   </div>
                   <span className={REQUEST_STATUS[r.status].badge} style={{ flexShrink: 0 }}>{REQUEST_STATUS[r.status].label}</span>
                 </div>
@@ -485,13 +485,13 @@ export default function AccountRequestsPage() {
                   <span>•</span>
                   <span>{formatViDateTime(r.submittedAt ?? r.createdAt)}</span>
                 </div>
-                <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   Số dòng: <strong>{r.totalRows}</strong> ({r.createdRows} đã tạo, {r.rejectedRows + r.failedRows} từ chối/lỗi)
                 </div>
               </div>
             ))}
             {mine.length === 0 && (
-              <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--color-muted-fg)' }}>
+              <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
                 Chưa có yêu cầu nào.
               </div>
             )}
@@ -514,7 +514,7 @@ export default function AccountRequestsPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
             <div>
               <h2 style={{ margin: 0 }}>#{detail.id} {detail.title}</h2>
-              <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 {REASON_LABEL[detail.reason]}{detail.followsUpRequestId ? ` • Gửi lại từ yêu cầu #${detail.followsUpRequestId}` : ''}
               </div>
             </div>
@@ -570,7 +570,7 @@ export default function AccountRequestsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 'var(--fs-md)' }}>Phụ huynh đã có tài khoản</h2>
+              <h2 style={{ margin: 0, fontSize: 'var(--type-heading-2)' }}>Phụ huynh đã có tài khoản</h2>
               <form
                 style={{ display: 'flex', gap: 8 }}
                 onSubmit={(e) => {
@@ -580,7 +580,7 @@ export default function AccountRequestsPage() {
                 }}
               >
                 <div style={{ position: 'relative' }}>
-                  <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted-fg)' }} />
+                  <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
                   <input
                     className="input"
                     style={{ paddingLeft: 30, minWidth: 240 }}
@@ -693,7 +693,7 @@ export default function AccountRequestsPage() {
           </section>
 
           <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <h2 style={{ margin: 0, fontSize: 'var(--fs-md)' }}>Yêu cầu đổi email tôi đã gửi</h2>
+            <h2 style={{ margin: 0, fontSize: 'var(--type-heading-2)' }}>Yêu cầu đổi email tôi đã gửi</h2>
             <div className="data-table-wrapper">
               <table className="data-table">
                 <thead>
@@ -707,7 +707,7 @@ export default function AccountRequestsPage() {
                       <td>{r.reason}</td>
                       <td>
                         <span className={EMAIL_CHANGE_STATUS[r.status].badge}>{EMAIL_CHANGE_STATUS[r.status].label}</span>
-                        {r.reviewNote && <div style={{ fontSize: 'var(--fs-xs)', marginTop: 2 }}>{r.reviewNote}</div>}
+                        {r.reviewNote && <div style={{ fontSize: 'var(--type-helper)', marginTop: 2 }}>{r.reviewNote}</div>}
                       </td>
                       <td>
                         {(r.status === 'Approved' || r.status === 'EmailFailed') && (

@@ -602,12 +602,8 @@ export const SYSTEM_MESSAGES = {
     context: "Student age does not match the grade",
     content: "Độ tuổi của học sinh ({tuổi} tuổi) không phù hợp với Khối {khối} (yêu cầu từ {tuổi tối thiểu} đến {tuổi tối đa} tuổi).",
   },
-  MSG100: {
-    code: "MSG100",
-    messageType: "Toast (Error)",
-    context: "Selected class is full (student create/update)",
-    content: "Lớp {tên lớp} đã đủ sĩ số ({số hiện có}/{sĩ số tối đa}). Vui lòng chọn lớp khác hoặc chọn 'Chưa xếp lớp'.",
-  },
+  // MSG100 (class full on student create or update) is retired: a student is created and updated without a class
+  // (OVR-18). The id is not reused.
   MSG101: {
     code: "MSG101",
     messageType: "Inline / Toast (Error)",

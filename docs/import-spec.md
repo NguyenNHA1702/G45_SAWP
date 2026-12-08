@@ -132,6 +132,7 @@ proposes to replace it with two imports; the column rules below carry over.
 | IMP-S18 | The import places no student in a class; placement is UC-69. | BR-70 | Built |
 | IMP-S19 | *Withdrawn* – students are not tied to a school year; the check only applies to a year id the dialog never sends. | – | Withdrawn |
 | IMP-S20 | Name capitalisation: each word starts with a capital letter, the rest lower case; a row that breaks it is an error whose message gives the suggested form ("Nguyễn Văn An"). Never capitalised silently (IMP-G01). | OVR-17 (D7) | Built |
+| IMP-S21 | Name capitalisation option ("Tự động chuẩn hóa viết hoa họ tên", off by default): when the user ticks it before choosing the file, SAWP re-cases every student and guardian name that breaks only the capital-letter rule, checks the file as usual and returns the **whole file** for review instead of a preview. Each re-cased cell is light blue (`#DBEAFE`, red wins when the cell still has an error) and its row's "Kết quả" says "from 'old' to 'new'". Names with another error are left as typed. Nothing is stored; the user reviews the file, fixes any other error and imports it again with the option off. This is the one case where SAWP writes a changed value, and only into a file the user reviews (IMP-G01 still holds for the import itself). `POST /api/students/import/normalize-names`. | OVR-17 option, user 08/12/2026 | Built |
 
 ## 5. Student age (proposed)
 

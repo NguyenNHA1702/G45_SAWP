@@ -803,7 +803,7 @@ export function MainLayout() {
                         background: 'var(--color-muted)',
                       }}
                     >
-                      <strong style={{ fontSize: 'var(--fs-sm)' }}>Thông báo</strong>
+                      <strong style={{ fontSize: 'var(--type-helper)' }}>Thông báo</strong>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         {unreadCount > 0 && (
                           <button
@@ -816,7 +816,7 @@ export function MainLayout() {
                               cursor: 'pointer',
                               fontSize: 'var(--type-min)',
                               fontWeight: 700,
-                              color: '#6D28D9',
+                              color: 'var(--text-link)',
                               textDecoration: 'underline',
                             }}
                           >
@@ -834,8 +834,8 @@ export function MainLayout() {
                         style={{
                           padding: 24,
                           textAlign: 'center',
-                          color: 'var(--color-muted-fg)',
-                          fontSize: 'var(--fs-sm)',
+                          color: 'var(--text-secondary)',
+                          fontSize: 'var(--type-helper)',
                         }}
                       >
                         Không có thông báo nào.
@@ -862,17 +862,17 @@ export function MainLayout() {
                           >
                             <span
                               style={{
-                                fontSize: 'var(--fs-xs)',
+                                fontSize: 'var(--type-helper)',
                                 fontWeight: n.isRead ? 600 : 800,
-                                color: 'var(--color-fg)',
+                                color: 'var(--text-primary)',
                               }}
                             >
                               {n.title}
                             </span>
                             <span
                               style={{
-                                fontSize: 'var(--fs-xs)',
-                                color: 'var(--color-muted-fg)',
+                                fontSize: 'var(--type-helper)',
+                                color: 'var(--text-secondary)',
                                 lineHeight: 1.3,
                               }}
                             >
@@ -881,7 +881,7 @@ export function MainLayout() {
                             <span
                               style={{
                                 fontSize: 'var(--type-min)',
-                                color: 'var(--color-muted-fg)',
+                                color: 'var(--text-secondary)',
                                 marginTop: 2,
                               }}
                             >

@@ -16,13 +16,9 @@ import toast from 'react-hot-toast';
 import { studentApi } from '../../services/implementations/studentApi';
 import { classApi } from '../../services/implementations/classApi';
 import { getAuthUser } from '../../services/apiClient';
-import { CreateStudentModal } from '../../components/students/CreateStudentModal';
-import { DuplicateResolveModal } from '../../components/students/DuplicateResolveModal';
-import { ExcelImportModal } from '../../components/students/ExcelImportModal';
-import { StudentDetailModal } from '../../components/students/StudentDetailModal';
+import { useNavigate } from 'react-router';
 import { formatDDMMYYYY } from '../../utils/date';
 import type {
-  CreateStudentDto,
   StudentFilterDto,
   StudentProfileDto,
 } from '../../types/student.types';
@@ -54,16 +50,8 @@ export default function StudentsPage() {
       : [];
   const isOfficeStaff = userRoles.some((r) => String(r).toLowerCase() === 'officestaff');
 
-  // Modals state
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [importModalOpen, setImportModalOpen] = useState(false);
-  const [detailModalOpen, setDetailModalOpen] = useState(false);
-  const [selectedStudent, setSelectedStudent] = useState<StudentProfileDto | null>(null);
-
-  // Duplicate resolution state
-  const [duplicateModalOpen, setDuplicateModalOpen] = useState(false);
-  const [pendingStudent, setPendingStudent] = useState<CreateStudentDto | null>(null);
-  const [existingStudent, setExistingStudent] = useState<StudentProfileDto | null>(null);
+  // The create form, the Excel import and the student record are pages of their own (/students/new, …).
+  const navigate = useNavigate();
 
   useEffect(() => {
     loadClasses();
@@ -155,7 +143,7 @@ export default function StudentsPage() {
             <h1 style={{ margin: '4px 0 8px' }}>
               Hồ sơ <span className="squiggle">học sinh</span>
             </h1>
-            <p style={{ color: 'var(--color-muted-fg)', margin: 0 }}>
+            <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
               Quản lý hồ sơ định danh học sinh, nhập danh sách Excel hàng loạt, xử lý trùng lặp và phân lớp.
             </p>
           </div>
@@ -174,14 +162,14 @@ export default function StudentsPage() {
               <button
                 type="button"
                 className="btn btn--secondary btn--sm"
-                onClick={() => setImportModalOpen(true)}
+                onClick={() => navigate('/students/import')}
               >
                 <FileSpreadsheet size={16} color="var(--color-tertiary)" /> Nhập Excel
               </button>
               <button
                 type="button"
                 className="btn btn--primary"
-                onClick={() => setCreateModalOpen(true)}
+                onClick={() => navigate('/students/new')}
               >
                 <UserPlus size={18} /> Thêm học sinh mới
               </button>
@@ -204,10 +192,10 @@ export default function StudentsPage() {
             <Users size={22} color="var(--color-accent)" strokeWidth={2.5} />
           </div>
           <div>
-            <div style={{ fontSize: 'var(--fs-2xl)', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
+            <div style={{ fontSize: 'var(--type-display)', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
               {totalCount}
             </div>
-            <div style={{ fontSize: 'var(--fs-xs)', textTransform: 'uppercase', color: 'var(--color-muted-fg)', fontWeight: 700 }}>
+            <div style={{ fontSize: 'var(--type-helper)', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700 }}>
               Tổng số học sinh
             </div>
           </div>
@@ -218,10 +206,10 @@ export default function StudentsPage() {
             <GraduationCap size={22} color="var(--color-secondary)" strokeWidth={2.5} />
           </div>
           <div>
-            <div style={{ fontSize: 'var(--fs-2xl)', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
+            <div style={{ fontSize: 'var(--type-display)', fontFamily: 'var(--font-heading)', fontWeight: 800 }}>
               {unassignedCount}
             </div>
-            <div style={{ fontSize: 'var(--fs-xs)', textTransform: 'uppercase', color: 'var(--color-muted-fg)', fontWeight: 700 }}>
+            <div style={{ fontSize: 'var(--type-helper)', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700 }}>
               Chưa phân lớp
             </div>
           </div>
@@ -299,13 +287,13 @@ export default function StudentsPage() {
         <div className="card empty-state" style={{ textAlign: 'center', padding: 48 }}>
           <Users size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 12px' }} />
           <h3>Chưa có học sinh nào phù hợp</h3>
-          <p style={{ color: 'var(--color-muted-fg)', maxWidth: 460, margin: '0 auto 16px' }}>
+          <p style={{ color: 'var(--text-secondary)', maxWidth: 460, margin: '0 auto 16px' }}>
             Không tìm thấy học sinh theo điều kiện lọc. Bạn có thể thêm học sinh mới hoặc nhập dữ liệu hàng loạt từ Excel.
           </p>
           <button
             type="button"
             className="btn btn--primary btn--sm"
-            onClick={() => setCreateModalOpen(true)}
+            onClick={() => navigate('/students/new')}
           >
             <Plus size={16} /> Thêm học sinh đầu tiên
           </button>
@@ -320,7 +308,7 @@ export default function StudentsPage() {
                     <span className="badge badge--violet" style={{ fontWeight: 700, marginBottom: 4 }}>
                       {s.studentCode}
                     </span>
-                    <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)' }}>{s.fullName}</div>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--type-body)' }}>{s.fullName}</div>
                   </div>
                   {s.currentClassName ? (
                     <span className="badge badge--mint" style={{ flexShrink: 0 }}>Lớp {s.currentClassName}</span>
@@ -342,10 +330,10 @@ export default function StudentsPage() {
                 </div>
 
                 <div className="mobile-item-card__foot">
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                     {s.primaryGuardianName ? (
                       <>
-                        PH: <strong style={{ color: 'var(--color-fg)' }}>{s.primaryGuardianName}</strong>
+                        PH: <strong style={{ color: 'var(--text-primary)' }}>{s.primaryGuardianName}</strong>
                         {s.primaryGuardianPhone ? ` · ${s.primaryGuardianPhone}` : ''}
                       </>
                     ) : (
@@ -357,8 +345,7 @@ export default function StudentsPage() {
                     className="btn btn--secondary btn--sm"
                     style={{ padding: '6px 12px' }}
                     onClick={() => {
-                      setSelectedStudent(s);
-                      setDetailModalOpen(true);
+                      navigate(`/students/${s.id}`);
                     }}
                   >
                     <Eye size={15} /> Chi tiết
@@ -391,7 +378,7 @@ export default function StudentsPage() {
                     </span>
                   </td>
                   <td>
-                    <strong style={{ fontSize: 'var(--fs-base)' }}>{s.fullName}</strong>
+                    <strong style={{ fontSize: 'var(--type-body)' }}>{s.fullName}</strong>
                   </td>
                   <td>{formatDDMMYYYY(s.dateOfBirth)}</td>
                   <td>{s.gender}</td>
@@ -408,13 +395,13 @@ export default function StudentsPage() {
                       <div>
                         <div>{s.primaryGuardianName}</div>
                         {s.primaryGuardianPhone && (
-                          <small style={{ color: 'var(--color-muted-fg)' }}>
+                          <small style={{ color: 'var(--text-secondary)' }}>
                             {s.primaryGuardianPhone}
                           </small>
                         )}
                       </div>
                     ) : (
-                      <small style={{ color: 'var(--color-muted-fg)' }}>Chưa có</small>
+                      <small style={{ color: 'var(--text-secondary)' }}>Chưa có</small>
                     )}
                   </td>
                   <td style={{ textAlign: 'right' }}>
@@ -423,8 +410,7 @@ export default function StudentsPage() {
                       className="btn btn--secondary btn--sm"
                       style={{ padding: '6px 12px' }}
                       onClick={() => {
-                        setSelectedStudent(s);
-                        setDetailModalOpen(true);
+                        navigate(`/students/${s.id}`);
                       }}
                       title="Xem chi tiết hồ sơ"
                     >
@@ -447,7 +433,7 @@ export default function StudentsPage() {
               padding: '12px 18px',
               borderTop: 'var(--border)',
               background: 'var(--color-muted)',
-              fontSize: 'var(--fs-sm)',
+              fontSize: 'var(--type-helper)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -461,7 +447,7 @@ export default function StudentsPage() {
                   setPageSize(Number(e.target.value));
                   setPageIndex(1);
                 }}
-                style={{ width: 'auto', padding: '4px 8px', fontSize: 13 }}
+                style={{ width: 'auto', padding: '4px 8px', fontSize: 'var(--type-helper)' }}
                 aria-label="Số học sinh mỗi trang"
               >
                 <option value={10}>10 / trang</option>
@@ -495,51 +481,6 @@ export default function StudentsPage() {
         </>
       )}
 
-      {/* Integrated Modals */}
-      <CreateStudentModal
-        open={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
-        classes={classes}
-        onCreated={() => {
-          loadStudents();
-          loadClasses();
-        }}
-        onDuplicateDetected={(pending, existing) => {
-          setPendingStudent(pending);
-          setExistingStudent(existing);
-          setDuplicateModalOpen(true);
-        }}
-      />
-
-      <DuplicateResolveModal
-        open={duplicateModalOpen}
-        onClose={() => setDuplicateModalOpen(false)}
-        pendingStudent={pendingStudent}
-        existingStudent={existingStudent}
-        onResolved={() => {
-          loadStudents();
-          loadClasses();
-        }}
-      />
-
-      <ExcelImportModal
-        open={importModalOpen}
-        onClose={() => setImportModalOpen(false)}
-        onImportCompleted={() => {
-          loadStudents();
-          loadClasses();
-        }}
-      />
-
-      <StudentDetailModal
-        open={detailModalOpen}
-        onClose={() => setDetailModalOpen(false)}
-        student={selectedStudent}
-        onUpdated={() => {
-          loadStudents();
-          loadClasses();
-        }}
-      />
     </div>
   );
 }

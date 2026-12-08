@@ -235,7 +235,7 @@ This section documents all available, pre-implemented methods across the Unit of
 | :--- | :--- | :--- | :--- |
 | `GetStudentProfileAsync` | `int studentId`, `CancellationToken cancellationToken = default` | `Task<ApiResponse<StudentProfileDto>>` | Fetches complete student profile details including class name and enrollment status. |
 | `GetStudentsPagedAsync` | `int pageIndex`, `int pageSize`, `int? classId = null`, `CancellationToken cancellationToken = default` | `Task<ApiResponse<PaginatedResult<StudentProfileDto>>>` | Returns a paginated list of students, optionally filtered by class. |
-| `CreateStudentAsync` | `CreateStudentDto request` (`StudentCode`, `FullName`, `DateOfBirth`, `Gender`, `InitialClassId`), `CancellationToken cancellationToken = default` | `Task<ApiResponse<StudentProfileDto>>` | Registers a new student into the school and assigns them to an initial class. |
+| `CreateStudentAsync` | `CreateStudentDto request` (`StudentCode`, `FullName`, `DateOfBirth`, `Gender`, `ResidentialArea`, the primary guardian), `CancellationToken cancellationToken = default` | `Task<ApiResponse<StudentProfileDto>>` | Registers a new student with no class (OVR-18); placement is done by the class tools of the school year. |
 
 #### `IAttendanceService`
 - **File:** `Services/Interfaces/IAttendanceService.cs`
@@ -834,7 +834,7 @@ The frontend application (`sawp-frontend`) is built with React 19 + TypeScript +
 sawp-frontend/src/
 ├── components/
 │   ├── auth/                     # Authentication modals (ChangePassword)
-│   ├── common/                   # Reusable GeometricModal (pop-in, floating icon, pill badges)
+│   ├── common/                   # GeometricModal: every popup, and the form pages (see docs/ui-guidelines.md)
 │   ├── students/                 # Student Profile modals (Create, DuplicateResolve, ExcelImport, StudentDetail)
 │   ├── classes/                  # Class Placement modals (BatchInit, AssignTeacher, AssignStudents, ClassDetail)
 │   └── parent/                   # Parent modals (LinkChildModal)

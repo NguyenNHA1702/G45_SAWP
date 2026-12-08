@@ -85,7 +85,7 @@ function SummaryCard({ title, value, background }: { title: string; value: numbe
   return (
     <div className="card" style={{ padding: 18, background: background }}>
       <div style={{ fontSize: 'var(--type-label)', fontWeight: 700, color: 'var(--text-primary)' }}>{title}</div>
-      <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 900, color: 'var(--text-primary)', marginTop: 4 }}>{value}</div>
+      <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-primary)', marginTop: 4 }}>{value}</div>
     </div>
   );
 }

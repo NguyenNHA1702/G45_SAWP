@@ -94,7 +94,7 @@ export function DateInput({
           height: 22,
           display: 'grid',
           placeItems: 'center',
-          color: 'var(--color-muted-fg)',
+          color: 'var(--text-secondary)',
         }}
       >
         <Calendar size={16} aria-hidden="true" />

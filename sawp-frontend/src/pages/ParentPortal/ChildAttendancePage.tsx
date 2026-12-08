@@ -39,11 +39,11 @@ export default function ChildAttendancePage() {
       <div className="page-header" style={{ marginBottom: 20 }}>
         <h1>Chuyên cần của con</h1>
         {data && (
-          <p style={{ color: 'var(--color-muted-fg)', marginTop: 4, fontSize: 'var(--fs-base)' }}>
-            Học sinh: <strong style={{ color: 'var(--color-fg)' }}>{data.fullName}</strong> — Lớp: <strong style={{ color: 'var(--color-fg)' }}>{data.className}</strong>
+          <p style={{ color: 'var(--text-secondary)', marginTop: 4, fontSize: 'var(--type-body)' }}>
+            Học sinh: <strong style={{ color: 'var(--text-primary)' }}>{data.fullName}</strong> — Lớp: <strong style={{ color: 'var(--text-primary)' }}>{data.className}</strong>
             {activeChild?.homeroomTeacherName && (
               <>
-                {' '}— GVCN: <strong style={{ color: 'var(--color-fg)' }}>{activeChild.homeroomTeacherName}</strong>
+                {' '}— GVCN: <strong style={{ color: 'var(--text-primary)' }}>{activeChild.homeroomTeacherName}</strong>
                 {activeChild.homeroomTeacherPhone && (
                   <span style={{ marginLeft: 8 }}>
                     <ContactActions phone={activeChild.homeroomTeacherPhone} size="sm" />

@@ -139,7 +139,7 @@ export const CreateSchoolYearModal: React.FC<CreateSchoolYearModalProps> = ({
       maxWidth="md"
     >
       <form noValidate onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div className="banner banner--info" style={{ fontSize: 'var(--fs-sm)' }}>
+        <div className="banner banner--info" style={{ fontSize: 'var(--type-helper)' }}>
           <Sparkles size={18} color="var(--color-tertiary)" style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
             Khởi tạo chu kỳ năm học mới cho nhà trường theo khung kế hoạch của Sở GD&ĐT.
@@ -150,7 +150,7 @@ export const CreateSchoolYearModal: React.FC<CreateSchoolYearModalProps> = ({
         {/* Tên năm học */}
         <div className="field">
           <label className="label">
-            Tên năm học <span style={{ color: 'var(--color-quaternary-fg)' }}>*</span>
+            Tên năm học <span style={{ color: 'var(--text-success)' }}>*</span>
           </label>
           <input
             type="text"
@@ -160,7 +160,7 @@ export const CreateSchoolYearModal: React.FC<CreateSchoolYearModalProps> = ({
             onChange={(e) => setYearName(e.target.value)}
             placeholder="Ví dụ: 2027-2028"
           />
-          <div style={{ fontSize: '0.75rem', color: 'var(--color-muted-fg)', marginTop: 4 }}>
+          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
             Định dạng thông lệ: <strong>YYYY-YYYY</strong> (Ví dụ: 2027-2028)
           </div>
         </div>
@@ -169,7 +169,7 @@ export const CreateSchoolYearModal: React.FC<CreateSchoolYearModalProps> = ({
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <div className="field">
             <label className="label">
-              Ngày bắt đầu năm học <span style={{ color: 'var(--color-quaternary-fg)' }}>*</span>
+              Ngày bắt đầu năm học <span style={{ color: 'var(--text-success)' }}>*</span>
             </label>
             <input
               type="date"
@@ -178,14 +178,14 @@ export const CreateSchoolYearModal: React.FC<CreateSchoolYearModalProps> = ({
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
             />
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-muted-fg)', marginTop: 4 }}>
+            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
               Thường là ngày tựu trường (Tháng 8 hoặc 01/09)
             </div>
           </div>
 
           <div className="field">
             <label className="label">
-              Ngày kết thúc năm học <span style={{ color: 'var(--color-quaternary-fg)' }}>*</span>
+              Ngày kết thúc năm học <span style={{ color: 'var(--text-success)' }}>*</span>
             </label>
             <input
               type="date"
@@ -194,7 +194,7 @@ export const CreateSchoolYearModal: React.FC<CreateSchoolYearModalProps> = ({
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
             />
-            <div style={{ fontSize: '0.75rem', color: 'var(--color-muted-fg)', marginTop: 4 }}>
+            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
               Thường là ngày bế giảng (Cuối tháng 5 năm sau)
             </div>
           </div>
@@ -202,8 +202,8 @@ export const CreateSchoolYearModal: React.FC<CreateSchoolYearModalProps> = ({
           <div
             style={{
               gridColumn: '1 / -1',
-              fontSize: '0.8rem',
-              color: 'var(--color-fg)',
+              fontSize: 'var(--type-helper)',
+              color: 'var(--text-primary)',
               backgroundColor: '#F8FAFC',
               border: '1.5px dashed #CBD5E1',
               padding: '8px 12px',
@@ -226,8 +226,8 @@ export const CreateSchoolYearModal: React.FC<CreateSchoolYearModalProps> = ({
             border: '2px solid #E2E8F0',
             borderRadius: 14,
             padding: '12px 14px',
-            fontSize: '0.8rem',
-            color: 'var(--color-muted-fg)',
+            fontSize: 'var(--type-helper)',
+            color: 'var(--text-secondary)',
             fontWeight: 500,
           }}
         >

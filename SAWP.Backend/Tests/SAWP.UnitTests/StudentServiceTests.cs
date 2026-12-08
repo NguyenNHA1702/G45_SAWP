@@ -420,7 +420,7 @@ public class StudentServiceTests : TestBase
     }
 
     [Fact]
-    public async Task UTCID02_CreateStudent_Success_WithClassAndGuardian()
+    public async Task UTCID02_CreateStudent_Success_WithGuardian_NoClassAssignment()
     {
         // Arrange
         var request = new CreateStudentDto
@@ -429,7 +429,6 @@ public class StudentServiceTests : TestBase
             FullName = "Tran Thi B",
             DateOfBirth = new DateTime(2018, 3, 15),
             Gender = "Nữ",
-            InitialClassId = 1,
             InitialGuardian = new GuardianInputDto
             {
                 Address = "Số 1 Phố Huế, Hà Nội",
@@ -443,22 +442,12 @@ public class StudentServiceTests : TestBase
         StudentRepoMock.Setup(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Student s, CancellationToken _) => { s.Id = 2; return s; });
 
-        var targetClass = new Class
-        {
-            Id = 1,
-            ClassName = "1A",
-            Capacity = 35,
-            ClassAssignments = new List<ClassAssignment>()
-        };
-        ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(1, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(targetClass);
-
         SetupRepository(new List<User>());
         SetupRepository(new List<Role> { new() { Id = 3, Name = UserRoles.Parent.ToString() } });
         SetupRepository(new List<UserRole>());
         SetupRepository(new List<Guardian>());
         SetupRepository(new List<StudentGuardian>());
-        SetupRepository(new List<ClassAssignment>());
+        var classAssignmentRepo = SetupRepository(new List<ClassAssignment>());
 
         StudentRepoMock.Setup(r => r.GetStudentWithProfileAsync(2, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Student { Id = 2, StudentCode = "HS002", FullName = "Tran Thi B", Status = "Active" });
@@ -470,6 +459,16 @@ public class StudentServiceTests : TestBase
         result.Should().NotBeNull();
         result.Success.Should().BeTrue();
         result.Code.Should().Be(SystemMessages.MSG08.Code);
+        // OVR-18: a new student is never placed in a class by the create form
+        classAssignmentRepo.Verify(r => r.AddAsync(It.IsAny<ClassAssignment>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public void OVR18_CreateStudentDto_HasNoClassField()
+    {
+        // OVR-18: the create request carries no class; placement is done by the class tools.
+        var classProperty = typeof(CreateStudentDto).GetProperty("InitialClassId");
+        classProperty.Should().BeNull();
     }
 
     [Fact]
@@ -630,55 +629,6 @@ public class StudentServiceTests : TestBase
         result.Code.Should().Be(SystemMessages.MSG01.Code);
         result.Errors.Should().Contain(e => e.Contains("10 chữ số"));
     }
-
-    [Fact]
-    public async Task UTCID05_CreateStudent_Boundary_ClassAtFullCapacity_StudentCreatedWithoutAssignment()
-    {
-        // Arrange
-        var request = new CreateStudentDto
-        {
-            InitialGuardian = ValidGuardian(),
-            StudentCode = "HS003",
-            FullName = "Le Van C",
-            DateOfBirth = new DateTime(2018, 2, 2),
-            Gender = "Nam",
-            InitialClassId = 1
-        };
-        StudentRepoMock.Setup(r => r.ExistsByStudentCodeAsync("HS003", null, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-        StudentRepoMock.Setup(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Student s, CancellationToken _) => { s.Id = 3; return s; });
-
-        // Class has 35 assignments and capacity 35
-        var fullAssignments = Enumerable.Range(1, 35).Select(i => new ClassAssignment { IsActive = true }).ToList();
-        var fullClass = new Class
-        {
-            Id = 1,
-            Capacity = 35,
-            ClassAssignments = fullAssignments
-        };
-        ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(1, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(fullClass);
-
-        var assignmentRepoMock = SetupRepository(new List<ClassAssignment>());
-
-        StudentRepoMock.Setup(r => r.GetStudentWithProfileAsync(3, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Student { Id = 3, StudentCode = "HS003", FullName = "Le Van C", Status = "Active" });
-
-        // Act
-        var result = await _service.CreateStudentAsync(request, 10);
-
-        // Assert (SC-10: Reject creating student into a full class instead of silently leaving unassigned)
-        result.Should().NotBeNull();
-        result.Success.Should().BeFalse();
-        result.Code.Should().Be(SystemMessages.MSG15.Code);
-        assignmentRepoMock.Verify(r => r.AddAsync(It.IsAny<ClassAssignment>(), It.IsAny<CancellationToken>()), Times.Never);
-        StudentRepoMock.Verify(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    #endregion
-
-    #region Method 04: UpdateStudentAsync (UTCID01 - UTCID03)
 
     [Fact]
     public async Task UTCID01_UpdateStudent_Success_BasicInfo()
@@ -1370,42 +1320,6 @@ public class StudentServiceTests : TestBase
     }
 
     [Fact]
-    public async Task SC10_CreateStudent_FullInitialClass_FailsWithMSG15()
-    {
-        StudentRepoMock.Setup(r => r.ExistsByStudentCodeAsync("HS_FULL_TEST", null, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        var fullClass = new Class
-        {
-            Id = 1,
-            ClassName = "1A",
-            Grade = 1,
-            Capacity = 2,
-            SchoolYear = new SchoolYear { StartDate = new DateTime(2026, 9, 1), YearName = "2026-2027" },
-            ClassAssignments = new List<ClassAssignment> { new() { IsActive = true }, new() { IsActive = true } }
-        };
-        ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(1, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(fullClass);
-
-        var result = await _service.CreateStudentAsync(new CreateStudentDto
-        {
-            InitialGuardian = ValidGuardian(),
-            StudentCode = "HS_FULL_TEST",
-            FullName = "Nguyen Van An",
-            DateOfBirth = new DateTime(2020, 5, 1),
-            Gender = "Nam",
-            InitialClassId = 1
-        });
-
-        result.Success.Should().BeFalse();
-        result.Code.Should().Be(SystemMessages.MSG15.Code);
-    }
-
-    #endregion
-
-    #region Phase 4 Fixes (BUG-STU-01..05, GAP-02)
-
-    [Fact]
     public async Task BUG_STU_01_CreateStudent_EmptyDob_And_1CharName_Fail()
     {
         var emptyDobResult = await _service.CreateStudentAsync(new CreateStudentDto
@@ -1466,67 +1380,7 @@ public class StudentServiceTests : TestBase
     }
 
     [Fact]
-    public async Task BUG_STU_02_CreateStudent_DraftAndArchivedSchoolYearBehavior()
-    {
-        StudentRepoMock.Setup(r => r.ExistsByStudentCodeAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-        StudentRepoMock.Setup(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Student s, CancellationToken _) => { s.Id = 50; return s; });
-        StudentRepoMock.Setup(r => r.GetStudentWithProfileAsync(50, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Student { Id = 50, StudentCode = "HS_DRAFT", FullName = "Nguyen Draft", Status = "Active" });
-        var assignmentRepo = SetupRepository(new List<ClassAssignment>());
-
-        ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(20, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Class
-            {
-                Id = 20,
-                ClassName = "1A",
-                Grade = 1,
-                Capacity = 35,
-                SchoolYear = new SchoolYear { YearName = "2027-2028", Status = SchoolYearStatuses.Draft, StartDate = new DateTime(2027, 9, 1) },
-                ClassAssignments = new List<ClassAssignment>()
-            });
-
-        var draftResult = await _service.CreateStudentAsync(new CreateStudentDto
-        {
-            InitialGuardian = ValidGuardian(),
-            StudentCode = "HS_DRAFT",
-            FullName = "Nguyen Draft",
-            DateOfBirth = new DateTime(2020, 5, 1),
-            Gender = "Nam",
-            InitialClassId = 20
-        }, 10);
-
-        draftResult.Success.Should().BeTrue();
-        assignmentRepo.Verify(r => r.AddAsync(It.Is<ClassAssignment>(ca => ca.ClassId == 20 && ca.IsDraft && !ca.IsActive), It.IsAny<CancellationToken>()), Times.Once);
-
-        ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(21, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Class
-            {
-                Id = 21,
-                ClassName = "1B",
-                Grade = 1,
-                Capacity = 35,
-                SchoolYear = new SchoolYear { YearName = "2024-2025", Status = SchoolYearStatuses.Archived, StartDate = new DateTime(2024, 9, 1) },
-                ClassAssignments = new List<ClassAssignment>()
-            });
-
-        var archivedResult = await _service.CreateStudentAsync(new CreateStudentDto
-        {
-            InitialGuardian = ValidGuardian(),
-            StudentCode = "HS_ARCH",
-            FullName = "Nguyen Arch",
-            DateOfBirth = new DateTime(2018, 5, 1),
-            Gender = "Nam",
-            InitialClassId = 21
-        }, 10);
-
-        archivedResult.Success.Should().BeFalse();
-        archivedResult.Code.Should().Be(SystemMessages.MSG01.Code);
-    }
-
-    [Fact]
-    public async Task BUG_STU_03_ResolveDuplicate_ValidatesNameAndCapacity()
+    public async Task BUG_STU_03_ResolveDuplicate_ValidatesName()
     {
         var existing = new Student { Id = 1, StudentCode = "HS001", FullName = "Old Name", DateOfBirth = new DateTime(2019, 1, 1), Gender = "Nam", Status = "Active" };
         StudentRepoMock.Setup(r => r.GetByStudentCodeAsync("HS001", It.IsAny<CancellationToken>())).ReturnsAsync(existing);
@@ -1538,26 +1392,6 @@ public class StudentServiceTests : TestBase
             ProfileData = new CreateStudentDto { InitialGuardian = ValidGuardian(), FullName = "123Invalid", Gender = "Nam" }
         });
         badName.Success.Should().BeFalse();
-
-        var fullClass = new Class
-        {
-            Id = 30,
-            ClassName = "2A",
-            Grade = 2,
-            Capacity = 1,
-            SchoolYear = new SchoolYear { YearName = "2026-2027", Status = SchoolYearStatuses.Active, StartDate = new DateTime(2026, 9, 1) },
-            ClassAssignments = new List<ClassAssignment> { new() { IsActive = true } }
-        };
-        ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(30, It.IsAny<CancellationToken>())).ReturnsAsync(fullClass);
-
-        var fullResult = await _service.ResolveDuplicateAsync(new ResolveDuplicateStudentDto
-        {
-            StudentCode = "HS001",
-            Action = "Merge",
-            ProfileData = new CreateStudentDto { InitialGuardian = ValidGuardian(), FullName = "Valid Name", DateOfBirth = new DateTime(2019, 1, 1), Gender = "Nam", InitialClassId = 30 }
-        });
-        fullResult.Success.Should().BeFalse();
-        fullResult.Code.Should().Be(SystemMessages.MSG15.Code);
     }
 
     [Fact]

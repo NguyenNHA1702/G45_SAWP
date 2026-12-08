@@ -36,7 +36,7 @@ const errorOf = (err: any, fallback: string): string => {
 };
 
 const cellStyle: React.CSSProperties = { padding: '6px 10px', borderBottom: '1px solid #E2E8F0', textAlign: 'left', verticalAlign: 'top' };
-const headStyle: React.CSSProperties = { ...cellStyle, fontWeight: 800, background: '#F8FAFC', fontSize: '0.75rem', textTransform: 'uppercase' };
+const headStyle: React.CSSProperties = { ...cellStyle, fontWeight: 800, background: '#F8FAFC', fontSize: 'var(--type-helper)', textTransform: 'uppercase' };
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
@@ -225,7 +225,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
     >
       {step === 'select' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <p style={{ margin: 0, fontSize: 'var(--fs-sm)' }}>
+          <p style={{ margin: 0, fontSize: 'var(--type-helper)' }}>
             Chọn tệp Excel (.xlsx) theo mẫu gồm 2 trang tính: <strong>Classes</strong> (lớp và mã giáo viên chủ nhiệm) và{' '}
             <strong>Students</strong> (mã học sinh và lớp được xếp). Việc xếp lớp do nhà trường quyết định; SAWP chỉ ghi nhận
             kết quả vào năm học Bản nháp để rà soát từng lớp trước khi kích hoạt.
@@ -235,7 +235,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
               <Download size={14} /> Tải tệp mẫu
             </button>
           </div>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontWeight: 700, fontSize: 'var(--fs-sm)' }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontWeight: 700, fontSize: 'var(--type-helper)' }}>
             Tệp dữ liệu xếp lớp
             <input
               type="file"
@@ -259,15 +259,15 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} data-testid="class-import-preview">
           {preview.isReimport && (
             <fieldset style={{ border: '2px solid #E2E8F0', borderRadius: 12, padding: '10px 14px' }}>
-              <legend style={{ fontWeight: 800, fontSize: 'var(--fs-sm)' }}>Năm học đã có dữ liệu xếp lớp – cách áp dụng tệp</legend>
-              <label style={{ display: 'flex', gap: 8, fontSize: 'var(--fs-sm)', marginBottom: 6 }}>
+              <legend style={{ fontWeight: 800, fontSize: 'var(--type-helper)' }}>Năm học đã có dữ liệu xếp lớp – cách áp dụng tệp</legend>
+              <label style={{ display: 'flex', gap: 8, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 <input type="radio" name="class-import-mode" checked={mode === 'Merge'} disabled={busy} onChange={() => handleModeChange('Merge')} />
                 <span>
                   <strong>Gộp</strong> – chỉ áp dụng các khác biệt; học sinh có trong tệp được xếp theo tệp, các lớp và học sinh
                   khác giữ nguyên.
                 </span>
               </label>
-              <label style={{ display: 'flex', gap: 8, fontSize: 'var(--fs-sm)' }}>
+              <label style={{ display: 'flex', gap: 8, fontSize: 'var(--type-helper)' }}>
                 <input type="radio" name="class-import-mode" checked={mode === 'Replace'} disabled={busy} onChange={() => handleModeChange('Replace')} />
                 <span>
                   <strong>Thay thế</strong> – bản nháp trở thành đúng như tệp; các thay đổi thủ công sẽ bị mất.
@@ -276,7 +276,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
             </fieldset>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, fontSize: 'var(--fs-sm)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, fontSize: 'var(--type-helper)' }}>
             <div className="card" style={{ padding: 10 }}>
               Trang <strong>Classes</strong>: {preview.validClassRows} dòng hợp lệ, {preview.invalidClassRows} dòng lỗi
             </div>
@@ -295,7 +295,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
           />
 
           {preview.isReimport && diff && (
-            <div data-testid="class-import-diff" style={{ fontSize: 'var(--fs-sm)' }}>
+            <div data-testid="class-import-diff" style={{ fontSize: 'var(--type-helper)' }}>
               <h4 style={{ margin: '0 0 6px' }}>Khác biệt so với bản nháp hiện tại</h4>
               <ul style={{ margin: 0, paddingLeft: 18 }}>
                 <li>Lớp thêm mới: {diff.classesAdded.length ? diff.classesAdded.join(', ') : 'không có'}</li>
@@ -322,7 +322,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
           )}
 
           {preview.warnings.length > 0 && (
-            <div data-testid="class-import-warnings" style={{ border: '2px solid #FCD34D', background: '#FFFBEB', borderRadius: 12, padding: '10px 14px', fontSize: 'var(--fs-sm)' }}>
+            <div data-testid="class-import-warnings" style={{ border: '2px solid #FCD34D', background: '#FFFBEB', borderRadius: 12, padding: '10px 14px', fontSize: 'var(--type-helper)' }}>
               <div style={{ fontWeight: 800, display: 'flex', gap: 6, alignItems: 'center', marginBottom: 4 }}>
                 <AlertTriangle size={16} /> Cảnh báo
               </div>
@@ -337,7 +337,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
           <div>
             <h4 style={{ margin: '0 0 6px' }}>Danh sách lớp sau khi nhập</h4>
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }} data-testid="class-import-classes">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }} data-testid="class-import-classes">
                 <thead>
                   <tr>
                     <th style={headStyle}>Lớp</th>
@@ -376,7 +376,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
             <div>
               <h4 style={{ margin: '0 0 6px' }}>Dòng lỗi – chưa dòng nào được nhập; sửa tệp rồi nhập lại toàn bộ</h4>
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }} data-testid="class-import-errors">
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }} data-testid="class-import-errors">
                   <thead>
                     <tr>
                       <th style={headStyle}>Trang</th>
@@ -391,7 +391,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
                         <td style={cellStyle}>{r.sheet}</td>
                         <td style={cellStyle}>{r.row}</td>
                         <td style={cellStyle}>{r.content}</td>
-                        <td style={{ ...cellStyle, color: '#B91C1C' }}>{r.errors.map((e) => stripSpecCodes(e)).join(' ')}</td>
+                        <td style={{ ...cellStyle, color: 'var(--text-error)' }}>{r.errors.map((e) => stripSpecCodes(e)).join(' ')}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -403,7 +403,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
           {preview.students.some((s) => s.requiresAgeException) && (
             <label
               className="banner banner--warning"
-              style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 'var(--fs-sm)' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 'var(--type-helper)' }}
             >
               <input
                 type="checkbox"
@@ -436,7 +436,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
       )}
 
       {step === 'result' && result && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 'var(--fs-sm)' }} data-testid="class-import-result">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 'var(--type-helper)' }} data-testid="class-import-result">
           <p style={{ margin: 0, fontWeight: 700 }}>{SYSTEM_MESSAGES.MSG48.content}</p>
           <ul style={{ margin: 0, paddingLeft: 18 }}>
             <li>Lớp tạo mới: {result.classesCreated}</li>

@@ -128,7 +128,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
       badgeColor="amber"
       icon={<BookOpen size={22} color="var(--color-fg)" />}
       iconBg="#FEF3C7"
-      maxWidth="xl"
+      maxWidth="full"
     >
       <div className="responsive-split-sidebar">
         {/* Form Thêm / Sửa món */}
@@ -147,7 +147,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 8, borderBottom: '1.5px dashed var(--color-border)' }}>
-            <strong style={{ fontSize: 'var(--fs-sm)', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-heading)' }}>
+            <strong style={{ fontSize: 'var(--type-helper)', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-heading)' }}>
               {editingId ? <Edit3 size={15} color="var(--color-accent)" /> : <PlusCircle size={15} color="var(--color-accent)" />}
               {editingId ? 'Chỉnh sửa món ăn' : 'Thêm món mới'}
             </strong>
@@ -160,9 +160,9 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                   border: '1.5px solid var(--color-fg)',
                   borderRadius: 'var(--radius-full)',
                   padding: '2px 10px',
-                  color: '#E11D48',
+                  color: 'var(--text-error)',
                   fontWeight: 800,
-                  fontSize: 'var(--fs-xs)',
+                  fontSize: 'var(--type-helper)',
                   cursor: 'pointer',
                 }}
               >
@@ -172,7 +172,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
           </div>
 
           <div>
-            <label className="label" style={{ fontSize: 'var(--fs-xs)', marginBottom: 4 }}>TÊN MÓN ĂN *</label>
+            <label className="label" style={{ fontSize: 'var(--type-helper)', marginBottom: 4 }}>TÊN MÓN ĂN *</label>
             <input
               type="text"
               className="input"
@@ -185,7 +185,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
           </div>
 
           <div>
-            <label className="label" style={{ fontSize: 'var(--fs-xs)', marginBottom: 4 }}>NHÓM MÓN</label>
+            <label className="label" style={{ fontSize: 'var(--type-helper)', marginBottom: 4 }}>NHÓM MÓN</label>
             <CustomSelect
               className="select"
               value={category}
@@ -223,7 +223,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                 borderRadius: 6,
                 border: '2px solid var(--color-fg)',
                 background: isActive ? 'var(--color-accent)' : '#FFFFFF',
-                color: '#FFFFFF',
+                color: 'var(--text-inverse)',
                 display: 'grid',
                 placeItems: 'center',
                 flexShrink: 0,
@@ -231,7 +231,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
             >
               {isActive && <Check size={13} strokeWidth={3} />}
             </span>
-            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, color: 'var(--color-fg)' }}>
+            <span style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>
               Đang sử dụng (hiển thị khi lên thực đơn)
             </span>
           </button>
@@ -246,7 +246,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <div style={{ position: 'relative', flex: '1 1 180px' }}>
-              <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted-fg)' }} />
+              <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
               <input
                 type="text"
                 className="input"
@@ -282,7 +282,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                 border: '2px solid var(--color-fg)',
                 background: showInactive ? '#FEF3C7' : '#FFFFFF',
                 boxShadow: '2px 2px 0 0 var(--color-fg)',
-                fontSize: 'var(--fs-xs)',
+                fontSize: 'var(--type-helper)',
                 fontWeight: 800,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
@@ -295,7 +295,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                   borderRadius: 5,
                   border: '2px solid var(--color-fg)',
                   background: showInactive ? 'var(--color-accent)' : '#FFFFFF',
-                  color: '#FFFFFF',
+                  color: 'var(--text-inverse)',
                   display: 'grid',
                   placeItems: 'center',
                 }}
@@ -317,9 +317,9 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
             }}
           >
             {loading ? (
-              <div style={{ padding: 28, textAlign: 'center', color: 'var(--color-muted-fg)', fontWeight: 700 }}>Đang tải danh mục món ăn...</div>
+              <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)', fontWeight: 700 }}>Đang tải danh mục món ăn...</div>
             ) : filteredDishes.length === 0 ? (
-              <div style={{ padding: 28, textAlign: 'center', color: 'var(--color-muted-fg)', fontWeight: 700 }}>Không có món ăn phù hợp.</div>
+              <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)', fontWeight: 700 }}>Không có món ăn phù hợp.</div>
             ) : (
               filteredDishes.map((d) => {
                 const cat = getDishCategoryInfo(d.category);
@@ -340,7 +340,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <UtensilsCrossed size={14} color="var(--color-accent)" style={{ flexShrink: 0 }} />
-                        <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>{d.name}</strong>
+                        <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>{d.name}</strong>
                         {!d.isActive && (
                           <span className="badge badge--pink" style={{ fontSize: 'var(--type-min)' }}>Ngưng dùng</span>
                         )}
@@ -354,7 +354,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                             borderRadius: 'var(--radius-full)',
                             background: '#F1F5F9',
                             border: '1.5px solid var(--color-fg)',
-                            color: 'var(--color-fg)',
+                            color: 'var(--text-primary)',
                           }}
                         >
                           {cat.label}
@@ -387,7 +387,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                           border: '2px solid var(--color-fg)',
                           boxShadow: '2px 2px 0 0 var(--color-fg)',
                           background: '#FFF1F2',
-                          color: '#DC2626',
+                          color: 'var(--text-error)',
                         }}
                       >
                         <Trash2 size={14} />

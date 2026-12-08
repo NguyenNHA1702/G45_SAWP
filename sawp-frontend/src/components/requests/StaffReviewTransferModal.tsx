@@ -190,7 +190,7 @@ export function StaffReviewTransferModal({
       title="Thẩm định Đơn Xin Chuyển Lớp"
       badgeText={request.requestNumber}
       badgeColor="mint"
-      maxWidth="lg"
+      maxWidth="full"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         {/* Thông tin học sinh & Lộ trình chuyển */}
@@ -206,29 +206,29 @@ export function StaffReviewTransferModal({
           }}
         >
           <div>
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#64748B' }}>HỌC SINH ĐỀ NGHỊ:</div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', marginTop: 2 }}>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-secondary)' }}>HỌC SINH ĐỀ NGHỊ:</div>
+            <div style={{ fontSize: 'var(--type-body)', fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
               {request.studentName} ({request.studentCode})
             </div>
-            <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}>
+            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
               Phụ huynh nộp: <strong>{request.requesterName}</strong>
             </div>
-            <div style={{ fontSize: 13, color: '#64748B', marginTop: 2 }}>
+            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
               Ngày nộp: {formatDDMMYYYY(request.submissionDate)}
             </div>
           </div>
 
           <div>
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#64748B' }}>LỘ TRÌNH ĐIỀU CHUYỂN:</div>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-secondary)' }}>LỘ TRÌNH ĐIỀU CHUYỂN:</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
               <span
                 style={{
                   padding: '4px 10px',
                   backgroundColor: '#E2E8F0',
-                  color: '#1E293B',
+                  color: 'var(--text-primary)',
                   borderRadius: 8,
                   fontWeight: 700,
-                  fontSize: 14,
+                  fontSize: 'var(--type-helper)',
                 }}
               >
                 Lớp cũ: {transfer.fromClassName}
@@ -238,10 +238,10 @@ export function StaffReviewTransferModal({
                 style={{
                   padding: '4px 10px',
                   backgroundColor: '#D1FAE5',
-                  color: '#065F46',
+                  color: 'var(--text-success)',
                   borderRadius: 8,
                   fontWeight: 800,
-                  fontSize: 14,
+                  fontSize: 'var(--type-helper)',
                   border: '1.5px solid #059669',
                 }}
               >
@@ -260,9 +260,9 @@ export function StaffReviewTransferModal({
                 borderRadius: 8,
                 backgroundColor: isFull ? '#FEE2E2' : '#DCFCE7',
                 border: isFull ? '1.5px solid #EF4444' : '1.5px solid #22C55E',
-                fontSize: 12,
+                fontSize: 'var(--type-helper)',
                 fontWeight: 700,
-                color: isFull ? '#991B1B' : '#15803D',
+                color: isFull ? 'var(--text-error)' : 'var(--text-success)',
               }}
             >
               <Users size={14} />
@@ -270,9 +270,9 @@ export function StaffReviewTransferModal({
             </div>
 
             {transfer.effectiveDate && (
-              <div style={{ marginTop: 8, fontSize: 13, color: '#1E293B' }}>
+              <div style={{ marginTop: 8, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                 📅 <strong>Thời điểm phụ huynh mong muốn:</strong>{' '}
-                <span style={{ padding: '2px 8px', backgroundColor: '#FEF3C7', color: '#92400E', borderRadius: 6, fontWeight: 700 }}>
+                <span style={{ padding: '2px 8px', backgroundColor: '#FEF3C7', color: 'var(--text-warning)', borderRadius: 6, fontWeight: 700 }}>
                   {formatDDMMYYYY(transfer.effectiveDate)}
                 </span>
               </div>
@@ -289,10 +289,10 @@ export function StaffReviewTransferModal({
             padding: 14,
           }}
         >
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+          <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
             Lý do phụ huynh trình bày:
           </div>
-          <div style={{ fontSize: 14, color: '#1E293B', lineHeight: 1.5 }}>
+          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', lineHeight: 1.5 }}>
             "{transfer.transferReason}"
           </div>
           <AttachmentViewer url={request.attachmentUrl} />
@@ -313,10 +313,10 @@ export function StaffReviewTransferModal({
           >
             <AlertCircle size={22} color="#EA580C" style={{ flexShrink: 0, marginTop: 2 }} />
             <div>
-              <div style={{ fontWeight: 800, color: '#9A3412', fontSize: 13 }}>
+              <div style={{ fontWeight: 800, color: 'var(--text-warning)', fontSize: 'var(--type-helper)' }}>
                 BAN GIÁM HIỆU YÊU CẦU GIÁO VỤ CHỈNH SỬA & TRÌNH LẠI
               </div>
-              <div style={{ fontSize: 13, color: '#7C2D12', marginTop: 4 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)', marginTop: 4 }}>
                 &quot;{request.schoolBoardNotes}&quot;
               </div>
             </div>
@@ -338,10 +338,10 @@ export function StaffReviewTransferModal({
           >
             <AlertCircle size={22} color="#D97706" style={{ flexShrink: 0 }} />
             <div>
-              <div style={{ fontWeight: 800, color: '#B45309', fontSize: 13 }}>
+              <div style={{ fontWeight: 800, color: 'var(--text-warning)', fontSize: 'var(--type-helper)' }}>
                 HỒ SƠ ĐANG CHỜ PHỤ HUYNH BỔ SUNG
               </div>
-              <div style={{ fontSize: 13, color: '#92400E', marginTop: 2 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)', marginTop: 2 }}>
                 Giáo vụ đã gửi yêu cầu bổ sung thông tin. Phụ huynh chưa nộp lại nên bạn <strong>không thể gửi lên Ban Giám Hiệu</strong> lúc này để tránh ghi đè quy trình.
               </div>
             </div>
@@ -359,12 +359,12 @@ export function StaffReviewTransferModal({
               padding: '8px 16px',
               borderRadius: 10,
               fontWeight: 700,
-              fontSize: 13,
+              fontSize: 'var(--type-helper)',
               cursor: isAwaitingParent || isAlreadyUnderReview || isClosed ? 'not-allowed' : 'pointer',
               opacity: isAwaitingParent || isAlreadyUnderReview || isClosed ? 0.5 : 1,
               border: activeAction === 'endorse' ? '2px solid #1E293B' : '2px solid transparent',
               backgroundColor: activeAction === 'endorse' ? '#DCFCE7' : '#F1F5F9',
-              color: activeAction === 'endorse' ? '#14532D' : '#64748B',
+              color: activeAction === 'endorse' ? 'var(--text-success)' : 'var(--text-secondary)',
               boxShadow: activeAction === 'endorse' ? '2px 2px 0 #1E293B' : 'none',
               display: 'inline-flex',
               alignItems: 'center',
@@ -382,12 +382,12 @@ export function StaffReviewTransferModal({
               padding: '8px 16px',
               borderRadius: 10,
               fontWeight: 700,
-              fontSize: 13,
+              fontSize: 'var(--type-helper)',
               cursor: isAlreadyUnderReview || isClosed ? 'not-allowed' : 'pointer',
               opacity: isAlreadyUnderReview || isClosed ? 0.5 : 1,
               border: activeAction === 'amendment' ? '2px solid #1E293B' : '2px solid transparent',
               backgroundColor: activeAction === 'amendment' ? '#FEF3C7' : '#F1F5F9',
-              color: activeAction === 'amendment' ? '#92400E' : '#64748B',
+              color: activeAction === 'amendment' ? 'var(--text-warning)' : 'var(--text-secondary)',
               boxShadow: activeAction === 'amendment' ? '2px 2px 0 #1E293B' : 'none',
               display: 'inline-flex',
               alignItems: 'center',
@@ -405,12 +405,12 @@ export function StaffReviewTransferModal({
               padding: '8px 16px',
               borderRadius: 10,
               fontWeight: 700,
-              fontSize: 13,
+              fontSize: 'var(--type-helper)',
               cursor: isAlreadyUnderReview || isClosed ? 'not-allowed' : 'pointer',
               opacity: isAlreadyUnderReview || isClosed ? 0.5 : 1,
               border: activeAction === 'reject' ? '2px solid #1E293B' : '2px solid transparent',
               backgroundColor: activeAction === 'reject' ? '#FEE2E2' : '#F1F5F9',
-              color: activeAction === 'reject' ? '#991B1B' : '#64748B',
+              color: activeAction === 'reject' ? 'var(--text-error)' : 'var(--text-secondary)',
               boxShadow: activeAction === 'reject' ? '2px 2px 0 #1E293B' : 'none',
               display: 'inline-flex',
               alignItems: 'center',
@@ -425,26 +425,26 @@ export function StaffReviewTransferModal({
         {activeAction === 'endorse' && (
           <form onSubmit={handleEndorse} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                Ngày đề xuất chuyển lớp (có hiệu lực): <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Ngày đề xuất chuyển lớp (có hiệu lực): <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <input
                 type="date"
                 className="input"
-                style={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 14 }}
+                style={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 'var(--type-helper)' }}
                 value={proposedEffectiveDate}
                 onChange={(e) => setProposedEffectiveDate(e.target.value)}
                 min={todayIso}
                 required
               />
-              <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
                 Mặc định gợi ý là Thứ Hai tuần tới ({formatDDMMYYYY(getNextMondayIso())}) để thuận tiện chốt suất ăn bán trú và bàn giao học bạ giữa 2 GVCN.
               </div>
             </div>
 
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                Ý kiến thẩm định & Đề xuất chuyên môn gửi Ban Giám Hiệu: <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Ý kiến thẩm định & Đề xuất chuyên môn gửi Ban Giám Hiệu: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"
@@ -487,8 +487,8 @@ export function StaffReviewTransferModal({
         {activeAction === 'amendment' && (
           <form onSubmit={handleRequestAmendment} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                Nội dung yêu cầu phụ huynh bổ sung / giải trình thêm: <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Nội dung yêu cầu phụ huynh bổ sung / giải trình thêm: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"
@@ -531,8 +531,8 @@ export function StaffReviewTransferModal({
         {activeAction === 'reject' && (
           <form onSubmit={handleReject} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                Lý do từ chối tiếp nhận đơn chuyển lớp: <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Lý do từ chối tiếp nhận đơn chuyển lớp: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"

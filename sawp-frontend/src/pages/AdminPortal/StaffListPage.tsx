@@ -113,7 +113,7 @@ export default function StaffListPage() {
             <Users size={13} /> Danh sách Nhân sự & Giáo viên
           </span>
           <h1 style={{ margin: '4px 0 4px' }}>Danh bạ Cán bộ, Giáo viên & Nhân viên</h1>
-          <p style={{ margin: 0, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
             Tra cứu thông tin mã nhân viên, chức vụ, phòng ban, lớp chủ nhiệm và liên hệ của toàn trường.
           </p>
         </div>
@@ -133,7 +133,7 @@ export default function StaffListPage() {
       {/* Filters */}
       <div className="card" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
         <div style={{ position: 'relative', flex: '1 1 240px' }}>
-          <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted-fg)' }} />
+          <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
           <input
             className="input"
             style={{ width: '100%', paddingLeft: 36 }}
@@ -186,11 +186,11 @@ export default function StaffListPage() {
       {/* Content */}
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {loading ? (
-          <div style={{ padding: 40, textAlign: 'center', color: 'var(--color-muted-fg)' }}>
+          <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-secondary)' }}>
             Đang tải danh sách nhân sự...
           </div>
         ) : staff.length === 0 ? (
-          <div style={{ padding: 40, textAlign: 'center', fontWeight: 700, color: 'var(--color-muted-fg)' }}>
+          <div style={{ padding: 40, textAlign: 'center', fontWeight: 700, color: 'var(--text-secondary)' }}>
             {getSystemMessage('MSG43')?.content || 'Không có dữ liệu phù hợp để hiển thị.'}
           </div>
         ) : (
@@ -212,19 +212,19 @@ export default function StaffListPage() {
                 <tbody>
                   {staff.map((u) => (
                     <tr key={u.id}>
-                      <td style={{ fontWeight: 800, color: 'var(--color-accent)' }}>
+                      <td style={{ fontWeight: 800, color: 'var(--text-link)' }}>
                         {u.staffCode || '—'}
                       </td>
                       <td>
                         <div style={{ fontWeight: 700 }}>{u.fullName}</div>
-                        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>{u.email}</div>
+                        <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>{u.email}</div>
                       </td>
                       <td>
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                           {u.roles.map((r) => {
                             const cfg = ROLE_BADGE_MAP[r];
                             return (
-                              <span key={r} className={`badge ${cfg?.cls ?? 'badge--muted'}`} style={{ fontSize: '0.72rem' }}>
+                              <span key={r} className={`badge ${cfg?.cls ?? 'badge--muted'}`} style={{ fontSize: 'var(--type-helper)' }}>
                                 {cfg?.label ?? r}
                               </span>
                             );
@@ -234,7 +234,7 @@ export default function StaffListPage() {
                       <td>
                         <div style={{ fontWeight: 600 }}>{u.position || '—'}</div>
                         {u.department && (
-                          <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>{u.department}</div>
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>{u.department}</div>
                         )}
                       </td>
                       <td>
@@ -243,18 +243,18 @@ export default function StaffListPage() {
                             Lớp {u.homeroomClassName}
                           </span>
                         ) : (
-                          <span style={{ color: 'var(--color-muted-fg)' }}>—</span>
+                          <span style={{ color: 'var(--text-secondary)' }}>—</span>
                         )}
                       </td>
                       <td>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 'var(--fs-xs)' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 'var(--type-helper)' }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                             <Mail size={12} /> {u.email}
                           </span>
                           {u.phoneNumber && (
                             <a
                               href={`tel:${u.phoneNumber}`}
-                              style={{ color: 'var(--color-accent)', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                              style={{ color: 'var(--text-link)', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5 }}
                             >
                               <Phone size={12} /> {u.phoneNumber}
                             </a>
@@ -276,18 +276,18 @@ export default function StaffListPage() {
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                         {u.staffCode && (
-                          <span className="badge badge--violet" style={{ border: '1px solid var(--color-fg)', fontWeight: 800, padding: '1px 6px', fontSize: '0.7rem' }}>
+                          <span className="badge badge--violet" style={{ border: '1px solid var(--color-fg)', fontWeight: 800, padding: '1px 6px', fontSize: 'var(--type-helper)' }}>
                             {u.staffCode}
                           </span>
                         )}
-                        <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>{u.fullName}</strong>
+                        <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>{u.fullName}</strong>
                       </div>
                       <div className="mobile-item-card__meta" style={{ marginTop: 4 }}>
                         <span>{u.email}</span>
                         {u.homeroomClassName && (
                           <>
                             <span>•</span>
-                            <span style={{ color: '#059669', fontWeight: 800 }}>CN Lớp {u.homeroomClassName}</span>
+                            <span style={{ color: 'var(--text-success)', fontWeight: 800 }}>CN Lớp {u.homeroomClassName}</span>
                           </>
                         )}
                       </div>
@@ -299,7 +299,7 @@ export default function StaffListPage() {
                     {u.roles.map((r) => {
                       const cfg = ROLE_BADGE_MAP[r];
                       return (
-                        <span key={r} className={`badge ${cfg?.cls ?? 'badge--muted'}`} style={{ fontSize: '0.72rem' }}>
+                        <span key={r} className={`badge ${cfg?.cls ?? 'badge--muted'}`} style={{ fontSize: 'var(--type-helper)' }}>
                           {cfg?.label ?? r}
                         </span>
                       );
@@ -307,14 +307,14 @@ export default function StaffListPage() {
                   </div>
 
                   {(u.position || u.department) && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 'var(--fs-xs)', color: 'var(--color-fg)' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                       {u.position && (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                           <Briefcase size={12} /> {u.position}
                         </span>
                       )}
                       {u.department && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--color-muted-fg)' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-secondary)' }}>
                           <Building2 size={12} /> {u.department}
                         </span>
                       )}
@@ -322,14 +322,14 @@ export default function StaffListPage() {
                   )}
 
                   <div className="mobile-item-card__foot">
-                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', wordBreak: 'break-all' }}>
+                    <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
                       {u.email}
                     </span>
                     {u.phoneNumber && (
                       <a
                         href={`tel:${u.phoneNumber}`}
                         className="btn btn--secondary btn--sm"
-                        style={{ padding: '4px 10px', fontSize: 'var(--fs-xs)', textDecoration: 'none' }}
+                        style={{ padding: '4px 10px', fontSize: 'var(--type-helper)', textDecoration: 'none' }}
                       >
                         <Phone size={12} /> {u.phoneNumber}
                       </a>

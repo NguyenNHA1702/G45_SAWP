@@ -259,7 +259,7 @@ export default function LeaveApprovalPage() {
             <h1 style={{ margin: '4px 0 8px' }}>
               Duyệt đơn xin <span className="squiggle">nghỉ học</span>
             </h1>
-            <p style={{ color: 'var(--color-muted-fg)', margin: 0, fontSize: 'var(--fs-base)' }}>
+            <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: 'var(--type-body)' }}>
               {isSchoolBoard
                 ? 'Phê duyệt các đơn xin nghỉ trên 3 ngày học do Giáo viên chủ nhiệm chuyển tiếp và các đơn từ lớp chưa có GVCN. Tự động đồng bộ điểm danh và suất ăn bán trú.'
                 : 'Đơn từ 1 đến 3 ngày học do GVCN duyệt trực tiếp. Đơn trên 3 ngày học do GVCN xác nhận và chuyển Ban Giám Hiệu phê duyệt.'}
@@ -291,13 +291,13 @@ export default function LeaveApprovalPage() {
       {/* List */}
       {loading ? (
         <div className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
-          <p style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-base)', margin: 0 }}>Đang tải danh sách đơn xin nghỉ...</p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-body)', margin: 0 }}>Đang tải danh sách đơn xin nghỉ...</p>
         </div>
       ) : requests.length === 0 ? (
         <div className="card empty-state">
           <UserCheck size={48} color="var(--color-muted-fg)" style={{ marginBottom: 12 }} />
           <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)' }}>Không có đơn xin nghỉ nào trong mục này</h3>
-          <p style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)', marginTop: 6 }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', marginTop: 6 }}>
             Các đơn mới từ phụ huynh sẽ tự động xuất hiện tại đây khi được gửi.
           </p>
         </div>
@@ -321,10 +321,10 @@ export default function LeaveApprovalPage() {
                     <span className="badge badge--muted" style={{ fontFamily: 'monospace', fontWeight: 700 }}>
                       {r.requestNumber}
                     </span>
-                    <strong style={{ fontSize: 'var(--fs-md)', color: 'var(--color-fg)', fontFamily: 'var(--font-heading)' }}>
+                    <strong style={{ fontSize: 'var(--type-heading-2)', color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}>
                       {r.studentName}
                     </strong>
-                    <span style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+                    <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                       Mã: {r.studentCode}
                     </span>
                     {r.className && (
@@ -390,7 +390,7 @@ export default function LeaveApprovalPage() {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 8,
-                      fontSize: 'var(--fs-sm)',
+                      fontSize: 'var(--type-helper)',
                     }}
                   >
                     <ShieldAlert size={18} color="var(--color-accent)" style={{ flexShrink: 0 }} />
@@ -411,7 +411,7 @@ export default function LeaveApprovalPage() {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 8,
-                      fontSize: 'var(--fs-sm)',
+                      fontSize: 'var(--type-helper)',
                     }}
                   >
                     <ShieldAlert size={18} color="var(--color-accent)" style={{ flexShrink: 0 }} />
@@ -432,7 +432,7 @@ export default function LeaveApprovalPage() {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 8,
-                      fontSize: 'var(--fs-sm)',
+                      fontSize: 'var(--type-helper)',
                     }}
                   >
                     <FileText size={18} color="var(--color-accent)" style={{ flexShrink: 0 }} />
@@ -448,7 +448,7 @@ export default function LeaveApprovalPage() {
                     display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
                     gap: 12,
-                    fontSize: 'var(--fs-sm)',
+                    fontSize: 'var(--type-helper)',
                     padding: '12px 16px',
                     background: 'var(--color-muted)',
                     borderRadius: 'var(--radius-sm)',
@@ -456,25 +456,25 @@ export default function LeaveApprovalPage() {
                   }}
                 >
                   <div>
-                    <span style={{ color: 'var(--color-muted-fg)' }}>Phụ huynh gửi:</span>{' '}
-                    <strong>{r.requesterName}</strong> {r.requesterPhone && <small style={{ color: 'var(--color-muted-fg)' }}>({r.requesterPhone})</small>}
+                    <span style={{ color: 'var(--text-secondary)' }}>Phụ huynh gửi:</span>{' '}
+                    <strong>{r.requesterName}</strong> {r.requesterPhone && <small style={{ color: 'var(--text-secondary)' }}>({r.requesterPhone})</small>}
                   </div>
                   <div>
-                    <span style={{ color: 'var(--color-muted-fg)' }}>Thời gian:</span>{' '}
+                    <span style={{ color: 'var(--text-secondary)' }}>Thời gian:</span>{' '}
                     <strong>
                       {formatDateDDMMYYYY(r.startDate)} {r.startDate !== r.endDate && `→ ${formatDateDDMMYYYY(r.endDate)}`}
                     </strong>{' '}
-                    <span className={`badge ${isEscalated ? 'badge--violet' : 'badge--mint'}`} style={{ fontSize: 'var(--fs-xs)', marginLeft: 4 }}>
+                    <span className={`badge ${isEscalated ? 'badge--violet' : 'badge--mint'}`} style={{ fontSize: 'var(--type-helper)', marginLeft: 4 }}>
                       {r.totalDays} ngày học
                     </span>
                   </div>
                   <div>
-                    <span style={{ color: 'var(--color-muted-fg)' }}>Buổi:</span> <strong>{r.sessionName}</strong>
+                    <span style={{ color: 'var(--text-secondary)' }}>Buổi:</span> <strong>{r.sessionName}</strong>
                   </div>
                   <div>
-                    <span style={{ color: 'var(--color-muted-fg)' }}>Bán trú:</span>{' '}
+                    <span style={{ color: 'var(--text-secondary)' }}>Bán trú:</span>{' '}
                     {r.keepLunchService ? (
-                      <span style={{ color: 'var(--color-accent)', fontWeight: 700 }}>
+                      <span style={{ color: 'var(--text-link)', fontWeight: 700 }}>
                         <UtensilsCrossed size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} />
                         Phụ huynh chọn GIỮ SUẤT ĂN
                       </span>
@@ -485,10 +485,10 @@ export default function LeaveApprovalPage() {
                 </div>
 
                 {/* Reason & Attachments */}
-                <div style={{ marginTop: 12, fontSize: 'var(--fs-sm)', lineHeight: 1.5 }}>
+                <div style={{ marginTop: 12, fontSize: 'var(--type-helper)', lineHeight: 1.5 }}>
                   <p style={{ margin: 0 }}>
-                    <strong style={{ color: 'var(--color-muted-fg)' }}>Lý do phụ huynh trình bày:</strong>{' '}
-                    <span style={{ color: 'var(--color-fg)' }}>{r.reason}</span>
+                    <strong style={{ color: 'var(--text-secondary)' }}>Lý do phụ huynh trình bày:</strong>{' '}
+                    <span style={{ color: 'var(--text-primary)' }}>{r.reason}</span>
                   </p>
                   {r.doctorNoteAttachmentUrl && (
                     <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -514,7 +514,7 @@ export default function LeaveApprovalPage() {
                                 alignItems: 'center',
                                 gap: 6,
                                 textDecoration: 'none',
-                                color: 'var(--color-accent)',
+                                color: 'var(--text-link)',
                                 borderColor: 'var(--color-accent)',
                               }}
                             >
@@ -523,7 +523,7 @@ export default function LeaveApprovalPage() {
                               <Eye size={13} />
                             </button>
                           ) : (
-                            <div key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--color-accent)' }}>
+                            <div key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-link)' }}>
                               <Paperclip size={14} />
                               <strong>Minh chứng:</strong> {urlItem}
                             </div>
@@ -538,7 +538,7 @@ export default function LeaveApprovalPage() {
                         marginTop: 8,
                         paddingTop: 8,
                         borderTop: '1px dashed var(--color-border)',
-                        color: r.status === 'Rejected' ? 'var(--color-secondary)' : 'var(--color-accent)',
+                        color: r.status === 'Rejected' ? 'var(--color-secondary)' : 'var(--text-link)',
                       }}
                     >
                       <strong>Nhật ký xử lý:</strong> {r.reviewerNotes}
@@ -547,16 +547,16 @@ export default function LeaveApprovalPage() {
 
                   {r.statusHistory && r.statusHistory.length > 0 && (
                     <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px dashed var(--color-border)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginBottom: 4 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginBottom: 4 }}>
                         <Clock size={12} /> Lịch sử trạng thái:
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                         {r.statusHistory.map((h, idx) => (
-                          <div key={idx} style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)' }}>
+                          <div key={idx} style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                             <strong>{h.actionLabel}</strong>
                             {h.actorName ? ` (${h.actorName})` : ''}
                             {' — '}
-                            <span style={{ color: 'var(--color-muted-fg)' }}>{formatViDateTime(h.timestamp)}</span>
+                            <span style={{ color: 'var(--text-secondary)' }}>{formatViDateTime(h.timestamp)}</span>
                             {h.notes ? `: ${h.notes}` : ''}
                           </div>
                         ))}
@@ -584,7 +584,7 @@ export default function LeaveApprovalPage() {
                       type="button"
                       disabled={processing}
                       className="btn btn--secondary btn--sm"
-                      style={{ color: '#e11d48', borderColor: '#fda4af' }}
+                      style={{ color: 'var(--text-error)', borderColor: '#fda4af' }}
                       onClick={() => {
                         setRejectingItem(r);
                         setRejectReason('');
@@ -596,7 +596,7 @@ export default function LeaveApprovalPage() {
                       type="button"
                       disabled={processing}
                       className="btn btn--primary btn--sm"
-                      style={{ background: 'var(--color-quaternary)', color: 'var(--color-fg)' }}
+                      style={{ background: 'var(--color-quaternary)', color: 'var(--text-primary)' }}
                       onClick={() => setApprovingTarget({ item: r, isBgh: false })}
                     >
                       <Check size={15} /> Phê duyệt đơn
@@ -652,7 +652,7 @@ export default function LeaveApprovalPage() {
                           type="button"
                           disabled={processing}
                           className="btn btn--secondary btn--sm"
-                          style={{ color: '#e11d48', borderColor: '#fda4af' }}
+                          style={{ color: 'var(--text-error)', borderColor: '#fda4af' }}
                           onClick={() => {
                             setRejectingItem(r);
                             setRejectReason('');
@@ -664,14 +664,14 @@ export default function LeaveApprovalPage() {
                           type="button"
                           disabled={processing}
                           className="btn btn--primary btn--sm"
-                          style={{ background: 'var(--color-quaternary)', color: 'var(--color-fg)' }}
+                          style={{ background: 'var(--color-quaternary)', color: 'var(--text-primary)' }}
                           onClick={() => setApprovingTarget({ item: r, isBgh: true })}
                         >
                           <Check size={15} /> BGH Phê duyệt
                         </button>
                       </>
                     ) : (
-                      <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-accent)', fontStyle: 'italic' }}>
+                      <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-link)', fontStyle: 'italic' }}>
                         ⏳ Đơn đã được chuyển lên Ban Giám Hiệu. Đang chờ Ban Giám Hiệu quyết định.
                       </span>
                     )}
@@ -707,14 +707,14 @@ export default function LeaveApprovalPage() {
         maxWidth="md"
       >
         <div>
-          <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)', marginBottom: 14 }}>
+          <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginBottom: 14 }}>
             Học sinh: <strong>{rejectingItem?.studentName}</strong>. Vui lòng nhập lý do từ chối để hệ thống lưu nhật ký và gửi thông báo tới phụ huynh:
           </p>
 
           <div className="field" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <label className="label" htmlFor="reject-reason">Lý do từ chối (5–500 ký tự) *</label>
-              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>{rejectReason.trim().length}/500</span>
+              <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>{rejectReason.trim().length}/500</span>
             </div>
             <textarea
               id="reject-reason"
@@ -763,10 +763,10 @@ export default function LeaveApprovalPage() {
         maxWidth="md"
       >
         <div>
-          <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)', marginBottom: 8 }}>
+          <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginBottom: 8 }}>
             Học sinh: <strong>{forwardingItem?.studentName}</strong> (Nghỉ <strong>{forwardingItem?.totalDays} ngày học</strong>).
           </p>
-          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginBottom: 14 }}>
+          <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginBottom: 14 }}>
             Theo quy định, đơn xin nghỉ trên 3 ngày học sẽ do Ban Giám Hiệu phê duyệt. Vui lòng ghi ý kiến xác nhận của GVCN để chuyển lên BGH:
           </p>
 
@@ -815,14 +815,14 @@ export default function LeaveApprovalPage() {
         maxWidth="md"
       >
         <div>
-          <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)', marginBottom: 12 }}>
+          <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginBottom: 12 }}>
             Học sinh: <strong>{moreInfoItem?.studentName}</strong> ({moreInfoItem?.requestNumber}). Nhập nội dung cần phụ huynh bổ sung (VD: bổ sung giấy khám bệnh, làm rõ lý do nghỉ...):
           </p>
 
           <div className="field" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <label className="label" htmlFor="more-info-notes">Nội dung yêu cầu bổ sung (5–500 ký tự) *</label>
-              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>{moreInfoNotes.trim().length}/500</span>
+              <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>{moreInfoNotes.trim().length}/500</span>
             </div>
             <textarea
               id="more-info-notes"

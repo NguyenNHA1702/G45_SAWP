@@ -531,7 +531,7 @@ export default function LeaveRequestPage() {
             <h1 style={{ margin: '4px 0 8px' }}>
               Đơn xin nghỉ học <span className="squiggle">cho con</span>
             </h1>
-            <p style={{ color: 'var(--color-muted-fg)', margin: 0, fontSize: 'var(--fs-base)' }}>
+            <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: 'var(--type-body)' }}>
               Quản lý gửi đơn xin nghỉ trực tuyến, tự động đồng bộ điểm danh chuyên cần và suất ăn bán trú.
             </p>
           </div>
@@ -573,8 +573,8 @@ export default function LeaveRequestPage() {
           >
             <Clock size={20} color="var(--color-fg)" />
           </div>
-          <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)', lineHeight: 1.6 }}>
-            <strong style={{ fontSize: 'var(--fs-base)' }}>Quy tắc đồng bộ bán trú & điểm danh:</strong>
+          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', lineHeight: 1.6 }}>
+            <strong style={{ fontSize: 'var(--type-body)' }}>Quy tắc đồng bộ bán trú & điểm danh:</strong>
             <p style={{ margin: '4px 0 0' }}>
               Nhà bếp thực hiện chốt thực phẩm theo <strong>mốc giờ chốt từng ngày phục vụ</strong> (mặc định <strong>{LUNCH_CUTOFF_LABEL}</strong>, có thể thay đổi theo cấu hình nhà trường). 
               Các đơn nghỉ được phê duyệt trước giờ chốt của ngày áp dụng sẽ được hệ thống <strong>tự động hủy suất ăn</strong> để không tính phí bán trú. 
@@ -587,13 +587,13 @@ export default function LeaveRequestPage() {
       {/* List of Requests */}
       {loading ? (
         <div className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
-          <p style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-base)', margin: 0 }}>Đang tải danh sách đơn xin nghỉ...</p>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-body)', margin: 0 }}>Đang tải danh sách đơn xin nghỉ...</p>
         </div>
       ) : requests.length === 0 ? (
         <div className="card empty-state">
           <Calendar size={48} color="var(--color-muted-fg)" style={{ marginBottom: 12 }} />
           <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)' }}>Chưa có đơn xin nghỉ nào</h3>
-          <p style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)', marginTop: 6, marginBottom: 16 }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', marginTop: 6, marginBottom: 16 }}>
             Bấm vào nút "Gửi đơn xin nghỉ mới" ở trên để tạo đơn đầu tiên cho con.
           </p>
           <button type="button" className="btn btn--secondary" onClick={openCreateModal}>
@@ -601,7 +601,14 @@ export default function LeaveRequestPage() {
           </button>
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: 18 }}>
+        <div
+          style={{
+            display: 'grid',
+            // minmax(0, 1fr): the column is the screen width, not the width of the widest card
+            gridTemplateColumns: 'minmax(0, 1fr)',
+            gap: 18,
+          }}
+        >
           {requests.map((r) => {
             const isLongLeave = Boolean(r.isEscalated);
             return (
@@ -619,7 +626,7 @@ export default function LeaveRequestPage() {
                     <span className="badge badge--muted" style={{ fontFamily: 'monospace', fontWeight: 700 }}>
                       {r.requestNumber}
                     </span>
-                    <strong style={{ fontSize: 'var(--fs-md)', color: 'var(--color-fg)', fontFamily: 'var(--font-heading)' }}>
+                    <strong style={{ fontSize: 'var(--type-heading-2)', color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}>
                       {r.studentName}
                     </strong>
                     {r.className && (
@@ -678,9 +685,9 @@ export default function LeaveRequestPage() {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
                     gap: 12,
-                    fontSize: 'var(--fs-sm)',
+                    fontSize: 'var(--type-helper)',
                     padding: '12px 16px',
                     background: 'var(--color-muted)',
                     borderRadius: 'var(--radius-sm)',
@@ -688,50 +695,50 @@ export default function LeaveRequestPage() {
                   }}
                 >
                   <div>
-                    <span style={{ color: 'var(--color-muted-fg)' }}>Thời gian nghỉ:</span>{' '}
+                    <span style={{ color: 'var(--text-secondary)' }}>Thời gian nghỉ:</span>{' '}
                     <strong>
                       {formatDateDDMMYYYY(r.startDate)}
                       {r.startDate !== r.endDate && ` → ${formatDateDDMMYYYY(r.endDate)}`}
                     </strong>{' '}
-                    <span className={`badge ${isLongLeave ? 'badge--violet' : 'badge--mint'}`} style={{ fontSize: 'var(--fs-xs)', marginLeft: 4 }}>
+                    <span className={`badge ${isLongLeave ? 'badge--violet' : 'badge--mint'}`} style={{ fontSize: 'var(--type-helper)', marginLeft: 4 }}>
                       {r.totalDays} ngày học {isLongLeave ? '(Chuyển BGH)' : '(Thông thường)'}
                     </span>
                   </div>
 
                   <div>
-                    <span style={{ color: 'var(--color-muted-fg)' }}>Buổi nghỉ:</span>{' '}
+                    <span style={{ color: 'var(--text-secondary)' }}>Buổi nghỉ:</span>{' '}
                     <strong>{r.sessionName}</strong>
                   </div>
 
                   <div>
-                    <span style={{ color: 'var(--color-muted-fg)' }}>Bán trú:</span>{' '}
+                    <span style={{ color: 'var(--text-secondary)' }}>Bán trú:</span>{' '}
                     {r.keepLunchService ? (
-                      <span style={{ color: 'var(--color-accent)', fontWeight: 700 }}>
+                      <span style={{ color: 'var(--text-link)', fontWeight: 700 }}>
                         <UtensilsCrossed size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} />
                         Giữ suất ăn theo yêu cầu
                       </span>
                     ) : r.session === 'Afternoon' ? (
-                      <span style={{ color: 'var(--color-muted-fg)' }}>
+                      <span style={{ color: 'var(--text-secondary)' }}>
                         Nghỉ buổi chiều (không ảnh hưởng bữa trưa)
                       </span>
                     ) : r.status === 'Submitted' || r.status === 'UnderReview' || r.status === 'NeedMoreInfo' ? (
-                      <span style={{ color: 'var(--color-muted-fg)' }}>
+                      <span style={{ color: 'var(--text-secondary)' }}>
                         Chờ duyệt (tự động hủy nếu duyệt trước {LUNCH_CUTOFF_LABEL})
                       </span>
                     ) : r.status === 'Rejected' || r.status === 'Cancelled' ? (
-                      <span style={{ color: 'var(--color-muted-fg)' }}>
+                      <span style={{ color: 'var(--text-secondary)' }}>
                         Không áp dụng
                       </span>
                     ) : r.isLunchCancelled ? (
-                      <span style={{ color: '#16a34a', fontWeight: 700 }}>
+                      <span style={{ color: 'var(--text-success)', fontWeight: 700 }}>
                         ✓ Đã tự động hủy trước {LUNCH_CUTOFF_LABEL}
                       </span>
                     ) : r.startDate.slice(0, 10) > todayStr ? (
-                      <span style={{ color: 'var(--color-muted-fg)' }}>
+                      <span style={{ color: 'var(--text-secondary)' }}>
                         Không đăng ký bán trú ngày này
                       </span>
                     ) : (
-                      <span style={{ color: 'var(--color-muted-fg)' }}>
+                      <span style={{ color: 'var(--text-secondary)' }}>
                         Không hủy suất (sau {LUNCH_CUTOFF_LABEL} hoặc không đăng ký)
                       </span>
                     )}
@@ -739,10 +746,10 @@ export default function LeaveRequestPage() {
                 </div>
 
                 {/* Reason & Notes */}
-                <div style={{ marginTop: 12, fontSize: 'var(--fs-sm)', lineHeight: 1.5 }}>
+                <div style={{ marginTop: 12, fontSize: 'var(--type-helper)', lineHeight: 1.5 }}>
                   <p style={{ margin: 0 }}>
-                    <strong style={{ color: 'var(--color-muted-fg)' }}>Lý do xin nghỉ:</strong>{' '}
-                    <span style={{ color: 'var(--color-fg)' }}>{r.reason}</span>
+                    <strong style={{ color: 'var(--text-secondary)' }}>Lý do xin nghỉ:</strong>{' '}
+                    <span style={{ color: 'var(--text-primary)' }}>{r.reason}</span>
                   </p>
                   {r.doctorNoteAttachmentUrl && (
                     <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -767,7 +774,7 @@ export default function LeaveRequestPage() {
                                 alignItems: 'center',
                                 gap: 6,
                                 textDecoration: 'none',
-                                color: 'var(--color-accent)',
+                                color: 'var(--text-link)',
                                 borderColor: 'var(--color-accent)',
                               }}
                             >
@@ -776,7 +783,7 @@ export default function LeaveRequestPage() {
                               <Eye size={13} />
                             </button>
                           ) : (
-                            <div key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--color-accent)' }}>
+                            <div key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-link)' }}>
                               <Paperclip size={14} />
                               <strong>Minh chứng:</strong> {urlItem}
                             </div>
@@ -790,7 +797,7 @@ export default function LeaveRequestPage() {
                         marginTop: 8,
                         paddingTop: 8,
                         borderTop: '1px dashed var(--color-border)',
-                        color: r.status === 'Rejected' || r.status === 'NeedMoreInfo' ? 'var(--color-secondary)' : 'var(--color-accent)',
+                        color: r.status === 'Rejected' || r.status === 'NeedMoreInfo' ? 'var(--color-secondary)' : 'var(--text-link)',
                       }}
                     >
                       <strong>Ý kiến phản hồi:</strong> {r.reviewerNotes}
@@ -799,16 +806,16 @@ export default function LeaveRequestPage() {
 
                   {r.statusHistory && r.statusHistory.length > 0 && (
                     <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px dashed var(--color-border)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginBottom: 4 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginBottom: 4 }}>
                         <Clock size={12} /> Lịch sử xử lý đơn:
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                         {r.statusHistory.map((h, idx) => (
-                          <div key={idx} style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)' }}>
+                          <div key={idx} style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                             <strong>{h.actionLabel}</strong>
                             {h.actorName ? ` (${h.actorName})` : ''}
                             {' — '}
-                            <span style={{ color: 'var(--color-muted-fg)' }}>{formatViDateTime(h.timestamp)}</span>
+                            <span style={{ color: 'var(--text-secondary)' }}>{formatViDateTime(h.timestamp)}</span>
                             {h.notes ? `: ${h.notes}` : ''}
                           </div>
                         ))}
@@ -832,7 +839,7 @@ export default function LeaveRequestPage() {
                         <button
                           type="button"
                           className="btn btn--secondary btn--sm"
-                          style={{ color: '#e11d48', borderColor: '#fda4af' }}
+                          style={{ color: 'var(--text-error)', borderColor: '#fda4af' }}
                           onClick={() => setCancellingItem(r)}
                         >
                           <X size={14} /> Hủy đơn này
@@ -843,7 +850,7 @@ export default function LeaveRequestPage() {
                       <button
                         type="button"
                         className="btn btn--secondary btn--sm"
-                        style={{ color: '#B45309', borderColor: '#FCD34D', background: '#FFFBEB' }}
+                        style={{ color: 'var(--text-warning)', borderColor: '#FCD34D', background: '#FFFBEB' }}
                         onClick={() => {
                           setWithdrawingItem(r);
                           setWithdrawReason('');
@@ -894,8 +901,8 @@ export default function LeaveRequestPage() {
                 padding: '10px 14px',
                 background: '#FFF1F2',
                 borderColor: 'var(--color-secondary)',
-                fontSize: 'var(--fs-xs)',
-                color: '#9F1239',
+                fontSize: 'var(--type-helper)',
+                color: 'var(--text-error)',
                 fontWeight: 600,
               }}
             >
@@ -1008,8 +1015,8 @@ export default function LeaveRequestPage() {
                   }}
                 >
                   <ShieldAlert size={18} color="var(--color-accent)" style={{ marginTop: 2, flexShrink: 0 }} />
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)', lineHeight: 1.4 }}>
-                    <strong style={{ color: 'var(--color-accent)' }}>Nghỉ {durationDays} ngày học:</strong> GVCN xác nhận &amp; chuyển Ban Giám Hiệu duyệt.
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', lineHeight: 1.4 }}>
+                    <strong style={{ color: 'var(--text-link)' }}>Nghỉ {durationDays} ngày học:</strong> GVCN xác nhận &amp; chuyển Ban Giám Hiệu duyệt.
                   </div>
                 </div>
               ) : (
@@ -1025,8 +1032,8 @@ export default function LeaveRequestPage() {
                   }}
                 >
                   <CheckCircle2 size={18} color="#059669" style={{ marginTop: 2, flexShrink: 0 }} />
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)', lineHeight: 1.4 }}>
-                    <strong style={{ color: '#059669' }}>
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', lineHeight: 1.4 }}>
+                    <strong style={{ color: 'var(--text-success)' }}>
                       {durationDays > 0 ? `Nghỉ ${durationDays} ngày học:` : 'Ngày cuối tuần / nghỉ lễ:'}
                     </strong>{' '}
                     {durationDays > 0
@@ -1046,7 +1053,7 @@ export default function LeaveRequestPage() {
                     padding: '10px 12px',
                   }}
                 >
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 'var(--fs-xs)', fontWeight: 600 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 'var(--type-helper)', fontWeight: 600 }}>
                     <input
                       type="checkbox"
                       checked={keepLunch}
@@ -1055,7 +1062,7 @@ export default function LeaveRequestPage() {
                     />
                     <span>Vẫn giữ suất ăn bán trú (nghỉ sáng, trưa vào trường ăn và học chiều)</span>
                   </label>
-                  <p style={{ margin: '4px 0 0 24px', fontSize: '11px', color: 'var(--color-muted-fg)' }}>
+                  <p style={{ margin: '4px 0 0 24px', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                     Chỉ áp dụng khi học sinh đã đăng ký suất ăn bán trú trong các ngày xin nghỉ.
                   </p>
                 </div>
@@ -1068,7 +1075,7 @@ export default function LeaveRequestPage() {
               <div className="field">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label className="label" htmlFor="leave-reason">Lý do xin nghỉ học (5–500 ký tự) *</label>
-                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>{reason.trim().length}/500</span>
+                  <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>{reason.trim().length}/500</span>
                 </div>
                 <textarea
                   id="leave-reason"
@@ -1091,7 +1098,7 @@ export default function LeaveRequestPage() {
                     Tài liệu đính kèm {requiresAttachmentForAmendment ? '(bắt buộc theo yêu cầu bổ sung) *' : '(giấy khám, đơn thuốc nếu có)'}
                   </label>
                   {attachments.length > 0 && (
-                    <span className="badge badge--violet" style={{ fontSize: '10px', padding: '2px 8px' }}>
+                    <span className="badge badge--violet" style={{ fontSize: 'var(--type-helper)', padding: '2px 8px' }}>
                       Đã chọn {attachments.length}/5 tệp
                     </span>
                   )}
@@ -1160,8 +1167,8 @@ export default function LeaveRequestPage() {
                             title={item.file.name}
                             style={{
                               fontWeight: 700,
-                              fontSize: 'var(--fs-xs)',
-                              color: 'var(--color-fg)',
+                              fontSize: 'var(--type-helper)',
+                              color: 'var(--text-primary)',
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
@@ -1170,15 +1177,15 @@ export default function LeaveRequestPage() {
                             {item.file.name}
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                            <span style={{ fontSize: '11px', color: 'var(--color-muted-fg)' }}>
+                            <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                               {(item.file.size / 1024).toFixed(1)} KB
                             </span>
                             {item.uploading ? (
-                              <span className="badge badge--amber" style={{ fontSize: '10px', padding: '1px 6px' }}>
+                              <span className="badge badge--amber" style={{ fontSize: 'var(--type-helper)', padding: '1px 6px' }}>
                                 Đang tải lên…
                               </span>
                             ) : (
-                              <span className="badge badge--mint" style={{ fontSize: '10px', padding: '1px 6px' }}>
+                              <span className="badge badge--mint" style={{ fontSize: 'var(--type-helper)', padding: '1px 6px' }}>
                                 <CheckCircle2 size={11} /> Sẵn sàng
                               </span>
                             )}
@@ -1195,7 +1202,7 @@ export default function LeaveRequestPage() {
                             borderRadius: '50%',
                             border: '2px solid var(--color-fg)',
                             background: '#FFE4E6',
-                            color: '#E11D48',
+                            color: 'var(--text-error)',
                             boxShadow: '1.5px 1.5px 0 0 var(--color-fg)',
                             display: 'grid',
                             placeItems: 'center',
@@ -1235,7 +1242,7 @@ export default function LeaveRequestPage() {
                         height: attachments.length > 0 ? 28 : 38,
                         borderRadius: '50%',
                         background: 'var(--color-primary)',
-                        color: '#FFFFFF',
+                        color: 'var(--text-inverse)',
                         display: 'grid',
                         placeItems: 'center',
                         boxShadow: 'var(--shadow-pop-active)',
@@ -1245,13 +1252,13 @@ export default function LeaveRequestPage() {
                       {attachments.length > 0 ? <Plus size={15} /> : <UploadCloud size={18} />}
                     </div>
                     <div>
-                      <span style={{ fontWeight: 800, fontSize: 'var(--fs-xs)', color: 'var(--color-fg)' }}>
+                      <span style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                         {attachments.length > 0
                           ? 'Bấm để thêm ảnh / tài liệu khác (Tối đa 5 tệp)'
                           : 'Bấm vào đây để chọn 1 hoặc nhiều ảnh / tệp từ máy tính'}
                       </span>
                       {attachments.length === 0 && (
-                        <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'var(--color-muted-fg)' }}>
+                        <p style={{ margin: '2px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                           Hỗ trợ tệp PDF, JPG, PNG — Tối đa 10MB/tệp
                         </p>
                       )}
@@ -1309,10 +1316,10 @@ export default function LeaveRequestPage() {
         maxWidth="md"
       >
         <div>
-          <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)', marginBottom: 10 }}>
+          <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginBottom: 10 }}>
             Đơn: <strong>{withdrawingItem?.requestNumber}</strong> — Học sinh: <strong>{withdrawingItem?.studentName}</strong>.
           </p>
-          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginBottom: 14 }}>
+          <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginBottom: 14 }}>
             Hệ thống sẽ gỡ trạng thái Vắng có phép tự động sinh từ đơn và khôi phục suất ăn bán trú (nếu đã hủy theo đơn) cho các ngày chưa qua giờ chốt, đồng thời thông báo lại cho GVCN.
           </p>
           <div className="field" style={{ marginBottom: 16 }}>

@@ -142,25 +142,68 @@ public class StudentsController : BaseApiController
     {
         // OVR-13: the user picks the mode before uploading (new only or update only)
         mode ??= ImportModes.New;
+        var uploadError = await CheckImportUploadAsync(file, mode, cancellationToken);
+        if (uploadError != null)
+        {
+            return BadRequest(ApiResponse<List<ImportStudentRowDto>>.Fail(uploadError.Value.Message, new List<string> { uploadError.Value.Detail }));
+        }
+
+        using var stream = file.OpenReadStream();
+        var result = await _studentImporter.ParseExcelAsync(stream, mode, cancellationToken);
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
+    /// <summary>
+    /// OVR-17 option: the uploaded file with the student and guardian names re-cased where only the capital letters were
+    /// wrong, checked, and written back with a "Kết quả" column (re-cased cells in blue). Nothing is stored; the user
+    /// reviews the file and imports it again.
+    /// </summary>
+    [HttpPost("import/normalize-names")]
+    [Authorize(Roles = "OfficeStaff")]
+    [RequestSizeLimit(MaxImportFileBytes)]
+    public async Task<IActionResult> DownloadNameCaseReview(IFormFile file, [FromForm] string? mode, CancellationToken cancellationToken)
+    {
+        mode ??= ImportModes.New;
+        var uploadError = await CheckImportUploadAsync(file, mode, cancellationToken);
+        if (uploadError != null)
+        {
+            return BadRequest(ApiResponse<object>.Fail(uploadError.Value.Message, new List<string> { uploadError.Value.Detail }));
+        }
+
+        using var stream = file.OpenReadStream();
+        var result = await _studentImporter.BuildNameCaseReviewWorkbookAsync(stream, mode, cancellationToken);
+        if (!result.Success || result.Data == null)
+        {
+            return BadRequest(result);
+        }
+        return File(result.Data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Hoc_sinh_chuan_hoa_ho_ten.xlsx");
+    }
+
+    /// <summary>
+    /// The checks every student import upload passes before its rows are read: a known mode, a non-empty .xlsx file of at
+    /// most 5 MB whose content really is a workbook. Returns null when the upload is fine, otherwise the message to show.
+    /// </summary>
+    private static async Task<(SystemMessage Message, string Detail)?> CheckImportUploadAsync(IFormFile? file, string mode, CancellationToken cancellationToken)
+    {
         if (!ImportModes.IsValid(mode))
         {
-            return BadRequest(ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng chọn chế độ nhập: Chỉ thêm mới hoặc Chỉ cập nhật." }));
+            return (SystemMessages.MSG01, "Vui lòng chọn chế độ nhập: Chỉ thêm mới hoặc Chỉ cập nhật.");
         }
 
         if (file == null || file.Length == 0)
         {
-            return BadRequest(ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG49, new List<string> { "Tệp Excel không có dòng dữ liệu hợp lệ nào." }));
+            return (SystemMessages.MSG49, "Tệp Excel không có dòng dữ liệu hợp lệ nào.");
         }
 
         if (file.Length > MaxImportFileBytes)
         {
-            return BadRequest(ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG41, new List<string> { "Dung lượng tệp Excel không được vượt quá 5MB." }));
+            return (SystemMessages.MSG41, "Dung lượng tệp Excel không được vượt quá 5MB.");
         }
 
         var extension = Path.GetExtension(file.FileName);
         if (!string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase))
         {
-            return BadRequest(ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG41, new List<string> { "Chỉ hỗ trợ tệp định dạng .xlsx." }));
+            return (SystemMessages.MSG41, "Chỉ hỗ trợ tệp định dạng .xlsx.");
         }
 
         using var stream = file.OpenReadStream();
@@ -173,11 +216,9 @@ public class StudentsController : BaseApiController
             cancellationToken);
         if (fileError != null)
         {
-            return BadRequest(ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG41, new List<string> { fileError }));
+            return (SystemMessages.MSG41, fileError);
         }
-
-        var result = await _studentImporter.ParseExcelAsync(stream, mode, cancellationToken);
-        return result.Success ? Ok(result) : BadRequest(result);
+        return null;
     }
 
     [HttpPost("import/confirm")]

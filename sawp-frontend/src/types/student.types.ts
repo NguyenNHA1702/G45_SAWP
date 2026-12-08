@@ -43,7 +43,6 @@ export interface CreateStudentDto {
   residentialArea?: string;
   isSpecialNeeds?: boolean;
   specialNeedsNotes?: string;
-  initialClassId?: number;
   allowAgeException?: boolean;
   ageExceptionReason?: string;
   initialGuardian?: GuardianInputDto;

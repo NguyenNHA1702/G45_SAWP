@@ -673,7 +673,7 @@ export default function MealHeadcountPage() {
             <h1 style={{ margin: '4px 0 8px' }}>
               Báo Cáo <span className="squiggle">Suất Ăn Bán Trú</span>
             </h1>
-            <p style={{ color: 'var(--color-muted-fg)', margin: 0, fontSize: 'var(--fs-base)' }}>
+            <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: 'var(--type-body)' }}>
               Theo dõi biến động và chốt khẩu phần nhà bếp hàng ngày theo mốc cắt cơm {effectiveCutoffLabel}.
             </p>
           </div>
@@ -701,9 +701,9 @@ export default function MealHeadcountPage() {
                 border: '2px solid var(--color-fg)',
                 boxShadow: '3px 3px 0 0 var(--color-fg)',
                 background: '#FFFFFF',
-                color: 'var(--color-fg)',
+                color: 'var(--text-primary)',
                 fontWeight: 800,
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 padding: '0 18px',
                 height: 42,
                 boxSizing: 'border-box',
@@ -729,9 +729,9 @@ export default function MealHeadcountPage() {
                     border: '2px solid var(--color-fg)',
                     boxShadow: '3px 3px 0 0 var(--color-fg)',
                     background: '#FEF3C7',
-                    color: 'var(--color-fg)',
+                    color: 'var(--text-primary)',
                     fontWeight: 800,
-                    fontSize: 'var(--fs-sm)',
+                    fontSize: 'var(--type-helper)',
                     padding: '0 16px',
                     height: 42,
                     boxSizing: 'border-box',
@@ -754,9 +754,9 @@ export default function MealHeadcountPage() {
                     border: '2px solid var(--color-fg)',
                     boxShadow: '3px 3px 0 0 var(--color-fg)',
                     background: '#FFFFFF',
-                    color: 'var(--color-fg)',
+                    color: 'var(--text-primary)',
                     fontWeight: 800,
-                    fontSize: 'var(--fs-sm)',
+                    fontSize: 'var(--type-helper)',
                     padding: '0 16px',
                     height: 42,
                     boxSizing: 'border-box',
@@ -779,9 +779,9 @@ export default function MealHeadcountPage() {
                     border: '2px solid var(--color-fg)',
                     boxShadow: '3px 3px 0 0 var(--color-fg)',
                     background: '#EDE9FE',
-                    color: 'var(--color-fg)',
+                    color: 'var(--text-primary)',
                     fontWeight: 800,
-                    fontSize: 'var(--fs-sm)',
+                    fontSize: 'var(--type-helper)',
                     padding: '0 16px',
                     height: 42,
                     boxSizing: 'border-box',
@@ -804,9 +804,9 @@ export default function MealHeadcountPage() {
                     border: '2px solid var(--color-fg)',
                     boxShadow: '3px 3px 0 0 var(--color-fg)',
                     background: '#FEF9C3',
-                    color: 'var(--color-fg)',
+                    color: 'var(--text-primary)',
                     fontWeight: 800,
-                    fontSize: 'var(--fs-sm)',
+                    fontSize: 'var(--type-helper)',
                     padding: '0 18px',
                     height: 42,
                     boxSizing: 'border-box',
@@ -831,12 +831,12 @@ export default function MealHeadcountPage() {
                   border: '2px solid var(--color-fg)',
                   boxShadow: isFutureSelectedDate ? 'none' : '3px 3px 0 0 var(--color-fg)',
                   fontWeight: 800,
-                  fontSize: 'var(--fs-sm)',
+                  fontSize: 'var(--type-helper)',
                   padding: '0 22px',
                   height: 42,
                   boxSizing: 'border-box',
                   background: isFutureSelectedDate ? 'var(--color-muted)' : 'var(--color-accent)',
-                  color: isFutureSelectedDate ? 'var(--color-muted-fg)' : '#FFFFFF',
+                  color: isFutureSelectedDate ? 'var(--text-secondary)' : 'var(--text-inverse)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
@@ -853,12 +853,12 @@ export default function MealHeadcountPage() {
                   border: '2px solid var(--color-fg)',
                   boxShadow: '3px 3px 0 0 var(--color-fg)',
                   fontWeight: 800,
-                  fontSize: 'var(--fs-sm)',
+                  fontSize: 'var(--type-helper)',
                   padding: '0 20px',
                   height: 42,
                   boxSizing: 'border-box',
                   background: '#D1FAE5',
-                  color: '#065F46',
+                  color: 'var(--text-success)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
@@ -882,11 +882,11 @@ export default function MealHeadcountPage() {
                   border: '2px solid var(--color-fg)',
                   boxShadow: '3px 3px 0 0 var(--color-fg)',
                   fontWeight: 800,
-                  fontSize: 'var(--fs-sm)',
+                  fontSize: 'var(--type-helper)',
                   padding: '0 16px',
                   height: 42,
                   background: '#FEF3C7',
-                  color: '#92400E',
+                  color: 'var(--text-warning)',
                 }}
               >
                 Mở khóa ngày
@@ -919,7 +919,7 @@ export default function MealHeadcountPage() {
             ) : (
               <ShieldAlert size={18} color="#e11d48" />
             )}
-            <span style={{ color: message.type === 'success' ? '#065f46' : '#9f1239' }}>{message.text}</span>
+            <span style={{ color: message.type === 'success' ? 'var(--text-success)' : 'var(--text-error)' }}>{message.text}</span>
           </div>
           <button
             type="button"
@@ -958,9 +958,9 @@ export default function MealHeadcountPage() {
               borderRadius: 'var(--radius-full)',
               border: activeTab === 'summary' ? '2px solid var(--color-fg)' : '2px solid transparent',
               background: activeTab === 'summary' ? 'var(--color-accent)' : 'transparent',
-              color: activeTab === 'summary' ? '#FFFFFF' : 'var(--color-fg)',
+              color: activeTab === 'summary' ? 'var(--text-inverse)' : 'var(--text-primary)',
               fontWeight: 800,
-              fontSize: 'var(--fs-sm)',
+              fontSize: 'var(--type-helper)',
               cursor: 'pointer',
               boxShadow: activeTab === 'summary' ? '2px 2px 0 0 var(--color-fg)' : 'none',
               transition: 'all 0.15s ease',
@@ -983,9 +983,9 @@ export default function MealHeadcountPage() {
               borderRadius: 'var(--radius-full)',
               border: activeTab === 'students' ? '2px solid var(--color-fg)' : '2px solid transparent',
               background: activeTab === 'students' ? 'var(--color-accent)' : 'transparent',
-              color: activeTab === 'students' ? '#FFFFFF' : 'var(--color-fg)',
+              color: activeTab === 'students' ? 'var(--text-inverse)' : 'var(--text-primary)',
               fontWeight: 800,
-              fontSize: 'var(--fs-sm)',
+              fontSize: 'var(--type-helper)',
               cursor: 'pointer',
               boxShadow: activeTab === 'students' ? '2px 2px 0 0 var(--color-fg)' : 'none',
               transition: 'all 0.15s ease',
@@ -1008,9 +1008,9 @@ export default function MealHeadcountPage() {
               borderRadius: 'var(--radius-full)',
               border: activeTab === 'logs' ? '2px solid var(--color-fg)' : '2px solid transparent',
               background: activeTab === 'logs' ? 'var(--color-accent)' : 'transparent',
-              color: activeTab === 'logs' ? '#FFFFFF' : 'var(--color-fg)',
+              color: activeTab === 'logs' ? 'var(--text-inverse)' : 'var(--text-primary)',
               fontWeight: 800,
-              fontSize: 'var(--fs-sm)',
+              fontSize: 'var(--type-helper)',
               cursor: 'pointer',
               boxShadow: activeTab === 'logs' ? '2px 2px 0 0 var(--color-fg)' : 'none',
               transition: 'all 0.15s ease',
@@ -1033,9 +1033,9 @@ export default function MealHeadcountPage() {
               borderRadius: 'var(--radius-full)',
               border: activeTab === 'report' ? '2px solid var(--color-fg)' : '2px solid transparent',
               background: activeTab === 'report' ? 'var(--color-accent)' : 'transparent',
-              color: activeTab === 'report' ? '#FFFFFF' : 'var(--color-fg)',
+              color: activeTab === 'report' ? 'var(--text-inverse)' : 'var(--text-primary)',
               fontWeight: 800,
-              fontSize: 'var(--fs-sm)',
+              fontSize: 'var(--type-helper)',
               cursor: 'pointer',
               boxShadow: activeTab === 'report' ? '2px 2px 0 0 var(--color-fg)' : 'none',
               transition: 'all 0.15s ease',
@@ -1093,7 +1093,7 @@ export default function MealHeadcountPage() {
                 </div>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <h3 style={{ margin: 0, fontSize: 'var(--fs-base)', fontFamily: 'var(--font-heading)' }}>
+                    <h3 style={{ margin: 0, fontSize: 'var(--type-body)', fontFamily: 'var(--font-heading)' }}>
                       Giờ chốt suất ăn trong ngày: {effectiveCutoffLabel}
                     </h3>
                     <span
@@ -1111,7 +1111,7 @@ export default function MealHeadcountPage() {
                   <p style={{ margin: '4px 0 0', fontSize: 'var(--type-body)', color: 'var(--text-secondary)' }}>
                     {todayDishNames.length > 0 || board.serviceRemarks ? (
                       <>
-                        <strong style={{ color: 'var(--color-fg)' }}>
+                        <strong style={{ color: 'var(--text-primary)' }}>
                           {(board.date?.slice(0, 10) || selectedDate) === todayStr
                             ? 'Thực đơn trưa hôm nay:'
                             : `Thực đơn trưa ngày ${formatDateDDMMYYYY(board.date?.slice(0, 10) || selectedDate)}:`}
@@ -1163,7 +1163,7 @@ export default function MealHeadcountPage() {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div className="label" style={{ marginBottom: 0, fontSize: 'var(--fs-xs)', letterSpacing: '0.04em' }}>
+                  <div className="label" style={{ marginBottom: 0, fontSize: 'var(--type-helper)', letterSpacing: '0.04em' }}>
                     TỔNG ĐĂNG KÝ ĐẦU NGÀY
                   </div>
                   <div
@@ -1181,12 +1181,12 @@ export default function MealHeadcountPage() {
                   </div>
                 </div>
 
-                <div style={{ fontSize: 'var(--fs-2xl)', fontWeight: 800, color: 'var(--color-fg)', fontFamily: 'var(--font-heading)' }}>
+                <div style={{ fontSize: 'var(--type-display)', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-heading)' }}>
                   {board.totalInitialRegistered}{' '}
-                  <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 500, color: 'var(--color-muted-fg)' }}>suất</span>
+                  <span style={{ fontSize: 'var(--type-helper)', fontWeight: 500, color: 'var(--text-secondary)' }}>suất</span>
                 </div>
 
-                <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   Đăng ký bán trú chính thức trong ngày
                 </p>
               </div>
@@ -1206,7 +1206,7 @@ export default function MealHeadcountPage() {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div className="label" style={{ marginBottom: 0, fontSize: 'var(--fs-xs)', letterSpacing: '0.04em', color: '#9F1239' }}>
+                  <div className="label" style={{ marginBottom: 0, fontSize: 'var(--type-helper)', letterSpacing: '0.04em', color: 'var(--text-error)' }}>
                     ĐÃ HỦY TRƯỚC {effectiveCutoffLabel}
                   </div>
                   <div
@@ -1224,12 +1224,12 @@ export default function MealHeadcountPage() {
                   </div>
                 </div>
 
-                <div style={{ fontSize: 'var(--fs-2xl)', fontWeight: 800, color: '#E11D48', fontFamily: 'var(--font-heading)' }}>
+                <div style={{ fontSize: 'var(--type-display)', fontWeight: 800, color: 'var(--text-error)', fontFamily: 'var(--font-heading)' }}>
                   {board.totalAutoCancelled}{' '}
-                  <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 500, color: 'var(--color-muted-fg)' }}>suất</span>
+                  <span style={{ fontSize: 'var(--type-helper)', fontWeight: 500, color: 'var(--text-secondary)' }}>suất</span>
                 </div>
 
-                <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: '#E11D48' }}>
+                <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-error)' }}>
                   Hủy từ đơn xin nghỉ & phụ huynh báo hủy
                 </p>
               </div>
@@ -1249,7 +1249,7 @@ export default function MealHeadcountPage() {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div className="label" style={{ marginBottom: 0, fontSize: 'var(--fs-xs)', letterSpacing: '0.04em', color: '#065F46', fontWeight: 800 }}>
+                  <div className="label" style={{ marginBottom: 0, fontSize: 'var(--type-helper)', letterSpacing: '0.04em', color: 'var(--text-success)', fontWeight: 800 }}>
                     THỰC NẤU (BÀN GIAO BẾP)
                   </div>
                   <div
@@ -1267,9 +1267,9 @@ export default function MealHeadcountPage() {
                   </div>
                 </div>
 
-                <div style={{ fontSize: 'var(--fs-2xl)', fontWeight: 900, color: '#065F46', fontFamily: 'var(--font-heading)' }}>
+                <div style={{ fontSize: 'var(--type-display)', fontWeight: 900, color: 'var(--text-success)', fontFamily: 'var(--font-heading)' }}>
                   {board.totalActiveToCook}{' '}
-                  <span style={{ fontSize: 'var(--fs-md)', fontWeight: 700, color: '#047857' }}>khẩu phần</span>
+                  <span style={{ fontSize: 'var(--type-heading-2)', fontWeight: 700, color: 'var(--text-success)' }}>khẩu phần</span>
                 </div>
 
                 <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
@@ -1292,7 +1292,7 @@ export default function MealHeadcountPage() {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div className="label" style={{ marginBottom: 0, fontSize: 'var(--fs-xs)', letterSpacing: '0.04em', color: board.totalAnomalies > 0 ? 'var(--color-accent)' : 'var(--color-muted-fg)' }}>
+                  <div className="label" style={{ marginBottom: 0, fontSize: 'var(--type-helper)', letterSpacing: '0.04em', color: board.totalAnomalies > 0 ? 'var(--text-link)' : 'var(--text-secondary)' }}>
                     PHÁT SINH CẦN ĐỐI SOÁT
                   </div>
                   <div
@@ -1312,17 +1312,17 @@ export default function MealHeadcountPage() {
 
                 <div
                   style={{
-                    fontSize: 'var(--fs-2xl)',
+                    fontSize: 'var(--type-display)',
                     fontWeight: 800,
-                    color: board.totalAnomalies > 0 ? 'var(--color-accent)' : 'var(--color-fg)',
+                    color: board.totalAnomalies > 0 ? 'var(--text-link)' : 'var(--text-primary)',
                     fontFamily: 'var(--font-heading)',
                   }}
                 >
                   {board.totalAnomalies}{' '}
-                  <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 500, color: 'var(--color-muted-fg)' }}>em</span>
+                  <span style={{ fontSize: 'var(--type-helper)', fontWeight: 500, color: 'var(--text-secondary)' }}>em</span>
                 </div>
 
-                <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: board.totalAnomalies > 0 ? 'var(--color-accent)' : 'var(--color-muted-fg)' }}>
+                <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: board.totalAnomalies > 0 ? 'var(--text-link)' : 'var(--text-secondary)' }}>
                   Hủy suất ăn nhưng có mặt tại lớp
                 </p>
               </div>
@@ -1342,7 +1342,7 @@ export default function MealHeadcountPage() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: 'var(--fs-md)', fontFamily: 'var(--font-heading)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <h3 style={{ margin: 0, fontSize: 'var(--type-heading-2)', fontFamily: 'var(--font-heading)', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <FileSpreadsheet size={18} color="var(--color-accent)" />
                   Tổng Hợp Khẩu Phần Theo Lớp Học
                 </h3>
@@ -1395,7 +1395,7 @@ export default function MealHeadcountPage() {
                           onMouseEnter={(e) => (e.currentTarget.style.background = '#FFFDF5')}
                           onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                         >
-                          <td style={{ padding: '12px 14px', fontWeight: 800, color: 'var(--color-accent)' }}>
+                          <td style={{ padding: '12px 14px', fontWeight: 800, color: 'var(--text-link)' }}>
                             {formatClassLabel(cls.className, cls.classId)}
                           </td>
                           <td style={{ padding: '12px 14px', textAlign: 'center' }}>
@@ -1408,13 +1408,13 @@ export default function MealHeadcountPage() {
                             style={{
                               padding: '12px 14px',
                               textAlign: 'center',
-                              color: cls.cancelledCount > 0 ? '#E11D48' : 'var(--color-muted-fg)',
+                              color: cls.cancelledCount > 0 ? 'var(--text-error)' : 'var(--text-secondary)',
                               fontWeight: cls.cancelledCount > 0 ? 800 : 400,
                             }}
                           >
                             {cls.cancelledCount}
                           </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 900, color: '#047857', fontSize: 'var(--fs-base)' }}>
+                          <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 900, color: 'var(--text-success)', fontSize: 'var(--type-body)' }}>
                             {cls.actualCount}
                           </td>
                           <td style={{ padding: '12px 14px' }}>
@@ -1428,7 +1428,7 @@ export default function MealHeadcountPage() {
                                   }}
                                 />
                               </div>
-                              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)', minWidth: 36, fontWeight: 700 }}>
+                              <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', minWidth: 36, fontWeight: 700 }}>
                                 {percentage}%
                               </span>
                             </div>
@@ -1444,7 +1444,7 @@ export default function MealHeadcountPage() {
                                   border: '1.5px solid var(--color-fg)',
                                   boxShadow: '2px 2px 0 0 var(--color-fg)',
                                   fontWeight: 800,
-                                  fontSize: 'var(--fs-xs)',
+                                  fontSize: 'var(--type-helper)',
                                   padding: '4px 12px',
                                 }}
                               >
@@ -1463,7 +1463,7 @@ export default function MealHeadcountPage() {
                                   border: '1.5px solid var(--color-fg)',
                                   boxShadow: '2px 2px 0 0 var(--color-fg)',
                                   fontWeight: 700,
-                                  fontSize: 'var(--fs-xs)',
+                                  fontSize: 'var(--type-helper)',
                                   padding: '4px 10px',
                                 }}
                               >
@@ -1476,7 +1476,7 @@ export default function MealHeadcountPage() {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: 'var(--color-muted-fg)' }}>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-secondary)' }}>
                         Chưa có dữ liệu phân bổ cho ngày này.
                       </td>
                     </tr>
@@ -1504,7 +1504,7 @@ export default function MealHeadcountPage() {
           {/* Header & Quick Kitchen Filters */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: 'var(--fs-md)', fontFamily: 'var(--font-heading)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 'var(--type-heading-2)', fontFamily: 'var(--font-heading)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Users size={18} color="var(--color-accent)" />
                 Danh Sách Học Sinh Nhận Suất Ăn
               </h3>
@@ -1556,7 +1556,7 @@ export default function MealHeadcountPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{
                   paddingLeft: 36,
-                  fontSize: 'var(--fs-sm)',
+                  fontSize: 'var(--type-helper)',
                   borderRadius: 'var(--radius-full)',
                   border: '2px solid var(--color-fg)',
                 }}
@@ -1573,7 +1573,7 @@ export default function MealHeadcountPage() {
                 style={{
                   minWidth: 160,
                   padding: '6px 12px',
-                  fontSize: 'var(--fs-sm)',
+                  fontSize: 'var(--type-helper)',
                   borderRadius: 'var(--radius-full)',
                   border: '2px solid var(--color-fg)',
                 }}
@@ -1595,7 +1595,7 @@ export default function MealHeadcountPage() {
               style={{
                 minWidth: 190,
                 padding: '6px 12px',
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 borderRadius: 'var(--radius-full)',
                 border: '2px solid var(--color-fg)',
               }}
@@ -1613,7 +1613,7 @@ export default function MealHeadcountPage() {
               style={{
                 minWidth: 120,
                 padding: '6px 12px',
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 borderRadius: 'var(--radius-full)',
                 border: '2px solid var(--color-fg)',
               }}
@@ -1670,7 +1670,7 @@ export default function MealHeadcountPage() {
                       <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 600 }}>
                         {(pageIndex - 1) * pageSize + idx + 1}
                       </td>
-                      <td style={{ padding: '10px 14px', fontWeight: 800, color: 'var(--color-accent)' }}>
+                      <td style={{ padding: '10px 14px', fontWeight: 800, color: 'var(--text-link)' }}>
                         {item.studentCode}
                       </td>
                       <td style={{ padding: '10px 14px', fontWeight: 700 }}>{item.studentName}</td>
@@ -1691,7 +1691,7 @@ export default function MealHeadcountPage() {
                               boxShadow: '2px 2px 0 0 var(--color-fg)',
                               fontWeight: 800,
                               fontSize: 'var(--type-min)',
-                              color: 'var(--color-fg)',
+                              color: 'var(--text-primary)',
                               cursor: 'pointer',
                               whiteSpace: 'nowrap',
                               transition: 'all 0.15s cubic-bezier(0.34,1.56,0.64,1)',
@@ -1721,7 +1721,7 @@ export default function MealHeadcountPage() {
                             style={{
                               borderRadius: 'var(--radius-full)',
                               border: '1.5px solid #059669',
-                              color: '#047857',
+                              color: 'var(--text-success)',
                               background: '#ECFDF5',
                               fontWeight: 800,
                               fontSize: 'var(--type-min)',
@@ -1732,7 +1732,7 @@ export default function MealHeadcountPage() {
                             Khôi phục suất
                           </button>
                         ) : (
-                          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontStyle: 'italic' }}>
+                          <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
                             Không chia khay
                           </span>
                         )}
@@ -1780,16 +1780,16 @@ export default function MealHeadcountPage() {
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                       <div>
-                        <div style={{ fontWeight: 800, fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
+                        <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                           {(pageIndex - 1) * pageSize + idx + 1}. {item.studentName}
                         </div>
-                        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 700, marginTop: 2 }}>
-                          <span style={{ color: 'var(--color-accent)' }}>{item.studentCode}</span> • {formatClassLabel(item.className, item.classId)}
+                        <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 700, marginTop: 2 }}>
+                          <span style={{ color: 'var(--text-link)' }}>{item.studentCode}</span> • {formatClassLabel(item.className, item.classId)}
                         </div>
                       </div>
                       <span
                         className={`badge ${item.isActive ? 'badge--mint' : 'badge--pink'}`}
-                        style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800, fontSize: 11, flexShrink: 0 }}
+                        style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800, fontSize: 'var(--type-helper)', flexShrink: 0 }}
                       >
                         {item.isActive ? 'Thực ăn' : 'Đã hủy'}
                       </span>
@@ -1816,8 +1816,8 @@ export default function MealHeadcountPage() {
                           background: '#FFFFFF',
                           boxShadow: '2px 2px 0 0 var(--color-fg)',
                           fontWeight: 800,
-                          fontSize: 'var(--fs-xs)',
-                          color: 'var(--color-fg)',
+                          fontSize: 'var(--type-helper)',
+                          color: 'var(--text-primary)',
                           cursor: 'pointer',
                           width: '100%',
                         }}
@@ -1829,7 +1829,7 @@ export default function MealHeadcountPage() {
                   </div>
                 ))
               ) : (
-                <div style={{ padding: 28, textAlign: 'center', color: 'var(--color-muted-fg)', fontWeight: 700 }}>
+                <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-secondary)', fontWeight: 700 }}>
                   Không tìm thấy học sinh nào khớp với điều kiện lọc.
                 </div>
               )}
@@ -1844,7 +1844,7 @@ export default function MealHeadcountPage() {
                 padding: '12px 18px',
                 borderTop: '2px solid var(--color-fg)',
                 background: '#F8FAFC',
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 flexWrap: 'wrap',
                 gap: 12,
               }}
@@ -1852,7 +1852,7 @@ export default function MealHeadcountPage() {
               <div>
                 Hiển thị <strong>{pagedStudents.length}</strong> / <strong>{totalCount}</strong> học sinh
                 {totalCount > 0 && (
-                  <span style={{ color: 'var(--color-muted-fg)', marginLeft: 8 }}>
+                  <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>
                     (Bản ghi {(pageIndex - 1) * pageSize + 1} – {Math.min(pageIndex * pageSize, totalCount)})
                   </span>
                 )}
@@ -1911,11 +1911,11 @@ export default function MealHeadcountPage() {
           {/* Header */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: 'var(--fs-md)', fontFamily: 'var(--font-heading)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 'var(--type-heading-2)', fontFamily: 'var(--font-heading)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Clock size={18} color="var(--color-secondary)" />
                 Nhật Ký Biến Động Suất Ăn
               </h3>
-              <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+              <p style={{ margin: '4px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 Truy vết toàn bộ việc tự động hủy suất trước {effectiveCutoffLabel}, phụ huynh báo hủy hoặc khôi phục suất ăn.
               </p>
             </div>
@@ -1964,7 +1964,7 @@ export default function MealHeadcountPage() {
                 onChange={(e) => setLogSearchQuery(e.target.value)}
                 style={{
                   paddingLeft: 36,
-                  fontSize: 'var(--fs-sm)',
+                  fontSize: 'var(--type-helper)',
                   borderRadius: 'var(--radius-full)',
                   border: '2px solid var(--color-fg)',
                 }}
@@ -1979,7 +1979,7 @@ export default function MealHeadcountPage() {
               style={{
                 minWidth: 200,
                 padding: '6px 14px',
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 borderRadius: 'var(--radius-full)',
                 border: '2px solid var(--color-fg)',
               }}
@@ -1998,7 +1998,7 @@ export default function MealHeadcountPage() {
               style={{
                 minWidth: 120,
                 padding: '6px 12px',
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 borderRadius: 'var(--radius-full)',
                 border: '2px solid var(--color-fg)',
               }}
@@ -2040,15 +2040,15 @@ export default function MealHeadcountPage() {
                         <td style={{ padding: '11px 14px', textAlign: 'center', fontWeight: 600 }}>
                           {(logPageIndex - 1) * logPageSize + idx + 1}
                         </td>
-                        <td style={{ padding: '11px 14px', textAlign: 'center', fontWeight: 700, color: 'var(--color-fg)', fontSize: 'var(--fs-xs)' }}>
+                        <td style={{ padding: '11px 14px', textAlign: 'center', fontWeight: 700, color: 'var(--text-primary)', fontSize: 'var(--type-helper)' }}>
                           {formatViTime(log.timestamp)}
                         </td>
-                        <td style={{ padding: '11px 14px', fontWeight: 800, color: 'var(--color-accent)' }}>
+                        <td style={{ padding: '11px 14px', fontWeight: 800, color: 'var(--text-link)' }}>
                           {log.studentCode}
                         </td>
                         <td style={{ padding: '11px 14px' }}>
-                          <span style={{ fontWeight: 700, color: 'var(--color-fg)' }}>{log.studentName}</span>
-                          <span className="badge badge--muted" style={{ marginLeft: 8, fontSize: 11, padding: '1px 6px' }}>
+                          <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{log.studentName}</span>
+                          <span className="badge badge--muted" style={{ marginLeft: 8, fontSize: 'var(--type-helper)', padding: '1px 6px' }}>
                             {formatClassLabel(log.className)}
                           </span>
                         </td>
@@ -2067,16 +2067,16 @@ export default function MealHeadcountPage() {
                             </span>
                           )}
                         </td>
-                        <td style={{ padding: '11px 14px', color: 'var(--color-fg)', fontSize: 'var(--fs-xs)', fontStyle: 'italic' }}>
+                        <td style={{ padding: '11px 14px', color: 'var(--text-primary)', fontSize: 'var(--type-helper)', fontStyle: 'italic' }}>
                           {log.reason || '—'}
                         </td>
                         <td style={{ padding: '11px 14px', textAlign: 'center' }}>
                           {log.isBeforeCutoff ? (
-                            <span style={{ color: '#059669', fontWeight: 800, fontSize: 'var(--fs-xs)' }}>
+                            <span style={{ color: 'var(--text-success)', fontWeight: 800, fontSize: 'var(--type-helper)' }}>
                               ✓ Trước {effectiveCutoffLabel}
                             </span>
                           ) : (
-                            <span style={{ color: '#E11D48', fontWeight: 800, fontSize: 'var(--fs-xs)' }}>
+                            <span style={{ color: 'var(--text-error)', fontWeight: 800, fontSize: 'var(--type-helper)' }}>
                               ! Sau {effectiveCutoffLabel}
                             </span>
                           )}
@@ -2086,12 +2086,12 @@ export default function MealHeadcountPage() {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: 'center', padding: '36px 20px', color: 'var(--color-muted-fg)' }}>
+                    <td colSpan={7} style={{ textAlign: 'center', padding: '36px 20px', color: 'var(--text-secondary)' }}>
                       <CheckCircle2 size={36} color="#059669" style={{ marginBottom: 8, display: 'inline-block' }} />
-                      <div style={{ fontWeight: 700, fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
+                      <div style={{ fontWeight: 700, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                         Không có biến động nào trong ngày
                       </div>
-                      <div style={{ fontSize: 'var(--fs-xs)', marginTop: 4 }}>
+                      <div style={{ fontSize: 'var(--type-helper)', marginTop: 4 }}>
                         Toàn bộ học sinh dùng bữa theo danh sách đăng ký ban đầu.
                       </div>
                     </td>
@@ -2110,9 +2110,9 @@ export default function MealHeadcountPage() {
                     <div key={`m-log-${idx}`} className="mobile-item-card">
                       <div className="mobile-item-card__head">
                         <div>
-                          <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>{log.studentName}</strong>
+                          <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>{log.studentName}</strong>
                           <div className="mobile-item-card__meta" style={{ marginTop: 4 }}>
-                            <span style={{ fontWeight: 800, color: 'var(--color-accent)' }}>{log.studentCode}</span>
+                            <span style={{ fontWeight: 800, color: 'var(--text-link)' }}>{log.studentCode}</span>
                             <span>•</span>
                             <span>{formatClassLabel(log.className)}</span>
                             <span>•</span>
@@ -2135,19 +2135,19 @@ export default function MealHeadcountPage() {
                       </div>
 
                       {log.reason && (
-                        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-fg)', fontStyle: 'italic' }}>
+                        <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', fontStyle: 'italic' }}>
                           {log.reason}
                         </div>
                       )}
 
                       <div className="mobile-item-card__foot">
-                        <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>Mốc chốt:</span>
+                        <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>Mốc chốt:</span>
                         {log.isBeforeCutoff ? (
-                          <span style={{ color: '#059669', fontWeight: 800, fontSize: 'var(--fs-xs)' }}>
+                          <span style={{ color: 'var(--text-success)', fontWeight: 800, fontSize: 'var(--type-helper)' }}>
                             ✓ Trước {effectiveCutoffLabel}
                           </span>
                         ) : (
-                          <span style={{ color: '#E11D48', fontWeight: 800, fontSize: 'var(--fs-xs)' }}>
+                          <span style={{ color: 'var(--text-error)', fontWeight: 800, fontSize: 'var(--type-helper)' }}>
                             ! Sau {effectiveCutoffLabel}
                           </span>
                         )}
@@ -2156,7 +2156,7 @@ export default function MealHeadcountPage() {
                   );
                 })
               ) : (
-                <div style={{ textAlign: 'center', padding: 24, color: 'var(--color-muted-fg)' }}>
+                <div style={{ textAlign: 'center', padding: 24, color: 'var(--text-secondary)' }}>
                   Không có biến động nào trong ngày
                 </div>
               )}
@@ -2172,14 +2172,14 @@ export default function MealHeadcountPage() {
                   padding: '12px 18px',
                   borderTop: '2px solid var(--color-fg)',
                   background: '#F8FAFC',
-                  fontSize: 'var(--fs-sm)',
+                  fontSize: 'var(--type-helper)',
                   flexWrap: 'wrap',
                   gap: 12,
                 }}
               >
                 <div>
                   Hiển thị <strong>{pagedLogs.length}</strong> / <strong>{totalLogCount}</strong> biến động
-                  <span style={{ color: 'var(--color-muted-fg)', marginLeft: 8 }}>
+                  <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>
                     (Bản ghi {(logPageIndex - 1) * logPageSize + 1} – {Math.min(logPageIndex * logPageSize, totalLogCount)})
                   </span>
                 </div>
@@ -2237,11 +2237,11 @@ export default function MealHeadcountPage() {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: 'var(--fs-md)', fontFamily: 'var(--font-heading)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 'var(--type-heading-2)', fontFamily: 'var(--font-heading)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <CalendarRange size={18} color="var(--color-accent)" />
                 Báo Cáo Thống Kê Suất Ăn Bán Trú Theo Kỳ
               </h3>
-              <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+              <p style={{ margin: '4px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 Tổng hợp số ngày phục vụ, tổng suất đăng ký, suất hủy và phân loại chế độ ăn (Mặn / Chay / Đặc biệt) theo từng lớp.
               </p>
             </div>
@@ -2311,15 +2311,15 @@ export default function MealHeadcountPage() {
               <div className="mobile-stat-grid" style={{ marginBottom: 20 }}>
                 <div className="card" style={{ background: '#FFFDF5', border: '2px solid var(--color-fg)', padding: '14px 16px' }}>
                   <div className="label">NGÀY PHỤC VỤ</div>
-                  <div style={{ fontSize: 'var(--fs-xl)', fontWeight: 900, fontFamily: 'var(--font-heading)' }}>{periodReport.totalServiceDays} ngày</div>
+                  <div style={{ fontSize: 'var(--type-heading-1)', fontWeight: 900, fontFamily: 'var(--font-heading)' }}>{periodReport.totalServiceDays} ngày</div>
                 </div>
                 <div className="card" style={{ background: '#ECFDF5', border: '2px solid var(--color-fg)', padding: '14px 16px' }}>
-                  <div className="label" style={{ color: '#047857' }}>TỔNG SUẤT THỰC NẤU</div>
-                  <div style={{ fontSize: 'var(--fs-xl)', fontWeight: 900, color: '#065F46', fontFamily: 'var(--font-heading)' }}>{periodReport.totalActualMeals} suất</div>
+                  <div className="label" style={{ color: 'var(--text-success)' }}>TỔNG SUẤT THỰC NẤU</div>
+                  <div style={{ fontSize: 'var(--type-heading-1)', fontWeight: 900, color: 'var(--text-success)', fontFamily: 'var(--font-heading)' }}>{periodReport.totalActualMeals} suất</div>
                 </div>
                 <div className="card" style={{ background: '#FFF1F2', border: '2px solid var(--color-fg)', padding: '14px 16px' }}>
-                  <div className="label" style={{ color: '#E11D48' }}>TỔNG ĐÃ HỦY HỢP LỆ</div>
-                  <div style={{ fontSize: 'var(--fs-xl)', fontWeight: 900, color: '#E11D48', fontFamily: 'var(--font-heading)' }}>
+                  <div className="label" style={{ color: 'var(--text-error)' }}>TỔNG ĐÃ HỦY HỢP LỆ</div>
+                  <div style={{ fontSize: 'var(--type-heading-1)', fontWeight: 900, color: 'var(--text-error)', fontFamily: 'var(--font-heading)' }}>
                     {periodReport.totalCancelled} suất
                   </div>
                 </div>
@@ -2340,13 +2340,13 @@ export default function MealHeadcountPage() {
                   <tbody>
                     {periodReport.classSummaries.map((c) => (
                       <tr key={c.classId} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                        <td style={{ padding: '10px 14px', fontWeight: 800, color: 'var(--color-accent)' }}>{formatClassLabel(c.className, c.classId)}</td>
+                        <td style={{ padding: '10px 14px', fontWeight: 800, color: 'var(--text-link)' }}>{formatClassLabel(c.className, c.classId)}</td>
                         <td style={{ padding: '10px 14px', textAlign: 'center' }}>{c.grade > 0 ? `Khối ${c.grade}` : '—'}</td>
                         <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700 }}>{c.initialRegistered}</td>
-                        <td style={{ padding: '10px 14px', textAlign: 'center', color: '#E11D48', fontWeight: 700 }}>
+                        <td style={{ padding: '10px 14px', textAlign: 'center', color: 'var(--text-error)', fontWeight: 700 }}>
                           {c.cancelledCount}
                         </td>
-                        <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 900, color: '#047857' }}>{c.actualCount}</td>
+                        <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 900, color: 'var(--text-success)' }}>{c.actualCount}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -2419,10 +2419,10 @@ export default function MealHeadcountPage() {
           {/* 1. Trạng thái phục vụ (2-Card Segmented Selector) */}
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <label className="label" style={{ marginBottom: 0, fontSize: 'var(--fs-xs)', letterSpacing: '0.05em' }}>
+              <label className="label" style={{ marginBottom: 0, fontSize: 'var(--type-helper)', letterSpacing: '0.05em' }}>
                 1. TRẠNG THÁI PHỤC VỤ TRONG NGÀY
               </label>
-              <span className={cfgIsServing ? 'badge badge--mint' : 'badge badge--pink'} style={{ fontSize: 11, padding: '2px 8px' }}>
+              <span className={cfgIsServing ? 'badge badge--mint' : 'badge badge--pink'} style={{ fontSize: 'var(--type-helper)', padding: '2px 8px' }}>
                 {cfgIsServing ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
                 {cfgIsServing ? 'Đang mở phục vụ' : 'Tạm nghỉ phục vụ'}
               </span>
@@ -2448,16 +2448,16 @@ export default function MealHeadcountPage() {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                  <span style={{ fontWeight: 800, fontSize: 'var(--fs-sm)', color: '#065F46', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-success)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     <CheckCircle2 size={15} color="#059669" /> Phục vụ bán trú
                   </span>
                   {cfgIsServing && (
-                    <span className="badge badge--mint" style={{ fontSize: 10, padding: '2px 6px' }}>
+                    <span className="badge badge--mint" style={{ fontSize: 'var(--type-helper)', padding: '2px 6px' }}>
                       Đang chọn
                     </span>
                   )}
                 </div>
-                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   Mở đăng ký & nhà bếp nấu suất ăn bình thường
                 </span>
               </button>
@@ -2481,16 +2481,16 @@ export default function MealHeadcountPage() {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                  <span style={{ fontWeight: 800, fontSize: 'var(--fs-sm)', color: '#9F1239', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-error)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     <AlertTriangle size={15} color="#E11D48" /> Nghỉ phục vụ
                   </span>
                   {!cfgIsServing && (
-                    <span className="badge badge--pink" style={{ fontSize: 10, padding: '2px 6px' }}>
+                    <span className="badge badge--pink" style={{ fontSize: 'var(--type-helper)', padding: '2px 6px' }}>
                       Đang chọn
                     </span>
                   )}
                 </div>
-                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   Nghỉ lễ, hoạt động ngoại khóa hoặc nghỉ bếp
                 </span>
               </button>
@@ -2500,10 +2500,10 @@ export default function MealHeadcountPage() {
           {/* 2. Giờ chốt (Cutoff Time) */}
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <label className="label" htmlFor="cfg-cutoff" style={{ marginBottom: 0, fontSize: 'var(--fs-xs)', letterSpacing: '0.05em', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <label className="label" htmlFor="cfg-cutoff" style={{ marginBottom: 0, fontSize: 'var(--type-helper)', letterSpacing: '0.05em', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <Clock size={14} color="var(--color-accent)" /> 2. HẠN ĐĂNG KÝ / HỦY SUẤT ĂN
               </label>
-              <span className="badge badge--amber" style={{ fontSize: '11px', padding: '2px 8px' }}>
+              <span className="badge badge--amber" style={{ fontSize: 'var(--type-helper)', padding: '2px 8px' }}>
                 Mốc chuẩn: 08:15
               </span>
             </div>
@@ -2519,7 +2519,7 @@ export default function MealHeadcountPage() {
                 onChange={(e) => setCfgCutoffTime(e.target.value)}
                 style={{
                   fontWeight: 800,
-                  fontSize: 'var(--fs-base)',
+                  fontSize: 'var(--type-body)',
                   letterSpacing: '0.05em',
                   paddingLeft: 40,
                   border: '2px solid var(--color-fg)',
@@ -2534,7 +2534,7 @@ export default function MealHeadcountPage() {
 
             {/* Quick preset chips */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--color-muted-fg)' }}>Gợi ý nhanh:</span>
+              <span style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-secondary)' }}>Gợi ý nhanh:</span>
               {[
                 { time: '08:00', label: '08:00' },
                 { time: '08:15', label: '08:15 (Mặc định)' },
@@ -2552,7 +2552,7 @@ export default function MealHeadcountPage() {
                     background: cfgCutoffTime === preset.time ? 'var(--color-tertiary)' : 'var(--color-card)',
                     boxShadow: cfgCutoffTime === preset.time ? '2px 2px 0 0 var(--color-fg)' : 'none',
                     fontWeight: 800,
-                    fontSize: 'var(--fs-xs)',
+                    fontSize: 'var(--type-helper)',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
                   }}
@@ -2567,7 +2567,7 @@ export default function MealHeadcountPage() {
           {cfgIsServing ? (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
-                <label className="label" htmlFor="cfg-template-select" style={{ marginBottom: 0, fontSize: 'var(--fs-xs)', letterSpacing: '0.05em', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <label className="label" htmlFor="cfg-template-select" style={{ marginBottom: 0, fontSize: 'var(--type-helper)', letterSpacing: '0.05em', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <UtensilsCrossed size={14} color="var(--color-secondary)" /> 3. CHỌN BỘ THỰC ĐƠN TUẦN ÁP DỤNG
                 </label>
                 <button
@@ -2605,7 +2605,7 @@ export default function MealHeadcountPage() {
                   boxShadow: '3px 3px 0 0 var(--color-fg)',
                   padding: '12px 14px',
                   background: '#FFFDF5',
-                  fontSize: 'var(--fs-xs)',
+                  fontSize: 'var(--type-helper)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 6,
@@ -2653,7 +2653,7 @@ export default function MealHeadcountPage() {
             </div>
           ) : (
             <div>
-              <label className="label" htmlFor="cfg-remarks" style={{ fontSize: 'var(--fs-xs)' }}>
+              <label className="label" htmlFor="cfg-remarks" style={{ fontSize: 'var(--type-helper)' }}>
                 3. LÝ DO NGHỈ PHỤC VỤ BÁN TRÚ (GỬI THÔNG BÁO PHỤ HUYNH)
               </label>
               <textarea
@@ -2702,10 +2702,10 @@ export default function MealHeadcountPage() {
             </div>
 
             <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 800, fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
+              <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                 Áp dụng cho toàn bộ tuần học đang chọn
               </div>
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginTop: 2 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
                 Tự động áp Thực đơn tuần & giờ chốt cho các ngày học chưa khóa trong tuần (tự bỏ qua ngày nghỉ lễ)
               </div>
             </div>
@@ -2718,7 +2718,7 @@ export default function MealHeadcountPage() {
                 borderRadius: 6,
                 border: '2px solid var(--color-fg)',
                 background: cfgApplyFullWeek ? 'var(--color-accent)' : '#FFFFFF',
-                color: '#FFFFFF',
+                color: 'var(--text-inverse)',
                 display: 'grid',
                 placeItems: 'center',
                 flexShrink: 0,
@@ -2758,7 +2758,7 @@ export default function MealHeadcountPage() {
                 fontWeight: 800,
                 padding: '10px 24px',
                 background: 'var(--color-accent)',
-                color: '#FFFFFF',
+                color: 'var(--text-inverse)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
@@ -2794,24 +2794,24 @@ export default function MealHeadcountPage() {
               borderRadius: 'var(--radius-md)',
               padding: '16px 20px',
               marginBottom: 16,
-              fontSize: 'var(--fs-sm)',
+              fontSize: 'var(--type-helper)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, alignItems: 'center' }}>
               <span style={{ fontWeight: 600 }}>Tổng suất cần nấu ngày {formatDateDDMMYYYY(selectedDate)}:</span>
-              <span className="badge badge--mint" style={{ fontSize: 'var(--fs-sm)', padding: '4px 10px', fontWeight: 800 }}>
+              <span className="badge badge--mint" style={{ fontSize: 'var(--type-helper)', padding: '4px 10px', fontWeight: 800 }}>
                 {board?.totalActiveToCook} suất
               </span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#e11d48' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-error)' }}>
               <span style={{ fontWeight: 600 }}>Tổng suất hủy hợp lệ:</span>
-              <strong style={{ fontSize: 'var(--fs-sm)' }}>
+              <strong style={{ fontSize: 'var(--type-helper)' }}>
                 {board?.totalAutoCancelled ?? 0} suất
               </strong>
             </div>
           </div>
 
-          <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)', marginBottom: 16, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginBottom: 16, lineHeight: 1.5 }}>
             Sau khi bấm chốt, hệ thống sẽ <strong>khóa bảng số liệu</strong> ngày {formatDateDDMMYYYY(selectedDate)}. Các đơn nghỉ hoặc yêu cầu hủy gửi muộn sau {effectiveCutoffLabel} sẽ giữ nguyên đăng ký hiện tại theo quy định.
           </p>
 
@@ -2856,7 +2856,7 @@ export default function MealHeadcountPage() {
                 fontWeight: 800,
                 padding: '10px 24px',
                 background: 'var(--color-accent)',
-                color: '#FFFFFF',
+                color: 'var(--text-inverse)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
@@ -2877,12 +2877,12 @@ export default function MealHeadcountPage() {
         maxWidth="sm"
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ padding: 12, borderRadius: 12, background: '#FEF3C7', border: '1.5px solid #F59E0B', fontSize: 'var(--fs-xs)', color: '#92400E', lineHeight: 1.5 }}>
+          <div style={{ padding: 12, borderRadius: 12, background: '#FEF3C7', border: '1.5px solid #F59E0B', fontSize: 'var(--type-helper)', color: 'var(--text-warning)', lineHeight: 1.5 }}>
             Thao tác mở khóa sẽ được ghi lại trong <strong>Nhật ký hệ thống</strong> kèm người thực hiện và lý do.
           </div>
 
           <div>
-            <label style={{ display: 'block', fontWeight: 800, fontSize: 'var(--fs-xs)', marginBottom: 6 }}>
+            <label style={{ display: 'block', fontWeight: 800, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
               Lý do mở khóa *
             </label>
             <textarea
@@ -2969,11 +2969,11 @@ export default function MealHeadcountPage() {
               borderRadius: 'var(--radius-md)',
               border: '2px solid var(--color-fg)',
               background: '#FFFBEB',
-              fontSize: 'var(--fs-xs)',
+              fontSize: 'var(--type-helper)',
               lineHeight: 1.55,
             }}
           >
-            <div style={{ fontWeight: 800, marginBottom: 4, color: 'var(--color-fg)' }}>
+            <div style={{ fontWeight: 800, marginBottom: 4, color: 'var(--text-primary)' }}>
               Nội dung mặc định sẽ gửi tới Phụ huynh:
             </div>
             <div>
@@ -2991,7 +2991,7 @@ export default function MealHeadcountPage() {
               <label className="label" htmlFor="notify-custom-msg" style={{ fontWeight: 800 }}>
                 GHI CHÚ BỔ SUNG (TÙY CHỌN)
               </label>
-              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+              <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 {notifyCustomMessage.length}/300
               </span>
             </div>
@@ -3043,7 +3043,7 @@ export default function MealHeadcountPage() {
         maxWidth="sm"
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
             Học sinh đang có trạng thái <strong>Đã hủy</strong>
             {restoreTarget?.cancellationReason ? ` (${restoreTarget.cancellationReason})` : ''}. Vui lòng nhập lý do khôi phục suất ăn (5–250 ký tự):
           </div>
@@ -3198,7 +3198,7 @@ function StudentTrayMenu({ dishNames, onClose }: StudentTrayMenuProps) {
             border: '2px solid var(--color-fg)',
             display: 'grid',
             placeItems: 'center',
-            fontSize: 'var(--fs-md)',
+            fontSize: 'var(--type-heading-2)',
             flexShrink: 0,
           }}
         >

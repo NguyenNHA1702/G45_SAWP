@@ -288,7 +288,7 @@ export function WeeklyMenuTemplateModal({
       badgeColor="violet"
       icon={<Sparkles size={22} color="var(--color-fg)" />}
       iconBg="#EDE9FE"
-      maxWidth="xl"
+      maxWidth="full"
     >
       <div className="responsive-split-sidebar">
         {/* Cột trái: Danh sách thực đơn tuần */}
@@ -299,9 +299,9 @@ export function WeeklyMenuTemplateModal({
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 450, overflowY: 'auto', paddingRight: 4, paddingBottom: 4 }}>
             {loading ? (
-              <div style={{ padding: 16, textAlign: 'center', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 700 }}>Đang tải...</div>
+              <div style={{ padding: 16, textAlign: 'center', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 700 }}>Đang tải...</div>
             ) : templates.length === 0 ? (
-              <div style={{ padding: 16, textAlign: 'center', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 700 }}>Chưa có thực đơn tuần nào.</div>
+              <div style={{ padding: 16, textAlign: 'center', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 700 }}>Chưa có thực đơn tuần nào.</div>
             ) : (
               templates.map((tpl) => {
                 const isSelected = selectedTplId === tpl.id && editingMode === 'apply';
@@ -323,7 +323,7 @@ export function WeeklyMenuTemplateModal({
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                      <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>{tpl.name}</strong>
+                      <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>{tpl.name}</strong>
                       <div style={{ display: 'flex', gap: 6, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
@@ -339,17 +339,17 @@ export function WeeklyMenuTemplateModal({
                           className="btn btn--secondary btn--sm"
                           onClick={() => handleDeleteTemplate(tpl)}
                           title="Xóa thực đơn tuần"
-                          style={{ padding: '4px 8px', border: '2px solid var(--color-fg)', boxShadow: '2px 2px 0 0 var(--color-fg)', background: '#FFF1F2', color: '#DC2626' }}
+                          style={{ padding: '4px 8px', border: '2px solid var(--color-fg)', boxShadow: '2px 2px 0 0 var(--color-fg)', background: '#FFF1F2', color: 'var(--text-error)' }}
                         >
                           <Trash2 size={12} />
                         </button>
                       </div>
                     </div>
                     {tpl.description && (
-                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', marginTop: 4, lineHeight: 1.4 }}>{tpl.description}</div>
+                      <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.4 }}>{tpl.description}</div>
                     )}
                     <div style={{ marginTop: 8 }}>
-                      <span className="badge badge--violet" style={{ fontSize: 11, padding: '2px 8px' }}>
+                      <span className="badge badge--violet" style={{ fontSize: 'var(--type-helper)', padding: '2px 8px' }}>
                         {tpl.items.length} lượt món cấu hình
                       </span>
                     </div>
@@ -378,8 +378,8 @@ export function WeeklyMenuTemplateModal({
             selectedTemplate ? (
               <>
                 <div style={{ paddingBottom: 10, borderBottom: '1.5px dashed var(--color-border)' }}>
-                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 900, fontFamily: 'var(--font-heading)' }}>{selectedTemplate.name}</h3>
-                  <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                  <h3 style={{ margin: 0, fontSize: 'var(--type-body)', fontWeight: 900, fontFamily: 'var(--font-heading)' }}>{selectedTemplate.name}</h3>
+                  <p style={{ margin: '4px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                     {selectedTemplate.description || 'Xem trước các món theo thứ trong tuần và áp dụng nhanh cho khoảng ngày.'}
                   </p>
                 </div>
@@ -431,12 +431,12 @@ export function WeeklyMenuTemplateModal({
                     gap: 12,
                   }}
                 >
-                  <strong style={{ fontSize: 'var(--fs-sm)', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-heading)' }}>
+                  <strong style={{ fontSize: 'var(--type-helper)', display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-heading)' }}>
                     <CalendarRange size={16} color="var(--color-accent)" /> Áp dụng thực đơn tuần này cho khoảng ngày
                   </strong>
                   <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <label className="label" style={{ fontSize: 'var(--fs-xs)' }}>TỪ NGÀY</label>
+                      <label className="label" style={{ fontSize: 'var(--type-helper)' }}>TỪ NGÀY</label>
                       <DatePickerPill
                         value={applyFrom}
                         size="md"
@@ -449,7 +449,7 @@ export function WeeklyMenuTemplateModal({
                       />
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <label className="label" style={{ fontSize: 'var(--fs-xs)' }}>ĐẾN NGÀY</label>
+                      <label className="label" style={{ fontSize: 'var(--type-helper)' }}>ĐẾN NGÀY</label>
                       <DatePickerPill
                         value={applyTo}
                         min={applyFrom}
@@ -463,7 +463,7 @@ export function WeeklyMenuTemplateModal({
                       />
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 135 }}>
-                      <label className="label" style={{ fontSize: 'var(--fs-xs)' }}>GIỜ CHỐT</label>
+                      <label className="label" style={{ fontSize: 'var(--type-helper)' }}>GIỜ CHỐT</label>
                       <div style={{ position: 'relative' }}>
                         <Clock size={15} color="var(--color-accent)" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
                         <input
@@ -502,7 +502,7 @@ export function WeeklyMenuTemplateModal({
                         borderRadius: 6,
                         border: '2px solid var(--color-fg)',
                         background: overwriteExisting ? 'var(--color-accent)' : '#FFFFFF',
-                        color: '#FFFFFF',
+                        color: 'var(--text-inverse)',
                         display: 'grid',
                         placeItems: 'center',
                         flexShrink: 0,
@@ -510,7 +510,7 @@ export function WeeklyMenuTemplateModal({
                     >
                       {overwriteExisting && <Check size={13} strokeWidth={3} />}
                     </span>
-                    <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, color: 'var(--color-fg)' }}>
+                    <span style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>
                       Ghi đè thực đơn những ngày chưa khóa (luôn bỏ qua ngày nghỉ lễ và ngày đã chốt sổ)
                     </span>
                   </button>
@@ -531,7 +531,7 @@ export function WeeklyMenuTemplateModal({
                 </div>
               </>
             ) : (
-              <div style={{ padding: 36, textAlign: 'center', color: 'var(--color-muted-fg)', fontWeight: 700 }}>
+              <div style={{ padding: 36, textAlign: 'center', color: 'var(--text-secondary)', fontWeight: 700 }}>
                 Chọn một thực đơn tuần ở bên trái để xem và áp dụng, hoặc bấm <strong>Tạo thực đơn tuần mới</strong>.
               </div>
             )
@@ -540,7 +540,7 @@ export function WeeklyMenuTemplateModal({
             <>
               <div className="responsive-grid-2">
                 <div>
-                  <label className="label" style={{ fontSize: 'var(--fs-xs)', marginBottom: 4 }}>TÊN THỰC ĐƠN TUẦN *</label>
+                  <label className="label" style={{ fontSize: 'var(--type-helper)', marginBottom: 4 }}>TÊN THỰC ĐƠN TUẦN *</label>
                   <input
                     type="text"
                     className="input"
@@ -552,7 +552,7 @@ export function WeeklyMenuTemplateModal({
                   />
                 </div>
                 <div>
-                  <label className="label" style={{ fontSize: 'var(--fs-xs)', marginBottom: 4 }}>MÔ TẢ NGẮN</label>
+                  <label className="label" style={{ fontSize: 'var(--type-helper)', marginBottom: 4 }}>MÔ TẢ NGẮN</label>
                   <input
                     type="text"
                     className="input"
@@ -582,7 +582,7 @@ export function WeeklyMenuTemplateModal({
                         background: active ? 'var(--color-tertiary)' : '#FFFFFF',
                         boxShadow: active ? '2px 2px 0 0 var(--color-fg)' : 'none',
                         fontWeight: 800,
-                        fontSize: 'var(--fs-xs)',
+                        fontSize: 'var(--type-helper)',
                         cursor: 'pointer',
                       }}
                     >
@@ -606,7 +606,7 @@ export function WeeklyMenuTemplateModal({
 
               {/* Pick dishes from the library */}
               <div style={{ position: 'relative' }}>
-                <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted-fg)' }} />
+                <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
                 <input
                   type="text"
                   className="input"
@@ -648,7 +648,7 @@ export function WeeklyMenuTemplateModal({
                         background: selected ? '#FEF3C7' : '#FFFDF5',
                         boxShadow: selected ? '2px 2px 0 0 var(--color-fg)' : 'none',
                         fontWeight: selected ? 800 : 600,
-                        fontSize: 'var(--fs-xs)',
+                        fontSize: 'var(--type-helper)',
                         cursor: 'pointer',
                       }}
                     >
@@ -661,8 +661,8 @@ export function WeeklyMenuTemplateModal({
 
               <div
                 style={{
-                  fontSize: 'var(--fs-xs)',
-                  color: 'var(--color-muted-fg)',
+                  fontSize: 'var(--type-helper)',
+                  color: 'var(--text-secondary)',
                   padding: '8px 12px',
                   background: '#FFFFFF',
                   border: '1.5px dashed var(--color-border)',
@@ -670,7 +670,7 @@ export function WeeklyMenuTemplateModal({
                 }}
               >
                 Đang chọn:{' '}
-                <strong style={{ color: 'var(--color-fg)' }}>
+                <strong style={{ color: 'var(--text-primary)' }}>
                   {getDayItems(draftItems, activeDay)
                     .map((x) => dishById.get(x.dishId)?.name)
                     .filter(Boolean)

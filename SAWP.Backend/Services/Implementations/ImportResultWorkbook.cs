@@ -19,6 +19,8 @@ public static class ImportResultWorkbook
     /// <summary>Fill of a cell that a message names (light red, readable when printed).</summary>
     private static readonly XLColor ErrorFill = XLColor.FromHtml("#FDE2E2");
     private static readonly XLColor WarningFill = XLColor.FromHtml("#FEF3C7");
+    /// <summary>Fill of a cell whose value SAWP changed on request (OVR-17 option), light blue.</summary>
+    private static readonly XLColor NormalisedFill = XLColor.FromHtml("#DBEAFE");
 
     /// <param name="sheetName">Worksheet name, the same as the import template's.</param>
     /// <param name="columns">The template columns in file order: the label used in messages and the header text.</param>
@@ -66,6 +68,17 @@ public static class ImportResultWorkbook
                 ws.Cell(r, c + 1).Value = c < row.Values.Count ? row.Values[c] ?? string.Empty : string.Empty;
             }
 
+            // Cells SAWP changed on request get their own colour first; a message's colour below replaces it only
+            // for an error, so a changed name that still breaks a rule shows as an error
+            foreach (var label in row.NormalisedColumns)
+            {
+                var changedIndex = IndexOf(columns, label);
+                if (changedIndex >= 0)
+                {
+                    ws.Cell(r, changedIndex + 1).Style.Fill.BackgroundColor = NormalisedFill;
+                }
+            }
+
             // Highlight each cell a message names; an error colour wins over a warning colour on the same cell
             var flagged = row.Messages
                 .Select(m => (Index: IndexOf(columns, m.Column), IsError: m.Severity == ImportSeverities.Error))
@@ -73,7 +86,17 @@ public static class ImportResultWorkbook
                 .GroupBy(x => x.Index);
             foreach (var cellGroup in flagged)
             {
-                ws.Cell(r, cellGroup.Key + 1).Style.Fill.BackgroundColor = cellGroup.Any(x => x.IsError) ? ErrorFill : WarningFill;
+                var hasError = cellGroup.Any(x => x.IsError);
+                var columnLabel = columns[cellGroup.Key].Label;
+                var wasNormalised = row.NormalisedColumns.Contains(columnLabel);
+                if (hasError)
+                {
+                    ws.Cell(r, cellGroup.Key + 1).Style.Fill.BackgroundColor = ErrorFill;
+                }
+                else if (!wasNormalised)
+                {
+                    ws.Cell(r, cellGroup.Key + 1).Style.Fill.BackgroundColor = WarningFill;
+                }
             }
 
             ws.Cell(r, resultColumn).Value = string.Join("\n", row.Messages.Select(Describe));

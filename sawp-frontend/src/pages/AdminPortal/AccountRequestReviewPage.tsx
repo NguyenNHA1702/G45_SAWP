@@ -127,7 +127,7 @@ export default function AccountRequestReviewPage() {
     <div className="container pop-in" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <header>
         <h1 style={{ margin: '0 0 4px' }}>Duyệt yêu cầu tài khoản phụ huynh</h1>
-        <p style={{ margin: 0, color: 'var(--color-muted-fg)' }}>
+        <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
           Duyệt cấp tài khoản mới hoặc duyệt yêu cầu đổi email đăng nhập cho Phụ huynh từ Phòng Giáo vụ.
         </p>
       </header>
@@ -192,8 +192,8 @@ export default function AccountRequestReviewPage() {
               <div key={r.id} className="mobile-item-card" style={{ cursor: 'pointer' }} onClick={() => open(r.id)}>
                 <div className="mobile-item-card__head">
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 700 }}>#{r.id}</div>
-                    <div style={{ fontWeight: 800, fontSize: 'var(--fs-base)', wordBreak: 'break-word' }}>{r.title}</div>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 700 }}>#{r.id}</div>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', wordBreak: 'break-word' }}>{r.title}</div>
                   </div>
                   <span className={REQUEST_STATUS[r.status].badge} style={{ flexShrink: 0 }}>{REQUEST_STATUS[r.status].label}</span>
                 </div>
@@ -204,13 +204,13 @@ export default function AccountRequestReviewPage() {
                   <span>•</span>
                   <span>{r.submittedAt ? formatViDateTime(r.submittedAt) : '—'}</span>
                 </div>
-                <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   Số dòng: <strong>{r.totalRows}</strong> ({r.waitingRows} chờ duyệt)
                 </div>
               </div>
             ))}
             {requests.length === 0 && (
-              <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--color-muted-fg)' }}>
+              <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
                 Không có yêu cầu nào.
               </div>
             )}
@@ -233,7 +233,7 @@ export default function AccountRequestReviewPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
             <div>
               <h2 style={{ margin: 0 }}>#{detail.id} {detail.title}</h2>
-              <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 {REASON_LABEL[detail.reason]} • {detail.requestedByName}{detail.note ? ` • ${detail.note}` : ''}
               </div>
             </div>
@@ -262,7 +262,7 @@ export default function AccountRequestReviewPage() {
                       ) : (
                         <>
                           <span className={ITEM_STATUS[i.status].badge}>{ITEM_STATUS[i.status].label}</span>
-                          {i.reason && <div style={{ fontSize: 'var(--fs-xs)' }}>{i.reason}</div>}
+                          {i.reason && <div style={{ fontSize: 'var(--type-helper)' }}>{i.reason}</div>}
                         </>
                       )}
                     </td>
@@ -341,11 +341,11 @@ export default function AccountRequestReviewPage() {
                     <td><strong>{r.newEmail}</strong></td>
                     <td>
                       <div>{r.reason}</div>
-                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>Gửi bởi {r.requestedByName}</div>
+                      <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>Gửi bởi {r.requestedByName}</div>
                     </td>
                     <td>
                       <span className={EMAIL_CHANGE_STATUS[r.status].badge}>{EMAIL_CHANGE_STATUS[r.status].label}</span>
-                      {r.reviewNote && <div style={{ fontSize: 'var(--fs-xs)', marginTop: 2 }}>{r.reviewNote}</div>}
+                      {r.reviewNote && <div style={{ fontSize: 'var(--type-helper)', marginTop: 2 }}>{r.reviewNote}</div>}
                     </td>
                     <td>
                       {r.status === 'Pending' && (
@@ -420,15 +420,15 @@ export default function AccountRequestReviewPage() {
             {emailReqs.map((r) => (
               <div key={r.id} className="mobile-item-card">
                 <div className="mobile-item-card__head">
-                  <strong style={{ fontSize: 'var(--fs-base)' }}>{r.targetFullName}</strong>
+                  <strong style={{ fontSize: 'var(--type-body)' }}>{r.targetFullName}</strong>
                   <span className={EMAIL_CHANGE_STATUS[r.status].badge} style={{ flexShrink: 0 }}>{EMAIL_CHANGE_STATUS[r.status].label}</span>
                 </div>
-                <div style={{ fontSize: 'var(--fs-sm)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div style={{ fontSize: 'var(--type-helper)', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <div style={{ wordBreak: 'break-all' }}><strong>Email cũ:</strong> {r.oldEmail}</div>
                   <div style={{ wordBreak: 'break-all' }}><strong>Email mới:</strong> {r.newEmail}</div>
                   <div><strong>Lý do:</strong> {r.reason}</div>
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>Gửi bởi {r.requestedByName}</div>
-                  {r.reviewNote && <div style={{ fontSize: 'var(--fs-xs)' }}>Ghi chú: {r.reviewNote}</div>}
+                  <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>Gửi bởi {r.requestedByName}</div>
+                  {r.reviewNote && <div style={{ fontSize: 'var(--type-helper)' }}>Ghi chú: {r.reviewNote}</div>}
                 </div>
                 {(r.status === 'Pending' || r.status === 'Approved' || r.status === 'EmailFailed') && (
                   <div className="mobile-item-card__foot" style={{ justifyContent: 'flex-start' }}>
@@ -498,7 +498,7 @@ export default function AccountRequestReviewPage() {
               </div>
             ))}
             {emailReqs.length === 0 && (
-              <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--color-muted-fg)' }}>
+              <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
                 Không có yêu cầu đổi email nào.
               </div>
             )}

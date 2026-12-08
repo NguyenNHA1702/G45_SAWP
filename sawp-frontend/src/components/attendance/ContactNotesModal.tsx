@@ -155,7 +155,7 @@ export function ContactNotesModal({ open, recordId, studentName, absenceLabel, c
           {loading ? (
             <div aria-busy="true" className="skeleton" />
           ) : notes.length === 0 ? (
-            <p style={{ margin: 0, color: 'var(--color-muted-fg)' }} data-testid="contact-notes-empty">
+            <p style={{ margin: 0, color: 'var(--text-secondary)' }} data-testid="contact-notes-empty">
               Chưa có ghi chú liên hệ nào.
             </p>
           ) : (
@@ -194,11 +194,11 @@ export function ContactNotesModal({ open, recordId, studentName, absenceLabel, c
                   >
                     {n.note}
                   </p>
-                  <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                  <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                     Ghi bởi {n.createdByName ?? '—'} lúc {formatViDateTime(n.createdAt)}
                   </p>
                   {n.isSuperseded && n.supersededAt && (
-                    <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)' }} data-testid="contact-note-superseded-info">
+                    <p style={{ margin: '4px 0 0', fontSize: 'var(--type-helper)' }} data-testid="contact-note-superseded-info">
                       Đánh dấu không còn hiệu lực bởi {n.supersededByName ?? '—'} lúc {formatViDateTime(n.supersededAt)}. Lý do:{' '}
                       {n.supersedeReason}
                     </p>

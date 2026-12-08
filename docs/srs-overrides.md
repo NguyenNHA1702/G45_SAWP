@@ -31,6 +31,7 @@ Rules for code changes:
 | [OVR-15](#ovr-15) | A student always has a guardian with name, relationship, address and phone or email | 08/12/2026 | Built |
 | [OVR-16](#ovr-16) | Person names: Vietnamese letters and single spaces only | 08/12/2026 | Built |
 | [OVR-17](#ovr-17) | Person names: each word starts with a capital letter; the fix is offered, never applied silently | 08/12/2026 | Built |
+| [OVR-18](#ovr-18) | A student is created without a class; placement only by the class tools | 08/12/2026 | Built |
 
 ---
 
@@ -320,6 +321,11 @@ OVR-16). Applies to every person name that OVR-16 covers, in every form, import 
    SAWP never capitalises a name silently: values are checked as typed (import spec IMP-G01).
 3. **Imports.** The row is an error whose message gives the suggested form. Office Staff correct the file, as for any
    other row error.
+   **Option (added 08/12/2026):** the student import has a checkbox "Tự động chuẩn hóa viết hoa họ tên". With it on, the
+   check saves nothing and gives back the file with every student and guardian name that broke the rule re-cased; each
+   changed cell has another fill colour and the result column says what changed ("Họ và tên: 'nguyễn văn an' →
+   'Nguyễn Văn An'"). Office Staff review that file, fix any other error and import it. Nothing is capitalised
+   without the user seeing it, so rule 2 still holds.
 4. **Existing names** are not re-checked until someone edits them (as in OVR-16).
 
 - Code: built. The case check is the last check of `StudentValidationHelper.ValidateFullName` and of the frontend
@@ -331,3 +337,17 @@ OVR-16). Applies to every person name that OVR-16 covers, in every form, import 
   rule ("Quản Trị Viên Hệ Thống").
 - Message: "{Trường} phải viết hoa chữ cái đầu của mỗi từ (gợi ý: {tên đã viết hoa})."; the SRS message list is to be
   updated.
+
+## OVR-18
+
+**A student is created without a class** (decided 08/12/2026). The create-student form records the student only; it
+has no class field. A student is placed in a class by the class-assignment import (UC-69, OVR-06) or by assigning
+students to a class (UC-16), where the school year is always explicit.
+
+- Why: the old "Xếp lớp dự kiến" list showed only the active school year's classes without naming the year, and was
+  empty when there was no active year, so a student enrolled for the coming (Draft) year could not be placed there.
+  One placement path keeps the class-size and age checks in one place.
+- Changes UC-07 step 3 ("grade/initial class (optional)") and step 4 (class capacity).
+- Code: built. `CreateStudentModal` / the create page has no class field; `CreateStudentDto` has no
+  `InitialClassId`. MSG100 (class full on student create or update) is retired; the id is not reused.
+

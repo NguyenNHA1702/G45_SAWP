@@ -103,10 +103,10 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
         >
           <AlertCircle size={22} color="#D97706" style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
-            <div style={{ fontWeight: 700, color: '#92400E', fontSize: 13, marginBottom: 4 }}>
+            <div style={{ fontWeight: 700, color: 'var(--text-warning)', fontSize: 'var(--type-helper)', marginBottom: 4 }}>
               YÊU CẦU BỔ SUNG TỪ GIÁO VỤ:
             </div>
-            <div style={{ color: '#78350F', fontSize: 14, lineHeight: 1.5 }}>
+            <div style={{ color: 'var(--text-warning)', fontSize: 'var(--type-helper)', lineHeight: 1.5 }}>
               {request.amendmentNotes || 'Vui lòng kiểm tra lại thông tin và bổ sung tài liệu minh chứng cần thiết.'}
             </div>
           </div>
@@ -115,8 +115,8 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {isClassTransfer ? (
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                Lý do xin chuyển lớp (Cập nhật hoặc giải trình thêm): <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Lý do xin chuyển lớp (Cập nhật hoặc giải trình thêm): <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"
@@ -129,8 +129,8 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
             </div>
           ) : isOtherRequest ? (
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                Nội dung đề xuất / kiến nghị (Cập nhật rõ ràng): <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Nội dung đề xuất / kiến nghị (Cập nhật rõ ràng): <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"
@@ -144,8 +144,8 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
           ) : (
             <>
               <div>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                  Mục đích xin cấp giấy tờ (Cập nhật rõ ràng): <span style={{ color: '#EF4444' }}>*</span>
+                <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                  Mục đích xin cấp giấy tờ (Cập nhật rõ ràng): <span style={{ color: 'var(--text-error)' }}>*</span>
                 </label>
                 <textarea
                   className="input"
@@ -158,8 +158,8 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
               </div>
 
               <div>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                  Số bản cần cấp (1 - 10 bản): <span style={{ color: '#EF4444' }}>*</span>
+                <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                  Số bản cần cấp (1 - 10 bản): <span style={{ color: 'var(--text-error)' }}>*</span>
                 </label>
                 <input
                   type="number"
@@ -176,7 +176,7 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
           )}
 
           <div>
-            <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+            <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
               Ý kiến / Ghi chú giải trình bổ sung (tùy chọn):
             </label>
             <input

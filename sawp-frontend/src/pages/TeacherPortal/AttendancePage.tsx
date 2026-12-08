@@ -404,7 +404,7 @@ export default function AttendancePage() {
         <h1 style={{ margin: '4px 0 8px' }}>
           Điểm Danh <span className="squiggle">Hằng Ngày</span>
         </h1>
-        <p style={{ color: 'var(--color-muted-fg)', margin: 0, fontSize: 'var(--fs-sm)', lineHeight: 1.55, maxWidth: '64ch' }}>
+        <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: 'var(--type-helper)', lineHeight: 1.55, maxWidth: '64ch' }}>
           Điểm danh theo từng buổi học. Học sinh vắng có phép trước giờ chốt cơm sẽ tự động hủy suất ăn; nếu vắng không phép, giáo viên chủ nhiệm liên hệ phụ huynh và ghi chú lại.
         </p>
 
@@ -482,7 +482,7 @@ export default function AttendancePage() {
                 fontWeight: 700,
                 background: 'var(--color-tertiary-soft)',
                 borderColor: '#F59E0B',
-                color: '#92400E',
+                color: 'var(--text-warning)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
@@ -516,7 +516,7 @@ export default function AttendancePage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <Unlock size={18} color="#B45309" />
-                <strong style={{ fontSize: 'var(--fs-base)' }}>Yêu cầu mở khóa điểm danh từ Giáo viên</strong>
+                <strong style={{ fontSize: 'var(--type-body)' }}>Yêu cầu mở khóa điểm danh từ Giáo viên</strong>
                 {pendingCount > 0 && (
                   <span className="badge badge--pink" style={{ fontWeight: 700 }}>
                     {pendingCount} chờ duyệt
@@ -568,13 +568,13 @@ export default function AttendancePage() {
                           {isUnlocked ? 'Đang mở khóa cho GV' : 'Chờ mở khóa'}
                         </span>
                       </div>
-                      <div style={{ fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--color-fg)' }}>
+                      <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-primary)' }}>
                         GV: {req.requesterName}{' '}
-                        <span style={{ fontWeight: 500, color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>
+                        <span style={{ fontWeight: 500, color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                           ({formatViDateTime(req.createdAt)})
                         </span>
                       </div>
-                      <div style={{ fontSize: 'var(--fs-xs)', color: '#334155', marginTop: 2 }}>
+                      <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginTop: 2 }}>
                         Lý do: <strong>{req.reason}</strong>
                       </div>
                     </div>
@@ -616,7 +616,7 @@ export default function AttendancePage() {
                           <button
                             type="button"
                             className="btn btn--secondary btn--sm"
-                            style={{ color: '#DC2626', borderColor: '#FCA5A5' }}
+                            style={{ color: 'var(--text-error)', borderColor: '#FCA5A5' }}
                             disabled={unlockBusy}
                             onClick={() => {
                               setRejectingRequest(req);
@@ -655,7 +655,7 @@ export default function AttendancePage() {
         aria-label="Bộ lọc"
       >
         <div className="field" style={{ minWidth: 0, flex: '1 1 220px', maxWidth: '100%' }}>
-          <label id="attendance-class-label" className="label" htmlFor="attendance-class" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
+          <label id="attendance-class-label" className="label" htmlFor="attendance-class" style={{ fontSize: 'var(--type-helper)', fontWeight: 700, letterSpacing: '0.04em' }}>
             LỚP HỌC
           </label>
           <CustomSelect
@@ -693,7 +693,7 @@ export default function AttendancePage() {
         {activeTab === 'sheet' ? (
           <>
             <div className="field" style={{ minWidth: 165 }}>
-              <label className="label" htmlFor="attendance-date" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
+              <label className="label" htmlFor="attendance-date" style={{ fontSize: 'var(--type-helper)', fontWeight: 700, letterSpacing: '0.04em' }}>
                 NGÀY ĐIỂM DANH
               </label>
               <DateInput
@@ -714,7 +714,7 @@ export default function AttendancePage() {
             </div>
 
             <div className="field" style={{ minWidth: 150 }}>
-              <label className="label" htmlFor="attendance-session" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
+              <label className="label" htmlFor="attendance-session" style={{ fontSize: 'var(--type-helper)', fontWeight: 700, letterSpacing: '0.04em' }}>
                 BUỔI HỌC
               </label>
               <CustomSelect
@@ -749,7 +749,7 @@ export default function AttendancePage() {
                   padding: '9px 18px',
                   background: (!canEdit || vm.summary.notMarked === 0) ? 'var(--color-muted)' : 'var(--color-tertiary-soft)',
                   borderColor: (!canEdit || vm.summary.notMarked === 0) ? 'var(--color-border)' : '#F59E0B',
-                  color: (!canEdit || vm.summary.notMarked === 0) ? 'var(--color-muted-fg)' : '#92400E',
+                  color: (!canEdit || vm.summary.notMarked === 0) ? 'var(--text-secondary)' : 'var(--text-warning)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
@@ -764,7 +764,7 @@ export default function AttendancePage() {
         ) : (
           <>
             <div className="field" style={{ minWidth: 165 }}>
-              <label className="label" htmlFor="summary-from" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
+              <label className="label" htmlFor="summary-from" style={{ fontSize: 'var(--type-helper)', fontWeight: 700, letterSpacing: '0.04em' }}>
                 TỪ NGÀY
               </label>
               <DateInput
@@ -783,7 +783,7 @@ export default function AttendancePage() {
             </div>
 
             <div className="field" style={{ minWidth: 165 }}>
-              <label className="label" htmlFor="summary-to" style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, letterSpacing: '0.04em' }}>
+              <label className="label" htmlFor="summary-to" style={{ fontSize: 'var(--type-helper)', fontWeight: 700, letterSpacing: '0.04em' }}>
                 ĐẾN NGÀY
               </label>
               <DateInput
@@ -845,7 +845,7 @@ export default function AttendancePage() {
                 <div style={{ position: 'relative', width: '100%' }}>
                   <Search
                     size={14}
-                    style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted-fg)' }}
+                    style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }}
                   />
                   <input
                     type="text"
@@ -860,7 +860,7 @@ export default function AttendancePage() {
                       minHeight: 38,
                       borderRadius: 'var(--radius-full)',
                       border: '1.5px solid var(--color-input-border)',
-                      fontSize: 'var(--fs-xs)',
+                      fontSize: 'var(--type-helper)',
                       width: '100%',
                     }}
                   />
@@ -912,16 +912,16 @@ export default function AttendancePage() {
                 <>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 16 }}>
                     <div className="card" style={{ padding: '14px 16px', border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--color-muted-fg)' }}>SỐ NGÀY HỌC</div>
-                      <div style={{ fontSize: '1.5rem', fontWeight: 800, marginTop: 2 }}>{classSummary.schoolDays}</div>
+                      <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-secondary)' }}>SỐ NGÀY HỌC</div>
+                      <div style={{ fontSize: 'var(--type-display)', fontWeight: 800, marginTop: 2 }}>{classSummary.schoolDays}</div>
                     </div>
                     <div className="card" style={{ padding: '14px 16px', border: '1.5px solid #6EE7B7', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-md)', background: '#ECFDF5' }}>
-                      <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: '#065F46' }}>TỈ LỆ CHUYÊN CẦN</div>
-                      <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#059669', marginTop: 2 }}>{classSummary.attendanceRate}%</div>
+                      <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-success)' }}>TỈ LỆ CHUYÊN CẦN</div>
+                      <div style={{ fontSize: 'var(--type-display)', fontWeight: 800, color: 'var(--text-success)', marginTop: 2 }}>{classSummary.attendanceRate}%</div>
                     </div>
                     <div className="card" style={{ padding: '14px 16px', border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', borderRadius: 'var(--radius-md)' }}>
-                      <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--color-muted-fg)' }}>KHOẢNG THỜI GIAN</div>
-                      <div style={{ fontSize: 'var(--fs-sm)', fontWeight: 700, marginTop: 6 }}>
+                      <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-secondary)' }}>KHOẢNG THỜI GIAN</div>
+                      <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, marginTop: 6 }}>
                         {formatDashDate(classSummary.from)} – {formatDashDate(classSummary.to)}
                       </div>
                     </div>
@@ -941,7 +941,7 @@ export default function AttendancePage() {
                     }}
                   >
                     <div className="table-scroll-cue">
-                      <table className="table roster-table" style={{ width: '100%', minWidth: 780, borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+                      <table className="table roster-table" style={{ width: '100%', minWidth: 780, borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
                         <thead>
                           <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC', whiteSpace: 'nowrap' }}>
                             <th scope="col" style={{ padding: '12px 14px', textAlign: 'center', width: 48, fontWeight: 700 }}>#</th>
@@ -971,13 +971,13 @@ export default function AttendancePage() {
                                   <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 600 }}>{idx + 1}</td>
                                   <td style={{ padding: '10px 16px' }}>
                                     <strong style={{ display: 'block' }}>{st.fullName}</strong>
-                                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 600 }}>{st.studentCode}</span>
+                                    <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>{st.studentCode}</span>
                                   </td>
-                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: '#059669' }}>{st.present}</td>
-                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: '#D97706' }}>{st.late}</td>
-                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: '#5B21B6' }}>{st.excusedAbsence}</td>
-                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: '#9D174D' }}>{st.unexcusedAbsence}</td>
-                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 600, color: '#64748B' }}>{st.notMarked ?? 0}</td>
+                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: 'var(--text-success)' }}>{st.present}</td>
+                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: 'var(--text-warning)' }}>{st.late}</td>
+                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: 'var(--text-link)' }}>{st.excusedAbsence}</td>
+                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700, color: 'var(--text-on-fill)' }}>{st.unexcusedAbsence}</td>
+                                  <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 600, color: 'var(--text-secondary)' }}>{st.notMarked ?? 0}</td>
                                   <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 800 }}>{rateDisplay}</td>
                                   <td style={{ padding: '10px 14px', textAlign: 'center' }}>
                                     <button
@@ -1025,29 +1025,29 @@ export default function AttendancePage() {
                           >
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                               <div>
-                                <strong style={{ fontSize: 'var(--fs-sm)', display: 'block' }}>{st.fullName}</strong>
-                                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', fontWeight: 600 }}>{st.studentCode}</span>
+                                <strong style={{ fontSize: 'var(--type-helper)', display: 'block' }}>{st.fullName}</strong>
+                                <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>{st.studentCode}</span>
                               </div>
                               <span className="badge badge--mint" style={{ fontWeight: 800 }}>
                                 {rateDisplay}
                               </span>
                             </div>
 
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, textAlign: 'center', fontSize: 'var(--fs-xs)' }}>
-                              <div style={{ background: '#D1FAE5', color: '#065F46', borderRadius: 8, padding: '6px 4px', fontWeight: 700 }}>
-                                <div style={{ fontSize: '0.95rem', fontWeight: 800 }}>{st.present}</div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, textAlign: 'center', fontSize: 'var(--type-helper)' }}>
+                              <div style={{ background: '#D1FAE5', color: 'var(--text-success)', borderRadius: 8, padding: '6px 4px', fontWeight: 700 }}>
+                                <div style={{ fontSize: 'var(--type-body)', fontWeight: 800 }}>{st.present}</div>
                                 <div>Có mặt</div>
                               </div>
-                              <div style={{ background: '#FEF3C7', color: '#92400E', borderRadius: 8, padding: '6px 4px', fontWeight: 700 }}>
-                                <div style={{ fontSize: '0.95rem', fontWeight: 800 }}>{st.late}</div>
+                              <div style={{ background: '#FEF3C7', color: 'var(--text-warning)', borderRadius: 8, padding: '6px 4px', fontWeight: 700 }}>
+                                <div style={{ fontSize: 'var(--type-body)', fontWeight: 800 }}>{st.late}</div>
                                 <div>Muộn</div>
                               </div>
-                              <div style={{ background: '#EDE9FE', color: '#5B21B6', borderRadius: 8, padding: '6px 4px', fontWeight: 700 }}>
-                                <div style={{ fontSize: '0.95rem', fontWeight: 800 }}>{st.excusedAbsence}</div>
+                              <div style={{ background: '#EDE9FE', color: 'var(--text-link)', borderRadius: 8, padding: '6px 4px', fontWeight: 700 }}>
+                                <div style={{ fontSize: 'var(--type-body)', fontWeight: 800 }}>{st.excusedAbsence}</div>
                                 <div>Có phép</div>
                               </div>
-                              <div style={{ background: '#FCE7F3', color: '#9D174D', borderRadius: 8, padding: '6px 4px', fontWeight: 700 }}>
-                                <div style={{ fontSize: '0.95rem', fontWeight: 800 }}>{st.unexcusedAbsence}</div>
+                              <div style={{ background: '#FCE7F3', color: 'var(--text-on-fill)', borderRadius: 8, padding: '6px 4px', fontWeight: 700 }}>
+                                <div style={{ fontSize: 'var(--type-body)', fontWeight: 800 }}>{st.unexcusedAbsence}</div>
                                 <div>K.phép</div>
                               </div>
                             </div>
@@ -1090,9 +1090,9 @@ export default function AttendancePage() {
                 boxShadow: 'var(--shadow-soft)',
                 borderRadius: 'var(--radius-md)',
                 marginBottom: 20,
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 fontWeight: 600,
-                color: '#065F46',
+                color: 'var(--text-success)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -1138,18 +1138,18 @@ export default function AttendancePage() {
                 boxShadow: '3px 3px 0 0 var(--color-fg)',
                 borderRadius: 'var(--radius-md)',
                 marginBottom: 20,
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
               }}
             >
               {isTeacherOnly ? (
                 vm.sheet.hasPendingReattendanceRequest ? (
-                  <div style={{ fontWeight: 600, color: '#92400E' }}>
+                  <div style={{ fontWeight: 600, color: 'var(--text-warning)' }}>
                     ⏳ Đã gửi yêu cầu mở khóa điểm danh lại tới Phòng Giáo vụ
                     {vm.sheet.pendingReattendanceReason ? ` (Lý do: "${vm.sheet.pendingReattendanceReason}")` : ''}. Đang chờ Giáo vụ mở khóa.
                   </div>
                 ) : (
                   <>
-                    <span style={{ fontWeight: 600, color: '#92400E' }}>
+                    <span style={{ fontWeight: 600, color: 'var(--text-warning)' }}>
                       Cần chỉnh sửa lại bảng điểm danh đã nộp? Gửi yêu cầu để Phòng Giáo vụ mở khóa cả lớp cho bạn.
                     </span>
                     <button
@@ -1167,7 +1167,7 @@ export default function AttendancePage() {
                 )
               ) : isOfficeStaff && classId !== null ? (
                 <>
-                  <span style={{ fontWeight: 600, color: '#92400E' }}>
+                  <span style={{ fontWeight: 600, color: 'var(--text-warning)' }}>
                     {vm.sheet.hasPendingReattendanceRequest
                       ? `Giáo viên đang yêu cầu mở khóa bảng điểm danh này (${vm.sheet.pendingReattendanceReason || ''}).`
                       : 'Thay vì sửa từng học sinh (nút Sửa bên dưới), Giáo vụ có thể mở khóa cả lớp để Giáo viên tự chỉnh sửa lại.'}
@@ -1198,7 +1198,7 @@ export default function AttendancePage() {
                 boxShadow: '3px 3px 0 0 var(--color-fg)',
                 borderRadius: 'var(--radius-md)',
                 marginBottom: 20,
-                fontSize: 'var(--fs-sm)',
+                fontSize: 'var(--type-helper)',
                 fontWeight: 600,
               }}
               role="status"
@@ -1209,7 +1209,7 @@ export default function AttendancePage() {
                   <>
                     Chưa hoàn tất điểm danh (đã ghi nhận một phần lúc <strong>{formatViDateTime(vm.sheet.submittedAt)}</strong>
                     {vm.sheet.submittedByName ? ` bởi ${vm.sheet.submittedByName}` : ''}) ·{' '}
-                    <span style={{ color: '#B45309', fontWeight: 700 }}>
+                    <span style={{ color: 'var(--text-warning)', fontWeight: 700 }}>
                       Còn {vm.summary.notMarked} học sinh chưa điểm danh.
                     </span>
                   </>
@@ -1249,7 +1249,7 @@ export default function AttendancePage() {
               <p style={{ margin: 0, fontWeight: 700 }}>
                 Lớp {vm.sheet.className} chưa có học sinh vào ngày {formatDashDate(date)}.
               </p>
-              <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
+              <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                 Hãy chọn lớp khác hoặc kiểm tra lại danh sách xếp lớp của Phòng Giáo vụ.
               </p>
             </div>
@@ -1340,7 +1340,7 @@ export default function AttendancePage() {
                     ✓ Đã lưu khớp sổ
                   </span>
                 )}
-                <span style={{ fontWeight: 600, fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>
+                <span style={{ fontWeight: 600, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                   {session === 'Morning' ? 'Buổi sáng' : 'Buổi chiều'} · {formatDashDate(date)}
                 </span>
               </div>
@@ -1397,7 +1397,7 @@ export default function AttendancePage() {
                 <CheckCheck size={20} color="#059669" />
                 Kết quả lưu điểm danh gần nhất
               </h3>
-              <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 'var(--fs-sm)' }}>
+              <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 'var(--type-helper)' }}>
                 <li>
                   Đã trừ <strong>{result.lunchDeductedCount}</strong> suất ăn do vắng có phép
                 </li>
@@ -1405,7 +1405,7 @@ export default function AttendancePage() {
                   Khôi phục <strong>{result.lunchRestoredCount}</strong> suất ăn
                 </li>
                 {result.lunchRestoreSkippedCount > 0 && (
-                  <li style={{ color: '#D97706' }}>
+                  <li style={{ color: 'var(--text-warning)' }}>
                     Không khôi phục được <strong>{result.lunchRestoreSkippedCount}</strong> suất (nhà bếp đã chốt)
                   </li>
                 )}
@@ -1418,8 +1418,8 @@ export default function AttendancePage() {
                     borderRadius: 'var(--radius-md)',
                     background: '#FEF3C7',
                     border: '1.5px solid #D97706',
-                    color: '#92400E',
-                    fontSize: 'var(--fs-sm)',
+                    color: 'var(--text-warning)',
+                    fontSize: 'var(--type-helper)',
                     fontWeight: 600,
                   }}
                   role="alert"
@@ -1478,7 +1478,7 @@ export default function AttendancePage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="field">
             <label htmlFor="reject-reattend-note" className="label">
-              Lý do từ chối <span style={{ color: '#DC2626' }}>*</span>
+              Lý do từ chối <span style={{ color: 'var(--text-error)' }}>*</span>
             </label>
             <textarea
               id="reject-reattend-note"
@@ -1641,7 +1641,7 @@ export default function AttendancePage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="field">
             <span className="label" style={{ display: 'block', marginBottom: 6 }}>
-              Trạng thái điểm danh mới <span style={{ color: '#DC2626' }}>*</span>
+              Trạng thái điểm danh mới <span style={{ color: 'var(--text-error)' }}>*</span>
             </span>
             <AttendanceStatusToggle
               label={`Điều chỉnh trạng thái của ${correctEntry?.fullName ?? ''}`}
@@ -1667,7 +1667,7 @@ export default function AttendancePage() {
           </div>
           <div className="field">
             <label htmlFor="correct-reason" className="label">
-              Lý do điều chỉnh <span style={{ color: '#DC2626' }}>*</span>
+              Lý do điều chỉnh <span style={{ color: 'var(--text-error)' }}>*</span>
             </label>
             <textarea
               id="correct-reason"

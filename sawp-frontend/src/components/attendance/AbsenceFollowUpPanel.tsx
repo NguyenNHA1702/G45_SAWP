@@ -161,12 +161,12 @@ export function AbsenceFollowUpPanel({ classes, defaultFrom, defaultTo }: Props)
               <div style={{ padding: '12px 16px', borderBottom: 'var(--border-subtle)', background: '#F8FAFC', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 <PhoneOff size={16} aria-hidden="true" />
                 <strong>Lớp {g.className}</strong>
-                <span style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-sm)' }}>
+                <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
                   GVCN: {g.teacher ?? '—'} · {g.items.length} buổi vắng
                 </span>
               </div>
               <div className="desktop-only-table table-scroll-cue">
-                <table className="table roster-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)' }}>
+                <table className="table roster-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
                   <thead>
                     <tr style={{ borderBottom: 'var(--border-subtle)' }}>
                       <th scope="col" style={{ padding: '10px 14px', textAlign: 'left' }}>Ngày</th>
@@ -183,12 +183,12 @@ export function AbsenceFollowUpPanel({ classes, defaultFrom, defaultTo }: Props)
                         <td style={{ padding: '10px 14px' }}>{r.session === 'Morning' ? 'Buổi sáng' : 'Buổi chiều'}</td>
                         <td style={{ padding: '10px 14px' }}>
                           <strong>{r.fullName}</strong>{' '}
-                          <span style={{ color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>{r.studentCode}</span>
+                          <span style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>{r.studentCode}</span>
                         </td>
                         <td style={{ padding: '10px 14px' }}>
                           {r.remarks || '—'}
                           {r.supersededNoteCount > 0 && (
-                            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+                            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                               {r.supersededNoteCount} ghi chú không còn hiệu lực
                             </div>
                           )}
@@ -227,15 +227,15 @@ export function AbsenceFollowUpPanel({ classes, defaultFrom, defaultTo }: Props)
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                       <div>
-                        <strong style={{ fontSize: 'var(--fs-sm)', display: 'block' }}>{r.fullName}</strong>
-                        <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>{r.studentCode}</span>
+                        <strong style={{ fontSize: 'var(--type-helper)', display: 'block' }}>{r.fullName}</strong>
+                        <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>{r.studentCode}</span>
                       </div>
                       <span className="badge badge--amber">
                         {formatDashDate(r.date)} · {r.session === 'Morning' ? 'Sáng' : 'Chiều'}
                       </span>
                     </div>
                     {r.remarks && (
-                      <div style={{ fontSize: 'var(--fs-xs)', color: '#334155' }}>Ghi chú: {r.remarks}</div>
+                      <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>Ghi chú: {r.remarks}</div>
                     )}
                     <button
                       type="button"

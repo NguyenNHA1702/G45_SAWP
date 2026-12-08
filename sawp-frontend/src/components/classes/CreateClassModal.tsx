@@ -117,7 +117,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
       maxWidth="md"
     >
       <form noValidate onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div className="banner banner--info" style={{ fontSize: 'var(--fs-sm)' }}>
+        <div className="banner banner--info" style={{ fontSize: 'var(--type-helper)' }}>
           <Sparkles size={18} color="var(--color-accent)" style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
             Tạo một lớp học mới trong Năm học{' '}
@@ -151,7 +151,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
             placeholder="Ví dụ: 4D, 1E..."
             required
           />
-          <small style={{ color: 'var(--color-muted-fg)' }}>
+          <small style={{ color: 'var(--text-secondary)' }}>
             Quy tắc đặt tên: Khối ({grade}) + 1 chữ cái phân lớp (VD: {grade}A, {grade}B).
           </small>
         </div>
@@ -178,7 +178,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
             max={40}
             required
           />
-          <small style={{ color: 'var(--color-muted-fg)' }}>
+          <small style={{ color: 'var(--text-secondary)' }}>
             Quy chuẩn trường tiểu học: 30 - 35 học sinh / lớp (hệ thống hỗ trợ linh hoạt từ 25 - 40 học sinh).
           </small>
         </div>

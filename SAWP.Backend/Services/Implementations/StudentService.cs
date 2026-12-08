@@ -321,44 +321,6 @@ public class StudentService : IStudentService
             return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, matchErrors);
         }
 
-        // Validate InitialClassId (existence, school year status, capacity & age-grade compatibility) BEFORE saving student (SC-03, SC-10)
-        Class? initialTargetClass = null;
-        var isDraftYearClass = false;
-        if (request.InitialClassId.HasValue)
-        {
-            initialTargetClass = await _unitOfWork.Classes.GetClassWithDetailsAsync(request.InitialClassId.Value, cancellationToken);
-            if (initialTargetClass == null)
-            {
-                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Lớp học được chọn không tồn tại." });
-            }
-
-            if (string.Equals(initialTargetClass.SchoolYear?.Status, SchoolYearStatuses.Archived, StringComparison.OrdinalIgnoreCase))
-            {
-                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Không thể xếp học sinh vào lớp thuộc năm học đã lưu trữ (Archived)." });
-            }
-
-            isDraftYearClass = string.Equals(initialTargetClass.SchoolYear?.Status, SchoolYearStatuses.Draft, StringComparison.OrdinalIgnoreCase);
-
-            var gradeAgeError = StudentValidationHelper.ValidateAgeForGrade(
-                request.DateOfBirth,
-                initialTargetClass.Grade,
-                initialTargetClass.SchoolYear?.StartDate.Year,
-                request.IsSpecialNeeds,
-                request.AllowAgeException);
-            if (gradeAgeError != null)
-            {
-                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { gradeAgeError });
-            }
-
-            var enrolledCount = initialTargetClass.ClassAssignments.Count(ca => ca.IsActive || ca.IsDraft);
-            if (initialTargetClass.Capacity > 0 && enrolledCount >= initialTargetClass.Capacity)
-            {
-                return ApiResponse<StudentProfileDto>.Fail(
-                    SystemMessages.MSG15,
-                    new List<string> { $"Lớp {initialTargetClass.ClassName} đã đủ sĩ số ({enrolledCount}/{initialTargetClass.Capacity}). Vui lòng chọn lớp khác hoặc chọn 'Chưa xếp lớp'." });
-            }
-        }
-
         // 3. Create Student
         var student = new Student
         {
@@ -378,26 +340,8 @@ public class StudentService : IStudentService
         await _unitOfWork.Students.AddAsync(student, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // 4. Initial Class Assignment if specified
-        if (initialTargetClass != null)
-        {
-            var assignment = new ClassAssignment
-            {
-                ClassId = initialTargetClass.Id,
-                StudentId = student.Id,
-                AcademicYear = initialTargetClass.SchoolYear?.YearName ?? _clock.Now.Year.ToString(),
-                StartDate = _clock.Today,
-                IsActive = !isDraftYearClass,
-                IsDraft = isDraftYearClass
-            };
-            await _unitOfWork.Repository<ClassAssignment>().AddAsync(assignment, cancellationToken);
-
-            if (isDraftYearClass && initialTargetClass.IsReviewed)
-            {
-                initialTargetClass.IsReviewed = false;
-                await _unitOfWork.Classes.UpdateAsync(initialTargetClass, cancellationToken);
-            }
-        }
+        // OVR-18: a new student has no class yet; placement is done by the class-assignment import or by
+        // assigning students to a class, where the school year is explicit.
 
         // 5. Initial guardian: a guardian record, never a user account (BR-64, BR-66)
         var guardian = await CreateOrReuseGuardianAsync(request.InitialGuardian!, guardianMatch, cancellationToken);
@@ -739,51 +683,6 @@ public class StudentService : IStudentService
                 return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, resolveTextErrors);
             }
 
-            Class? resolveTargetClass = null;
-            var resolveIsDraftYear = false;
-            if (profileData.InitialClassId.HasValue)
-            {
-                var activeClass = existing.ClassAssignments.FirstOrDefault(ca => ca.IsActive);
-                if (activeClass == null)
-                {
-                    resolveTargetClass = await _unitOfWork.Classes.GetClassWithDetailsAsync(profileData.InitialClassId.Value, cancellationToken);
-                    if (resolveTargetClass == null)
-                    {
-                        return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Lớp học được chọn không tồn tại." });
-                    }
-
-                    if (string.Equals(resolveTargetClass.SchoolYear?.Status, SchoolYearStatuses.Archived, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Không thể xếp học sinh vào lớp thuộc năm học đã lưu trữ (Archived)." });
-                    }
-
-                    resolveIsDraftYear = string.Equals(resolveTargetClass.SchoolYear?.Status, SchoolYearStatuses.Draft, StringComparison.OrdinalIgnoreCase);
-
-                    var dobToCheck = profileData.DateOfBirth != default ? profileData.DateOfBirth : existing.DateOfBirth;
-                    if (dobToCheck != default)
-                    {
-                        var gradeAgeError = StudentValidationHelper.ValidateAgeForGrade(
-                            dobToCheck,
-                            resolveTargetClass.Grade,
-                            resolveTargetClass.SchoolYear?.StartDate.Year,
-                            profileData.IsSpecialNeeds,
-                            profileData.AllowAgeException);
-                        if (gradeAgeError != null)
-                        {
-                            return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { gradeAgeError });
-                        }
-                    }
-
-                    var enrolledCount = resolveTargetClass.ClassAssignments.Count(ca => ca.IsActive || ca.IsDraft);
-                    if (resolveTargetClass.Capacity > 0 && enrolledCount >= resolveTargetClass.Capacity)
-                    {
-                        return ApiResponse<StudentProfileDto>.Fail(
-                            SystemMessages.MSG15,
-                            new List<string> { $"Lớp {resolveTargetClass.ClassName} đã đủ sĩ số ({enrolledCount}/{resolveTargetClass.Capacity})." });
-                    }
-                }
-            }
-
             if (!string.IsNullOrWhiteSpace(profileData.FullName))
             {
                 existing.FullName = profileData.FullName.Trim();
@@ -818,20 +717,6 @@ public class StudentService : IStudentService
                 var guardian = await CreateOrReuseGuardianAsync(profileData.InitialGuardian!, mergeGuardianMatch, cancellationToken);
                 await LinkGuardianRecordAsync(existing.Id, guardian, profileData.InitialGuardian!.Relationship,
                     profileData.InitialGuardian.IsPrimaryContact ? true : null, cancellationToken);
-            }
-
-            if (resolveTargetClass != null)
-            {
-                var assignment = new ClassAssignment
-                {
-                    ClassId = resolveTargetClass.Id,
-                    StudentId = existing.Id,
-                    AcademicYear = resolveTargetClass.SchoolYear?.YearName ?? _clock.Now.Year.ToString(),
-                    StartDate = _clock.Today,
-                    IsActive = !resolveIsDraftYear,
-                    IsDraft = resolveIsDraftYear
-                };
-                await _unitOfWork.Repository<ClassAssignment>().AddAsync(assignment, cancellationToken);
             }
         }
         else

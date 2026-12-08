@@ -275,7 +275,7 @@ export function StaffReviewDocumentModal({
       title={isOther ? 'Xử lý Loại Đơn Khác / Kiến Nghị' : 'Thẩm định Đơn Xin Cấp Giấy Tờ / Chứng Nhận'}
       badgeText={request.requestNumber}
       badgeColor={isOther ? 'violet' : 'pink'}
-      maxWidth="lg"
+      maxWidth="full"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         {/* Thông tin học sinh & Yêu cầu */}
@@ -291,23 +291,23 @@ export function StaffReviewDocumentModal({
           }}
         >
           <div>
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#64748B' }}>HỌC SINH ĐƯỢC ĐỀ NGHỊ:</div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', marginTop: 2 }}>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-secondary)' }}>HỌC SINH ĐƯỢC ĐỀ NGHỊ:</div>
+            <div style={{ fontSize: 'var(--type-body)', fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
               {request.studentName} ({request.studentCode})
             </div>
-            <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}>
+            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
               Lớp: <strong>{request.currentClassName || 'Chưa xếp lớp'}</strong> | Phụ huynh: <strong>{request.requesterName}</strong>
             </div>
           </div>
 
           <div>
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#64748B' }}>
+            <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-secondary)' }}>
               {isOther ? 'TIÊU ĐỀ ĐƠN KHÁC:' : 'LOẠI VĂN BẢN ĐỀ NGHỊ:'}
             </div>
-            <div style={{ fontSize: 15, fontWeight: 800, color: isOther ? '#4F46E5' : '#9D174D', marginTop: 2 }}>
+            <div style={{ fontSize: 'var(--type-body)', fontWeight: 800, color: isOther ? 'var(--text-link)' : 'var(--text-on-fill)', marginTop: 2 }}>
               {doc.documentType} {!isOther && `(${doc.numberOfCopies} bản)`}
             </div>
-            <div style={{ fontSize: 13, color: '#334155', marginTop: 4 }}>
+            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginTop: 4 }}>
               <strong>{isOther ? 'Nội dung:' : 'Mục đích:'}</strong> {doc.purpose}
             </div>
             <AttachmentViewer url={request.attachmentUrl} compact />
@@ -329,10 +329,10 @@ export function StaffReviewDocumentModal({
           >
             <AlertCircle size={22} color="#EA580C" style={{ flexShrink: 0, marginTop: 2 }} />
             <div>
-              <div style={{ fontWeight: 800, color: '#9A3412', fontSize: 13 }}>
+              <div style={{ fontWeight: 800, color: 'var(--text-warning)', fontSize: 'var(--type-helper)' }}>
                 BAN GIÁM HIỆU YÊU CẦU GIÁO VỤ CHỈNH SỬA & TRÌNH LẠI
               </div>
-              <div style={{ fontSize: 13, color: '#7C2D12', marginTop: 4 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)', marginTop: 4 }}>
                 &quot;{request.schoolBoardNotes}&quot;
               </div>
             </div>
@@ -354,10 +354,10 @@ export function StaffReviewDocumentModal({
           >
             <AlertCircle size={22} color="#D97706" style={{ flexShrink: 0 }} />
             <div>
-              <div style={{ fontWeight: 800, color: '#B45309', fontSize: 13 }}>
+              <div style={{ fontWeight: 800, color: 'var(--text-warning)', fontSize: 'var(--type-helper)' }}>
                 HỒ SƠ ĐANG CHỜ PHỤ HUYNH BỔ SUNG
               </div>
-              <div style={{ fontSize: 13, color: '#92400E', marginTop: 2 }}>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)', marginTop: 2 }}>
                 Giáo vụ đã gửi yêu cầu bổ sung thông tin. Phụ huynh chưa nộp lại nên bạn <strong>không thể gửi lên Ban Giám Hiệu</strong> lúc này.
               </div>
             </div>
@@ -374,12 +374,12 @@ export function StaffReviewDocumentModal({
               padding: '8px 16px',
               borderRadius: 10,
               fontWeight: 700,
-              fontSize: 13,
+              fontSize: 'var(--type-helper)',
               cursor: isAwaitingParent || isAlreadyUnderReview || isClosed ? 'not-allowed' : 'pointer',
               opacity: isAwaitingParent || isAlreadyUnderReview || isClosed ? 0.5 : 1,
               border: activeAction === 'endorse' ? '2px solid #1E293B' : '2px solid transparent',
               backgroundColor: activeAction === 'endorse' ? '#FCE7F3' : '#F1F5F9',
-              color: activeAction === 'endorse' ? '#9D174D' : '#64748B',
+              color: activeAction === 'endorse' ? 'var(--text-on-fill)' : 'var(--text-secondary)',
               boxShadow: activeAction === 'endorse' ? '2px 2px 0 #1E293B' : 'none',
               display: 'inline-flex',
               alignItems: 'center',
@@ -403,12 +403,12 @@ export function StaffReviewDocumentModal({
               padding: '8px 16px',
               borderRadius: 10,
               fontWeight: 700,
-              fontSize: 13,
+              fontSize: 'var(--type-helper)',
               cursor: isAwaitingParent || isAlreadyUnderReview || isClosed || isBoardRequired ? 'not-allowed' : 'pointer',
               opacity: isAwaitingParent || isAlreadyUnderReview || isClosed || isBoardRequired ? 0.5 : 1,
               border: activeAction === 'direct_issue' ? '2px solid #1E293B' : '2px solid transparent',
               backgroundColor: activeAction === 'direct_issue' ? '#DCFCE7' : '#F1F5F9',
-              color: activeAction === 'direct_issue' ? '#15803D' : '#64748B',
+              color: activeAction === 'direct_issue' ? 'var(--text-success)' : 'var(--text-secondary)',
               boxShadow: activeAction === 'direct_issue' ? '2px 2px 0 #1E293B' : 'none',
               display: 'inline-flex',
               alignItems: 'center',
@@ -431,12 +431,12 @@ export function StaffReviewDocumentModal({
               padding: '8px 16px',
               borderRadius: 10,
               fontWeight: 700,
-              fontSize: 13,
+              fontSize: 'var(--type-helper)',
               cursor: isAlreadyUnderReview || isClosed ? 'not-allowed' : 'pointer',
               opacity: isAlreadyUnderReview || isClosed ? 0.5 : 1,
               border: activeAction === 'amendment' ? '2px solid #1E293B' : '2px solid transparent',
               backgroundColor: activeAction === 'amendment' ? '#FEF3C7' : '#F1F5F9',
-              color: activeAction === 'amendment' ? '#92400E' : '#64748B',
+              color: activeAction === 'amendment' ? 'var(--text-warning)' : 'var(--text-secondary)',
               boxShadow: activeAction === 'amendment' ? '2px 2px 0 #1E293B' : 'none',
               display: 'inline-flex',
               alignItems: 'center',
@@ -454,12 +454,12 @@ export function StaffReviewDocumentModal({
               padding: '8px 16px',
               borderRadius: 10,
               fontWeight: 700,
-              fontSize: 13,
+              fontSize: 'var(--type-helper)',
               cursor: isAlreadyUnderReview || isClosed ? 'not-allowed' : 'pointer',
               opacity: isAlreadyUnderReview || isClosed ? 0.5 : 1,
               border: activeAction === 'reject' ? '2px solid #1E293B' : '2px solid transparent',
               backgroundColor: activeAction === 'reject' ? '#FEE2E2' : '#F1F5F9',
-              color: activeAction === 'reject' ? '#991B1B' : '#64748B',
+              color: activeAction === 'reject' ? 'var(--text-error)' : 'var(--text-secondary)',
               boxShadow: activeAction === 'reject' ? '2px 2px 0 #1E293B' : 'none',
               display: 'inline-flex',
               alignItems: 'center',
@@ -479,8 +479,8 @@ export function StaffReviewDocumentModal({
                 border: '1.5px solid #93C5FD',
                 borderRadius: 10,
                 padding: '10px 14px',
-                fontSize: 13,
-                color: '#1E40AF',
+                fontSize: 'var(--type-helper)',
+                color: 'var(--text-link)',
               }}
             >
               📎 <strong>Quy trình trình ký BGH:</strong> Giáo vụ tải lên tệp văn bản (PDF hoặc Ảnh) cần Ban Giám Hiệu xem xét. Ban Giám Hiệu sẽ tải về, gắn chữ ký số và tải lên bản chính thức khi phê duyệt.
@@ -502,8 +502,8 @@ export function StaffReviewDocumentModal({
             />
 
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                Ghi chú & Ý kiến thẩm định của Giáo vụ gửi BGH: <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Ghi chú & Ý kiến thẩm định của Giáo vụ gửi BGH: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"
@@ -541,8 +541,8 @@ export function StaffReviewDocumentModal({
         {activeAction === 'amendment' && (
           <form onSubmit={handleRequestAmendment} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                Nội dung yêu cầu phụ huynh bổ sung thông tin / tài liệu: <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Nội dung yêu cầu phụ huynh bổ sung thông tin / tài liệu: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"
@@ -585,8 +585,8 @@ export function StaffReviewDocumentModal({
                 border: '1.5px solid #86EFAC',
                 borderRadius: 10,
                 padding: '10px 14px',
-                fontSize: 13,
-                color: '#166534',
+                fontSize: 'var(--type-helper)',
+                color: 'var(--text-success)',
               }}
             >
               💡 <strong>{isOther ? 'Giải quyết trực tiếp:' : 'Phát hành trực tiếp:'}</strong> Tải lên tệp văn bản (PDF/Ảnh đã xác nhận) và/hoặc ghi chú phản hồi để gửi trực tiếp cho phụ huynh.
@@ -594,13 +594,13 @@ export function StaffReviewDocumentModal({
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
               <div>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+                <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                   Số hiệu văn bản / Số tham chiếu:
                 </label>
                 <input
                   type="text"
                   className="input"
-                  style={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 13, fontWeight: 700 }}
+                  style={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 'var(--type-helper)', fontWeight: 700 }}
                   value={certificateNumber}
                   onChange={(e) => setCertificateNumber(e.target.value)}
                   placeholder="Ví dụ: SAWP-GXN-2026-0045"
@@ -608,13 +608,13 @@ export function StaffReviewDocumentModal({
               </div>
 
               <div>
-                <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                  Ngày cấp / phản hồi: <span style={{ color: '#EF4444' }}>*</span>
+                <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                  Ngày cấp / phản hồi: <span style={{ color: 'var(--text-error)' }}>*</span>
                 </label>
                 <input
                   type="date"
                   className="input"
-                  style={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 13 }}
+                  style={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 'var(--type-helper)' }}
                   value={issueDate}
                   min={submissionDateIso}
                   max={todayIso}
@@ -643,7 +643,7 @@ export function StaffReviewDocumentModal({
                   onChange={(e) => setIsPaperCopy(e.target.checked)}
                   style={{ width: 18, height: 18, cursor: 'pointer' }}
                 />
-                <label htmlFor="staffPaperCopy" style={{ fontSize: 13, fontWeight: 700, color: '#1E293B', cursor: 'pointer' }}>
+                <label htmlFor="staffPaperCopy" style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-primary)', cursor: 'pointer' }}>
                   Xác nhận phụ huynh đăng ký nhận bản giấy tại phòng Giáo vụ
                 </label>
               </div>
@@ -665,7 +665,7 @@ export function StaffReviewDocumentModal({
             />
 
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 Ghi chú phản hồi gửi Phụ huynh:
               </label>
               <textarea
@@ -703,8 +703,8 @@ export function StaffReviewDocumentModal({
         {activeAction === 'reject' && (
           <form onSubmit={handleReject} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
-              <label style={{ display: 'block', fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
-                Lý do từ chối tiếp nhận đơn: <span style={{ color: '#EF4444' }}>*</span>
+              <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
+                Lý do từ chối tiếp nhận đơn: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"

@@ -43,7 +43,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
         borderRadius: 12,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 13, color: '#475569', fontWeight: 600 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>
         <span>
           Hiển thị <strong>{from}–{to}</strong> / <strong>{totalCount.toLocaleString('vi-VN')}</strong> {itemLabel}
         </span>
@@ -54,7 +54,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
               className="input"
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              style={{ width: 'auto', padding: '4px 8px', fontSize: 13, borderRadius: 8 }}
+              style={{ width: 'auto', padding: '4px 8px', fontSize: 'var(--type-helper)', borderRadius: 8 }}
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -76,7 +76,7 @@ export const PaginationBar: React.FC<PaginationBarProps> = ({
         >
           <ChevronLeft size={15} /> Trước
         </button>
-        <span style={{ fontSize: 13, fontWeight: 700, color: '#1E293B', padding: '0 6px' }}>
+        <span style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-primary)', padding: '0 6px' }}>
           Trang {pageIndex} / {totalPages}
         </span>
         <button

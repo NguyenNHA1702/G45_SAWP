@@ -30,9 +30,15 @@ The `Core` project stays without packages.
 meal profiles, allergen tags, allergy checks or a note on a lunch screen. A student's allergy, diet or other need is
 the special-support note of the student record (Office Staff keep it; the homeroom Teacher reads it on the roster).
 
-**UI text sizes and colours:** whoever changes a screen's UI code makes that screen follow
+**UI text sizes, colours and small screens:** whoever changes a screen's UI code makes that screen follow
 [docs/ui-guidelines.md](docs/ui-guidelines.md) in the same change: role tokens (`--type-*`, `--text-*`) only, no raw
-`px`/`rem` font sizes or hex text colours in components, WCAG 2.2 AA contrast, nothing below 12 px.
+`px`/`rem` font sizes or hex text colours in components, WCAG 2.2 AA contrast, nothing below 12 px. Each screen
+has a size tier (table "Supported screen sizes" in the guideline): phone screens (sign-in, Parent portal, Teacher daily
+screens) work at 360 x 640 and still fit at 320 px; the meal board at 768 x 1024; Office, Board and Admin screens at
+1024 x 768. No tier may scroll sideways: `minmax(0, 1fr)` grid columns, wrapping flex rows, no fixed width above
+320 px outside a scroll box, wide tables in their own scroll box (or as cards on phone screens), long emails and codes
+wrapped. Large forms are pages and popups never close on an outside click. Check each changed screen as the guideline's
+"How the rule is checked" says (Lighthouse or axe, and the device toolbar at its tier size).
 
 **Vietnamese text and names:** a Vietnamese letter can be stored composed ("ễ" as one character, Unicode NFC) or
 decomposed ("e" plus separate accent marks, NFD); both look the same but compare as different strings in C# and

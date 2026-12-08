@@ -151,6 +151,18 @@ export function CustomSelect({
 
   const selectedOption = options.find((o) => o.value === currentValue) ?? options[0] ?? null;
 
+  // A combobox button takes no name from its content, so a dropdown with no label of its own (no aria-label,
+  // aria-labelledby or <label for={id}>) is named by its tooltip, else by the option it shows (WCAG 4.1.2).
+  let accessibleName = ariaLabel;
+  const hasOwnLabel = ariaLabel !== undefined || ariaLabelledBy !== undefined || id !== undefined;
+  if (!hasOwnLabel) {
+    if (title) {
+      accessibleName = title;
+    } else if (selectedOption) {
+      accessibleName = selectedOption.text;
+    }
+  }
+
   const updateMenuPosition = () => {
     const el = triggerRef.current;
     if (!el) return;
@@ -307,7 +319,7 @@ export function CustomSelect({
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-controls={open ? listboxId : undefined}
-        aria-label={ariaLabel}
+        aria-label={accessibleName}
         aria-labelledby={ariaLabelledBy}
         data-testid={dataTestId}
         title={title}
@@ -325,9 +337,9 @@ export function CustomSelect({
           borderRadius: isInputVariant && !isCompact ? 'var(--radius-sm)' : 'var(--radius-full)',
           border: '2px solid var(--color-fg)',
           background: disabled ? 'var(--color-muted)' : 'var(--color-card)',
-          color: 'var(--color-fg)',
+          color: 'var(--text-primary)',
           fontWeight: 700,
-          fontSize: isCompact ? 'var(--fs-xs)' : 'var(--fs-sm)',
+          fontSize: isCompact ? 'var(--type-helper)' : 'var(--type-helper)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -407,7 +419,7 @@ export function CustomSelect({
                   <Search
                     size={14}
                     aria-hidden="true"
-                    style={{ position: 'absolute', left: 10, color: 'var(--color-muted-fg)', pointerEvents: 'none' }}
+                    style={{ position: 'absolute', left: 10, color: 'var(--text-secondary)', pointerEvents: 'none' }}
                   />
                   <input
                     ref={searchInputRef}
@@ -428,7 +440,7 @@ export function CustomSelect({
                       padding: '6px 10px 6px 30px',
                       borderRadius: 'var(--radius-sm)',
                       border: '1.5px solid var(--color-fg)',
-                      fontSize: 'var(--fs-xs)',
+                      fontSize: 'var(--type-helper)',
                       fontWeight: 600,
                       outline: 'none',
                     }}
@@ -440,8 +452,8 @@ export function CustomSelect({
               <div
                 style={{
                   padding: '10px 12px',
-                  fontSize: 'var(--fs-xs)',
-                  color: 'var(--color-muted-fg)',
+                  fontSize: 'var(--type-helper)',
+                  color: 'var(--text-secondary)',
                   textAlign: 'center',
                 }}
               >
@@ -455,11 +467,11 @@ export function CustomSelect({
                     key={item.key}
                     style={{
                       padding: '6px 10px 4px',
-                      fontSize: 'var(--fs-xs)',
+                      fontSize: 'var(--type-helper)',
                       fontWeight: 800,
                       textTransform: 'uppercase',
                       letterSpacing: '0.04em',
-                      color: 'var(--color-muted-fg)',
+                      color: 'var(--text-secondary)',
                     }}
                   >
                     {item.label}
@@ -483,12 +495,12 @@ export function CustomSelect({
                     border: isSelected ? '1.5px solid var(--color-fg)' : '1.5px solid transparent',
                     background: isSelected ? 'var(--color-accent-soft)' : 'transparent',
                     color: item.disabled
-                      ? 'var(--color-muted-fg)'
+                      ? 'var(--text-secondary)'
                       : isSelected
                         ? 'var(--color-accent)'
                         : 'var(--color-fg)',
                     fontWeight: isSelected ? 800 : 600,
-                    fontSize: 'var(--fs-sm)',
+                    fontSize: 'var(--type-helper)',
                     lineHeight: 1.35,
                     whiteSpace: 'normal',
                     wordBreak: 'break-word',

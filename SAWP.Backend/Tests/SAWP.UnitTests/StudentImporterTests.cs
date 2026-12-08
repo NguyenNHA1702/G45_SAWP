@@ -1241,4 +1241,109 @@ public class StudentImporterTests : TestBase
     }
 
     #endregion
+
+    #region OVR-17 option: name capitalisation normalised for review
+
+    private static readonly XLColor NormalisedFillForTest = XLColor.FromHtml("#DBEAFE");
+
+    [Fact]
+    public async Task OVR17_NameCaseReview_RecasesStudentAndGuardianNames_MarksCellsAndNotes()
+    {
+        SetupRepository(new List<Student>());
+        using var stream = CreateExcelStream(ws =>
+        {
+            ws.Cell(2, 1).Value = "HS701";
+            ws.Cell(2, 2).Value = "nguyễn văn an";
+            ws.Cell(2, 3).Value = "15/05/2018";
+            ws.Cell(2, 4).Value = "Nam";
+            ws.Cell(2, 5).Value = "TRẦN THỊ BÌNH";
+            ws.Cell(2, 6).Value = "0901234567";
+            ws.Cell(2, 7).Value = "Mẹ";
+            ws.Cell(2, 8).Value = "binh701@example.com";
+            ws.Cell(2, 9).Value = "Số 12 Phố Huế, Hà Nội";
+        });
+
+        var result = await _importer.BuildNameCaseReviewWorkbookAsync(stream, ImportModes.New);
+
+        result.Success.Should().BeTrue();
+        using var wb = new XLWorkbook(new MemoryStream(result.Data!));
+        var ws = wb.Worksheet(1);
+        ws.Cell(2, 2).GetString().Should().Be("Nguyễn Văn An");
+        ws.Cell(2, 5).GetString().Should().Be("Trần Thị Bình");
+        ws.Cell(2, 2).Style.Fill.BackgroundColor.Should().Be(NormalisedFillForTest);
+        ws.Cell(2, 5).Style.Fill.BackgroundColor.Should().Be(NormalisedFillForTest);
+        ws.Cell(2, 1).Style.Fill.BackgroundColor.Should().NotBe(NormalisedFillForTest, "only changed cells are coloured");
+        ws.Cell(2, 10).GetString().Should().Contain("'nguyễn văn an'").And.Contain("'Nguyễn Văn An'")
+            .And.Contain("'TRẦN THỊ BÌNH'");
+    }
+
+    [Fact]
+    public async Task OVR17_NameCaseReview_ReviewedFile_ImportsCleanly()
+    {
+        SetupRepository(new List<Student>());
+        using var stream = CreateExcelStream(ws =>
+        {
+            ws.Cell(2, 1).Value = "HS702";
+            ws.Cell(2, 2).Value = "lê minh châu";
+            ws.Cell(2, 3).Value = "15/05/2018";
+            ws.Cell(2, 4).Value = "Nữ";
+            ws.Cell(2, 5).Value = "Lê Văn Dũng";
+            ws.Cell(2, 6).Value = "0901234568";
+            ws.Cell(2, 7).Value = "Bố";
+            ws.Cell(2, 8).Value = "dung702@example.com";
+            ws.Cell(2, 9).Value = "Số 3 Hàng Bài, Hà Nội";
+        });
+
+        var review = await _importer.BuildNameCaseReviewWorkbookAsync(stream, ImportModes.New);
+        var rows = (await _importer.ParseExcelAsync(new MemoryStream(review.Data!))).Data!;
+
+        rows.Should().ContainSingle();
+        rows[0].FullName.Should().Be("Lê Minh Châu");
+        rows[0].IsValid.Should().BeTrue("the re-cased file passes and its \"Kết quả\" column is not read");
+    }
+
+    [Fact]
+    public async Task OVR17_NameCaseReview_OtherNameErrors_AreNotChanged_AndStillReported()
+    {
+        SetupRepository(new List<Student>());
+        using var stream = CreateExcelStream(ws =>
+        {
+            ws.Cell(2, 1).Value = "HS703";
+            ws.Cell(2, 2).Value = "an";               // one word: breaks another rule, not only the case
+            ws.Cell(2, 3).Value = "15/05/2018";
+            ws.Cell(2, 4).Value = "Nam";
+            ws.Cell(2, 5).Value = "Phạm Văn Em";       // already right
+            ws.Cell(2, 6).Value = "0901234569";
+            ws.Cell(2, 7).Value = "Bố";
+            ws.Cell(2, 8).Value = "em703@example.com";
+            ws.Cell(2, 9).Value = "Số 5 Lý Thường Kiệt, Hà Nội";
+        });
+
+        var result = await _importer.BuildNameCaseReviewWorkbookAsync(stream, ImportModes.New);
+
+        using var wb = new XLWorkbook(new MemoryStream(result.Data!));
+        var ws = wb.Worksheet(1);
+        ws.Cell(2, 2).GetString().Should().Be("an", "a name with another error is left as typed");
+        ws.Cell(2, 5).GetString().Should().Be("Phạm Văn Em");
+        ws.Cell(2, 2).Style.Fill.BackgroundColor.Should().NotBe(NormalisedFillForTest);
+        ws.Cell(2, 5).Style.Fill.BackgroundColor.Should().NotBe(NormalisedFillForTest);
+        ws.Cell(2, 10).GetString().Should().Contain("Lỗi – Họ và tên");
+    }
+
+    [Fact]
+    public async Task OVR17_NameCaseReview_WrongTemplate_Fails()
+    {
+        var workbook = new XLWorkbook();
+        workbook.Worksheets.Add("Sheet1").Cell(1, 1).Value = "Không phải mẫu";
+        var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        stream.Position = 0;
+
+        var result = await _importer.BuildNameCaseReviewWorkbookAsync(stream, ImportModes.New);
+
+        result.Success.Should().BeFalse();
+        result.Data.Should().BeNull();
+    }
+
+    #endregion
 }
