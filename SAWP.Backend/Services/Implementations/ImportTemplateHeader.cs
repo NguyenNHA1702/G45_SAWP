@@ -15,9 +15,11 @@ public static class ImportTemplateHeader
     /// The errors of the header row, empty when it matches. A header cell matches its column when it equals the template
     /// header (e.g. "Họ và tên (*)") or the column's short label ("Họ và tên"), ignoring letter case, the Unicode form and
     /// leading/trailing spaces. Extra non-empty header cells after the template columns are refused as well, except the
-    /// "Kết quả" column that the invalid-rows download adds right after them.
+    /// "Kết quả" column that the invalid-rows download adds right after them. <paramref name="formerHeaders"/> lists, per
+    /// column, a header an earlier template used (null when unchanged), so files made from that template still import.
     /// </summary>
-    public static List<string> Check(IXLWorksheet worksheet, IReadOnlyList<(string Label, string Header)> columns)
+    public static List<string> Check(IXLWorksheet worksheet, IReadOnlyList<(string Label, string Header)> columns,
+        IReadOnlyList<string?>? formerHeaders = null)
     {
         var errors = new List<string>();
         var header = worksheet.Row(1);
@@ -25,7 +27,8 @@ public static class ImportTemplateHeader
         for (var c = 0; c < columns.Count; c++)
         {
             var actual = header.Cell(c + 1).GetString()?.Trim() ?? string.Empty;
-            if (Matches(actual, columns[c]))
+            if (Matches(actual, columns[c])
+                || (formerHeaders != null && c < formerHeaders.Count && formerHeaders[c] is { } former && Same(actual, former)))
             {
                 continue;
             }

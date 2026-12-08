@@ -106,7 +106,8 @@ already apply"), and the Ministry of Education's school charter for the age rule
 ## 4. Student import today (UC-09)
 
 One file with the student and one guardian per row. Columns, in order: Mã học sinh, Họ và tên, Ngày sinh, Giới tính,
-Họ tên phụ huynh, SĐT phụ huynh, Quan hệ, Email phụ huynh, Địa chỉ thường trú. All required today (D4). Section 6
+Họ tên phụ huynh, SĐT phụ huynh, Quan hệ, Email phụ huynh, Địa chỉ thường trú. All required except that SĐT and Email
+need only one of the two (OVR-15, decides D4); the address is stored as the guardian's address too. Section 6
 proposes to replace it with two imports; the column rules below carry over.
 
 | ID | Rule | Source | Status |
@@ -120,9 +121,9 @@ proposes to replace it with two imports; the column rules below carry over.
 | IMP-S07 | Giới tính is exactly "Nam" or "Nữ". | Team rule | Built |
 | IMP-S08 | Họ tên phụ huynh follows IMP-S04. | UC-09 step 2 | Built |
 | IMP-S09 | Quan hệ is exactly "Bố", "Mẹ" or "Người giám hộ". | BR-12 | Built |
-| IMP-S10 | SĐT phụ huynh is 10 digits starting with 0 (MSG122). If Excel stored the cell as a number, the message says that the leading zero was probably lost and how to fix the column. | UC-09 step 2 | Built |
-| IMP-S11 | Email phụ huynh is a valid email address (MSG123). Required today; the SRS allows a guardian without email (UC-09 A3). | UC-09 A3; D4 | Open |
-| IMP-S12 | Địa chỉ thường trú: at most 200 characters (the column length), no HTML. Required today. | Team change 06/12; D4 | Built 08/12 with **200** characters, the database column length (`StudentValidationHelper.ResidentialAreaMaxLength`), in the import and the student forms; 250 needs a column change (D4) |
+| IMP-S10 | SĐT phụ huynh, when given, is 10 digits starting with 0 (MSG122). If Excel stored the cell as a number, the message says that the leading zero was probably lost and how to fix the column. SĐT and Email may not both be empty (OVR-15). | UC-09 step 2; OVR-15 | Built 08/12 (phone or email) |
+| IMP-S11 | Email phụ huynh, when given, is a valid email address (MSG123). Optional when SĐT is given (UC-09 A3, OVR-15); a guardian without email gets no account offer. | UC-09 A3; OVR-15 | Built 08/12 |
+| IMP-S12 | Địa chỉ thường trú: required, at most 200 characters (the column length), no HTML. Stored on the student and as the guardian's address (OVR-15). | Team change 06/12; OVR-15 | Built 08/12 with **200** characters, the database column length (`StudentValidationHelper.ResidentialAreaMaxLength`), in the import and the student forms; 250 needs a column change (D4) |
 | IMP-S13 | The import has no guardian ID number; guardian records are matched by email only, never by phone, name or user-account fields. | OVR-11; BR-66 | Built |
 | IMP-S14 | Guardian matching per row: no record with the email → Create; one record → Reuse; the same email on more than one record → Error MSG112. Rows earlier in the same file count as records (siblings share one record). | OVR-11; UC-09 A2 | Built |
 | IMP-S15 | A reused guardian record whose name differs from the file is a Warning (MSG111); the record keeps its name. | UC-09 A2 | Built |
@@ -196,7 +197,7 @@ Updates through an import are not in the SRS (UC-09 only creates): this section 
 | IMP-M09 | New only: a row with the same full name and date of birth as a student already in SAWP, or earlier in the file, is a Warning (N2), so the same child is not created twice under two codes. | BR-09 | Proposed |
 | IMP-M10 | *Moved* to IMP-R11 (expected count). | – | Withdrawn |
 | IMP-M11 | *Moved* to IMP-R12 (group totals). | – | Withdrawn |
-| IMP-M12 | A student created without a guardian starts as **Draft** (a status the code already has) and becomes Active when a primary guardian is linked, by the guardian import or by hand; a Draft student cannot be placed in a class and is listed under "Học sinh chưa có người giám hộ chính". | BR-13 | Proposed – applies only if D4 makes the guardian optional in the student file; today the guardian is required, so no Draft student is created |
+| IMP-M12 | A student created without a guardian starts as **Draft** (a status the code already has) and becomes Active when a primary guardian is linked, by the guardian import or by hand; a Draft student cannot be placed in a class and is listed under "Học sinh chưa có người giám hộ chính". | BR-13 | Not needed – OVR-15 makes the guardian required, so no student is created without one |
 | IMP-M13 | *Moved* to section 8 (IMP-D01…IMP-D06). | – | Withdrawn |
 | IMP-M14 | *Moved* to IMP-D05 (undo an import). | – | Withdrawn |
 | IMP-M15 | Update only: a row may change Họ và tên, Ngày sinh, Giới tính and Địa chỉ thường trú, each checked by the rules of section 4 and section 5. The status is never changed by an import. | UC-08 | **Built** 08/12 (student import; the split guardian file is not built) |
@@ -223,7 +224,7 @@ import becomes slow (D12).
 | ID | Rule | Source | Status |
 |---|---|---|---|
 | IMP-P01 | Mã học sinh must be a student in SAWP that is not archived (N1). | BR-10 | Proposed |
-| IMP-P02 | Họ tên phụ huynh, Quan hệ, Email and SĐT follow IMP-S08, IMP-S09, IMP-S11 and IMP-S10. Nghề nghiệp ≤ 100 and Địa chỉ ≤ 250 characters, no HTML. Người liên hệ chính is exactly "Có" or "Không"; empty means "Không" in new only and "no change" in update only. | UC-09; IMP-G13 | Proposed |
+| IMP-P02 | Họ tên phụ huynh, Quan hệ, Email and SĐT follow IMP-S08, IMP-S09, IMP-S11 and IMP-S10 (SĐT or Email, OVR-15). Nghề nghiệp ≤ 100 characters; Địa chỉ required, ≤ 250 characters, no HTML. Người liên hệ chính is exactly "Có" or "Không"; empty means "Không" in new only and "no change" in update only. | UC-09; IMP-G13 | Proposed |
 | IMP-P03 | Matching by email follows IMP-S13–IMP-S15 (email only; several records with one email → MSG112; another name → MSG111). | OVR-11; UC-09 A2 | Proposed |
 | IMP-P04 | New only: a row whose student is already linked to the same guardian record is Duplicate. | BR-12 | Proposed |
 | IMP-P05 | After the import each student has exactly one primary guardian (BR-13): if a student would end with none or with several, every row of that student is an Error naming the conflict. A student with no guardian yet and one row in the file gets that guardian as primary. A Draft student that gets a primary guardian becomes Active (IMP-M12). | BR-13 | Proposed |
@@ -330,7 +331,7 @@ Texts for the proposed rules, as the user would read them. Each needs an id in S
 | D1 | **Decided 08/12:** updates through an import only in the explicit update-only mode (section 6), all or nothing. | IMP-M01…IMP-M16, IMP-R09 |
 | D2 | **Decided 08/12:** fix the file with the feedback (error list and downloads) and import it again; no partial import. Editing in the preview (IMP-R08) is not planned. | IMP-R08, IMP-R09 |
 | D3 | Keep import records? For how long, who may open them? | IMP-R07, IMP-D05 |
-| D4 | Guardian email and permanent address: required (error) or optional (warning)? The SRS allows a guardian without email. With the split import (section 6) the student file can leave the address optional and the guardian file the email. | IMP-S11, IMP-S12, IMP-P02 |
+| D4 | *Decided 08/12 (OVR-15):* the guardian is required; name, relationship and address required, and a phone number or an email (at least one). | IMP-S10, IMP-S11, IMP-S12, IMP-P02 |
 | D5 | *Proposed answer:* split into a student file and a guardian file (sections 6–7). | Sections 6, 7 |
 | D6 | Row and size limits: keep 5,000 / 1,000 rows and 5 MB, or one limit for all imports? | IMP-F02, IMP-F05 |
 | D7 | Name capitalisation: keep as typed, automatic and shown, or on request? | IMP-S20 |

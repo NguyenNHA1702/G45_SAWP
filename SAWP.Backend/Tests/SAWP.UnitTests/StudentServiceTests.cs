@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Core.Common;
 using Core.Constants;
 using Core.DTOs;
 using Core.Entities;
@@ -21,6 +22,9 @@ public class StudentServiceTests : TestBase
     public StudentServiceTests()
     {
         _service = new StudentService(UnitOfWorkMock.Object, AuditServiceMock.Object, SchoolClockStub());
+        // Every new student gets a guardian (OVR-15); tests that need guardian data set these up again
+        SetupRepository(new List<Guardian>());
+        SetupRepository(new List<StudentGuardian>());
     }
 
     #region Method 01: GetStudentProfileAsync (UTCID01 - UTCID06)
@@ -364,6 +368,7 @@ public class StudentServiceTests : TestBase
     {
         var request = new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS991",
             FullName = "Nguyen Van A",
             DateOfBirth = new DateTime(2018, 1, 1),
@@ -391,6 +396,7 @@ public class StudentServiceTests : TestBase
         // Arrange
         var request = new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS001",
             FullName = "Nguyen Van A",
             DateOfBirth = new DateTime(2018, 1, 1),
@@ -426,6 +432,7 @@ public class StudentServiceTests : TestBase
             InitialClassId = 1,
             InitialGuardian = new GuardianInputDto
             {
+                Address = "Số 1 Phố Huế, Hà Nội",
                 FullName = "Tran Van Bo",
                 PhoneNumber = "0901234567",
                 Relationship = 1
@@ -471,6 +478,7 @@ public class StudentServiceTests : TestBase
         // Arrange
         var request = new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS001",
             FullName = "Nguyen Van Duplicate",
             Gender = "Nam",
@@ -494,6 +502,7 @@ public class StudentServiceTests : TestBase
         // Arrange
         var request = new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "",
             FullName = ""
         };
@@ -512,6 +521,7 @@ public class StudentServiceTests : TestBase
     {
         var request = new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS_FUT",
             FullName = "Nguyen Future",
             DateOfBirth = DateTime.UtcNow.Date.AddDays(10),
@@ -532,6 +542,7 @@ public class StudentServiceTests : TestBase
     {
         var request = new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS_BABY",
             FullName = "Nguyen Baby",
             DateOfBirth = DateTime.UtcNow.Date.AddYears(-3),
@@ -552,6 +563,7 @@ public class StudentServiceTests : TestBase
     {
         var request = new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS_OLD",
             FullName = "Nguyen Old",
             DateOfBirth = DateTime.UtcNow.Date.AddYears(-20),
@@ -578,6 +590,7 @@ public class StudentServiceTests : TestBase
             Gender = "Nam",
             InitialGuardian = new GuardianInputDto
             {
+                Address = "Số 1 Phố Huế, Hà Nội",
                 FullName = "Phu Huynh A",
                 PhoneNumber = "091234567" // 9 digits
             }
@@ -603,6 +616,7 @@ public class StudentServiceTests : TestBase
             Gender = "Nam",
             InitialGuardian = new GuardianInputDto
             {
+                Address = "Số 1 Phố Huế, Hà Nội",
                 FullName = "Phu Huynh A",
                 PhoneNumber = "1912345678" // 10 digits but starts with 1
             }
@@ -623,6 +637,7 @@ public class StudentServiceTests : TestBase
         // Arrange
         var request = new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS003",
             FullName = "Le Van C",
             DateOfBirth = new DateTime(2018, 2, 2),
@@ -824,6 +839,7 @@ public class StudentServiceTests : TestBase
             NewStudentCode = "HS001_NEW",
             ProfileData = new CreateStudentDto
             {
+                InitialGuardian = ValidGuardian(),
                 FullName = "Nguyen Van Renamed",
                 DateOfBirth = new DateTime(2018, 1, 1),
                 Gender = "Nam"
@@ -870,6 +886,7 @@ public class StudentServiceTests : TestBase
             Action = "Merge",
             ProfileData = new CreateStudentDto
             {
+                InitialGuardian = ValidGuardian(),
                 FullName = "Tran A Updated",
                 Gender = "Nam"
             }
@@ -907,6 +924,7 @@ public class StudentServiceTests : TestBase
             Action = "Overwrite",
             ProfileData = new CreateStudentDto
             {
+                InitialGuardian = ValidGuardian(),
                 FullName = "Overwritten Name",
                 Gender = "Nữ"
             }
@@ -1091,7 +1109,7 @@ public class StudentServiceTests : TestBase
             FullName = "Tran Thi B",
             DateOfBirth = new DateTime(2018, 3, 15),
             Gender = "Nữ",
-            InitialGuardian = new GuardianInputDto { FullName = "Tran Van Bo", PhoneNumber = "0901234567", Relationship = 1 }
+            InitialGuardian = new GuardianInputDto { Address = "Số 1 Phố Huế, Hà Nội", FullName = "Tran Van Bo", PhoneNumber = "0901234567", Relationship = 1 }
         };
         StudentRepoMock.Setup(r => r.ExistsByStudentCodeAsync("HS002", null, It.IsAny<CancellationToken>())).ReturnsAsync(false);
         StudentRepoMock.Setup(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()))
@@ -1122,6 +1140,15 @@ public class StudentServiceTests : TestBase
     #endregion
 
     #region Method 09: guardian records and UC-10 (SSAWP-152, UC-09 A3, BR-13, BR-66) (UTCID01 - UTCID09)
+
+    /// <summary>A guardian with every field OVR-15 requires (name, relationship, address, phone).</summary>
+    private static GuardianInputDto ValidGuardian() => new()
+    {
+        FullName = "Nguyen Van Bo",
+        PhoneNumber = "0901234567",
+        Address = "Số 1 Phố Huế, Hà Nội",
+        Relationship = 1
+    };
 
     private (List<Guardian> Guardians, List<StudentGuardian> Links, Student Student) SetupStudentWithGuardians(string status = "Active")
     {
@@ -1174,7 +1201,7 @@ public class StudentServiceTests : TestBase
 
         var result = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
         {
-            NewGuardian = new GuardianInputDto { FullName = "Le Van Chu", Email = "CHU@example.com", PhoneNumber = "0999999999" },
+            NewGuardian = new GuardianInputDto { Address = "Số 1 Phố Huế, Hà Nội", FullName = "Le Van Chu", Email = "CHU@example.com", PhoneNumber = "0999999999" },
             Relationship = 3
         }, 10);
 
@@ -1196,7 +1223,7 @@ public class StudentServiceTests : TestBase
 
         var result = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
         {
-            NewGuardian = new GuardianInputDto { FullName = "Nguoi Khac", PhoneNumber = "0902222222" },
+            NewGuardian = new GuardianInputDto { Address = "Số 1 Phố Huế, Hà Nội", FullName = "Nguoi Khac", PhoneNumber = "0902222222" },
             Relationship = 3
         });
 
@@ -1222,7 +1249,7 @@ public class StudentServiceTests : TestBase
 
         var result = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
         {
-            NewGuardian = new GuardianInputDto { FullName = "Phu Huynh X", Email = "chu@example.com" },
+            NewGuardian = new GuardianInputDto { Address = "Số 1 Phố Huế, Hà Nội", FullName = "Phu Huynh X", Email = "chu@example.com" },
             Relationship = 3
         });
 
@@ -1282,6 +1309,7 @@ public class StudentServiceTests : TestBase
     {
         var result = await _service.CreateStudentAsync(new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "TEST-N25-G1",
             FullName = "Nguyen 123",
             DateOfBirth = new DateTime(2019, 5, 1),
@@ -1304,7 +1332,7 @@ public class StudentServiceTests : TestBase
             FullName = "Nguyen Van An",
             DateOfBirth = new DateTime(2019, 5, 1),
             Gender = "Nam",
-            InitialGuardian = new GuardianInputDto { FullName = "Nguyen 123", PhoneNumber = "0912345678", Relationship = 1 }
+            InitialGuardian = new GuardianInputDto { Address = "Số 1 Phố Huế, Hà Nội", FullName = "Nguyen 123", PhoneNumber = "0912345678", Relationship = 1 }
         });
 
         result.Success.Should().BeFalse();
@@ -1361,6 +1389,7 @@ public class StudentServiceTests : TestBase
 
         var result = await _service.CreateStudentAsync(new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS_FULL_TEST",
             FullName = "Nguyen Van An",
             DateOfBirth = new DateTime(2020, 5, 1),
@@ -1381,6 +1410,7 @@ public class StudentServiceTests : TestBase
     {
         var emptyDobResult = await _service.CreateStudentAsync(new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS_NO_DOB",
             FullName = "Nguyen Van An",
             Gender = "Nam"
@@ -1390,6 +1420,7 @@ public class StudentServiceTests : TestBase
 
         var shortNameResult = await _service.CreateStudentAsync(new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS_SHORT",
             FullName = "A",
             DateOfBirth = new DateTime(2019, 1, 1),
@@ -1411,6 +1442,7 @@ public class StudentServiceTests : TestBase
 
         var blocked = await _service.CreateStudentAsync(new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS_OVER60",
             FullName = "Nguyen Van Lon",
             DateOfBirth = DateTime.UtcNow.Date.AddYears(-60),
@@ -1422,6 +1454,7 @@ public class StudentServiceTests : TestBase
 
         var allowed = await _service.CreateStudentAsync(new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS_OVER60",
             FullName = "Nguyen Van Lon",
             DateOfBirth = DateTime.UtcNow.Date.AddYears(-60),
@@ -1456,6 +1489,7 @@ public class StudentServiceTests : TestBase
 
         var draftResult = await _service.CreateStudentAsync(new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS_DRAFT",
             FullName = "Nguyen Draft",
             DateOfBirth = new DateTime(2020, 5, 1),
@@ -1479,6 +1513,7 @@ public class StudentServiceTests : TestBase
 
         var archivedResult = await _service.CreateStudentAsync(new CreateStudentDto
         {
+            InitialGuardian = ValidGuardian(),
             StudentCode = "HS_ARCH",
             FullName = "Nguyen Arch",
             DateOfBirth = new DateTime(2018, 5, 1),
@@ -1500,7 +1535,7 @@ public class StudentServiceTests : TestBase
         {
             StudentCode = "HS001",
             Action = "Overwrite",
-            ProfileData = new CreateStudentDto { FullName = "123Invalid", Gender = "Nam" }
+            ProfileData = new CreateStudentDto { InitialGuardian = ValidGuardian(), FullName = "123Invalid", Gender = "Nam" }
         });
         badName.Success.Should().BeFalse();
 
@@ -1519,7 +1554,7 @@ public class StudentServiceTests : TestBase
         {
             StudentCode = "HS001",
             Action = "Merge",
-            ProfileData = new CreateStudentDto { FullName = "Valid Name", DateOfBirth = new DateTime(2019, 1, 1), Gender = "Nam", InitialClassId = 30 }
+            ProfileData = new CreateStudentDto { InitialGuardian = ValidGuardian(), FullName = "Valid Name", DateOfBirth = new DateTime(2019, 1, 1), Gender = "Nam", InitialClassId = 30 }
         });
         fullResult.Success.Should().BeFalse();
         fullResult.Code.Should().Be(SystemMessages.MSG15.Code);
@@ -1532,14 +1567,14 @@ public class StudentServiceTests : TestBase
 
         var badPhone = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
         {
-            NewGuardian = new GuardianInputDto { FullName = "Le Van B", PhoneNumber = "12345" },
+            NewGuardian = new GuardianInputDto { Address = "Số 1 Phố Huế, Hà Nội", FullName = "Le Van B", PhoneNumber = "12345" },
             Relationship = 3
         });
         badPhone.Success.Should().BeFalse();
         badPhone.Code.Should().Be(SystemMessages.MSG01.Code);
 
         var updated = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto
-        {
+        { Address = "Số 1 Phố Huế, Hà Nội",
             FullName = "Nguyen Van Chu Updated",
             PhoneNumber = "0912345678",
             Email = "chu.new@example.com"
@@ -1595,15 +1630,88 @@ public class StudentServiceTests : TestBase
     #region Guardian contact checks in the forms
 
     [Fact]
+    public async Task OVR15_CreateStudent_WithoutGuardian_ReportsEveryMissingPart_NothingSaved()
+    {
+        StudentRepoMock.Setup(r => r.ExistsByStudentCodeAsync("HS_NOG", null, It.IsAny<CancellationToken>())).ReturnsAsync(false);
+
+        var result = await _service.CreateStudentAsync(new CreateStudentDto
+        {
+            StudentCode = "HS_NOG", FullName = "Nguyen Van An", DateOfBirth = new DateTime(2019, 5, 1), Gender = "Nam"
+        }, 10);
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().BeEquivalentTo(
+            StudentValidationHelper.GuardianNameMissing,
+            StudentValidationHelper.GuardianAddressMissing,
+            StudentValidationHelper.GuardianContactMissing);
+        StudentRepoMock.Verify(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("0901234567", null)]
+    [InlineData(null, "bo@example.com")]
+    public async Task OVR15_CreateStudent_PhoneOrEmailIsEnough(string? phone, string? email)
+    {
+        StudentRepoMock.Setup(r => r.ExistsByStudentCodeAsync("HS_ONE", null, It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        StudentRepoMock.Setup(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Student st, CancellationToken _) => { st.Id = 5; return st; });
+        StudentRepoMock.Setup(r => r.GetStudentWithProfileAsync(5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Student { Id = 5, StudentCode = "HS_ONE", FullName = "Nguyen Van An", Status = "Active" });
+        var guardians = new List<Guardian>();
+        SetupRepository(guardians);
+
+        var result = await _service.CreateStudentAsync(new CreateStudentDto
+        {
+            StudentCode = "HS_ONE", FullName = "Nguyen Van An", DateOfBirth = new DateTime(2019, 5, 1), Gender = "Nam",
+            InitialGuardian = new GuardianInputDto
+            {
+                FullName = "Nguyen Van Bo", PhoneNumber = phone, Email = email, Address = "Số 1 Phố Huế, Hà Nội", Relationship = 1
+            }
+        }, 10);
+
+        result.Success.Should().BeTrue(string.Join("; ", result.Errors ?? new List<string>()));
+    }
+
+    [Fact]
+    public async Task OVR15_CreateStudent_UnknownRelationship_Refused()
+    {
+        var guardian = ValidGuardian();
+        guardian.Relationship = 9;
+
+        var result = await _service.CreateStudentAsync(new CreateStudentDto
+        {
+            StudentCode = "HS_REL", FullName = "Nguyen Van An", DateOfBirth = new DateTime(2019, 5, 1), Gender = "Nam",
+            InitialGuardian = guardian
+        }, 10);
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().Contain("Quan hệ với học sinh không hợp lệ.");
+    }
+
+    [Fact]
+    public async Task OVR15_UpdateGuardianContact_CannotRemoveAddressOrLastContact()
+    {
+        var (guardians, _, _) = SetupStudentWithGuardians();
+
+        var result = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { FullName = "Nguyen Van Bo" }, 10);
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().BeEquivalentTo(
+            StudentValidationHelper.GuardianAddressMissing,
+            StudentValidationHelper.GuardianContactMissing);
+    }
+
+    [Fact]
     public async Task Rule_UpdateGuardianContact_NameTrimmedOnly_DuplicateRefused()
     {
         var (guardians, _, _) = SetupStudentWithGuardians();
 
-        var dup = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { FullName = "Nguyen Van Bo", Email = "me@example.com" }, 10);
+        var dup = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { Address = "Số 1 Phố Huế, Hà Nội", FullName = "Nguyen Van Bo", Email = "me@example.com" }, 10);
         dup.Success.Should().BeFalse();
         dup.Errors.Should().ContainSingle().Which.Should().Contain("hồ sơ người giám hộ khác");
 
-        var ok = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { FullName = "  Nguyen van bo " }, 10);
+        var ok = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { Address = "Số 1 Phố Huế, Hà Nội", PhoneNumber = "0901234567", FullName = "  Nguyen van bo " }, 10);
         ok.Success.Should().BeTrue();
         guardians.Single(g => g.Id == 6).FullName.Should().Be("Nguyen van bo", "trimmed only, never re-capitalized");
     }
@@ -1628,9 +1736,9 @@ public class StudentServiceTests : TestBase
     {
         SetupStudentWithGuardians();
 
-        (await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { FullName = "Nguyen Van Bo", PhoneNumber = "12345" }, 10))
+        (await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { Address = "Số 1 Phố Huế, Hà Nội", FullName = "Nguyen Van Bo", PhoneNumber = "12345" }, 10))
             .Code.Should().Be(SystemMessages.MSG122.Code);
-        (await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { FullName = "Nguyen Van Bo", Email = "not-an-email" }, 10))
+        (await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto { Address = "Số 1 Phố Huế, Hà Nội", FullName = "Nguyen Van Bo", Email = "not-an-email" }, 10))
             .Code.Should().Be(SystemMessages.MSG123.Code);
     }
 
@@ -1640,14 +1748,14 @@ public class StudentServiceTests : TestBase
         var (guardians, _, _) = SetupStudentWithGuardians();
 
         var longOccupation = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto
-        {
+        { Address = "Số 1 Phố Huế, Hà Nội", PhoneNumber = "0901234567",
             FullName = "Nguyen Van Bo", Occupation = new string('a', 101)
         }, 10);
         longOccupation.Success.Should().BeFalse();
         longOccupation.Errors.Should().ContainSingle().Which.Should().Contain("100");
 
         var longAddress = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto
-        {
+        { PhoneNumber = "0901234567",
             FullName = "Nguyen Van Bo", Address = new string('a', 251)
         }, 10);
         longAddress.Success.Should().BeFalse();
@@ -1674,7 +1782,7 @@ public class StudentServiceTests : TestBase
         links.Clear(); // one guardian per student: the student must have none left to link another
         var reused = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
         {
-            NewGuardian = new GuardianInputDto { FullName = "Le Van Chu", Email = "chu@example.com" },
+            NewGuardian = new GuardianInputDto { Address = "Số 1 Phố Huế, Hà Nội", FullName = "Le Van Chu", Email = "chu@example.com" },
             Relationship = 3
         });
         reused.Success.Should().BeTrue();

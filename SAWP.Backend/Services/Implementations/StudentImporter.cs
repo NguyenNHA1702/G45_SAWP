@@ -42,10 +42,16 @@ public class StudentImporter : IStudentImporter
         (ColDateOfBirth, "Ngày sinh (dd/MM/yyyy) (*)"),
         (ColGender, "Giới tính (Nam/Nữ) (*)"),
         (ColGuardianName, "Họ tên phụ huynh (*)"),
-        (ColGuardianPhone, "SĐT phụ huynh (10 số) (*)"),
+        (ColGuardianPhone, "SĐT phụ huynh (10 số) (SĐT hoặc Email *)"),
         (ColRelationship, "Quan hệ (Bố/Mẹ/Người giám hộ) (*)"),
-        (ColGuardianEmail, "Email phụ huynh (*)"),
-        (ColAddress, "Địa chỉ thường trú (*)"),
+        (ColGuardianEmail, "Email phụ huynh (SĐT hoặc Email *)"),
+        (ColAddress, "Địa chỉ thường trú (học sinh và phụ huynh) (*)"),
+    };
+
+    /// <summary>Headers of the template before OVR-15 (phone and email each required), still accepted.</summary>
+    internal static readonly string?[] FormerHeaders =
+    {
+        null, null, null, null, null, "SĐT phụ huynh (10 số) (*)", null, "Email phụ huynh (*)", "Địa chỉ thường trú (*)",
     };
 
     public Task<ApiResponse<List<ImportStudentRowDto>>> ParseExcelAsync(Stream fileStream, CancellationToken cancellationToken = default)
@@ -94,7 +100,7 @@ public class StudentImporter : IStudentImporter
 
             // The cells are read by position: a file whose header row does not name the template columns in order
             // (swapped, missing or renamed columns) is refused before any row is read (IMP-F04)
-            var headerErrors = ImportTemplateHeader.Check(worksheet, TemplateColumns);
+            var headerErrors = ImportTemplateHeader.Check(worksheet, TemplateColumns, FormerHeaders);
             if (headerErrors.Count > 0)
             {
                 return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG41, headerErrors);
@@ -427,6 +433,7 @@ public class StudentImporter : IStudentImporter
                     {
                         guardian = match.Record!;
                         GuardianMatcher.FillEmptyFields(guardian, row.GuardianPhone, row.GuardianEmail);
+                        if (string.IsNullOrWhiteSpace(guardian.Address)) guardian.Address = row.ResidentialArea?.Trim();
                         result.GuardiansReused++;
                     }
                     else if (match.Kind == GuardianMatchKind.New)
@@ -436,6 +443,7 @@ public class StudentImporter : IStudentImporter
                             FullName = row.GuardianName.Trim(),
                             PhoneNumber = string.IsNullOrWhiteSpace(row.GuardianPhone) ? null : row.GuardianPhone.Trim(),
                             Email = string.IsNullOrWhiteSpace(row.GuardianEmail) ? null : row.GuardianEmail.Trim(),
+                            Address = row.ResidentialArea?.Trim(),
                             CreatedAt = DateTime.UtcNow
                         };
                         await _unitOfWork.Repository<Guardian>().AddAsync(guardian, cancellationToken);
@@ -656,7 +664,8 @@ public class StudentImporter : IStudentImporter
                 : $"Giới tính '{gender}' không hợp lệ (chỉ chấp nhận đúng 'Nam' hoặc 'Nữ')."));
         }
 
-        // Guardian (UC-09 A3): every import row has one guardian with all contact fields (one guardian per student)
+        // Guardian (OVR-15): every row has one guardian with a name, a relationship, the address and a phone number or
+        // an email (at least one)
         var guardianName = row.GuardianName?.Trim() ?? string.Empty;
         var phone = row.GuardianPhone?.Trim() ?? string.Empty;
         var email = row.GuardianEmail?.Trim() ?? string.Empty;
@@ -681,12 +690,11 @@ public class StudentImporter : IStudentImporter
 
         // An invalid phone from a cell Excel stored as a number has most likely lost its leading zero: say so
         // instead of the plain format message
-        if (phone.Length == 0)
+        if (phone.Length == 0 && email.Length == 0)
         {
-            errors.Add(ImportMessageDto.Error(ColGuardianPhone, phone, $"Thiếu SĐT phụ huynh ({SystemMessages.MSG122.Content})",
-                SystemMessages.MSG122.Code));
+            errors.Add(ImportMessageDto.Error(ColGuardianPhone, phone, "Thiếu SĐT và Email phụ huynh: cần ít nhất một trong hai."));
         }
-        else if (!StudentValidationHelper.IsValidPhone(phone))
+        else if (phone.Length > 0 && !StudentValidationHelper.IsValidPhone(phone))
         {
             errors.Add(phoneIsNumberCell
                 ? ImportMessageDto.Error(ColGuardianPhone, phone, NumberCellError("SĐT phụ huynh", phone))
@@ -694,17 +702,13 @@ public class StudentImporter : IStudentImporter
                     SystemMessages.MSG122.Code));
         }
 
-        if (email.Length == 0)
-        {
-            errors.Add(ImportMessageDto.Error(ColGuardianEmail, email, "Thiếu Email phụ huynh."));
-        }
-        else if (!GuardianMatcher.IsValidEmail(email))
+        if (email.Length > 0 && !GuardianMatcher.IsValidEmail(email))
         {
             errors.Add(ImportMessageDto.Error(ColGuardianEmail, email, $"Email phụ huynh '{email}': {SystemMessages.MSG123.Content}",
                 SystemMessages.MSG123.Code));
         }
 
-        // Permanent address of the student (required in the import)
+        // Permanent address of the student, also stored as the guardian's address (required, OVR-15)
         var address = row.ResidentialArea?.Trim() ?? string.Empty;
         if (address.Length == 0)
         {

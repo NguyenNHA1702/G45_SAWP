@@ -59,26 +59,27 @@ export function validatePhoneNumber(phone: string): string | null {
 export const STUDENT_CODE_REGEX = /^HS[A-Z0-9_-]{1,28}$/;
 export const STUDENT_CODE_RULE = "bắt đầu bằng 'HS', 3–30 ký tự, chỉ gồm chữ in hoa không dấu, chữ số, '-' hoặc '_', không khoảng trắng";
 
+/** OVR-15: the messages of the backend (StudentValidationHelper) for a missing guardian field. */
+export const GUARDIAN_NAME_MISSING = 'Vui lòng nhập Họ tên phụ huynh.';
+export const GUARDIAN_ADDRESS_MISSING = 'Vui lòng nhập Địa chỉ của phụ huynh.';
+export const GUARDIAN_CONTACT_MISSING = 'Vui lòng nhập SĐT hoặc Email của phụ huynh (ít nhất một).';
+
 /**
  * Every error of the guardian fields of a form (the same checks as the backend), so they are shown together.
- * With `nameRequired` the name is always needed (link a new guardian, edit a contact); otherwise only when a contact
- * field is filled (the optional guardian of the create-student form).
+ * OVR-15: a guardian always has a name, an address and a phone number or an email (at least one).
  */
-export function guardianFieldErrors(
-  g: { fullName: string; phoneNumber: string; email: string },
-  nameRequired = false,
-): string[] {
+export function guardianFieldErrors(g: { fullName: string; phoneNumber: string; email: string; address: string }): string[] {
   const errors: string[] = [];
   const name = g.fullName.trim();
   const phone = g.phoneNumber.trim();
   const email = g.email.trim();
-  if (!name) {
-    if (nameRequired) errors.push('Vui lòng nhập họ tên người giám hộ.');
-    else if (phone || email) errors.push('Vui lòng nhập Họ tên phụ huynh khi cung cấp thông tin liên hệ (SĐT / Email).');
-  } else {
+  if (!name) errors.push(GUARDIAN_NAME_MISSING);
+  else {
     const nameErr = validatePersonFullName(name, 'Họ tên phụ huynh');
     if (nameErr) errors.push(nameErr);
   }
+  if (!g.address.trim()) errors.push(GUARDIAN_ADDRESS_MISSING);
+  if (!phone && !email) errors.push(GUARDIAN_CONTACT_MISSING);
   if (phone && !PHONE_REGEX.test(phone)) errors.push(SYSTEM_MESSAGES.MSG122.content);
   if (email && (containsHtmlTags(email) || !EMAIL_REGEX.test(email))) errors.push(SYSTEM_MESSAGES.MSG123.content);
   return errors;

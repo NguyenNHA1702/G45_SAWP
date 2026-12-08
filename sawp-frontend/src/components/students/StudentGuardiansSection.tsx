@@ -37,7 +37,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<GuardianRecordDto[]>([]);
   const [selected, setSelected] = useState<GuardianRecordDto | null>(null);
-  const [newGuardian, setNewGuardian] = useState({ fullName: '', phoneNumber: '', email: '' });
+  const [newGuardian, setNewGuardian] = useState({ fullName: '', phoneNumber: '', email: '', address: '' });
   const [relationship, setRelationship] = useState(3);
   const [isPrimary, setIsPrimary] = useState(false);
 
@@ -66,14 +66,13 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
     e.preventDefault();
     if (!editingGuardian) return;
     // Values are checked as typed (only leading/trailing spaces ignored) and every error is shown together
-    const errors = guardianFieldErrors(
-      {
-        fullName: editContact.fullName,
-        phoneNumber: editContact.phoneNumber,
-        email: editingGuardian.userId ? '' : editContact.email,
-      },
-      true,
-    );
+    // An account holder's email cannot be edited here but still counts as the guardian's contact (OVR-15)
+    const errors = guardianFieldErrors({
+      fullName: editContact.fullName,
+      phoneNumber: editContact.phoneNumber,
+      email: editingGuardian.userId ? (editingGuardian.email ?? '') : editContact.email,
+      address: editContact.address,
+    });
     if (errors.length > 0) {
       toastErrors(errors);
       return;
@@ -129,7 +128,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
     setSearch('');
     setResults([]);
     setSelected(null);
-    setNewGuardian({ fullName: '', phoneNumber: '', email: '' });
+    setNewGuardian({ fullName: '', phoneNumber: '', email: '', address: '' });
     setRelationship(3);
     setIsPrimary(false);
   };
@@ -154,7 +153,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
       return;
     }
     if (mode === 'new') {
-      const errors = guardianFieldErrors(newGuardian, true);
+      const errors = guardianFieldErrors(newGuardian);
       if (errors.length > 0) {
         toastErrors(errors);
         return;
@@ -170,6 +169,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                   fullName: newGuardian.fullName.trim(),
                   phoneNumber: newGuardian.phoneNumber.trim() || undefined,
                   email: newGuardian.email.trim() || undefined,
+                  address: newGuardian.address.trim(),
                   relationship,
                 }
               : undefined,
@@ -304,7 +304,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                   />
                   <input
                     className="input input--sm"
-                    placeholder="Số điện thoại (10 số)"
+                    placeholder="Số điện thoại (10 số; SĐT hoặc Email *)"
                     maxLength={10}
                     value={editContact.phoneNumber}
                     onChange={(e) => setEditContact({ ...editContact, phoneNumber: e.target.value })}
@@ -326,7 +326,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                   />
                   <input
                     className="input input--sm"
-                    placeholder="Địa chỉ"
+                    placeholder="Địa chỉ *"
                     value={editContact.address}
                     onChange={(e) => setEditContact({ ...editContact, address: e.target.value })}
                   />
@@ -394,8 +394,9 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <input id="new-guardian-name" className="input" placeholder="Họ tên *" value={newGuardian.fullName} onChange={(e) => setNewGuardian({ ...newGuardian, fullName: e.target.value })} />
-              <input id="new-guardian-phone" className="input" placeholder="Số điện thoại" value={newGuardian.phoneNumber} onChange={(e) => setNewGuardian({ ...newGuardian, phoneNumber: e.target.value })} />
+              <input id="new-guardian-phone" className="input" placeholder="Số điện thoại (SĐT hoặc Email *)" value={newGuardian.phoneNumber} onChange={(e) => setNewGuardian({ ...newGuardian, phoneNumber: e.target.value })} />
               <input id="new-guardian-email" className="input" type="email" placeholder="Email (cần để cấp tài khoản)" value={newGuardian.email} onChange={(e) => setNewGuardian({ ...newGuardian, email: e.target.value })} />
+              <input id="new-guardian-address" className="input" placeholder="Địa chỉ *" value={newGuardian.address} onChange={(e) => setNewGuardian({ ...newGuardian, address: e.target.value })} />
             </div>
           )}
 
