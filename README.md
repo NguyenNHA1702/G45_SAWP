@@ -8,6 +8,9 @@
 
 ---
 
+> **Writing a report or other project document?** Read [docs/documents-status.md](docs/documents-status.md) first:
+> several documents on Drive are out of date, and document work starts by contacting the document owner.
+
 ## 1. Project Overview
 
 **SAWP (School Administrative and Welfare Platform)** is a specialized school administrative prototype designed for primary schools. It streamlines daily educational administration, boarding lunch service management, class schedules, attendance tracking, and school administrative requests (leave requests, class transfer requests, official document issuance) between parents, teachers, office staff, service staff, and the school board.
