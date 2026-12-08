@@ -47,8 +47,7 @@ SAWP.Backend/
 │   │   ├── UserRoles.cs                              # Admin, SchoolBoard, OfficeStaff, Teacher, ServiceStaff, Parent
 │   │   ├── RequestStatus.cs                          # Submitted, UnderReview, Approved, Rejected, Cancelled
 │   │   ├── AttendanceStatus.cs                       # Present, ExcusedAbsence, UnexcusedAbsence, Late
-│   │   ├── RelationshipTypes.cs                      # Father, Mother, Guardian, Other
-│   │   └── MealType.cs                               # StandardLunch, VegetarianLunch, SpecialDiet
+│   │   └── RelationshipTypes.cs                      # Father, Mother, Guardian, Other
 │   │
 │   ├── DTOs/                                         # Data Transfer Objects
 │   │   ├── Common/
@@ -253,8 +252,8 @@ This section documents all available, pre-implemented methods across the Unit of
 
 | Method | Parameters | Return Type | Description |
 | :--- | :--- | :--- | :--- |
-| `RegisterLunchAsync` | `LunchRegistrationDto request` (`StudentId`, `Date`, `MealType`, `IsActive`), `CancellationToken cancellationToken = default` | `Task<ApiResponse<bool>>` | Registers or cancels a student's daily boarding lunch service. |
-| `GetDailyMealCountAsync` | `DateTime date`, `CancellationToken cancellationToken = default` | `Task<ApiResponse<DailyMealCountReportDto>>` | Aggregates kitchen meal counts (Standard, Vegetarian, Special Diet) for a given date. |
+| `RegisterLunchAsync` | `LunchRegistrationDto request` (`StudentId`, `Date`, `IsActive`), `CancellationToken cancellationToken = default` | `Task<ApiResponse<bool>>` | Registers or cancels a student's daily boarding lunch service. |
+| `GetDailyMealCountAsync` | `DateTime date`, `CancellationToken cancellationToken = default` | `Task<ApiResponse<DailyMealCountReportDto>>` | Counts the meals for a given date: one number per class and the total (one standard lunch, see [lunch-simplification.md](lunch-simplification.md)). |
 
 #### `IRequestWorkflowEngine`
 - **File:** `Services/Interfaces/IRequestWorkflowEngine.cs`
@@ -571,6 +570,8 @@ if (response.data.success) {
 ## 4. Frontend Developer Guide (FE)
 
 ### 4.1. Architecture & Design Principles
+Text sizes and colours follow [ui-guidelines.md](ui-guidelines.md) (WCAG 2.2 AA, role tokens `--type-*` and `--text-*`).
+
 The frontend in `sawp-frontend/` is built with **React 18 + TypeScript + Vite**. It strictly follows a **Contract-First** approach:
 1. **Types (`src/types/`):** TypeScript interfaces mirroring backend DTOs (`common.types.ts`, `auth.types.ts`, `student.types.ts`, etc.).
 2. **API Contracts (`src/services/contracts/`):** Explicit interfaces for API interactions (`IAuthApi.ts`, `IStudentApi.ts`).

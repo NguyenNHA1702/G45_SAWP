@@ -6,20 +6,16 @@ import {
   Clock,
   Copy,
   Edit3,
-  Leaf,
   Plus,
   Search,
   Sparkles,
-  Stethoscope,
   Trash2,
-  UtensilsCrossed,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
 import { DatePickerPill } from '../common/DatePickerPill';
 import { lunchApi } from '../../services/implementations/lunchApi';
 import { formatDateDDMMYYYY } from '../../constants/lunch';
-import { normalizeMealTypeNumber } from '../../constants/allergens';
 import type { Dish, WeeklyMenuTemplate, WeeklyMenuTemplateItemInput } from '../../types/lunch.types';
 
 interface WeeklyMenuTemplateModalProps {
@@ -36,12 +32,6 @@ const WEEKDAYS = [
   { value: 4, label: 'Thứ 5' },
   { value: 5, label: 'Thứ 6' },
   { value: 6, label: 'Thứ 7 (Học bù)' },
-];
-
-const MEAL_TABS = [
-  { value: 1, label: 'Tiêu chuẩn', icon: UtensilsCrossed },
-  { value: 2, label: 'Ăn chay', icon: Leaf },
-  { value: 3, label: 'Đặc biệt', icon: Stethoscope },
 ];
 
 function addDaysIso(iso: string, days: number): string {
@@ -70,11 +60,10 @@ export function WeeklyMenuTemplateModal({
   const [applyCutoff, setApplyCutoff] = useState('08:15');
   const [overwriteExisting, setOverwriteExisting] = useState(true);
 
-  // Form tạo / sửa mẫu
+  // Create / edit form of a template (one menu per weekday, OVR-14)
   const [tplName, setTplName] = useState('');
   const [tplDesc, setTplDesc] = useState('');
   const [activeDay, setActiveDay] = useState<number>(1);
-  const [activeMealType, setActiveMealType] = useState<number>(1);
   const [draftItems, setDraftItems] = useState<WeeklyMenuTemplateItemInput[]>([]);
   const [dishSearch, setDishSearch] = useState('');
 
@@ -117,7 +106,6 @@ export function WeeklyMenuTemplateModal({
     setTplDesc('');
     setDraftItems([]);
     setActiveDay(1);
-    setActiveMealType(1);
     setEditingMode('edit');
   };
 
@@ -128,47 +116,68 @@ export function WeeklyMenuTemplateModal({
     setDraftItems(
       tpl.items.map((i) => ({
         dayOfWeek: i.dayOfWeek,
-        mealType: normalizeMealTypeNumber(i.mealType),
         dishId: i.dishId,
         sortOrder: i.sortOrder,
       }))
     );
     setActiveDay(1);
-    setActiveMealType(1);
     setEditingMode('edit');
   };
 
-  const toggleDraftDish = (dishId: number) => {
-    setDraftItems((prev) => {
-      const exists = prev.some(
-        (x) => x.dayOfWeek === activeDay && x.mealType === activeMealType && x.dishId === dishId
-      );
-      if (exists) {
-        return prev.filter(
-          (x) => !(x.dayOfWeek === activeDay && x.mealType === activeMealType && x.dishId === dishId)
-        );
+  /** The draft items of one weekday, in their order. */
+  const getDayItems = (items: WeeklyMenuTemplateItemInput[], dayOfWeek: number): WeeklyMenuTemplateItemInput[] => {
+    const dayItems: WeeklyMenuTemplateItemInput[] = [];
+    for (const item of items) {
+      if (item.dayOfWeek === dayOfWeek) {
+        dayItems.push(item);
       }
-      const nextSort =
-        prev.filter((x) => x.dayOfWeek === activeDay && x.mealType === activeMealType).length + 1;
-      return [...prev, { dayOfWeek: activeDay, mealType: activeMealType, dishId, sortOrder: nextSort }];
+    }
+    return dayItems;
+  };
+
+  const isDishSelectedForActiveDay = (dishId: number): boolean => {
+    for (const item of draftItems) {
+      if (item.dayOfWeek === activeDay && item.dishId === dishId) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  /** Adds the dish to the active weekday's menu, or removes it when it is already there. */
+  const toggleDraftDish = (dishId: number) => {
+    setDraftItems((previousItems) => {
+      const wasSelected = previousItems.some((item) => item.dayOfWeek === activeDay && item.dishId === dishId);
+      if (wasSelected) {
+        return previousItems.filter((item) => !(item.dayOfWeek === activeDay && item.dishId === dishId));
+      }
+      const nextSortOrder = getDayItems(previousItems, activeDay).length + 1;
+      const newItem: WeeklyMenuTemplateItemInput = { dayOfWeek: activeDay, dishId: dishId, sortOrder: nextSortOrder };
+      return previousItems.concat([newItem]);
     });
   };
 
-  const handleCopyDayMealToAllWeekdays = () => {
-    const source = draftItems.filter((x) => x.dayOfWeek === activeDay && x.mealType === activeMealType);
-    if (source.length === 0) {
-      toast.error('Chế độ ăn của ngày đang chọn chưa có món để sao chép.');
+  /** Copies the active weekday's menu to Monday..Friday (a make-up Saturday keeps its own menu). */
+  const handleCopyDayMenuToAllWeekdays = () => {
+    const sourceItems = getDayItems(draftItems, activeDay);
+    if (sourceItems.length === 0) {
+      toast.error('Ngày đang chọn chưa có món để sao chép.');
       return;
     }
-    setDraftItems((prev) => {
-      const kept = prev.filter((x) => !(x.mealType === activeMealType && x.dayOfWeek >= 1 && x.dayOfWeek <= 5));
-      const cloned: WeeklyMenuTemplateItemInput[] = [];
-      for (let d = 1; d <= 5; d++) {
-        source.forEach((item, idx) => {
-          cloned.push({ dayOfWeek: d, mealType: activeMealType, dishId: item.dishId, sortOrder: idx + 1 });
-        });
+    setDraftItems((previousItems) => {
+      const keptItems: WeeklyMenuTemplateItemInput[] = [];
+      for (const item of previousItems) {
+        const isMondayToFriday = item.dayOfWeek >= 1 && item.dayOfWeek <= 5;
+        if (!isMondayToFriday) {
+          keptItems.push(item);
+        }
       }
-      return [...kept, ...cloned];
+      for (let dayOfWeek = 1; dayOfWeek <= 5; dayOfWeek++) {
+        for (let index = 0; index < sourceItems.length; index++) {
+          keptItems.push({ dayOfWeek: dayOfWeek, dishId: sourceItems[index].dishId, sortOrder: index + 1 });
+        }
+      }
+      return keptItems;
     });
     toast.success('Đã sao chép danh sách món cho Thứ 2 – Thứ 6.');
   };
@@ -274,7 +283,7 @@ export function WeeklyMenuTemplateModal({
       open={open}
       onClose={onClose}
       title="Thực Đơn Tuần"
-      subtitle="Thiết kế bộ thực đơn theo tuần cho 3 chế độ ăn (Tiêu chuẩn, Ăn chay, Đặc biệt) và áp dụng nhanh cho lịch phục vụ"
+      subtitle="Thiết kế thực đơn theo tuần (một thực đơn chung cho mỗi ngày) và áp dụng nhanh cho lịch phục vụ"
       badgeText={`${templates.length} thực đơn tuần`}
       badgeColor="violet"
       icon={<Sparkles size={22} color="var(--color-fg)" />}
@@ -378,15 +387,7 @@ export function WeeklyMenuTemplateModal({
                 {/* Xem trước T2-T6 */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: 10, maxHeight: 235, overflowY: 'auto', paddingRight: 4, paddingBottom: 4 }}>
                   {WEEKDAYS.slice(0, 5).map((wd) => {
-                    const stdItems = selectedTemplate.items.filter(
-                      (i) => i.dayOfWeek === wd.value && normalizeMealTypeNumber(i.mealType) === 1
-                    );
-                    const vegCount = selectedTemplate.items.filter(
-                      (i) => i.dayOfWeek === wd.value && normalizeMealTypeNumber(i.mealType) === 2
-                    ).length;
-                    const spcCount = selectedTemplate.items.filter(
-                      (i) => i.dayOfWeek === wd.value && normalizeMealTypeNumber(i.mealType) === 3
-                    ).length;
+                    const dayItems = selectedTemplate.items.filter((i) => i.dayOfWeek === wd.value);
                     return (
                       <div
                         key={wd.value}
@@ -404,21 +405,13 @@ export function WeeklyMenuTemplateModal({
                       >
                         <div>
                           <div style={{ marginBottom: 6 }}>
-                            <span className="badge badge--violet" style={{ fontSize: 11, padding: '1px 8px' }}>
+                            <span className="badge badge--violet" style={{ fontSize: 'var(--type-min)', padding: '1px 8px' }}>
                               {wd.label}
                             </span>
                           </div>
-                          <div style={{ fontSize: 12, lineHeight: 1.45, color: 'var(--color-fg)', fontWeight: 600 }}>
-                            {stdItems.length > 0 ? stdItems.map((i) => i.dishName).join(', ') : 'Chưa có món tiêu chuẩn'}
+                          <div style={{ fontSize: 'var(--type-helper)', lineHeight: 1.45, color: 'var(--text-primary)', fontWeight: 600 }}>
+                            {dayItems.length > 0 ? dayItems.map((i) => i.dishName).join(', ') : 'Chưa có món'}
                           </div>
-                        </div>
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingTop: 6, borderTop: '1px dashed var(--color-border)' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 700, color: '#047857' }}>
-                            <Leaf size={11} /> Chay: {vegCount}
-                          </span>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 700, color: '#0369A1' }}>
-                            <Stethoscope size={11} /> ĐB: {spcCount}
-                          </span>
                         </div>
                       </div>
                     );
@@ -599,49 +592,19 @@ export function WeeklyMenuTemplateModal({
                 })}
               </div>
 
-              {/* Chọn chế độ ăn + nút copy */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {MEAL_TABS.map((mt) => {
-                    const active = activeMealType === mt.value;
-                    const cnt = draftItems.filter((x) => x.dayOfWeek === activeDay && x.mealType === mt.value).length;
-                    const Icon = mt.icon;
-                    return (
-                      <button
-                        key={mt.value}
-                        type="button"
-                        onClick={() => setActiveMealType(mt.value)}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          padding: '6px 12px',
-                          borderRadius: 'var(--radius-full)',
-                          border: '2px solid var(--color-fg)',
-                          background: active ? '#DCFCE7' : '#FFFFFF',
-                          boxShadow: active ? '2px 2px 0 0 var(--color-fg)' : 'none',
-                          color: active ? '#065F46' : 'var(--color-fg)',
-                          fontWeight: 800,
-                          fontSize: 'var(--fs-xs)',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <Icon size={13} /> {mt.label} ({cnt})
-                      </button>
-                    );
-                  })}
-                </div>
+              {/* Copy the active weekday's menu to Monday..Friday */}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                 <button
                   type="button"
                   className="btn btn--secondary btn--sm"
-                  onClick={handleCopyDayMealToAllWeekdays}
+                  onClick={handleCopyDayMenuToAllWeekdays}
                   style={{ border: '2px solid var(--color-fg)', boxShadow: '2px 2px 0 0 var(--color-fg)', background: '#FFFFFF' }}
                 >
-                  <Copy size={13} /> Chép chế độ này cho T2–T6
+                  <Copy size={13} /> Chép thực đơn ngày này cho T2–T6
                 </button>
               </div>
 
-              {/* Chọn món từ Thư viện */}
+              {/* Pick dishes from the library */}
               <div style={{ position: 'relative' }}>
                 <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted-fg)' }} />
                 <input
@@ -669,9 +632,7 @@ export function WeeklyMenuTemplateModal({
                 }}
               >
                 {filteredDishesForEdit.map((d) => {
-                  const selected = draftItems.some(
-                    (x) => x.dayOfWeek === activeDay && x.mealType === activeMealType && x.dishId === d.id
-                  );
+                  const selected = isDishSelectedForActiveDay(d.id);
                   return (
                     <button
                       key={d.id}
@@ -710,8 +671,7 @@ export function WeeklyMenuTemplateModal({
               >
                 Đang chọn:{' '}
                 <strong style={{ color: 'var(--color-fg)' }}>
-                  {draftItems
-                    .filter((x) => x.dayOfWeek === activeDay && x.mealType === activeMealType)
+                  {getDayItems(draftItems, activeDay)
                     .map((x) => dishById.get(x.dishId)?.name)
                     .filter(Boolean)
                     .join(', ') || 'Chưa có món nào'}

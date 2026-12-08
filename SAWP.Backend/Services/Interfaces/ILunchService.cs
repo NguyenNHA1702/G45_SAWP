@@ -70,8 +70,6 @@ public interface ILunchService
     /// </summary>
     Task<ApiResponse<bool>> UnlockDailyMealAsync(int userId, UnlockMealDayRequestDto request, CancellationToken cancellationToken = default);
 
-    Task<ApiResponse<bool>> UpdateRegistrationMealTypeAsync(int userId, IReadOnlyList<UserRoles> roles, UpdateLunchRegistrationMealTypeDto request, CancellationToken cancellationToken = default);
-
     Task<ApiResponse<LunchPeriodReportDto>> GetPeriodReportAsync(
         DateTime fromDate,
         DateTime toDate,

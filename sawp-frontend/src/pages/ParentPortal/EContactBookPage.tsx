@@ -32,7 +32,7 @@ import {
   type StudentEvaluationDto,
 } from '../../types/contactBook.types';
 import type { AttendanceDay } from '../../types/attendance.types';
-import type { DishSummary, MealType, StudentLunchDay } from '../../types/lunch.types';
+import type { StudentLunchDay } from '../../types/lunch.types';
 import type { AppNotification } from '../../types/notification.types';
 import { LUNCH_CUTOFF_LABEL } from '../../constants/lunch';
 import { getSystemMessage } from '../../constants/messages';
@@ -386,7 +386,7 @@ export default function EContactBookPage() {
               </div>
               <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: '#475569', lineHeight: 1.5 }}>
                 {lunchWindowNotice?.content ||
-                  `Phụ huynh vui lòng đăng ký ngày ăn, chế độ ăn hoặc khai báo dị ứng từ ngày 25–28 cuối tháng. Lưu ý hạn cuối thay đổi trong ngày là ${LUNCH_CUTOFF_LABEL}.`}
+                  `Phụ huynh vui lòng đăng ký ngày ăn từ ngày 25–28 cuối tháng. Lưu ý hạn cuối thay đổi trong ngày là ${LUNCH_CUTOFF_LABEL}.`}
               </p>
             </div>
           </div>
@@ -1002,97 +1002,89 @@ export default function EContactBookPage() {
               </div>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Bữa trưa bán trú</h3>
-                <div style={{ fontSize: '0.8rem', color: 'var(--color-muted-fg)' }}>Thực đơn & Suất ăn của con</div>
+                <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>Thực đơn & Suất ăn của con</div>
               </div>
             </div>
 
             {lunchLoading ? (
               <div style={{ textAlign: 'center', padding: 20 }}>Đang tải thực đơn & suất ăn...</div>
             ) : !todayLunch ? (
-              <div style={{ background: '#F8FAFC', padding: 14, borderRadius: 12, color: '#64748B', fontSize: '0.9rem' }}>
+              <div style={{ background: '#F8FAFC', padding: 14, borderRadius: 12, color: 'var(--text-secondary)', fontSize: 'var(--type-body)' }}>
                 Chưa có thông tin phục vụ bán trú cho ngày hôm nay.
               </div>
             ) : !todayLunch.isServing ? (
-              <div style={{ background: '#F8FAFC', padding: 14, borderRadius: 12, color: '#64748B', fontSize: '0.9rem' }}>
+              <div style={{ background: '#F8FAFC', padding: 14, borderRadius: 12, color: 'var(--text-secondary)', fontSize: 'var(--type-body)' }}>
                 Hôm nay nhà trường không tổ chức phục vụ bữa trưa bán trú
                 {todayLunch.serviceRemarks ? ` (${todayLunch.serviceRemarks})` : '.'}
               </div>
-            ) : (() => {
-              const mealLabelMap: Record<string, string> = {
-                StandardLunch: 'Suất tiêu chuẩn',
-                '1': 'Suất tiêu chuẩn',
-                VegetarianLunch: 'Suất ăn chay',
-                '2': 'Suất ăn chay',
-                SpecialDiet: 'Chế độ ăn riêng',
-                '3': 'Chế độ ăn riêng',
-              };
-              const mealKey = todayLunch.mealType != null ? String(todayLunch.mealType) : 'StandardLunch';
-              const mealTypeLabel = mealLabelMap[mealKey] ?? 'Suất tiêu chuẩn';
-
-              const selectDishes = (mt?: MealType | null): DishSummary[] => {
-                if (!todayLunch.menus) return [];
-                if (mt === 'VegetarianLunch' || mt === 2) {
-                  return todayLunch.menus.vegetarian?.length ? todayLunch.menus.vegetarian : todayLunch.menus.standard ?? [];
-                }
-                if (mt === 'SpecialDiet' || mt === 3) {
-                  return todayLunch.menus.special?.length ? todayLunch.menus.special : todayLunch.menus.standard ?? [];
-                }
-                return todayLunch.menus.standard ?? [];
-              };
-
-              const dishes = selectDishes(todayLunch.mealType);
-
-              return (
-                <div style={{ background: '#FFFDF5', border: '1.5px solid #FDE68A', padding: 14, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                    {todayLunch.isRegistered ? (
-                      <span className="badge badge--green">Đã đăng ký · {mealTypeLabel}</span>
-                    ) : todayLunch.cancellationSource ? (
-                      <span className="badge badge--pink">Đã hủy suất</span>
-                    ) : (
-                      <span className="badge badge--yellow">Chưa đăng ký suất ăn</span>
-                    )}
-                    <span style={{ fontSize: '0.78rem', color: 'var(--color-muted-fg)' }}>
-                      Giờ chốt: {todayLunch.cutoffTime || LUNCH_CUTOFF_LABEL}
-                    </span>
-                  </div>
-
-                  {todayLunch.cancellationReason && (
-                    <div style={{ fontSize: '0.82rem', color: '#B91C1C' }}>
-                      Lý do hủy: {todayLunch.cancellationReason}
-                    </div>
-                  )}
-
-                  {dishes.length > 0 ? (
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: 6 }}>Thực đơn hôm nay:</div>
-                      <ul style={{ margin: 0, paddingLeft: 20, fontSize: '0.875rem', lineHeight: 1.6, color: '#475569' }}>
-                        {dishes.map((d) => (
-                          <li key={d.id}>{d.name}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : todayLunch.serviceRemarks ? (
-                    <div style={{ fontSize: '0.875rem', color: '#475569' }}>
-                      <strong>Thực đơn / Ghi chú:</strong> {todayLunch.serviceRemarks}
-                    </div>
-                  ) : (
-                    <div style={{ fontSize: '0.875rem', color: '#64748B' }}>
-                      Bếp chưa cập nhật chi tiết món ăn cho ngày hôm nay.
-                    </div>
-                  )}
-
-                  {todayLunch.allergyConflicts && todayLunch.allergyConflicts.length > 0 && (
-                    <div style={{ fontSize: '0.8rem', color: '#B45309', background: '#FEF3C7', padding: '6px 10px', borderRadius: 8 }}>
-                      ⚠️ Lưu ý dị ứng: {todayLunch.allergyConflicts.join(', ')}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
+            ) : (
+              <TodayLunchCard todayLunch={todayLunch} />
+            )}
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Today's lunch of the child: registration state and the day's one menu. Every registered student gets the same
+ * lunch (OVR-14), so there is no meal type and no allergy note here.
+ */
+function TodayLunchCard({ todayLunch }: { todayLunch: StudentLunchDay }) {
+  const dishes = todayLunch.dishes ?? [];
+
+  let registrationBadge;
+  if (todayLunch.isRegistered) {
+    registrationBadge = <span className="badge badge--green">Đã đăng ký suất ăn</span>;
+  } else if (todayLunch.cancellationSource) {
+    registrationBadge = <span className="badge badge--pink">Đã hủy suất</span>;
+  } else {
+    registrationBadge = <span className="badge badge--yellow">Chưa đăng ký suất ăn</span>;
+  }
+
+  let menuContent;
+  if (dishes.length > 0) {
+    menuContent = (
+      <div>
+        <div style={{ fontWeight: 700, fontSize: 'var(--type-body)', marginBottom: 6 }}>Thực đơn hôm nay:</div>
+        <ul style={{ margin: 0, paddingLeft: 20, fontSize: 'var(--type-body)', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+          {dishes.map((dish) => (
+            <li key={dish.id}>{dish.name}</li>
+          ))}
+        </ul>
+      </div>
+    );
+  } else if (todayLunch.serviceRemarks) {
+    menuContent = (
+      <div style={{ fontSize: 'var(--type-body)', color: 'var(--text-secondary)' }}>
+        <strong>Thực đơn / Ghi chú:</strong> {todayLunch.serviceRemarks}
+      </div>
+    );
+  } else {
+    menuContent = (
+      <div style={{ fontSize: 'var(--type-body)', color: 'var(--text-secondary)' }}>
+        Bếp chưa cập nhật chi tiết món ăn cho ngày hôm nay.
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ background: 'var(--color-bg)', border: '1.5px solid #FDE68A', padding: 14, borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+        {registrationBadge}
+        <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+          Giờ chốt: {todayLunch.cutoffTime || LUNCH_CUTOFF_LABEL}
+        </span>
+      </div>
+
+      {todayLunch.cancellationReason && (
+        <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-error)' }}>
+          Lý do hủy: {todayLunch.cancellationReason}
+        </div>
+      )}
+
+      {menuContent}
     </div>
   );
 }

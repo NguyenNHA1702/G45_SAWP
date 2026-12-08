@@ -31,7 +31,7 @@ public class RolePermission
 }
 
 /// <summary>
-/// UC-56: Configurable reference list items (DocumentType, Relationship, Allergen, etc.).
+/// UC-56: Configurable reference list items (DocumentType, Relationship, etc.).
 /// </summary>
 public class ReferenceItem
 {

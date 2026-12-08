@@ -72,8 +72,7 @@ public sealed class DemoSeedData
     public sealed class LunchRules
     {
         public string Cutoff { get; set; } = "08:15"; public List<string> Menus { get; set; } = new();
-        public int NotRegisteredEvery { get; set; } public int SpecialDietEvery { get; set; } public int VegetarianEvery { get; set; }
-        public string SpecialDietRemarks { get; set; } = ""; public bool LockHistoryDays { get; set; }
+        public int NotRegisteredEvery { get; set; } public bool LockHistoryDays { get; set; }
     }
     public sealed class FrequentAbsentee { public int NMod { get; set; } public int NRem { get; set; } public int Modulus { get; set; } public int LowModulus { get; set; } }
     public sealed class ExcusedIf { public int Mod { get; set; } public int Below { get; set; } }
@@ -83,9 +82,9 @@ public sealed class DemoSeedData
         public int LateModulus { get; set; } public string ExcusedRemarks { get; set; } = ""; public string LateRemarks { get; set; } = "";
     }
     public sealed class LeaveSpec { public int Student { get; set; } public List<int> DayIndices { get; set; } = new(); public string Reason { get; set; } = ""; public string ReviewerNotes { get; set; } = ""; }
-    public sealed class DishSpec { public string Name { get; set; } = ""; public string Category { get; set; } = ""; public List<string> Meals { get; set; } = new(); public string? Allergens { get; set; } }
+    public sealed class DishSpec { public string Name { get; set; } = ""; public string Category { get; set; } = "";  }
     public sealed class MenuTemplateSpec { public string Name { get; set; } = ""; public string Description { get; set; } = ""; public int Shift { get; set; } }
-    public sealed class MenuWeeksSpec { public List<List<string>> StandardWeek { get; set; } = new(); public List<string> Vegetarian { get; set; } = new(); public List<string> SpecialDiet { get; set; } = new(); }
+    public sealed class MenuWeeksSpec { public List<List<string>> StandardWeek { get; set; } = new(); }
 
     /// <summary>A generated student with the guardian generated for it.</summary>
     public sealed record StudentRow(
@@ -164,10 +163,6 @@ public sealed class DemoSeedData
     }
 
     public bool LunchRegistered(int n) => Lunch.NotRegisteredEvery <= 0 || n % Lunch.NotRegisteredEvery != 0;
-    /// <summary>"StandardLunch", "VegetarianLunch" or "SpecialDiet".</summary>
-    public string LunchMeal(int n) =>
-        Lunch.SpecialDietEvery > 0 && n % Lunch.SpecialDietEvery == 0 ? "SpecialDiet"
-        : Lunch.VegetarianEvery > 0 && n % Lunch.VegetarianEvery == 0 ? "VegetarianLunch" : "StandardLunch";
 
     /// <summary>"Present", "Late", "ExcusedAbsence" or "UnexcusedAbsence" for student n on school day d, session s (0 morning, 1 afternoon).</summary>
     public string AttendanceStatus(int n, int d, int s)

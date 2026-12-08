@@ -88,11 +88,11 @@ public class LunchRepository : Repository<LunchRegistration>, ILunchRepository
             var r = group.OrderByDescending(x => x.IsActive).ThenByDescending(x => x.Id).First();
             if (latestClassByStudent.TryGetValue(r.StudentId, out var ca))
             {
-                rows.Add(new HeadcountRow(r.StudentId, ca.ClassId, ca.Class?.ClassName ?? "Chưa phân lớp", r.MealType, r.IsActive, r.CancellationSource));
+                rows.Add(new HeadcountRow(r.StudentId, ca.ClassId, ca.Class?.ClassName ?? "Chưa phân lớp", r.IsActive, r.CancellationSource));
             }
             else
             {
-                rows.Add(new HeadcountRow(r.StudentId, 0, "Chưa phân lớp", r.MealType, r.IsActive, r.CancellationSource));
+                rows.Add(new HeadcountRow(r.StudentId, 0, "Chưa phân lớp", r.IsActive, r.CancellationSource));
             }
         }
 

@@ -130,7 +130,6 @@ const REFERENCE_CATEGORIES = [
   { value: '', label: 'Tất cả danh mục' },
   { value: 'DocumentType', label: 'Loại giấy tờ hành chính' },
   { value: 'Relationship', label: 'Quan hệ gia đình' },
-  { value: 'Allergen', label: 'Chất dị ứng thực phẩm' },
 ];
 
 export function ReferenceItemsTab() {
@@ -210,7 +209,6 @@ export function ReferenceItemsTab() {
           <CustomSelect className="input" style={{ width: '100%', marginTop: 4 }} value={formCategory} onChange={(e) => setFormCategory(e.target.value)}>
             <option value="DocumentType">Loại giấy tờ</option>
             <option value="Relationship">Quan hệ gia đình</option>
-            <option value="Allergen">Chất dị ứng</option>
           </CustomSelect>
         </label>
         <label style={{ fontSize: 'var(--fs-sm)', fontWeight: 700 }}>

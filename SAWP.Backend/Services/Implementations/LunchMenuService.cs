@@ -33,78 +33,80 @@ public class LunchMenuService : ILunchMenuService
         _auditService = auditService;
     }
 
-    // ==================== HELPER CHUNG ====================
+    // ==================== SHARED HELPERS ====================
 
-    public static List<MealType> ParseMealTypes(string? csv)
+    public static DishDto MapDishDto(Dish dish)
     {
-        if (string.IsNullOrWhiteSpace(csv)) return new List<MealType> { MealType.StandardLunch };
-        var parsed = csv
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(s => Enum.TryParse<MealType>(s, true, out var mt) ? (MealType?)mt : null)
-            .Where(mt => mt.HasValue)
-            .Select(mt => mt!.Value)
-            .Distinct()
-            .ToList();
-        return parsed.Count > 0 ? parsed : new List<MealType> { MealType.StandardLunch };
-    }
-
-    public static string SerializeMealTypes(IEnumerable<MealType>? mealTypes)
-    {
-        var list = (mealTypes ?? Enumerable.Empty<MealType>()).Distinct().OrderBy(x => (int)x).ToList();
-        if (list.Count == 0) list.Add(MealType.StandardLunch);
-        return string.Join(",", list.Select(x => x.ToString()));
-    }
-
-    public static DishDto MapDishDto(Dish d) => new()
-    {
-        Id = d.Id,
-        Name = d.Name,
-        Category = d.Category,
-        SuitableMealTypes = ParseMealTypes(d.SuitableMealTypes),
-        AllergenTags = AllergenCatalog.ParseTags(d.AllergenTags),
-        IsActive = d.IsActive,
-        UpdatedAt = UtcDateTimeHelper.Normalize(d.UpdatedAt)
-    };
-
-    public static DishSummaryDto MapDishSummaryDto(Dish d) => new()
-    {
-        Id = d.Id,
-        Name = d.Name,
-        Category = d.Category,
-        AllergenTags = AllergenCatalog.ParseTags(d.AllergenTags)
-    };
-
-    public static DailyMenusByMealTypeDto? BuildDailyMenusDto(IEnumerable<LunchServiceDayDish>? dayDishes)
-    {
-        if (dayDishes == null) return null;
-        var items = dayDishes.Where(x => x.Dish != null).OrderBy(x => x.SortOrder).ThenBy(x => x.Id).ToList();
-        if (items.Count == 0) return null;
-
-        return new DailyMenusByMealTypeDto
+        return new DishDto
         {
-            Standard = items.Where(x => x.MealType == MealType.StandardLunch).Select(x => MapDishSummaryDto(x.Dish)).ToList(),
-            Vegetarian = items.Where(x => x.MealType == MealType.VegetarianLunch).Select(x => MapDishSummaryDto(x.Dish)).ToList(),
-            Special = items.Where(x => x.MealType == MealType.SpecialDiet).Select(x => MapDishSummaryDto(x.Dish)).ToList()
+            Id = dish.Id,
+            Name = dish.Name,
+            Category = dish.Category,
+            IsActive = dish.IsActive,
+            UpdatedAt = UtcDateTimeHelper.Normalize(dish.UpdatedAt)
         };
     }
 
-    public static string? BuildSummaryRemarks(DailyMenusByMealTypeDto? menus, int maxLength = 250)
+    public static DishSummaryDto MapDishSummaryDto(Dish dish)
     {
-        if (menus == null) return null;
-        var source = menus.Standard.Count > 0
-            ? menus.Standard
-            : (menus.Vegetarian.Count > 0 ? menus.Vegetarian : menus.Special);
+        return new DishSummaryDto
+        {
+            Id = dish.Id,
+            Name = dish.Name,
+            Category = dish.Category
+        };
+    }
 
-        if (source.Count == 0) return null;
-        var joined = string.Join(", ", source.Select(d => d.Name));
-        return joined.Length <= maxLength ? joined : joined[..maxLength];
+    /// <summary>
+    /// The one menu of a service day, in serving order. Every registered student gets this same lunch.
+    /// </summary>
+    public static List<DishSummaryDto> BuildDayDishes(IEnumerable<LunchServiceDayDish>? dayDishes)
+    {
+        var result = new List<DishSummaryDto>();
+        if (dayDishes == null)
+        {
+            return result;
+        }
+
+        var ordered = dayDishes
+            .Where(dayDish => dayDish.Dish != null)
+            .OrderBy(dayDish => dayDish.SortOrder)
+            .ThenBy(dayDish => dayDish.Id);
+        foreach (var dayDish in ordered)
+        {
+            result.Add(MapDishSummaryDto(dayDish.Dish));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// The dish names of the day joined with commas, cut to the length of the service day's remarks column.
+    /// Returns null when the day has no dish.
+    /// </summary>
+    public static string? BuildSummaryRemarks(List<DishSummaryDto> dishes, int maxLength = 250)
+    {
+        if (dishes.Count == 0)
+        {
+            return null;
+        }
+
+        var names = new List<string>();
+        foreach (var dish in dishes)
+        {
+            names.Add(dish.Name);
+        }
+        var joined = string.Join(", ", names);
+        if (joined.Length <= maxLength)
+        {
+            return joined;
+        }
+        return joined.Substring(0, maxLength);
     }
 
     // ==================== 1. THƯ VIỆN MÓN ĂN ====================
 
     public async Task<ApiResponse<List<DishDto>>> GetDishesAsync(
         DishCategory? category = null,
-        MealType? mealType = null,
         string? search = null,
         bool includeInactive = false,
         CancellationToken cancellationToken = default)
@@ -127,10 +129,6 @@ public class LunchMenuService : ILunchMenuService
             .ThenBy(d => d.Name)
             .ToListAsync(cancellationToken);
 
-        if (mealType.HasValue)
-        {
-            list = list.Where(d => ParseMealTypes(d.SuitableMealTypes).Contains(mealType.Value)).ToList();
-        }
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
@@ -160,8 +158,6 @@ public class LunchMenuService : ILunchMenuService
         {
             Name = name,
             Category = request.Category,
-            SuitableMealTypes = SerializeMealTypes(request.SuitableMealTypes),
-            AllergenTags = AllergenCatalog.NormalizeTagsCsv(request.AllergenTags),
             IsActive = request.IsActive,
             CreatedAt = now,
             UpdatedAt = now
@@ -176,7 +172,7 @@ public class LunchMenuService : ILunchMenuService
             nameof(Dish),
             entity.Id.ToString(),
             null,
-            new { entity.Name, entity.Category, entity.SuitableMealTypes, entity.AllergenTags },
+            new { entity.Name, entity.Category },
             null,
             cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -206,12 +202,10 @@ public class LunchMenuService : ILunchMenuService
             return ApiResponse<DishDto>.Fail(SystemMessages.MSG09, new List<string> { $"Món ăn \"{name}\" đã tồn tại." });
         }
 
-        var oldVal = new { entity.Name, entity.Category, entity.SuitableMealTypes, entity.AllergenTags, entity.IsActive };
+        var oldVal = new { entity.Name, entity.Category, entity.IsActive };
 
         entity.Name = name;
         entity.Category = request.Category;
-        entity.SuitableMealTypes = SerializeMealTypes(request.SuitableMealTypes);
-        entity.AllergenTags = AllergenCatalog.NormalizeTagsCsv(request.AllergenTags);
         entity.IsActive = request.IsActive;
         entity.UpdatedAt = DateTime.UtcNow;
 
@@ -221,7 +215,7 @@ public class LunchMenuService : ILunchMenuService
             nameof(Dish),
             entity.Id.ToString(),
             oldVal,
-            new { entity.Name, entity.Category, entity.SuitableMealTypes, entity.AllergenTags, entity.IsActive },
+            new { entity.Name, entity.Category, entity.IsActive },
             null,
             cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -309,17 +303,14 @@ public class LunchMenuService : ILunchMenuService
         Items = t.Items
             .Where(i => i.Dish != null)
             .OrderBy(i => i.DayOfWeek)
-            .ThenBy(i => (int)i.MealType)
             .ThenBy(i => i.SortOrder)
             .ThenBy(i => i.Id)
             .Select(i => new WeeklyMenuTemplateItemDto
             {
                 DayOfWeek = i.DayOfWeek,
-                MealType = i.MealType,
                 DishId = i.DishId,
                 DishName = i.Dish.Name,
                 Category = i.Dish.Category,
-                AllergenTags = AllergenCatalog.ParseTags(i.Dish.AllergenTags),
                 SortOrder = i.SortOrder
             })
             .ToList()
@@ -353,11 +344,10 @@ public class LunchMenuService : ILunchMenuService
         }
 
         var deduped = inputs
-            .GroupBy(i => new { i.DayOfWeek, i.MealType, i.DishId })
+            .GroupBy(i => new { i.DayOfWeek, i.DishId })
             .Select((g, idx) => new WeeklyMenuTemplateItem
             {
                 DayOfWeek = g.Key.DayOfWeek,
-                MealType = g.Key.MealType,
                 DishId = g.Key.DishId,
                 SortOrder = g.First().SortOrder > 0 ? g.First().SortOrder : idx + 1
             })
@@ -633,7 +623,7 @@ public class LunchMenuService : ILunchMenuService
                 sDay.CutoffTime = customCutoff.Value;
             }
 
-            // Xóa món cũ trong ngày trước khi áp món mới từ mẫu
+            // Remove the day's old dishes before applying the template's dishes
             foreach (var oldDish in sDay.Dishes.ToList())
             {
                 if (dayDishRepo != null)
@@ -650,7 +640,6 @@ public class LunchMenuService : ILunchMenuService
                 {
                     LunchServiceDayId = sDay.Id,
                     LunchServiceDay = sDay,
-                    MealType = item.MealType,
                     DishId = item.DishId,
                     Dish = item.Dish,
                     SortOrder = item.SortOrder
@@ -659,8 +648,8 @@ public class LunchMenuService : ILunchMenuService
                 appliedDayDishes.Add(newDayDish);
             }
 
-            var menusDto = BuildDailyMenusDto(appliedDayDishes);
-            sDay.Remarks = BuildSummaryRemarks(menusDto);
+            var appliedDishes = BuildDayDishes(appliedDayDishes);
+            sDay.Remarks = BuildSummaryRemarks(appliedDishes);
             result.AppliedDates.Add(cur);
         }
 
@@ -687,218 +676,5 @@ public class LunchMenuService : ILunchMenuService
         return ApiResponse<ApplyMenuTemplateResultDto>.Ok(
             result,
             $"Đã áp dụng \"{template.Name}\" cho {result.AppliedDates.Count} ngày học.");
-    }
-
-    // ==================== 3. HỒ SƠ CHẾ ĐỘ ĂN & DỊ ỨNG HỌC SINH ====================
-
-    private async Task<bool> CanViewStudentProfileAsync(int studentId, int userId, IReadOnlyList<UserRoles> roles, CancellationToken ct)
-    {
-        if (roles.Contains(UserRoles.Admin) ||
-            roles.Contains(UserRoles.ServiceStaff) ||
-            roles.Contains(UserRoles.OfficeStaff) ||
-            roles.Contains(UserRoles.SchoolBoard))
-        {
-            return true;
-        }
-
-        if (roles.Contains(UserRoles.Teacher))
-        {
-            var staffRepo = _unitOfWork.Repository<StaffProfile>();
-            var classRepo = _unitOfWork.Repository<Class>();
-            var caRepo = _unitOfWork.Repository<ClassAssignment>();
-            if (staffRepo != null && classRepo != null && caRepo != null)
-            {
-                var staff = await staffRepo.Query().FirstOrDefaultAsync(sp => sp.UserId == userId, ct);
-                if (staff != null)
-                {
-                    var homeroomIds = await classRepo.Query()
-                        .Where(c => c.HomeroomTeacherId == staff.Id && c.Status == "Active")
-                        .Select(c => c.Id)
-                        .ToListAsync(ct);
-
-                    if (homeroomIds.Count > 0)
-                    {
-                        var inClass = await caRepo.Query()
-                            .AnyAsync(ca => ca.StudentId == studentId && ca.IsActive && homeroomIds.Contains(ca.ClassId), ct);
-                        if (inClass) return true;
-                    }
-                }
-            }
-        }
-
-        if (roles.Contains(UserRoles.Parent))
-        {
-            var guardianRepo = _unitOfWork.Repository<Guardian>();
-            if (guardianRepo != null)
-            {
-                var guardian = await guardianRepo.Query()
-                    .Include(g => g.StudentGuardians)
-                    .FirstOrDefaultAsync(g => g.UserId == userId, ct);
-                if (guardian != null && ParentScope.Manages(guardian, studentId)) // OVR-12
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private async Task<bool> CanEditStudentProfileAsync(int studentId, int userId, IReadOnlyList<UserRoles> roles, CancellationToken ct)
-    {
-        if (roles.Contains(UserRoles.Admin) || roles.Contains(UserRoles.ServiceStaff))
-        {
-            return true;
-        }
-
-        if (roles.Contains(UserRoles.Parent))
-        {
-            var guardianRepo = _unitOfWork.Repository<Guardian>();
-            if (guardianRepo != null)
-            {
-                var guardian = await guardianRepo.Query()
-                    .Include(g => g.StudentGuardians)
-                    .FirstOrDefaultAsync(g => g.UserId == userId, ct);
-                return guardian != null && ParentScope.Manages(guardian, studentId); // OVR-12
-            }
-        }
-
-        return false;
-    }
-
-    public async Task<ApiResponse<StudentMealProfileDto>> GetStudentMealProfileAsync(
-        int studentId,
-        int userId,
-        IReadOnlyList<UserRoles> roles,
-        CancellationToken cancellationToken = default)
-    {
-        var student = await _unitOfWork.Repository<Student>().Query()
-            .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
-        if (student == null)
-        {
-            return ApiResponse<StudentMealProfileDto>.Fail(SystemMessages.MSG11);
-        }
-
-        if (!await CanViewStudentProfileAsync(studentId, userId, roles, cancellationToken))
-        {
-            return ApiResponse<StudentMealProfileDto>.Fail(SystemMessages.MSG10);
-        }
-
-        var profileRepo = _unitOfWork.Repository<StudentMealProfile>();
-        var profile = profileRepo == null
-            ? null
-            : await profileRepo.Query().FirstOrDefaultAsync(p => p.StudentId == studentId, cancellationToken);
-
-        return ApiResponse<StudentMealProfileDto>.Ok(BuildProfileDto(student, profile));
-    }
-
-    public static StudentMealProfileDto BuildProfileDto(Student student, StudentMealProfile? profile)
-    {
-        if (profile == null)
-        {
-            return new StudentMealProfileDto
-            {
-                StudentId = student.Id,
-                DefaultMealType = MealType.StandardLunch,
-                AllergenTags = new List<string>(),
-                AllergyNotes = string.IsNullOrWhiteSpace(student.SpecialNeedsNotes) ? null : student.SpecialNeedsNotes,
-                UpdatedAt = null
-            };
-        }
-
-        return new StudentMealProfileDto
-        {
-            StudentId = student.Id,
-            DefaultMealType = profile.DefaultMealType,
-            AllergenTags = AllergenCatalog.ParseTags(profile.AllergenTags),
-            AllergyNotes = profile.AllergyNotes,
-            UpdatedAt = UtcDateTimeHelper.Normalize(profile.UpdatedAt)
-        };
-    }
-
-    public async Task<ApiResponse<StudentMealProfileDto>> UpsertStudentMealProfileAsync(
-        int studentId,
-        int userId,
-        IReadOnlyList<UserRoles> roles,
-        UpsertStudentMealProfileRequestDto request,
-        CancellationToken cancellationToken = default)
-    {
-        var student = await _unitOfWork.Repository<Student>().Query()
-            .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
-        if (student == null)
-        {
-            return ApiResponse<StudentMealProfileDto>.Fail(SystemMessages.MSG11);
-        }
-
-        if (!await CanEditStudentProfileAsync(studentId, userId, roles, cancellationToken))
-        {
-            return ApiResponse<StudentMealProfileDto>.Fail(SystemMessages.MSG10);
-        }
-
-        var notes = string.IsNullOrWhiteSpace(request.AllergyNotes) ? null : request.AllergyNotes.Trim();
-        if (notes != null && notes.Length > 250)
-        {
-            return ApiResponse<StudentMealProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Ghi chú dị ứng tối đa 250 ký tự." });
-        }
-
-        var profileRepo = _unitOfWork.Repository<StudentMealProfile>();
-        var existing = await profileRepo.Query().FirstOrDefaultAsync(p => p.StudentId == studentId, cancellationToken);
-
-        if (!Enum.IsDefined(typeof(MealType), request.DefaultMealType))
-        {
-            return ApiResponse<StudentMealProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Chế độ ăn không hợp lệ." });
-        }
-
-        var effectiveDefaultMealType = request.DefaultMealType;
-
-        var normalizedTags = AllergenCatalog.NormalizeTagsCsv(request.AllergenTags);
-        if (effectiveDefaultMealType == MealType.SpecialDiet && string.IsNullOrEmpty(normalizedTags) && string.IsNullOrEmpty(notes))
-        {
-            return ApiResponse<StudentMealProfileDto>.Fail(
-                SystemMessages.MSG01,
-                new List<string> { "Khi chọn chế độ ăn Đặc biệt, vui lòng chọn ít nhất 1 nhóm dị ứng hoặc nhập ghi chú chi tiết." });
-        }
-
-        var oldVal = existing == null
-            ? null
-            : new { existing.DefaultMealType, existing.AllergenTags, existing.AllergyNotes };
-
-        if (existing == null)
-        {
-            existing = new StudentMealProfile
-            {
-                StudentId = studentId,
-                DefaultMealType = effectiveDefaultMealType,
-                AllergenTags = normalizedTags,
-                AllergyNotes = notes,
-                UpdatedAt = DateTime.UtcNow,
-                UpdatedByUserId = userId > 0 ? userId : null
-            };
-            await profileRepo.AddAsync(existing, cancellationToken);
-        }
-        else
-        {
-            existing.DefaultMealType = effectiveDefaultMealType;
-            existing.AllergenTags = normalizedTags;
-            existing.AllergyNotes = notes;
-            existing.UpdatedAt = DateTime.UtcNow;
-            existing.UpdatedByUserId = userId > 0 ? userId : null;
-        }
-
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        await _auditService.LogActionAsync(
-            userId > 0 ? userId : null,
-            AuditActions.StudentMealProfileUpdate,
-            nameof(StudentMealProfile),
-            existing.Id.ToString(),
-            oldVal,
-            new { existing.DefaultMealType, existing.AllergenTags, existing.AllergyNotes },
-            null,
-            cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        var msg = "Đã lưu chế độ ăn và khai báo dị ứng thực phẩm của học sinh.";
-        return ApiResponse<StudentMealProfileDto>.Ok(BuildProfileDto(student, existing), msg);
     }
 }

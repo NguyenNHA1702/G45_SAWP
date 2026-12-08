@@ -25,17 +25,7 @@ import { ContactActions } from '../../components/common/ContactActions';
 import type { ClassRosterDto } from '../../types/class.types';
 import type { DailyMealBoard, StudentMealOperationItem } from '../../types/lunch.types';
 import { formatDDMMYYYY, todayIso } from '../../utils/date';
-import { normalizeMealTypeNumber } from '../../constants/allergens';
 import { CustomSelect } from '../../components/common/CustomSelect';
-
-const MEAL_BADGE_MAP: Record<string, { label: string; cls: string }> = {
-  StandardLunch: { label: 'Tiêu chuẩn', cls: 'badge--mint' },
-  VegetarianLunch: { label: 'Ăn chay', cls: 'badge--amber' },
-  SpecialDiet: { label: 'Đặc biệt', cls: 'badge--pink' },
-  '1': { label: 'Tiêu chuẩn', cls: 'badge--mint' },
-  '2': { label: 'Ăn chay', cls: 'badge--amber' },
-  '3': { label: 'Đặc biệt', cls: 'badge--pink' },
-};
 
 export default function HomeroomRosterPage() {
   const [roster, setRoster] = useState<ClassRosterDto | null>(null);
@@ -87,21 +77,13 @@ export default function HomeroomRosterPage() {
     return map;
   }, [mealBoard]);
 
-  const getTrayDishes = (meal: StudentMealOperationItem): string[] => {
-    const mt = normalizeMealTypeNumber(meal.mealType);
-    const structured =
-      mt === 2
-        ? mealBoard?.menus?.vegetarian
-        : mt === 3
-        ? mealBoard?.menus?.special
-        : mealBoard?.menus?.standard;
-    if (structured && structured.length > 0) {
-      return structured.map((d) => d.name);
+  // Every registered student gets the same lunch (OVR-14): the tray shows the day's one menu.
+  const getTrayDishes = (): string[] => {
+    const dishNames: string[] = [];
+    for (const dish of mealBoard?.dishes ?? []) {
+      dishNames.push(dish.name);
     }
-    if (mealBoard?.menus?.standard && mealBoard.menus.standard.length > 0) {
-      return mealBoard.menus.standard.map((d) => d.name);
-    }
-    return [];
+    return dishNames;
   };
 
   const totalCount = roster?.totalEnrolled ?? roster?.totalStudents ?? roster?.students?.length ?? 0;
@@ -367,6 +349,7 @@ export default function HomeroomRosterPage() {
               <Filter size={15} color="var(--color-muted-fg)" />
               <CustomSelect
                 className="select"
+                aria-label="Lọc theo giới tính"
                 value={genderFilter}
                 onChange={(e) => setGenderFilter(e.target.value as 'ALL' | 'Nam' | 'Nữ')}
                 style={{
@@ -386,6 +369,7 @@ export default function HomeroomRosterPage() {
             {/* Page Size */}
             <CustomSelect
               className="select"
+              aria-label="Số học sinh mỗi trang"
               value={pageSize}
               onChange={(e) => setPageSize(Number(e.target.value))}
               style={{
@@ -452,7 +436,6 @@ export default function HomeroomRosterPage() {
                   {pagedStudents.length > 0 ? (
                     pagedStudents.map((s, idx) => {
                       const meal = mealByStudentId.get(s.studentId);
-                      const mealBadge = meal ? (MEAL_BADGE_MAP[String(meal.mealType)] ?? MEAL_BADGE_MAP.StandardLunch) : null;
                       return (
                       <tr
                         key={s.studentId}
@@ -498,6 +481,16 @@ export default function HomeroomRosterPage() {
                               {s.fullName}
                             </strong>
                           </button>
+                          {/* OVR-14: allergies, diets and other needs live in the special-support note of the
+                              student record (kept by Office Staff); the homeroom Teacher reads it here. */}
+                          {s.isSpecialNeeds && (
+                            <div
+                              data-testid="special-support-note"
+                              style={{ marginTop: 4, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}
+                            >
+                              Hỗ trợ đặc biệt: {s.specialNeedsNotes || 'Không có ghi chú'}
+                            </div>
+                          )}
                         </td>
                         <td style={{ padding: '10px 8px', textAlign: 'center', color: 'var(--color-muted-fg)', fontWeight: 600, whiteSpace: 'nowrap' }}>
                           {formatDDMMYYYY(s.dateOfBirth)}
@@ -529,8 +522,8 @@ export default function HomeroomRosterPage() {
                         <td style={{ padding: '10px 8px', textAlign: 'center' }}>
                           {meal && meal.isActive ? (
                             <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                              <span className={`badge ${mealBadge?.cls ?? 'badge--mint'}`} style={{ border: '1px solid var(--color-fg)', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                                {mealBadge?.label ?? 'Tiêu chuẩn'}
+                              <span className="badge badge--mint" style={{ border: '1px solid var(--color-fg)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                                Đã đăng ký
                               </span>
                               <button
                                 type="button"
@@ -733,19 +726,11 @@ export default function HomeroomRosterPage() {
           maxWidth="md"
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span className={`badge ${(MEAL_BADGE_MAP[String(trayModalStudent.mealType)] ?? MEAL_BADGE_MAP.StandardLunch).cls}`}>
-                {(MEAL_BADGE_MAP[String(trayModalStudent.mealType)] ?? MEAL_BADGE_MAP.StandardLunch).label}
-              </span>
-              {trayModalStudent.studentAllergyNotes && (
-                <span className="badge badge--pink">Dị ứng: {trayModalStudent.studentAllergyNotes}</span>
-              )}
-            </div>
             <div>
               <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 6 }}>Thực đơn khay ăn hôm nay:</div>
-              {getTrayDishes(trayModalStudent).length > 0 ? (
+              {getTrayDishes().length > 0 ? (
                 <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {getTrayDishes(trayModalStudent).map((dish, idx) => (
+                  {getTrayDishes().map((dish, idx) => (
                     <li key={idx}>{dish}</li>
                   ))}
                 </ul>

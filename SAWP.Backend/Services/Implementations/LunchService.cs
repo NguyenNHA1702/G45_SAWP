@@ -111,38 +111,6 @@ public class LunchService : ILunchService
             .ToDictionary(g => g.Key, g => g.ToList());
     }
 
-    private async Task<Dictionary<int, StudentMealProfile>> GetStudentMealProfileMapAsync(
-        IEnumerable<int> studentIds,
-        CancellationToken ct)
-    {
-        var profileRepo = _unitOfWork.Repository<StudentMealProfile>();
-        if (profileRepo == null) return new Dictionary<int, StudentMealProfile>();
-
-        var ids = studentIds.Distinct().ToList();
-        if (ids.Count == 0) return new Dictionary<int, StudentMealProfile>();
-
-        var rows = await profileRepo.Query()
-            .Where(p => ids.Contains(p.StudentId))
-            .ToListAsync(ct);
-
-        return rows.ToDictionary(p => p.StudentId);
-    }
-
-    private static List<Dish> SelectDishesForMealType(List<LunchServiceDayDish>? dayDishes, MealType mealType)
-    {
-        if (dayDishes == null || dayDishes.Count == 0) return new List<Dish>();
-        var exact = dayDishes
-            .Where(d => d.MealType == mealType && d.Dish != null)
-            .Select(d => d.Dish)
-            .ToList();
-        if (exact.Count > 0) return exact;
-
-        return dayDishes
-            .Where(d => d.MealType == MealType.StandardLunch && d.Dish != null)
-            .Select(d => d.Dish)
-            .ToList();
-    }
-
     private (bool IsServing, TimeSpan Cutoff, bool IsLocked, DateTime? LockedAt, string? Remarks) ResolveServiceDay(DateTime date, LunchServiceDay? day, bool? isCalendarSchoolDay = null)
     {
         var targetDate = date.Date;
@@ -185,9 +153,7 @@ public class LunchService : ILunchService
         var batchReq = new BatchLunchRegistrationRequestDto
         {
             StudentId = request.StudentId,
-            Dates = new List<DateTime> { request.Date.Date },
-            MealType = request.MealType,
-            Remarks = request.Remarks
+            Dates = new List<DateTime> { request.Date.Date }
         };
 
         var res = await RegisterLunchBatchAsync(0, new[] { UserRoles.ServiceStaff }, batchReq, cancellationToken);
@@ -228,14 +194,14 @@ public class LunchService : ILunchService
             bool? isCalSchoolDay = calendarMap.TryGetValue(cur, out var calFlag) ? calFlag : null;
             var resolved = ResolveServiceDay(cur, day, isCalSchoolDay);
             dayDishesMap.TryGetValue(cur, out var dayDishes);
-            var menusDto = LunchMenuService.BuildDailyMenusDto(dayDishes);
+            var dayMenu = LunchMenuService.BuildDayDishes(dayDishes);
             var effectiveRemarks = resolved.Remarks;
-            if (menusDto != null)
+            if (dayMenu.Count > 0)
             {
                 var rawDayRemarks = day?.Remarks;
                 effectiveRemarks = (!string.IsNullOrWhiteSpace(rawDayRemarks) && rawDayRemarks != "Phục vụ bán trú bình thường")
                     ? rawDayRemarks
-                    : (LunchMenuService.BuildSummaryRemarks(menusDto) ?? resolved.Remarks);
+                    : (LunchMenuService.BuildSummaryRemarks(dayMenu) ?? resolved.Remarks);
             }
             result.Add(new LunchServiceDayConfigDto
             {
@@ -245,7 +211,7 @@ public class LunchService : ILunchService
                 IsLocked = resolved.IsLocked,
                 LockedAt = resolved.LockedAt,
                 Remarks = effectiveRemarks,
-                Menus = menusDto
+                Dishes = dayMenu
             });
         }
 
@@ -331,13 +297,9 @@ public class LunchService : ILunchService
         }
 
         Dictionary<int, Dish> dishLookup = new();
-        if (selectedTemplate == null && request.MenusByMealType != null)
+        if (selectedTemplate == null && request.DishIds != null)
         {
-            var requestedDishIds = request.MenusByMealType.Values
-                .Where(v => v != null)
-                .SelectMany(v => v)
-                .Distinct()
-                .ToList();
+            var requestedDishIds = request.DishIds.Distinct().ToList();
             if (requestedDishIds.Count > 0)
             {
                 var dishRepo = _unitOfWork.Repository<Dish>();
@@ -370,7 +332,7 @@ public class LunchService : ILunchService
         var updatedDtos = new List<LunchServiceDayConfigDto>();
         var dayDishRepo = _unitOfWork.Repository<LunchServiceDayDish>();
         var savedEntities = new List<LunchServiceDay>();
-        var preserveExistingMenu = selectedTemplate == null && request.MenusByMealType == null;
+        var preserveExistingMenu = selectedTemplate == null && request.DishIds == null;
 
         foreach (var d in targetDates)
         {
@@ -429,7 +391,6 @@ public class LunchService : ILunchService
                     {
                         LunchServiceDayId = existing.Id,
                         LunchServiceDay = existing,
-                        MealType = item.MealType,
                         DishId = item.DishId,
                         Dish = item.Dish,
                         SortOrder = item.SortOrder
@@ -438,14 +399,14 @@ public class LunchService : ILunchService
                     newDayDishes.Add(entry);
                 }
 
-                var builtMenus = LunchMenuService.BuildDailyMenusDto(newDayDishes);
+                var builtMenu = LunchMenuService.BuildDayDishes(newDayDishes);
                 if (string.IsNullOrWhiteSpace(normalizedRemarks))
                 {
-                    existing.Remarks = LunchMenuService.BuildSummaryRemarks(builtMenus);
+                    existing.Remarks = LunchMenuService.BuildSummaryRemarks(builtMenu);
                 }
             }
         }
-        else if (request.MenusByMealType != null && dayDishRepo != null)
+        else if (request.DishIds != null && dayDishRepo != null)
         {
             foreach (var existing in savedEntities)
             {
@@ -456,31 +417,30 @@ public class LunchService : ILunchService
                 }
 
                 var newDayDishes = new List<LunchServiceDayDish>();
-                foreach (var kv in request.MenusByMealType)
+                var sortOrder = 1;
+                foreach (var dishId in request.DishIds.Distinct())
                 {
-                    if (kv.Value == null) continue;
-                    int sort = 1;
-                    foreach (var dishId in kv.Value.Distinct())
+                    if (!dishLookup.TryGetValue(dishId, out var dish))
                     {
-                        if (!dishLookup.TryGetValue(dishId, out var dishObj)) continue;
-                        var entry = new LunchServiceDayDish
-                        {
-                            LunchServiceDayId = existing.Id,
-                            LunchServiceDay = existing,
-                            MealType = kv.Key,
-                            DishId = dishId,
-                            Dish = dishObj,
-                            SortOrder = sort++
-                        };
-                        existing.Dishes.Add(entry);
-                        newDayDishes.Add(entry);
+                        continue;
                     }
+                    var entry = new LunchServiceDayDish
+                    {
+                        LunchServiceDayId = existing.Id,
+                        LunchServiceDay = existing,
+                        DishId = dishId,
+                        Dish = dish,
+                        SortOrder = sortOrder
+                    };
+                    sortOrder = sortOrder + 1;
+                    existing.Dishes.Add(entry);
+                    newDayDishes.Add(entry);
                 }
 
-                var builtMenus = LunchMenuService.BuildDailyMenusDto(newDayDishes);
+                var builtMenu = LunchMenuService.BuildDayDishes(newDayDishes);
                 if (string.IsNullOrWhiteSpace(normalizedRemarks))
                 {
-                    existing.Remarks = LunchMenuService.BuildSummaryRemarks(builtMenus);
+                    existing.Remarks = LunchMenuService.BuildSummaryRemarks(builtMenu);
                 }
             }
         }
@@ -495,7 +455,7 @@ public class LunchService : ILunchService
                 IsLocked = existing.IsLocked,
                 LockedAt = UtcDateTimeHelper.Normalize(existing.LockedAt),
                 Remarks = existing.Remarks,
-                Menus = LunchMenuService.BuildDailyMenusDto(existing.Dishes)
+                Dishes = LunchMenuService.BuildDayDishes(existing.Dishes)
             });
         }
 
@@ -650,14 +610,8 @@ public class LunchService : ILunchService
 
         var calendarSchoolDays = await _calendarService.GetSchoolDaysInRangeAsync(startOfMonth, endOfMonth, cancellationToken);
         var dayDishesMap = await GetServiceDayDishesMapAsync(startOfMonth, endOfMonth, cancellationToken);
-        var profileMap = await GetStudentMealProfileMapAsync(new[] { studentId }, cancellationToken);
-        profileMap.TryGetValue(studentId, out var studentProfile);
-        var studentProfileDto = LunchMenuService.BuildProfileDto(student, studentProfile);
-        var studentAllergyTags = studentProfileDto.AllergenTags;
-        var trustedAllergyNotes = studentProfileDto.AllergyNotes;
-        var contextualStudentNote = AllergenCatalog.ExtractExplicitAllergyNote(student.SpecialNeedsNotes);
 
-        // BD-02: Lấy các ngày đang có đơn xin nghỉ đã duyệt (buổi Sáng / Cả ngày, không giữ suất ăn) để hiển thị rõ trên lịch bán trú phụ huynh
+        // BD-02: the days with an approved leave (morning or full day, lunch not kept), so the Parent's lunch calendar shows them clearly
         var approvedLeaveRanges = new List<(DateTime Start, DateTime End)>();
         var leaveRepo = _unitOfWork.Repository<LeaveRequest>();
         if (leaveRepo != null)
@@ -689,11 +643,11 @@ public class LunchService : ILunchService
             var cutoffPassed = IsCutoffPassed(cur, resolved.Cutoff, resolved.IsLocked);
             var hasApprovedLeave = approvedLeaveRanges.Any(r => r.Start <= cur && r.End >= cur);
             dayDishesMap.TryGetValue(cur, out var dayDishes);
-            var menusDto = resolved.IsServing ? LunchMenuService.BuildDailyMenusDto(dayDishes) : null;
-            var effectiveMealType = reg?.MealType ?? studentProfileDto.DefaultMealType;
-            var servedDishes = resolved.IsServing ? SelectDishesForMealType(dayDishes, effectiveMealType) : new List<Dish>();
-            var contextualDayNote = contextualStudentNote ?? AllergenCatalog.ExtractExplicitAllergyNote(reg?.Remarks);
-            var conflicts = AllergenCatalog.DetectConflicts(studentAllergyTags, trustedAllergyNotes, servedDishes, contextualDayNote);
+            var dayMenu = new List<DishSummaryDto>();
+            if (resolved.IsServing)
+            {
+                dayMenu = LunchMenuService.BuildDayDishes(dayDishes);
+            }
 
             days.Add(new StudentLunchDayDto
             {
@@ -705,12 +659,9 @@ public class LunchService : ILunchService
                 HasApprovedLeave = hasApprovedLeave,
                 IsMakeupSchoolDay = isCalSchoolDay == true && !SchoolCalendarHelper.IsDefaultSchoolDay(cur),
                 ServiceRemarks = resolved.Remarks,
-                Menus = menusDto,
+                Dishes = dayMenu,
                 RegistrationId = reg?.Id,
                 IsRegistered = resolved.IsServing && reg != null && reg.IsActive,
-                MealType = reg?.MealType,
-                StudentRemarks = reg?.Remarks,
-                AllergyConflicts = conflicts,
                 CancellationSource = (reg != null && !reg.IsActive) ? reg.CancellationSource : null,
                 CancelledAt = (reg != null && !reg.IsActive) ? UtcDateTimeHelper.Normalize(reg.CancelledAt) : null,
                 CancellationReason = (reg != null && !reg.IsActive) ? reg.CancellationReason : null
@@ -740,7 +691,6 @@ public class LunchService : ILunchService
             MonthlyWindowStartDay = windowStart,
             MonthlyWindowEndDay = windowEnd,
             IsInMonthlyRegistrationWindow = todayDay >= windowStart && todayDay <= windowEnd,
-            MealProfile = studentProfileDto,
             Days = days
         };
 
@@ -762,55 +712,6 @@ public class LunchService : ILunchService
         }
 
         var isStaffOrAdmin = roles.Contains(UserRoles.Admin) || roles.Contains(UserRoles.ServiceStaff);
-        var profileMap = await GetStudentMealProfileMapAsync(new[] { request.StudentId }, cancellationToken);
-        profileMap.TryGetValue(request.StudentId, out var mealProfile);
-
-        if (!Enum.IsDefined(typeof(MealType), request.MealType))
-        {
-            return ApiResponse<BatchLunchRegistrationResultDto>.Fail(
-                SystemMessages.MSG01,
-                new List<string> { "Chế độ ăn không hợp lệ." });
-        }
-
-        var effectiveMealType = request.MealType;
-
-        // D-B: Chế độ ăn đặc biệt bắt buộc có mô tả dị ứng / kiêng khem cụ thể (fallback từ StudentMealProfile).
-        // Suất thường không tự chép AllergyNotes vào Remarks để tách bạch hồ sơ dị ứng phụ huynh với ghi chú chế biến bếp từng ngày.
-        var trimmedRemarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
-        if (effectiveMealType == MealType.SpecialDiet && trimmedRemarks == null && mealProfile != null)
-        {
-            if (!string.IsNullOrWhiteSpace(mealProfile.AllergyNotes))
-            {
-                trimmedRemarks = mealProfile.AllergyNotes.Trim();
-            }
-            else
-            {
-                var tagLabels = AllergenCatalog.ParseTags(mealProfile.AllergenTags)
-                    .Select(AllergenCatalog.GetLabel)
-                    .Where(l => !string.IsNullOrWhiteSpace(l))
-                    .ToList();
-                if (tagLabels.Count > 0)
-                {
-                    trimmedRemarks = $"Dị ứng: {string.Join(", ", tagLabels)}";
-                }
-            }
-        }
-
-        if (effectiveMealType == MealType.SpecialDiet && string.IsNullOrWhiteSpace(trimmedRemarks))
-        {
-            return ApiResponse<BatchLunchRegistrationResultDto>.Fail(
-                SystemMessages.MSG01,
-                new List<string> { "Khi chọn chế độ ăn đặc biệt, vui lòng nhập mô tả dị ứng / kiêng khem cụ thể để nhà bếp chuẩn bị." });
-        }
-
-        // D-C: Chặn ghi chú vượt độ dài cột DB (250 ký tự)
-        if (trimmedRemarks != null && trimmedRemarks.Length > MaxRemarksLength)
-        {
-            return ApiResponse<BatchLunchRegistrationResultDto>.Fail(
-                SystemMessages.MSG01,
-                new List<string> { $"Ghi chú suất ăn không được vượt quá {MaxRemarksLength} ký tự." });
-        }
-
         var student = await _unitOfWork.Repository<Student>()
             .Query()
             .Include(s => s.ClassAssignments.Where(ca => ca.IsActive))
@@ -958,8 +859,7 @@ public class LunchService : ILunchService
                 // Bản ghi trước đó đã hủy -> kích hoạt lại thành bản đăng ký hợp lệ
                 existing.IsActive = true;
                 existing.IsWaitlisted = false;
-                existing.MealType = effectiveMealType;
-                existing.Remarks = trimmedRemarks;
+                existing.Remarks = null;
                 existing.CancellationSource = null;
                 existing.CancelledAt = null;
                 existing.CancelledByUserId = null;
@@ -972,10 +872,8 @@ public class LunchService : ILunchService
                 {
                     StudentId = request.StudentId,
                     Date = d,
-                    MealType = effectiveMealType,
                     IsActive = true,
                     IsWaitlisted = false,
-                    Remarks = trimmedRemarks,
                     CreatedAt = DateTime.UtcNow
                 };
                 await _unitOfWork.Repository<LunchRegistration>().AddAsync(newReg, cancellationToken);
@@ -1175,9 +1073,6 @@ public class LunchService : ILunchService
         return ApiResponse<DailyMealCountReportDto>.Ok(new DailyMealCountReportDto
         {
             Date = targetDate,
-            TotalStandardMeals = activeRegs.Count(r => r.MealType == MealType.StandardLunch),
-            TotalVegetarianMeals = activeRegs.Count(r => r.MealType == MealType.VegetarianLunch),
-            TotalSpecialDietMeals = activeRegs.Count(r => r.MealType == MealType.SpecialDiet),
             GrandTotal = activeRegs.Count
         });
     }
@@ -1293,14 +1188,13 @@ public class LunchService : ILunchService
             reg.CancelledAt = null;
             reg.CancelledByUserId = null;
             reg.CancellationReason = null;
+            // The remark holds only the staff note of the latest restore (there are no diet remarks to keep, OVR-14).
             var restoreTag = $"[Khôi phục suất ăn: {cleanReason} - {_clock.Now:HH:mm dd/MM/yyyy}]";
-            var existingRemarks = reg.Remarks?.Trim();
-            var combinedRemarks = !string.IsNullOrWhiteSpace(existingRemarks) && !existingRemarks.StartsWith("[Khôi phục", StringComparison.OrdinalIgnoreCase)
-                ? $"{existingRemarks} | {restoreTag}"
-                : restoreTag;
-            reg.Remarks = combinedRemarks.Length > MaxRemarksLength
-                ? combinedRemarks.Substring(0, MaxRemarksLength)
-                : combinedRemarks;
+            if (restoreTag.Length > MaxRemarksLength)
+            {
+                restoreTag = restoreTag.Substring(0, MaxRemarksLength);
+            }
+            reg.Remarks = restoreTag;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             await _auditService.LogActionAsync(
@@ -1522,10 +1416,7 @@ public class LunchService : ILunchService
                 Grade = cls.Grade,
                 InitialRegistered = classRegs.Count(r => !r.IsWaitlisted),
                 CancelledCount = classRegs.Count(r => !r.IsActive && !r.IsWaitlisted),
-                ActualCount = classRegs.Count(r => r.IsActive && !r.IsWaitlisted),
-                StandardCount = classRegs.Count(r => r.IsActive && !r.IsWaitlisted && r.MealType == MealType.StandardLunch),
-                VegetarianCount = classRegs.Count(r => r.IsActive && !r.IsWaitlisted && r.MealType == MealType.VegetarianLunch),
-                SpecialDietCount = classRegs.Count(r => r.IsActive && !r.IsWaitlisted && r.MealType == MealType.SpecialDiet)
+                ActualCount = classRegs.Count(r => r.IsActive && !r.IsWaitlisted)
             });
         }
 
@@ -1544,37 +1435,25 @@ public class LunchService : ILunchService
                     Grade = 0,
                     InitialRegistered = unassignedRegs.Count(r => !r.IsWaitlisted),
                     CancelledCount = unassignedRegs.Count(r => !r.IsActive && !r.IsWaitlisted),
-                    ActualCount = unassignedRegs.Count(r => r.IsActive && !r.IsWaitlisted),
-                    StandardCount = unassignedRegs.Count(r => r.IsActive && !r.IsWaitlisted && r.MealType == MealType.StandardLunch),
-                    VegetarianCount = unassignedRegs.Count(r => r.IsActive && !r.IsWaitlisted && r.MealType == MealType.VegetarianLunch),
-                    SpecialDietCount = unassignedRegs.Count(r => r.IsActive && !r.IsWaitlisted && r.MealType == MealType.SpecialDiet)
+                    ActualCount = unassignedRegs.Count(r => r.IsActive && !r.IsWaitlisted)
                 });
             }
         }
 
-        // 4. Danh sách học sinh tối thiểu phục vụ vận hành (UC-33) + Thực đơn thật & Cảnh báo dị ứng tự động
+        // 4. The plain student list for the kitchen (UC-33) and the day's one menu. No diet, allergy or note data:
+        //    every registered student gets the same lunch, and the kitchen only needs the counts.
         var dayDishesMap = await GetServiceDayDishesMapAsync(targetDate, targetDate, cancellationToken);
         dayDishesMap.TryGetValue(targetDate, out var todayDishes);
-        var todayMenusDto = resolved.IsServing ? LunchMenuService.BuildDailyMenusDto(todayDishes) : null;
-        var profileMap = await GetStudentMealProfileMapAsync(scopedRegistrations.Select(r => r.StudentId), cancellationToken);
+        var todayMenu = new List<DishSummaryDto>();
+        if (resolved.IsServing)
+        {
+            todayMenu = LunchMenuService.BuildDayDishes(todayDishes);
+        }
 
         var studentMeals = scopedRegistrations
             .Select(r =>
             {
                 var activeCa = GetPrimaryClassAssignment(r);
-                profileMap.TryGetValue(r.StudentId, out var mealProfile);
-                var studentTags = mealProfile != null ? AllergenCatalog.ParseTags(mealProfile.AllergenTags) : new List<string>();
-                var trustedAllergyNotes = string.IsNullOrWhiteSpace(mealProfile?.AllergyNotes) ? null : mealProfile.AllergyNotes.Trim();
-                var contextualNotes = AllergenCatalog.ExtractExplicitAllergyNote(r.Student?.SpecialNeedsNotes)
-                    ?? AllergenCatalog.ExtractExplicitAllergyNote(r.Remarks);
-
-                var servedDishes = resolved.IsServing ? SelectDishesForMealType(todayDishes, r.MealType) : new List<Dish>();
-                var conflicts = r.IsActive
-                    ? AllergenCatalog.DetectConflicts(studentTags, trustedAllergyNotes, servedDishes, contextualNotes)
-                    : new List<string>();
-
-                var allergyWarning = AllergenCatalog.FormatAllergySummary(studentTags, trustedAllergyNotes, contextualNotes);
-
                 return new StudentMealOperationItemDto
                 {
                     RegistrationId = r.Id,
@@ -1584,13 +1463,8 @@ public class LunchService : ILunchService
                     ClassId = activeCa?.ClassId ?? 0,
                     ClassName = activeCa?.Class?.ClassName ?? "Chưa phân lớp",
                     Grade = activeCa?.Class?.Grade ?? 0,
-                    MealType = r.MealType,
                     IsActive = r.IsActive,
                     Remarks = r.Remarks,
-                    StudentAllergenTags = studentTags,
-                    StudentAllergyNotes = trustedAllergyNotes,
-                    AllergyWarning = allergyWarning,
-                    AllergyConflicts = conflicts,
                     CancellationSource = r.CancellationSource,
                     CancelledAt = UtcDateTimeHelper.Normalize(r.CancelledAt),
                     CancellationReason = r.CancellationReason
@@ -1630,7 +1504,7 @@ public class LunchService : ILunchService
             });
         }
 
-        // 6. Kiểm tra cảnh báo bất thường: Có đơn hủy suất nhưng điểm danh thực tế lại là "Có mặt"
+        // 6. Anomaly check: a meal was cancelled but the attendance says the student is present
         var attendanceToday = await _unitOfWork.Repository<AttendanceRecord>()
             .Query()
             .Where(a => a.Date == targetDate)
@@ -1668,7 +1542,7 @@ public class LunchService : ILunchService
             LockNotes = serviceDay?.LockNotes,
             CutoffTime = resolved.Cutoff.ToString(@"hh\:mm"),
             ServiceRemarks = resolved.Remarks,
-            Menus = todayMenusDto,
+            Dishes = todayMenu,
             CanManage = canManage,
             TotalInitialRegistered = totalInitial,
             TotalAutoCancelled = totalCancelled,
@@ -1877,9 +1751,6 @@ public class LunchService : ILunchService
             IsFinalized = isFinalized,
             FinalizeTime = finalizeTime,
             TotalMeals = activeRows.Count,
-            StandardLunch = activeRows.Count(r => r.MealType == MealType.StandardLunch),
-            VegetarianLunch = activeRows.Count(r => r.MealType == MealType.VegetarianLunch),
-            SpecialDiet = activeRows.Count(r => r.MealType == MealType.SpecialDiet),
             DeductedByAttendance = rows.Count(r => !r.IsActive && r.Source == LunchCancellationSource.Attendance),
             DeductedByLeave = rows.Count(r => !r.IsActive && r.Source == LunchCancellationSource.Leave),
             Classes = rows.GroupBy(r => new { r.ClassId, r.ClassName })
@@ -1896,154 +1767,6 @@ public class LunchService : ILunchService
         };
 
         return ApiResponse<MealHeadcountDto>.Ok(dto);
-    }
-
-    public async Task<ApiResponse<bool>> UpdateRegistrationMealTypeAsync(
-        int userId,
-        IReadOnlyList<UserRoles> roles,
-        UpdateLunchRegistrationMealTypeDto request,
-        CancellationToken cancellationToken = default)
-    {
-        var isKitchen = roles.Contains(UserRoles.ServiceStaff);
-        var isParent = roles.Contains(UserRoles.Parent);
-        if (!isKitchen && !isParent)
-        {
-            return ApiResponse<bool>.Fail(
-                SystemMessages.MSG10,
-                new List<string> { "Bạn không có quyền thay đổi chế độ khẩu phần của học sinh." });
-        }
-
-        if (request.StudentId <= 0 || !Enum.IsDefined(typeof(MealType), request.MealType))
-        {
-            return ApiResponse<bool>.Fail(SystemMessages.MSG01);
-        }
-
-        if (!isKitchen && userId > 0)
-        {
-            var isLinked = await IsParentLinkedToStudentAsync(userId, request.StudentId, cancellationToken);
-            if (!isLinked)
-            {
-                return ApiResponse<bool>.Fail(SystemMessages.MSG10);
-            }
-        }
-
-        // D-C: Ghi chú không vượt quá 250 ký tự
-        var trimmedRemarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
-        if (trimmedRemarks != null && trimmedRemarks.Length > MaxRemarksLength)
-        {
-            return ApiResponse<bool>.Fail(
-                SystemMessages.MSG01,
-                new List<string> { $"Ghi chú suất ăn không được vượt quá {MaxRemarksLength} ký tự." });
-        }
-
-        var targetDate = request.Date.Date;
-
-        // Phụ huynh chọn Chế độ đặc biệt (1-click) có thể fallback từ hồ sơ dị ứng đã khai báo
-        if (!isKitchen && request.MealType == MealType.SpecialDiet && string.IsNullOrWhiteSpace(trimmedRemarks))
-        {
-            var profileMap = await GetStudentMealProfileMapAsync(new[] { request.StudentId }, cancellationToken);
-            profileMap.TryGetValue(request.StudentId, out var mealProfile);
-            if (mealProfile != null)
-            {
-                if (!string.IsNullOrWhiteSpace(mealProfile.AllergyNotes))
-                {
-                    trimmedRemarks = mealProfile.AllergyNotes.Trim();
-                }
-                else
-                {
-                    var tagLabels = AllergenCatalog.ParseTags(mealProfile.AllergenTags)
-                        .Select(AllergenCatalog.GetLabel)
-                        .Where(l => !string.IsNullOrWhiteSpace(l))
-                        .ToList();
-                    if (tagLabels.Count > 0)
-                    {
-                        trimmedRemarks = $"Dị ứng: {string.Join(", ", tagLabels)}";
-                    }
-                }
-            }
-        }
-
-        // D-B: Nếu phân bổ Chế độ đặc biệt, chỉ bắt buộc nhập ghi chú chế biến bếp khi:
-        // (1) ngày đó chưa cấu hình thực đơn Đặc biệt riêng, HOẶC (2) thực đơn Đặc biệt vẫn còn món trùng dị ứng của học sinh.
-        if (request.MealType == MealType.SpecialDiet && string.IsNullOrWhiteSpace(trimmedRemarks))
-        {
-            var dayDishesMap = await GetServiceDayDishesMapAsync(targetDate, targetDate, cancellationToken);
-            dayDishesMap.TryGetValue(targetDate, out var todayDishes);
-            var specialMenuDishes = todayDishes?
-                .Where(d => d.MealType == MealType.SpecialDiet && d.Dish != null)
-                .Select(d => d.Dish)
-                .ToList() ?? new List<Dish>();
-
-            if (specialMenuDishes.Count == 0)
-            {
-                return ApiResponse<bool>.Fail(
-                    SystemMessages.MSG01,
-                    new List<string> { "Khi chọn chế độ ăn đặc biệt mà ngày này chưa cấu hình thực đơn Đặc biệt riêng, vui lòng khai báo dị ứng hoặc nhập ghi chú để nhà bếp chuẩn bị." });
-            }
-
-            var profileMap = await GetStudentMealProfileMapAsync(new[] { request.StudentId }, cancellationToken);
-            profileMap.TryGetValue(request.StudentId, out var mealProfile);
-            var studentTags = mealProfile != null ? AllergenCatalog.ParseTags(mealProfile.AllergenTags) : new List<string>();
-            var remainingConflicts = AllergenCatalog.DetectConflicts(studentTags, mealProfile?.AllergyNotes, specialMenuDishes);
-            if (remainingConflicts.Count > 0)
-            {
-                return ApiResponse<bool>.Fail(
-                    SystemMessages.MSG01,
-                    new List<string> { $"Thực đơn Đặc biệt ngày này vẫn còn món trùng dị ứng ({string.Join("; ", remainingConflicts)}). Vui lòng nhập ghi chú đổi/bỏ món cho nhà bếp." });
-            }
-        }
-
-        var reg = await _unitOfWork.Repository<LunchRegistration>()
-            .Query()
-            .FirstOrDefaultAsync(r => r.StudentId == request.StudentId && r.Date == targetDate, cancellationToken);
-
-        if (reg == null || !reg.IsActive)
-        {
-            return ApiResponse<bool>.Fail("Không tìm thấy đăng ký bán trú còn hiệu lực cho ngày đã chọn.");
-        }
-
-        var serviceDay = await _unitOfWork.Repository<LunchServiceDay>()
-            .Query()
-            .FirstOrDefaultAsync(d => d.Date == targetDate, cancellationToken);
-
-        var resolved = ResolveServiceDay(targetDate, serviceDay, await GetCalendarSchoolDayFlagAsync(targetDate, cancellationToken));
-        if (resolved.IsLocked)
-        {
-            return ApiResponse<bool>.Fail(
-                SystemMessages.MSG27,
-                new List<string> { "Ngày bán trú đã khóa sổ nấu, vui lòng mở khóa trước khi điều chỉnh chế độ khẩu phần." });
-        }
-
-        if (!isKitchen && IsCutoffPassed(targetDate, resolved.Cutoff, resolved.IsLocked))
-        {
-            return ApiResponse<bool>.Fail(
-                SystemMessages.MSG27,
-                new List<string> { $"Đã quá thời hạn thay đổi suất ăn ({resolved.Cutoff:hh\\:mm}) cho ngày {targetDate:dd/MM/yyyy}." });
-        }
-
-        var oldVal = new { reg.MealType, reg.Remarks };
-        reg.MealType = request.MealType;
-        if (request.MealType != MealType.SpecialDiet)
-        {
-            reg.Remarks = trimmedRemarks;
-        }
-        else if (isKitchen || request.Remarks != null || trimmedRemarks != null)
-        {
-            reg.Remarks = trimmedRemarks;
-        }
-
-        await _auditService.LogActionAsync(
-            userId,
-            AuditActions.LunchRegistrationUpdateMealType,
-            nameof(LunchRegistration),
-            reg.Id.ToString(),
-            oldVal,
-            new { reg.MealType, reg.Remarks },
-            null, // TODO: pass the client IP address; it is not recorded yet.
-            cancellationToken);
-
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-        return ApiResponse<bool>.Ok(true, "Đã cập nhật chế độ ăn và ghi chú dị ứng thành công.");
     }
 
     public async Task<ApiResponse<LunchPeriodReportDto>> GetPeriodReportAsync(
@@ -2151,14 +1874,11 @@ public class LunchService : ILunchService
                 Grade = cls.Grade,
                 InitialRegistered = cRegs.Count,
                 CancelledCount = cRegs.Count(r => !r.IsActive),
-                ActualCount = cRegs.Count(r => r.IsActive),
-                StandardCount = cRegs.Count(r => r.IsActive && r.MealType == MealType.StandardLunch),
-                VegetarianCount = cRegs.Count(r => r.IsActive && r.MealType == MealType.VegetarianLunch),
-                SpecialDietCount = cRegs.Count(r => r.IsActive && r.MealType == MealType.SpecialDiet)
+                ActualCount = cRegs.Count(r => r.IsActive)
             };
         }).ToList();
 
-        // BD-01: Bổ sung dòng "Chưa phân lớp" khi xem báo cáo toàn trường để đồng bộ tổng với bảng ngày
+        // BD-01: add the "not in a class" row to the whole-school report so its totals match the daily board
         if (isFullSchoolView)
         {
             var unassignedRegs = regWithPrimaryClass
@@ -2174,10 +1894,7 @@ public class LunchService : ILunchService
                     Grade = 0,
                     InitialRegistered = unassignedRegs.Count,
                     CancelledCount = unassignedRegs.Count(r => !r.IsActive),
-                    ActualCount = unassignedRegs.Count(r => r.IsActive),
-                    StandardCount = unassignedRegs.Count(r => r.IsActive && r.MealType == MealType.StandardLunch),
-                    VegetarianCount = unassignedRegs.Count(r => r.IsActive && r.MealType == MealType.VegetarianLunch),
-                    SpecialDietCount = unassignedRegs.Count(r => r.IsActive && r.MealType == MealType.SpecialDiet)
+                    ActualCount = unassignedRegs.Count(r => r.IsActive)
                 });
             }
         }
@@ -2190,9 +1907,6 @@ public class LunchService : ILunchService
             TotalInitialRegistered = scopedRegs.Count,
             TotalCancelled = scopedRegs.Count(r => !r.IsActive),
             TotalActualMeals = scopedRegs.Count(r => r.IsActive),
-            TotalStandard = scopedRegs.Count(r => r.IsActive && r.MealType == MealType.StandardLunch),
-            TotalVegetarian = scopedRegs.Count(r => r.IsActive && r.MealType == MealType.VegetarianLunch),
-            TotalSpecialDiet = scopedRegs.Count(r => r.IsActive && r.MealType == MealType.SpecialDiet),
             ClassSummaries = summaries
         });
     }

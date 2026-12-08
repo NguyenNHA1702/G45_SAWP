@@ -11,8 +11,6 @@ public class DishConfiguration : IEntityTypeConfiguration<Dish>
         builder.HasKey(d => d.Id);
         builder.Property(d => d.Name).IsRequired().HasMaxLength(120);
         builder.HasIndex(d => d.Name).IsUnique();
-        builder.Property(d => d.SuitableMealTypes).IsRequired().HasMaxLength(100);
-        builder.Property(d => d.AllergenTags).HasMaxLength(200);
     }
 }
 
@@ -37,7 +35,7 @@ public class WeeklyMenuTemplateItemConfiguration : IEntityTypeConfiguration<Week
     public void Configure(EntityTypeBuilder<WeeklyMenuTemplateItem> builder)
     {
         builder.HasKey(i => i.Id);
-        builder.HasIndex(i => new { i.TemplateId, i.DayOfWeek, i.MealType, i.DishId }).IsUnique();
+        builder.HasIndex(i => new { i.TemplateId, i.DayOfWeek, i.DishId }).IsUnique();
 
         builder.HasOne(i => i.Template)
             .WithMany(t => t.Items)
@@ -56,7 +54,7 @@ public class LunchServiceDayDishConfiguration : IEntityTypeConfiguration<LunchSe
     public void Configure(EntityTypeBuilder<LunchServiceDayDish> builder)
     {
         builder.HasKey(sdd => sdd.Id);
-        builder.HasIndex(sdd => new { sdd.LunchServiceDayId, sdd.MealType, sdd.DishId }).IsUnique();
+        builder.HasIndex(sdd => new { sdd.LunchServiceDayId, sdd.DishId }).IsUnique();
 
         builder.HasOne(sdd => sdd.LunchServiceDay)
             .WithMany(ls => ls.Dishes)
@@ -67,26 +65,5 @@ public class LunchServiceDayDishConfiguration : IEntityTypeConfiguration<LunchSe
             .WithMany(d => d.ServiceDayDishes)
             .HasForeignKey(sdd => sdd.DishId)
             .OnDelete(DeleteBehavior.Restrict);
-    }
-}
-
-public class StudentMealProfileConfiguration : IEntityTypeConfiguration<StudentMealProfile>
-{
-    public void Configure(EntityTypeBuilder<StudentMealProfile> builder)
-    {
-        builder.HasKey(p => p.Id);
-        builder.HasIndex(p => p.StudentId).IsUnique();
-        builder.Property(p => p.AllergenTags).HasMaxLength(200);
-        builder.Property(p => p.AllergyNotes).HasMaxLength(250);
-
-        builder.HasOne(p => p.Student)
-            .WithOne()
-            .HasForeignKey<StudentMealProfile>(p => p.StudentId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        builder.HasOne(p => p.UpdatedByUser)
-            .WithMany()
-            .HasForeignKey(p => p.UpdatedByUserId)
-            .OnDelete(DeleteBehavior.SetNull);
     }
 }

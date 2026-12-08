@@ -43,7 +43,7 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<Student> { new() { Id = 1, FullName = "Em A" } });
         SetupRepository(new List<LunchServiceDay>());
         SetupRepository(new List<LunchRegistration>());
-        var request = new LunchRegistrationDto { StudentId = 1, Date = targetDate, MealType = MealType.StandardLunch };
+        var request = new LunchRegistrationDto { StudentId = 1, Date = targetDate };
 
         // Act
         var result = await _service.RegisterLunchAsync(request);
@@ -59,7 +59,7 @@ public class LunchServiceTests : TestBase
     {
         // Arrange
         SetupRepository(new List<Student>());
-        var request = new LunchRegistrationDto { StudentId = 999, Date = new DateTime(2026, 10, 29), MealType = MealType.StandardLunch };
+        var request = new LunchRegistrationDto { StudentId = 999, Date = new DateTime(2026, 10, 29) };
 
         // Act
         var result = await _service.RegisterLunchAsync(request);
@@ -318,7 +318,6 @@ public class LunchServiceTests : TestBase
         {
             StudentId = 1,
             Dates = new List<DateTime> { new(2026, 10, 29), new(2026, 10, 30) },
-            MealType = MealType.StandardLunch
         };
 
         // Act
@@ -591,9 +590,9 @@ public class LunchServiceTests : TestBase
         var date = new DateTime(2026, 10, 28);
         SetupRepository(new List<LunchRegistration>
         {
-            new() { StudentId = 1, Date = date, MealType = MealType.StandardLunch, IsActive = true },
-            new() { StudentId = 2, Date = date, MealType = MealType.VegetarianLunch, IsActive = true },
-            new() { StudentId = 3, Date = date, MealType = MealType.SpecialDiet, IsActive = true }
+            new() { StudentId = 1, Date = date, IsActive = true },
+            new() { StudentId = 2, Date = date, IsActive = true },
+            new() { StudentId = 3, Date = date, IsActive = true }
         });
 
         // Act
@@ -885,8 +884,8 @@ public class LunchServiceTests : TestBase
         LunchRepoMock.Setup(l => l.GetHeadcountRowsAsync(today, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<HeadcountRow>
             {
-                new(1, 1, "1A", MealType.StandardLunch, true, null),
-                new(2, 1, "1A", MealType.StandardLunch, false, LunchCancellationSource.Attendance)
+                new(1, 1, "1A", true, null),
+                new(2, 1, "1A", false, LunchCancellationSource.Attendance)
             });
         AttendanceRepoMock.Setup(a => a.GetSubmittedClassIdsAsync(It.IsAny<IEnumerable<int>>(), today, AttendanceSession.Morning, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new HashSet<int> { 1 });
@@ -921,55 +920,6 @@ public class LunchServiceTests : TestBase
     }
 
     // ==================== 68. Class Boarding Roster & Allergy Warning (TC_BDS_35) ====================
-
-    [Fact]
-    public async Task GetDailyMealBoard_ForClass1A_IncludesAllergyWarningForHS001()
-    {
-        // Arrange
-        var targetDate = new DateTime(2026, 11, 16);
-        var class1A = new Class { Id = 1, ClassName = "1A", Grade = 1, HomeroomTeacherId = 50, Status = "Active" };
-        var hs001 = new Student
-        {
-            Id = 1,
-            StudentCode = "HS001",
-            FullName = "Trần Gia Bảo",
-            Status = "Active",
-            SpecialNeedsNotes = "Dị ứng hải sản (tôm, cua, sò)",
-            ClassAssignments = new List<ClassAssignment>
-            {
-                new() { StudentId = 1, ClassId = 1, Class = class1A, IsActive = true }
-            }
-        };
-
-        SetupRepository(new List<LunchServiceDay>());
-        SetupRepository(new List<StaffProfile> { new() { Id = 50, UserId = 200 } });
-        SetupRepository(new List<Class> { class1A });
-        SetupRepository(new List<Student> { hs001 });
-        SetupRepository(new List<LunchRegistration>
-        {
-            new()
-            {
-                Id = 1,
-                StudentId = 1,
-                Student = hs001,
-                Date = targetDate,
-                MealType = MealType.SpecialDiet,
-                IsActive = true,
-                Remarks = "Cơm mềm dẻo | Ghi chú: Dị ứng hải sản (tôm, cua, sò)"
-            }
-        });
-        SetupRepository(new List<LeaveRequest>());
-        SetupRepository(new List<AttendanceRecord>());
-
-        // Act
-        var result = await _service.GetDailyMealBoardAsync(targetDate, 200, new[] { UserRoles.Teacher });
-
-        // Assert
-        result.Success.Should().BeTrue();
-        result.Data!.StudentMeals.Should().ContainSingle(m => m.StudentCode == "HS001");
-        var item = result.Data.StudentMeals.First(m => m.StudentCode == "HS001");
-        item.AllergyWarning.Should().Contain("Dị ứng hải sản");
-    }
 
     [Fact]
     public async Task RestoreMealAfterCutoff_TeacherBlocked_ServiceStaffAllowedWithReason()
@@ -1063,34 +1013,6 @@ public class LunchServiceTests : TestBase
     }
 
     [Fact]
-    public async Task RestoreMealForStudent_PreservesOriginalAllergyRemarks()
-    {
-        // Arrange
-        var today = new DateTime(2026, 10, 28);
-        _clockMock.Setup(c => c.Now).Returns(today.AddHours(7).AddMinutes(50));
-        SetupRepository(new List<LunchServiceDay>());
-        var reg = new LunchRegistration
-        {
-            Id = 10,
-            StudentId = 1,
-            Date = today,
-            IsActive = false,
-            Remarks = "Dị ứng tôm cua",
-            Student = new Student { Id = 1, FullName = "Trần Gia Bảo" }
-        };
-        SetupRepository(new List<LunchRegistration> { reg });
-
-        // Act
-        var res = await _service.RestoreMealForStudentAsync(1, today, "Học sinh đi học lại", 5, new[] { UserRoles.ServiceStaff });
-
-        // Assert
-        res.Success.Should().BeTrue();
-        reg.IsActive.Should().BeTrue();
-        reg.Remarks.Should().Contain("Dị ứng tôm cua");
-        reg.Remarks.Should().Contain("Khôi phục suất ăn");
-    }
-
-    [Fact]
     public async Task UpsertAndLockDailyMeal_BlocksLockedDayModifications()
     {
         // Arrange
@@ -1147,8 +1069,8 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<SchoolCalendarDay>());
         SetupRepository(new List<LunchRegistration>
         {
-            new() { Id = 1, StudentId = 1, Student = student, Date = day, MealType = MealType.StandardLunch, IsActive = true, IsWaitlisted = false },
-            new() { Id = 2, StudentId = 1, Student = student, Date = day.AddDays(1), MealType = MealType.StandardLunch, IsActive = false, IsWaitlisted = true }
+            new() { Id = 1, StudentId = 1, Student = student, Date = day, IsActive = true, IsWaitlisted = false },
+            new() { Id = 2, StudentId = 1, Student = student, Date = day.AddDays(1), IsActive = false, IsWaitlisted = true }
         });
 
         // Act
@@ -1238,7 +1160,6 @@ public class LunchServiceTests : TestBase
         {
             StudentId = 1,
             Dates = new List<DateTime> { targetDate },
-            MealType = MealType.StandardLunch
         });
 
         res.Success.Should().BeFalse();
@@ -1247,45 +1168,10 @@ public class LunchServiceTests : TestBase
     }
 
     [Fact]
-    public async Task DB_RegisterOrUpdateSpecialDiet_WithoutRemarks_FailsWithMSG01()
-    {
-        var targetDate = new DateTime(2026, 10, 29);
-
-        var regRes = await _service.RegisterLunchBatchAsync(5, new[] { UserRoles.ServiceStaff }, new BatchLunchRegistrationRequestDto
-        {
-            StudentId = 1,
-            Dates = new List<DateTime> { targetDate },
-            MealType = MealType.SpecialDiet,
-            Remarks = "   "
-        });
-
-        var updRes = await _service.UpdateRegistrationMealTypeAsync(5, new[] { UserRoles.ServiceStaff }, new UpdateLunchRegistrationMealTypeDto
-        {
-            StudentId = 1,
-            Date = targetDate,
-            MealType = MealType.SpecialDiet,
-            Remarks = null
-        });
-
-        regRes.Success.Should().BeFalse();
-        regRes.Code.Should().Be(SystemMessages.MSG01.Code);
-        updRes.Success.Should().BeFalse();
-        updRes.Code.Should().Be(SystemMessages.MSG01.Code);
-    }
-
-    [Fact]
-    public async Task DC_RegisterOrConfigure_RemarksExceeds250Chars_FailsWithMSG01()
+    public async Task DC_ConfigureServiceDay_RemarksExceeds250Chars_FailsWithMSG01()
     {
         var longText = new string('A', 251);
         var targetDate = new DateTime(2026, 10, 29);
-
-        var regRes = await _service.RegisterLunchBatchAsync(5, new[] { UserRoles.ServiceStaff }, new BatchLunchRegistrationRequestDto
-        {
-            StudentId = 1,
-            Dates = new List<DateTime> { targetDate },
-            MealType = MealType.StandardLunch,
-            Remarks = longText
-        });
 
         var cfgRes = await _service.UpsertServiceDaysAsync(5, new UpsertLunchServiceDaysRequestDto
         {
@@ -1295,8 +1181,6 @@ public class LunchServiceTests : TestBase
             Remarks = longText
         });
 
-        regRes.Success.Should().BeFalse();
-        regRes.Code.Should().Be(SystemMessages.MSG01.Code);
         cfgRes.Success.Should().BeFalse();
         cfgRes.Code.Should().Be(SystemMessages.MSG01.Code);
     }
@@ -1312,7 +1196,6 @@ public class LunchServiceTests : TestBase
             Student = new Student { Id = 1, FullName = "Trần Gia Bảo" },
             Date = targetDate,
             IsActive = true,
-            MealType = MealType.StandardLunch
         };
         SetupRepository(new List<LunchServiceDay>());
         SetupRepository(new List<LunchRegistration> { reg });
@@ -1390,8 +1273,8 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<AttendanceRecord>());
         SetupRepository(new List<LunchRegistration>
         {
-            new() { Id = 1, StudentId = 1, Student = assignedStudent, Date = targetDate, MealType = MealType.StandardLunch, IsActive = true, IsWaitlisted = false },
-            new() { Id = 2, StudentId = 2, Student = unassignedStudent, Date = targetDate, MealType = MealType.VegetarianLunch, IsActive = true, IsWaitlisted = false }
+            new() { Id = 1, StudentId = 1, Student = assignedStudent, Date = targetDate, IsActive = true, IsWaitlisted = false },
+            new() { Id = 2, StudentId = 2, Student = unassignedStudent, Date = targetDate, IsActive = true, IsWaitlisted = false }
         });
 
         // Act
@@ -1510,24 +1393,23 @@ public class LunchServiceTests : TestBase
     }
 
     [Fact]
-    public async Task GetServiceDays_WithConfiguredDishes_PopulatesMenusAndRemarks()
+    public async Task GetServiceDays_WithConfiguredDishes_PopulatesDishesAndRemarks()
     {
         var day = new DateTime(2026, 10, 29);
         var serviceDay = new LunchServiceDay { Id = 1, Date = day, IsServing = true, CutoffTime = new TimeSpan(8, 15, 0) };
-        var dish = new Dish { Id = 10, Name = "Cơm sườn nướng", Category = DishCategory.MainDish, AllergenTags = "" };
+        var dish = new Dish { Id = 10, Name = "Cơm sườn nướng", Category = DishCategory.MainDish };
         SetupRepository(new List<LunchServiceDay> { serviceDay });
         SetupRepository(new List<SchoolCalendarDay>());
         SetupRepository(new List<LunchServiceDayDish>
         {
-            new() { Id = 1, LunchServiceDayId = 1, LunchServiceDay = serviceDay, MealType = MealType.StandardLunch, DishId = 10, Dish = dish, SortOrder = 1 }
+            new() { Id = 1, LunchServiceDayId = 1, LunchServiceDay = serviceDay, DishId = 10, Dish = dish, SortOrder = 1 }
         });
 
         var result = await _service.GetServiceDaysAsync(day, day);
 
         result.Success.Should().BeTrue();
         result.Data.Should().ContainSingle();
-        result.Data![0].Menus.Should().NotBeNull();
-        result.Data[0].Menus!.Standard.Should().ContainSingle(d => d.Name == "Cơm sườn nướng");
+        result.Data![0].Dishes.Should().ContainSingle(d => d.Name == "Cơm sườn nướng");
         result.Data[0].Remarks.Should().Be("Cơm sườn nướng");
     }
 
@@ -1566,7 +1448,7 @@ public class LunchServiceTests : TestBase
     }
 
     [Fact]
-    public async Task UpsertServiceDays_WithMenusByMealType_SetsDishesAndSummaryRemarks()
+    public async Task UpsertServiceDays_WithDishIds_SetsTheOneMenuAndSummaryRemarks()
     {
         var day = new DateTime(2026, 10, 29);
         SetupRepository(new List<LunchServiceDay>());
@@ -1582,21 +1464,17 @@ public class LunchServiceTests : TestBase
             Dates = new List<DateTime> { day },
             IsServing = true,
             CutoffTime = "08:15",
-            MenusByMealType = new Dictionary<MealType, List<int>>
-            {
-                [MealType.StandardLunch] = new() { 1 },
-                [MealType.VegetarianLunch] = new() { 2 }
-            }
+            DishIds = new List<int> { 1, 2 }
         });
 
         result.Success.Should().BeTrue();
-        result.Data![0].Menus!.Standard.Should().ContainSingle(d => d.Name == "Thịt kho trứng");
-        result.Data[0].Menus!.Vegetarian.Should().ContainSingle(d => d.Name == "Đậu hũ chiên sả");
-        result.Data[0].Remarks.Should().Be("Thịt kho trứng");
+        var dishNames = result.Data![0].Dishes.Select(d => d.Name).ToList();
+        dishNames.Should().Equal("Thịt kho trứng", "Đậu hũ chiên sả");
+        result.Data[0].Remarks.Should().Be("Thịt kho trứng, Đậu hũ chiên sả");
     }
 
     [Fact]
-    public async Task UpsertServiceDays_MenusByMealTypeWithMissingDish_FailsWithMSG01()
+    public async Task UpsertServiceDays_DishIdsWithMissingDish_FailsWithMSG01()
     {
         SetupRepository(new List<LunchServiceDay>());
         SetupRepository(new List<Dish>());
@@ -1606,7 +1484,7 @@ public class LunchServiceTests : TestBase
             Dates = new List<DateTime> { new(2026, 10, 29) },
             IsServing = true,
             CutoffTime = "08:15",
-            MenusByMealType = new Dictionary<MealType, List<int>> { [MealType.StandardLunch] = new() { 999 } }
+            DishIds = new List<int> { 999 }
         });
 
         result.Success.Should().BeFalse();
@@ -1625,26 +1503,6 @@ public class LunchServiceTests : TestBase
 
         result.Success.Should().BeTrue();
         result.Data!.Month.Should().Be("2026-10");
-    }
-
-    [Fact]
-    public async Task GetStudentSchedule_WithMenuAndAllergy_DetectsConflicts()
-    {
-        var day = new DateTime(2026, 10, 29);
-        SetupRepository(new List<Student> { new() { Id = 1, StudentCode = "HS001", FullName = "Em A", ClassAssignments = new List<ClassAssignment>() } });
-        SetupRepository(new List<StudentMealProfile> { new() { Id = 1, StudentId = 1, DefaultMealType = MealType.StandardLunch, AllergenTags = "seafood" } });
-        var serviceDay = new LunchServiceDay { Id = 1, Date = day, IsServing = true, CutoffTime = new TimeSpan(8, 15, 0) };
-        SetupRepository(new List<LunchServiceDay> { serviceDay });
-        SetupRepository(new List<LunchServiceDayDish>
-        {
-            new() { Id = 1, LunchServiceDayId = 1, LunchServiceDay = serviceDay, MealType = MealType.StandardLunch, DishId = 1, Dish = new Dish { Id = 1, Name = "Canh tôm", AllergenTags = "seafood" } }
-        });
-        SetupRepository(new List<LunchRegistration>());
-
-        var result = await _service.GetStudentScheduleAsync(1, "2026-10", 15, new[] { UserRoles.ServiceStaff });
-
-        result.Success.Should().BeTrue();
-        result.Data!.Days.Single(d => d.Date == day).AllergyConflicts.Should().ContainSingle(c => c.Contains("Canh tôm"));
     }
 
     [Fact]
@@ -1673,59 +1531,10 @@ public class LunchServiceTests : TestBase
         {
             StudentId = 1,
             Dates = new List<DateTime> { targetDate },
-            MealType = MealType.StandardLunch
         });
 
         res.Success.Should().BeTrue();
         res.Data!.RegisteredCount.Should().Be(1);
-    }
-
-    [Fact]
-    public async Task RegisterLunchBatch_ParentWithSpecialDietProfile_UsesProfileDefaultAndFallbackRemarks()
-    {
-        var targetDate = new DateTime(2026, 10, 29);
-        _clockMock.Setup(c => c.Now).Returns(new DateTime(2026, 10, 28, 7, 30, 0));
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Em A" } });
-        SetupRepository(new List<Guardian> { new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1 } } } });
-        SetupRepository(new List<StudentMealProfile> { new() { Id = 1, StudentId = 1, DefaultMealType = MealType.SpecialDiet, AllergenTags = "seafood", AllergyNotes = "Kiêng tôm cua" } });
-        SetupRepository(new List<LunchServiceDay>());
-        var regs = new List<LunchRegistration>();
-        SetupRepository(regs);
-        SetupRepository(new List<Notification>());
-
-        var res = await _service.RegisterLunchBatchAsync(20, new[] { UserRoles.Parent }, new BatchLunchRegistrationRequestDto
-        {
-            StudentId = 1,
-            Dates = new List<DateTime> { targetDate },
-            MealType = MealType.SpecialDiet,
-            Remarks = null
-        });
-
-        res.Success.Should().BeTrue();
-        regs.Should().ContainSingle();
-        regs[0].MealType.Should().Be(MealType.SpecialDiet);
-        regs[0].Remarks.Should().Be("Kiêng tôm cua");
-    }
-
-    [Fact]
-    public async Task RegisterLunchBatch_RemarksExact250Chars_Succeeds()
-    {
-        var targetDate = new DateTime(2026, 10, 29);
-        _clockMock.Setup(c => c.Now).Returns(new DateTime(2026, 10, 28, 7, 30, 0));
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Em A" } });
-        SetupRepository(new List<LunchServiceDay>());
-        SetupRepository(new List<LunchRegistration>());
-        SetupRepository(new List<Notification>());
-
-        var res = await _service.RegisterLunchBatchAsync(5, new[] { UserRoles.ServiceStaff }, new BatchLunchRegistrationRequestDto
-        {
-            StudentId = 1,
-            Dates = new List<DateTime> { targetDate },
-            MealType = MealType.StandardLunch,
-            Remarks = new string('R', 250)
-        });
-
-        res.Success.Should().BeTrue();
     }
 
     [Fact]
@@ -1785,18 +1594,16 @@ public class LunchServiceTests : TestBase
         var date = new DateTime(2026, 10, 28);
         SetupRepository(new List<LunchRegistration>
         {
-            new() { Id = 1, StudentId = 1, Date = date, MealType = MealType.StandardLunch, IsActive = true, IsWaitlisted = false },
-            new() { Id = 2, StudentId = 1, Date = date, MealType = MealType.VegetarianLunch, IsActive = true, IsWaitlisted = false },
-            new() { Id = 3, StudentId = 2, Date = date, MealType = MealType.StandardLunch, IsActive = false, IsWaitlisted = false },
-            new() { Id = 4, StudentId = 3, Date = date, MealType = MealType.SpecialDiet, IsActive = true, IsWaitlisted = true }
+            new() { Id = 1, StudentId = 1, Date = date, IsActive = true, IsWaitlisted = false },
+            new() { Id = 2, StudentId = 1, Date = date, IsActive = true, IsWaitlisted = false },
+            new() { Id = 3, StudentId = 2, Date = date, IsActive = false, IsWaitlisted = false },
+            new() { Id = 4, StudentId = 3, Date = date, IsActive = true, IsWaitlisted = true }
         });
 
         var res = await _service.GetDailyMealCountAsync(date);
 
         res.Success.Should().BeTrue();
         res.Data!.GrandTotal.Should().Be(1);
-        res.Data.TotalVegetarianMeals.Should().Be(1);
-        res.Data.TotalStandardMeals.Should().Be(0);
     }
 
     [Fact]
@@ -1843,7 +1650,7 @@ public class LunchServiceTests : TestBase
     }
 
     [Fact]
-    public async Task GetMealHeadcount_IncludesMealTypesAndLeaveDeduction_WhenLockedIsFinalized()
+    public async Task GetMealHeadcount_CountsMealsAndLeaveDeduction_WhenLockedIsFinalized()
     {
         var today = new DateTime(2026, 10, 28);
         _clockMock.Setup(c => c.Today).Returns(today);
@@ -1852,10 +1659,10 @@ public class LunchServiceTests : TestBase
         LunchRepoMock.Setup(l => l.GetHeadcountRowsAsync(today, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<HeadcountRow>
             {
-                new(1, 1, "1A", MealType.StandardLunch, true, null),
-                new(2, 1, "1A", MealType.VegetarianLunch, true, null),
-                new(3, 2, "1B", MealType.SpecialDiet, true, null),
-                new(4, 2, "1B", MealType.StandardLunch, false, LunchCancellationSource.Leave)
+                new(1, 1, "1A", true, null),
+                new(2, 1, "1A", true, null),
+                new(3, 2, "1B", true, null),
+                new(4, 2, "1B", false, LunchCancellationSource.Leave)
             });
         AttendanceRepoMock.Setup(a => a.GetSubmittedClassIdsAsync(It.IsAny<IEnumerable<int>>(), today, AttendanceSession.Morning, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new HashSet<int> { 1 });
@@ -1865,9 +1672,6 @@ public class LunchServiceTests : TestBase
         res.Success.Should().BeTrue();
         res.Data!.IsFinalized.Should().BeTrue();
         res.Data.TotalMeals.Should().Be(3);
-        res.Data.StandardLunch.Should().Be(1);
-        res.Data.VegetarianLunch.Should().Be(1);
-        res.Data.SpecialDiet.Should().Be(1);
         res.Data.DeductedByLeave.Should().Be(1);
         res.Data.Classes.Should().HaveCount(2);
     }
@@ -1925,144 +1729,6 @@ public class LunchServiceTests : TestBase
         res.Code.Should().Be(SystemMessages.MSG09.Code);
     }
 
-    // ==================== 71. UpdateRegistrationMealTypeAsync (N/A/B) ====================
-
-    [Fact]
-    public async Task UpdateRegistrationMealType_ServiceStaffUpdatesToVegetarian_SucceedsAndLogsAudit()
-    {
-        var today = new DateTime(2026, 10, 28);
-        var reg = new LunchRegistration { Id = 12, StudentId = 1, Date = today, MealType = MealType.StandardLunch, IsActive = true };
-        SetupRepository(new List<LunchRegistration> { reg });
-        SetupRepository(new List<LunchServiceDay> { new() { Id = 1, Date = today, IsServing = true, IsLocked = false } });
-
-        var res = await _service.UpdateRegistrationMealTypeAsync(15, new[] { UserRoles.ServiceStaff }, new UpdateLunchRegistrationMealTypeDto
-        {
-            StudentId = 1,
-            Date = today,
-            MealType = MealType.VegetarianLunch,
-            Remarks = "Ăn chay ngày rằm"
-        });
-
-        res.Success.Should().BeTrue();
-        reg.MealType.Should().Be(MealType.VegetarianLunch);
-        reg.Remarks.Should().Be("Ăn chay ngày rằm");
-        AuditServiceMock.Verify(a => a.LogActionAsync(15, AuditActions.LunchRegistrationUpdateMealType, nameof(LunchRegistration), "12", It.IsAny<object?>(), It.IsAny<object?>(), null, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task UpdateRegistrationMealType_TeacherForbidden_FailsWithMSG10()
-    {
-        var res = await _service.UpdateRegistrationMealTypeAsync(30, new[] { UserRoles.Teacher }, new UpdateLunchRegistrationMealTypeDto
-        {
-            StudentId = 1,
-            Date = new DateTime(2026, 10, 28),
-            MealType = MealType.VegetarianLunch
-        });
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG10.Code);
-    }
-
-    [Fact]
-    public async Task UpdateRegistrationMealType_InvalidStudentId_FailsWithMSG01()
-    {
-        var res = await _service.UpdateRegistrationMealTypeAsync(15, new[] { UserRoles.ServiceStaff }, new UpdateLunchRegistrationMealTypeDto
-        {
-            StudentId = 0,
-            Date = new DateTime(2026, 10, 28),
-            MealType = MealType.StandardLunch
-        });
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG01.Code);
-    }
-
-    [Fact]
-    public async Task UpdateRegistrationMealType_RemarksBoundary250And251Chars()
-    {
-        var today = new DateTime(2026, 10, 28);
-        var reg = new LunchRegistration { Id = 12, StudentId = 1, Date = today, MealType = MealType.StandardLunch, IsActive = true };
-        SetupRepository(new List<LunchRegistration> { reg });
-        SetupRepository(new List<LunchServiceDay>());
-
-        var overRes = await _service.UpdateRegistrationMealTypeAsync(15, new[] { UserRoles.ServiceStaff }, new UpdateLunchRegistrationMealTypeDto
-        {
-            StudentId = 1,
-            Date = today,
-            MealType = MealType.StandardLunch,
-            Remarks = new string('X', 251)
-        });
-        var exactRes = await _service.UpdateRegistrationMealTypeAsync(15, new[] { UserRoles.ServiceStaff }, new UpdateLunchRegistrationMealTypeDto
-        {
-            StudentId = 1,
-            Date = today,
-            MealType = MealType.StandardLunch,
-            Remarks = new string('X', 250)
-        });
-
-        overRes.Success.Should().BeFalse();
-        overRes.Code.Should().Be(SystemMessages.MSG01.Code);
-        exactRes.Success.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task UpdateRegistrationMealType_SpecialDietWithConflictingSpecialMenuAndNoRemarks_FailsWithMSG01()
-    {
-        var today = new DateTime(2026, 10, 28);
-        var serviceDay = new LunchServiceDay { Id = 1, Date = today, IsServing = true };
-        SetupRepository(new List<LunchServiceDay> { serviceDay });
-        SetupRepository(new List<LunchServiceDayDish>
-        {
-            new() { Id = 1, LunchServiceDayId = 1, LunchServiceDay = serviceDay, MealType = MealType.SpecialDiet, DishId = 5, Dish = new Dish { Id = 5, Name = "Cháo tôm", AllergenTags = "seafood" } }
-        });
-        SetupRepository(new List<StudentMealProfile> { new() { Id = 1, StudentId = 1, AllergenTags = "seafood" } });
-
-        var res = await _service.UpdateRegistrationMealTypeAsync(15, new[] { UserRoles.ServiceStaff }, new UpdateLunchRegistrationMealTypeDto
-        {
-            StudentId = 1,
-            Date = today,
-            MealType = MealType.SpecialDiet,
-            Remarks = null
-        });
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG01.Code);
-    }
-
-    [Fact]
-    public async Task UpdateRegistrationMealType_NoActiveRegistration_Fails()
-    {
-        var today = new DateTime(2026, 10, 28);
-        SetupRepository(new List<LunchRegistration> { new() { Id = 12, StudentId = 1, Date = today, IsActive = false } });
-
-        var res = await _service.UpdateRegistrationMealTypeAsync(15, new[] { UserRoles.ServiceStaff }, new UpdateLunchRegistrationMealTypeDto
-        {
-            StudentId = 1,
-            Date = today,
-            MealType = MealType.VegetarianLunch
-        });
-
-        res.Success.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task UpdateRegistrationMealType_LockedDay_FailsWithMSG27()
-    {
-        var today = new DateTime(2026, 10, 28);
-        SetupRepository(new List<LunchRegistration> { new() { Id = 12, StudentId = 1, Date = today, IsActive = true } });
-        SetupRepository(new List<LunchServiceDay> { new() { Id = 1, Date = today, IsServing = true, IsLocked = true } });
-
-        var res = await _service.UpdateRegistrationMealTypeAsync(15, new[] { UserRoles.ServiceStaff }, new UpdateLunchRegistrationMealTypeDto
-        {
-            StudentId = 1,
-            Date = today,
-            MealType = MealType.VegetarianLunch
-        });
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG27.Code);
-    }
-
     // ==================== 72. GetPeriodReportAsync (N/A/B) ====================
 
     [Fact]
@@ -2078,8 +1744,8 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<SchoolCalendarDay>());
         SetupRepository(new List<LunchRegistration>
         {
-            new() { Id = 1, StudentId = 1, Date = day, MealType = MealType.StandardLunch, IsActive = true, Student = new Student { Id = 1, ClassAssignments = new List<ClassAssignment> { new() { ClassId = 1, IsActive = true } } } },
-            new() { Id = 2, StudentId = 2, Date = day, MealType = MealType.VegetarianLunch, IsActive = true, Student = new Student { Id = 2, ClassAssignments = new List<ClassAssignment> { new() { ClassId = 2, IsActive = true } } } }
+            new() { Id = 1, StudentId = 1, Date = day, IsActive = true, Student = new Student { Id = 1, ClassAssignments = new List<ClassAssignment> { new() { ClassId = 1, IsActive = true } } } },
+            new() { Id = 2, StudentId = 2, Date = day, IsActive = true, Student = new Student { Id = 2, ClassAssignments = new List<ClassAssignment> { new() { ClassId = 2, IsActive = true } } } }
         });
 
         var res = await _service.GetPeriodReportAsync(day, day, null, 30, new[] { UserRoles.Teacher });
@@ -2119,15 +1785,14 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<SchoolCalendarDay>());
         SetupRepository(new List<LunchRegistration>
         {
-            new() { Id = 1, StudentId = 1, Date = day, MealType = MealType.SpecialDiet, IsActive = true, Student = new Student { Id = 1, ClassAssignments = new List<ClassAssignment> { new() { ClassId = 1, IsActive = true } } } },
-            new() { Id = 2, StudentId = 2, Date = day, MealType = MealType.StandardLunch, IsActive = true, Student = new Student { Id = 2, ClassAssignments = new List<ClassAssignment> { new() { ClassId = 2, IsActive = true } } } }
+            new() { Id = 1, StudentId = 1, Date = day, IsActive = true, Student = new Student { Id = 1, ClassAssignments = new List<ClassAssignment> { new() { ClassId = 1, IsActive = true } } } },
+            new() { Id = 2, StudentId = 2, Date = day, IsActive = true, Student = new Student { Id = 2, ClassAssignments = new List<ClassAssignment> { new() { ClassId = 2, IsActive = true } } } }
         });
 
         var res = await _service.GetPeriodReportAsync(day, day, classId: 1, 15, new[] { UserRoles.ServiceStaff });
 
         res.Success.Should().BeTrue();
         res.Data!.ClassSummaries.Should().ContainSingle(c => c.ClassId == 1);
-        res.Data.TotalSpecialDiet.Should().Be(1);
         res.Data.TotalActualMeals.Should().Be(1);
     }
 
@@ -2184,7 +1849,7 @@ public class LunchServiceTests : TestBase
     }
 
     [Fact]
-    public async Task RegisterLunchBatch_Parent_SelectsMealType_SavesSelectedMealTypeAndNotifiesHomeroomTeacher()
+    public async Task RegisterLunchBatch_Parent_SavesOneStandardMealAndNotifiesHomeroomTeacher()
     {
         var targetDate = new DateTime(2026, 10, 29);
         _clockMock.Setup(c => c.Now).Returns(new DateTime(2026, 10, 29, 7, 30, 0));
@@ -2220,11 +1885,10 @@ public class LunchServiceTests : TestBase
         {
             StudentId = 1,
             Dates = new List<DateTime> { targetDate },
-            MealType = MealType.VegetarianLunch
         });
 
         res.Success.Should().BeTrue();
-        regs.Should().ContainSingle(r => r.MealType == MealType.VegetarianLunch && r.IsActive);
+        regs.Should().ContainSingle(r => r.IsActive && r.Remarks == null);
         notifications.Should().Contain(n => n.UserId == 20 && n.Content.Contains("08h15"));
         notifications.Should().Contain(n => n.UserId == 88 && n.LinkUrl!.Contains("/teacher/boarding?date=2026-10-29"));
     }
@@ -2311,68 +1975,6 @@ public class LunchServiceTests : TestBase
     }
 
     [Fact]
-    public async Task UpdateRegistrationMealType_ParentBeforeCutoff_Succeeds_AndAfterCutoff_FailsWithMSG27()
-    {
-        var day = new DateTime(2026, 11, 30);
-        SetupRepository(new List<Guardian>
-        {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
-        });
-        var regs = new List<LunchRegistration>
-        {
-            new() { Id = 10, StudentId = 1, Date = day, MealType = MealType.StandardLunch, IsActive = true }
-        };
-        SetupRepository(regs);
-        SetupRepository(new List<LunchServiceDay>());
-        SetupRepository(new List<SchoolCalendarDay>());
-
-        // Trước hạn chốt 08:15 -> thành công
-        _clockMock.Setup(c => c.Now).Returns(new DateTime(2026, 11, 30, 7, 45, 0));
-        var beforeRes = await _service.UpdateRegistrationMealTypeAsync(20, new[] { UserRoles.Parent }, new UpdateLunchRegistrationMealTypeDto
-        {
-            StudentId = 1,
-            Date = day,
-            MealType = MealType.VegetarianLunch
-        });
-
-        beforeRes.Success.Should().BeTrue();
-        regs[0].MealType.Should().Be(MealType.VegetarianLunch);
-
-        // Sau hạn chốt 08:15 -> bị chặn MSG27
-        _clockMock.Setup(c => c.Now).Returns(new DateTime(2026, 11, 30, 8, 20, 0));
-        var afterRes = await _service.UpdateRegistrationMealTypeAsync(20, new[] { UserRoles.Parent }, new UpdateLunchRegistrationMealTypeDto
-        {
-            StudentId = 1,
-            Date = day,
-            MealType = MealType.StandardLunch
-        });
-
-        afterRes.Success.Should().BeFalse();
-        afterRes.Code.Should().Be(SystemMessages.MSG27.Code);
-    }
-
-    [Fact]
-    public async Task UpdateRegistrationMealType_UnlinkedParent_FailsWithMSG10()
-    {
-        var day = new DateTime(2026, 11, 30);
-        _clockMock.Setup(c => c.Now).Returns(new DateTime(2026, 11, 30, 7, 30, 0));
-        SetupRepository(new List<Guardian>
-        {
-            new() { Id = 1, UserId = 20, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1, GuardianId = 1 } } }
-        });
-
-        var res = await _service.UpdateRegistrationMealTypeAsync(99, new[] { UserRoles.Parent }, new UpdateLunchRegistrationMealTypeDto
-        {
-            StudentId = 1,
-            Date = day,
-            MealType = MealType.VegetarianLunch
-        });
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG10.Code);
-    }
-
-    [Fact]
     public async Task N05_RegisterLunchBatch_Year2099_FailsWithMSG01()
     {
         _clockMock.Setup(c => c.Today).Returns(new DateTime(2026, 11, 28));
@@ -2391,7 +1993,6 @@ public class LunchServiceTests : TestBase
         {
             StudentId = 1,
             Dates = new List<DateTime> { new DateTime(2099, 1, 5) },
-            MealType = MealType.StandardLunch
         });
 
         res.Success.Should().BeFalse();
@@ -2514,7 +2115,6 @@ public class LunchServiceTests : TestBase
         {
             StudentId = 1,
             Dates = new List<DateTime> { new DateTime(2026, 11, 3) },
-            MealType = MealType.StandardLunch
         });
 
         res.Success.Should().BeFalse();
@@ -2623,5 +2223,92 @@ public class LunchServiceTests : TestBase
         }, 15);
         htmlLock.Success.Should().BeFalse();
         htmlLock.Code.Should().Be(SystemMessages.MSG01.Code);
+    }
+
+    // ==================== OVR-14: one standard lunch ====================
+
+    // Parts of a property name that belong to the removed meal types, diets, allergy checks and student notes.
+    // Every registered student gets the same lunch; the lunch screens show no diet or allergy data (OVR-14).
+    private static readonly string[] RemovedLunchFieldNameParts =
+    {
+        "MealType",     // e.g. MealType, SuitableMealTypes
+        "Vegetarian",   // e.g. VegetarianCount
+        "SpecialDiet",  // e.g. SpecialDietCount
+        "Allerg",       // e.g. AllergenTags, AllergyWarning, AllergyNotes
+        "Conflict",     // e.g. AllergyConflicts
+        "MealProfile",  // e.g. MealProfile
+        "SpecialNeeds"  // the special-support note stays on the student record only
+    };
+
+    [Theory]
+    [InlineData(typeof(DailyMealBoardDto))]
+    [InlineData(typeof(StudentMealOperationItemDto))]
+    [InlineData(typeof(ClassMealSummaryDto))]
+    [InlineData(typeof(DailyMealCountReportDto))]
+    [InlineData(typeof(MealHeadcountDto))]
+    [InlineData(typeof(ClassHeadcountDto))]
+    [InlineData(typeof(LunchPeriodReportDto))]
+    [InlineData(typeof(LunchServiceDayConfigDto))]
+    [InlineData(typeof(StudentLunchDayDto))]
+    [InlineData(typeof(StudentLunchScheduleDto))]
+    [InlineData(typeof(LunchRegistrationDto))]
+    [InlineData(typeof(BatchLunchRegistrationRequestDto))]
+    [InlineData(typeof(UpsertLunchServiceDaysRequestDto))]
+    [InlineData(typeof(DishDto))]
+    [InlineData(typeof(UpsertDishRequestDto))]
+    [InlineData(typeof(LunchStatusTodayDto))]
+    [InlineData(typeof(StudentLunchHistoryItemDto))]
+    public void OVR14_LunchDtos_HaveNoMealTypeDietAllergyOrNoteFields(Type dtoType)
+    {
+        var offendingNames = new List<string>();
+        foreach (var property in dtoType.GetProperties())
+        {
+            foreach (var removedPart in RemovedLunchFieldNameParts)
+            {
+                if (property.Name.Contains(removedPart, StringComparison.OrdinalIgnoreCase))
+                {
+                    offendingNames.Add(property.Name);
+                }
+            }
+        }
+
+        offendingNames.Should().BeEmpty($"{dtoType.Name} must not carry meal types, diets, allergies or student notes");
+    }
+
+    [Fact]
+    public async Task OVR14_GetDailyMealBoard_ListsTheOneMenuAndOneCountPerClass()
+    {
+        var today = new DateTime(2026, 10, 28);
+        _clockMock.Setup(c => c.Today).Returns(today);
+        _clockMock.Setup(c => c.Now).Returns(today.AddHours(9));
+        var dish = new Dish { Id = 7, Name = "Canh bí đỏ", Category = DishCategory.Soup, IsActive = true };
+        var serviceDay = new LunchServiceDay { Id = 1, Date = today, IsServing = true, CutoffTime = new TimeSpan(8, 15, 0) };
+        SetupRepository(new List<LunchServiceDay> { serviceDay });
+        SetupRepository(new List<LunchServiceDayDish>
+        {
+            new() { Id = 1, LunchServiceDayId = 1, LunchServiceDay = serviceDay, DishId = 7, Dish = dish, SortOrder = 1 }
+        });
+        SetupRepository(new List<SchoolCalendarDay>());
+        SetupRepository(new List<SchoolYear> { new() { Id = 1, IsActive = true } });
+        var classA = new Class { Id = 1, ClassName = "1A", Grade = 1, SchoolYearId = 1, Status = "Active" };
+        SetupRepository(new List<Class> { classA });
+        var firstStudent = new Student { Id = 1, StudentCode = "HS001", FullName = "Nguyễn An", ClassAssignments = new List<ClassAssignment> { new() { ClassId = 1, Class = classA, IsActive = true } } };
+        var secondStudent = new Student { Id = 2, StudentCode = "HS002", FullName = "Trần Bình", ClassAssignments = new List<ClassAssignment> { new() { ClassId = 1, Class = classA, IsActive = true } } };
+        SetupRepository(new List<LunchRegistration>
+        {
+            new() { Id = 1, StudentId = 1, Student = firstStudent, Date = today, IsActive = true },
+            new() { Id = 2, StudentId = 2, Student = secondStudent, Date = today, IsActive = false, CancellationSource = LunchCancellationSource.Attendance }
+        });
+        SetupRepository(new List<AuditLog>());
+        SetupRepository(new List<AttendanceRecord>());
+
+        var res = await _service.GetDailyMealBoardAsync(today, 5, new[] { UserRoles.ServiceStaff });
+
+        res.Success.Should().BeTrue();
+        res.Data!.Dishes.Should().ContainSingle(d => d.Name == "Canh bí đỏ");
+        res.Data.TotalActiveToCook.Should().Be(1);
+        var classRow = res.Data.ClassBreakdowns.Should().ContainSingle(c => c.ClassId == 1).Subject;
+        classRow.InitialRegistered.Should().Be(2);
+        classRow.ActualCount.Should().Be(1);
     }
 }

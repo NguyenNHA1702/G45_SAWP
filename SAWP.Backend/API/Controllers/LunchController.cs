@@ -87,19 +87,6 @@ public class LunchController : BaseApiController
     }
 
     /// <summary>
-    /// UC-29 A1 / UC-34: Phụ huynh đổi chế độ ăn từng ngày trước hạn chốt (08h15) hoặc Nhân viên bán trú cập nhật phương án xử lý bếp trước khi khóa sổ
-    /// </summary>
-    [HttpPut("registration")]
-    [Authorize(Roles = "Parent,ServiceStaff")]
-    public async Task<IActionResult> UpdateRegistrationMealType([FromBody] UpdateLunchRegistrationMealTypeDto request, CancellationToken ct)
-    {
-        var userId = User.GetRequiredUserId();
-        var roles = User.GetRoles();
-        var result = await _lunchService.UpdateRegistrationMealTypeAsync(userId, roles, request, ct);
-        return ToActionResult(result);
-    }
-
-    /// <summary>
     /// Báo cáo tổng hợp suất ăn bán trú theo khoảng ngày / tháng
     /// </summary>
     [HttpGet("report")]

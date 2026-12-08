@@ -16,11 +16,8 @@ import type {
   NotifyLunchRegistrationWindowResult,
   RestoreMealPayload,
   StudentLunchSchedule,
-  StudentMealProfile,
-  UpdateLunchRegistrationMealTypePayload,
   UpsertDishPayload,
   UpsertLunchServiceDaysPayload,
-  UpsertStudentMealProfilePayload,
   UpsertWeeklyMenuTemplatePayload,
   WeeklyMenuTemplate,
 } from '../../types/lunch.types';
@@ -108,16 +105,6 @@ export const lunchApi = {
     };
   },
 
-  updateRegistrationMealType: async (payload: UpdateLunchRegistrationMealTypePayload): Promise<{ success: boolean; message: string }> => {
-    const res = await apiClient.put<{ success: boolean; data: boolean; message: string }>(
-      '/lunch/registration',
-      payload
-    );
-    return {
-      success: res.data.success,
-      message: res.data.message,
-    };
-  },
 
   getPeriodReport: async (from: string, to: string, classId?: number): Promise<LunchPeriodReport> => {
     const params: Record<string, string | number> = { from, to };
@@ -136,8 +123,8 @@ export const lunchApi = {
     return res.data;
   },
 
-  // ---- Thư viện món ăn ----
-  getDishes: async (params?: { category?: number; mealType?: number; search?: string; includeInactive?: boolean }): Promise<Dish[]> => {
+  // ---- Dish library ----
+  getDishes: async (params?: { category?: number; search?: string; includeInactive?: boolean }): Promise<Dish[]> => {
     const res = await apiClient.get<{ success: boolean; data: Dish[] }>('/lunch/dishes', { params });
     return res.data.data ?? [];
   },
@@ -188,20 +175,4 @@ export const lunchApi = {
     return { data: res.data.data, message: res.data.message };
   },
 
-  // ---- Hồ sơ chế độ ăn học sinh ----
-  getStudentMealProfile: async (studentId: number): Promise<StudentMealProfile> => {
-    const res = await apiClient.get<{ success: boolean; data: StudentMealProfile }>(`/lunch/students/${studentId}/meal-profile`);
-    return res.data.data;
-  },
-
-  upsertStudentMealProfile: async (
-    studentId: number,
-    payload: UpsertStudentMealProfilePayload
-  ): Promise<{ data: StudentMealProfile; message: string }> => {
-    const res = await apiClient.put<{ success: boolean; data: StudentMealProfile; message: string }>(
-      `/lunch/students/${studentId}/meal-profile`,
-      payload
-    );
-    return { data: res.data.data, message: res.data.message };
-  },
 };

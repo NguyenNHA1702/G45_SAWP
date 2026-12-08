@@ -3,7 +3,7 @@ using Core.Enums;
 
 namespace Core.Interfaces;
 
-public record HeadcountRow(int StudentId, int ClassId, string ClassName, MealType MealType, bool IsActive, LunchCancellationSource? Source);
+public record HeadcountRow(int StudentId, int ClassId, string ClassName, bool IsActive, LunchCancellationSource? Source);
 
 public interface ILunchRepository : IRepository<LunchRegistration>
 {

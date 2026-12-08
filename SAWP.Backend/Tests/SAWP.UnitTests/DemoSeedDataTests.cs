@@ -105,7 +105,7 @@ public class DemoSeedDataTests
             var att = string.Concat(Enumerable.Range(0, days.Count).SelectMany(d => new[] { 0, 1 }.Select(s => letter[_data.AttendanceStatus(n, d, s)])));
             lines.Add(string.Join("|", n, r.Code, r.FullName, r.BirthDate.ToString("yyyy-MM-dd"), r.Gender, r.Area, r.SpecialNeeds.ToString().ToLowerInvariant(),
                 r.GuardianName, r.GuardianPhone, r.GuardianEmail ?? "-", r.GuardianOccupation, r.GuardianAddress, r.Relationship, r.ClassName,
-                _data.LunchRegistered(n).ToString().ToLowerInvariant(), _data.LunchMeal(n), att));
+                _data.LunchRegistered(n).ToString().ToLowerInvariant(), att));
         }
         File.WriteAllLines(path, lines);
     }

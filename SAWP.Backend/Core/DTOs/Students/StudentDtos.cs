@@ -324,7 +324,6 @@ public class StudentLunchHistorySummaryDto
 public class StudentLunchHistoryItemDto
 {
     public DateTime Date { get; set; }
-    public string MealType { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public bool IsWaitlisted { get; set; }
     public string? CancellationSource { get; set; }
