@@ -180,10 +180,19 @@ public class ClassImporter : IClassImporter
         }
 
         var p = plan!;
-        if (p.ValidClassRows.Count == 0 && p.ValidStudentRows.Count == 0)
+        var refusedCount = p.Rows.Classes.Count(r => !r.IsValid) + p.Rows.Students.Count(r => !r.IsValid);
+        if (refusedCount > 0 || (p.ValidClassRows.Count == 0 && p.ValidStudentRows.Count == 0))
         {
-            // E3: no valid rows -> import nothing
-            return ApiResponse<ClassImportResultDto>.Fail(SystemMessages.MSG49, RowErrors(p));
+            // OVR-13 all or nothing (and E3 no valid rows): nothing is imported; the user fixes the file and imports it again
+            var summary = refusedCount > 0 ? ImportTexts.NothingImported(refusedCount) : SystemMessages.MSG49.Content;
+            return new ApiResponse<ClassImportResultDto>
+            {
+                Success = false,
+                Code = SystemMessages.MSG49.Code,
+                Message = summary,
+                Errors = new List<string> { summary }.Concat(RowErrors(p)).ToList(),
+                Data = new ClassImportResultDto { SkippedRows = refusedCount, Errors = RowErrors(p), Classes = p.Rows.Classes, Students = p.Rows.Students }
+            };
         }
 
         var year = p.Year;
@@ -193,7 +202,9 @@ public class ClassImporter : IClassImporter
         {
             SkippedRows = p.Rows.Classes.Count(r => !r.IsValid) + p.Rows.Students.Count(r => !r.IsValid),
             Errors = RowErrors(p),
-            Warnings = p.Warnings.ToList()
+            Warnings = p.Warnings.ToList(),
+            Classes = p.Rows.Classes,
+            Students = p.Rows.Students
         };
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
@@ -342,6 +353,21 @@ public class ClassImporter : IClassImporter
     #endregion
 
     #region Template
+
+    /// <summary>
+    /// A result file in the layout of the template (sheets "Classes" and "Students", same headers) with a "Kết quả" column:
+    /// the check result before confirming, the refused rows, or the import result. The importer ignores "Kết quả", so
+    /// the file can be fixed and imported again.
+    /// </summary>
+    public byte[] BuildResultWorkbook(ClassImportWorkbookDto rows)
+    {
+        static (string, string)[] Columns(params string[] headers) => headers.Select(h => (h, h)).ToArray();
+        return ImportResultWorkbook.BuildSheets(new (string, IReadOnlyList<(string Label, string Header)>, IEnumerable<ImportInvalidRowDto>)[]
+        {
+            (ClassesSheet, Columns(ClassNameHeader, GradeHeader, TeacherCodeHeader), rows.Classes),
+            (StudentsSheet, Columns(StudentCodeHeader, FullNameHeader, ClassNameHeader), rows.Students)
+        });
+    }
 
     public byte[] GenerateTemplate()
     {

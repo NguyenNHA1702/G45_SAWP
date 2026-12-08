@@ -71,7 +71,7 @@ public class StudentService : IStudentService
         {
             if (string.Equals(requestingUserRole, UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase))
             {
-                var isLinked = student.StudentGuardians.Any(sg => sg.Guardian.UserId == requestingUserId.Value);
+                var isLinked = student.StudentGuardians.Any(sg => ParentScope.IsManagedBy(sg, requestingUserId.Value)); // OVR-12
                 if (!isLinked)
                 {
                     return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG10);
@@ -1169,7 +1169,7 @@ public class StudentService : IStudentService
         {
             if (string.Equals(requestingUserRole, UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase))
             {
-                var isLinked = student.StudentGuardians.Any(sg => sg.Guardian.UserId == requestingUserId.Value);
+                var isLinked = student.StudentGuardians.Any(sg => ParentScope.IsManagedBy(sg, requestingUserId.Value)); // OVR-12
                 if (!isLinked) return ApiResponse<StudentHistoryDto>.Fail(SystemMessages.MSG10);
             }
             else if (string.Equals(requestingUserRole, UserRoles.Teacher.ToString(), StringComparison.OrdinalIgnoreCase))
@@ -1464,7 +1464,10 @@ public class StudentService : IStudentService
             StudentId = studentId,
             GuardianId = guardian.Id,
             Relationship = ToRelationship(relationship),
-            IsPrimaryContact = isPrimary
+            IsPrimaryContact = isPrimary,
+            // OVR-12 (BR-12): the next contact in calling order; the first guardian of a student manages the child
+            ContactOrder = links.Count == 0 ? 1 : links.Max(sg => sg.ContactOrder) + 1,
+            ManagesInApp = !links.Any(sg => sg.ManagesInApp)
         }, ct);
     }
 

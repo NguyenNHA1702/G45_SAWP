@@ -7,9 +7,10 @@ namespace Services.Implementations;
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
 
 /// <summary>
-/// Writes the refused rows of an import back into the import's own template (design B): the same columns with the
-/// values as typed, a last column "Kết quả" with every message of the row, and the cells a message names highlighted.
-/// The user fixes the cells and imports the file again; the importers ignore the "Kết quả" column. Nothing is stored.
+/// Writes import rows back into the import's own template (design B): the same columns with the values as typed, a last
+/// column "Kết quả" with every message of the row, and the cells a message names highlighted. Used for the refused rows
+/// before confirming (the user fixes the cells and imports the file again) and for every row with its result after
+/// confirming. The importers ignore the "Kết quả" column. Nothing is stored.
 /// </summary>
 public static class ImportResultWorkbook
 {
@@ -22,10 +23,29 @@ public static class ImportResultWorkbook
     /// <param name="sheetName">Worksheet name, the same as the import template's.</param>
     /// <param name="columns">The template columns in file order: the label used in messages and the header text.</param>
     /// <param name="rows">The refused rows: cell values in column order and the row's messages.</param>
-    public static byte[] Build(string sheetName, IReadOnlyList<(string Label, string Header)> columns, IEnumerable<ImportInvalidRowDto> rows)
+    public static byte[] Build(string sheetName, IReadOnlyList<(string Label, string Header)> columns, IEnumerable<ImportInvalidRowDto> rows) =>
+        BuildSheets(new[] { (sheetName, columns, rows) });
+
+    /// <summary>
+    /// The same for an import with several sheets (the class import: "Classes" and "Students"): one sheet per entry, in
+    /// order, each with its own columns and a "Kết quả" column.
+    /// </summary>
+    public static byte[] BuildSheets(
+        IEnumerable<(string SheetName, IReadOnlyList<(string Label, string Header)> Columns, IEnumerable<ImportInvalidRowDto> Rows)> sheets)
     {
         using var workbook = new XLWorkbook();
-        var ws = workbook.Worksheets.Add(sheetName);
+        foreach (var (sheetName, columns, rows) in sheets)
+        {
+            WriteSheet(workbook.Worksheets.Add(sheetName), columns, rows);
+        }
+
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        return stream.ToArray();
+    }
+
+    private static void WriteSheet(IXLWorksheet ws, IReadOnlyList<(string Label, string Header)> columns, IEnumerable<ImportInvalidRowDto> rows)
+    {
 
         for (var c = 0; c < columns.Count; c++)
         {
@@ -63,15 +83,12 @@ public static class ImportResultWorkbook
 
         ws.Columns(1, columns.Count).AdjustToContents();
         ws.Column(resultColumn).Width = 80;
-
-        using var stream = new MemoryStream();
-        workbook.SaveAs(stream);
-        return stream.ToArray();
     }
 
-    /// <summary>One line of the "Kết quả" cell: "Lỗi – Cột: nội dung" / "Cảnh báo – …".</summary>
+    /// <summary>One line of the "Kết quả" cell: "Lỗi – Cột: nội dung" / "Cảnh báo – …"; a row note is written as it is.</summary>
     public static string Describe(ImportMessageDto m)
     {
+        if (m.Severity == ImportSeverities.Info && string.IsNullOrWhiteSpace(m.Column)) return m.Text;
         var kind = m.Severity == ImportSeverities.Error ? "Lỗi" : m.Severity == ImportSeverities.Warning ? "Cảnh báo" : "Ghi chú";
         return string.IsNullOrWhiteSpace(m.Column) ? $"{kind} – {m.Text}" : $"{kind} – {m.Column}: {m.Text}";
     }

@@ -402,7 +402,7 @@ public class LeaveRequestService : ILeaveRequestService
             return ApiResponse<LeaveRequestItemDto>.Fail("Không tìm thấy thông tin phụ huynh / người giám hộ.");
         }
 
-        var isLinked = guardian.StudentGuardians.Any(sg => sg.StudentId == request.StudentId);
+        var isLinked = ParentScope.Manages(guardian, request.StudentId); // OVR-12
         if (!isLinked)
         {
             return ApiResponse<LeaveRequestItemDto>.Fail("Bạn không có quyền gửi đơn cho học sinh này.");
@@ -2112,7 +2112,8 @@ public class LeaveRequestService : ILeaveRequestService
                             var isGuardian = matchingAdminReq.StudentId.HasValue
                                 && _unitOfWork.Repository<StudentGuardian>() != null
                                 && await _unitOfWork.Repository<StudentGuardian>().Query()
-                                    .AnyAsync(sg => sg.StudentId == matchingAdminReq.StudentId.Value && sg.Guardian.UserId == requestingUserId.Value, cancellationToken);
+                                    .Where(sg => sg.StudentId == matchingAdminReq.StudentId.Value)
+                                    .AnyAsync(ParentScope.ManagedBy(requestingUserId.Value), cancellationToken); // OVR-12
                             if (!isGuardian)
                             {
                                 return null;

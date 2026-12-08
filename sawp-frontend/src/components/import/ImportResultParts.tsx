@@ -1,4 +1,5 @@
 import React from 'react';
+import { Download } from 'lucide-react';
 import type { ImportMessageDto, ImportRowOutcome } from '../../types/import.types';
 import { OUTCOME_META, OUTCOME_ORDER, type OutcomeFilter } from '../../utils/importResult';
 
@@ -39,15 +40,44 @@ export const OutcomeFilterBar: React.FC<{
 };
 
 /**
- * Body of the "leave out the rows with errors?" confirmation: the count and the choice only. The rows themselves stay in
- * the preview (table and error list), where the user can read and filter them; the dialog never repeats them.
+ * The result files of an import, the same in every import dialog. Before confirming: the check result (every row and
+ * what the import will do) and, when rows are refused, the refused rows to fix and import again. After confirming: the
+ * import result (every row and what was done). Each file is the import template with a "Kết quả" column.
  */
-export const LeftOutRowsNotice: React.FC<{ count: number; importCount: number }> = ({ count, importCount }) => (
-  <p style={{ margin: 0 }}>
-    <strong>{count} dòng có lỗi sẽ KHÔNG được nhập</strong> (xem danh sách lỗi dưới bảng). Chọn{' '}
-    <strong>Chỉ nhập {importCount} dòng hợp lệ</strong>, hoặc Hủy để sửa tệp Excel và tải lại.
-  </p>
-);
+export const ImportDownloads: React.FC<{
+  confirmed: boolean;
+  refusedCount: number;
+  busy?: boolean;
+  onCheck: () => void;
+  onRefused: () => void;
+  onResult: () => void;
+}> = ({ confirmed, refusedCount, busy = false, onCheck, onRefused, onResult }) => {
+  const button = (label: string, onClick: () => void) => (
+    <button type="button" className="btn btn--secondary btn--sm" onClick={onClick} disabled={busy}>
+      <Download size={14} /> {label}
+    </button>
+  );
+  return (
+    <div role="group" aria-label="Tải tệp kết quả" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      {confirmed ? (
+        <>
+          {button('Tải kết quả nhập (.xlsx)', onResult)}
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+            Mọi dòng của tệp kèm cột "Kết quả": đã nhập, hoặc lý do không nhập.
+          </span>
+        </>
+      ) : (
+        <>
+          {button('Tải kết quả kiểm tra (.xlsx)', onCheck)}
+          {refusedCount > 0 && button(`Tải các dòng lỗi (.xlsx)`, onRefused)}
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
+            Kết quả kiểm tra: mọi dòng và việc sẽ làm. Các dòng lỗi: sửa rồi nhập lại chính tệp đó.
+          </span>
+        </>
+      )}
+    </div>
+  );
+};
 
 /** Every message of a row: "Lỗi – Cột: nội dung" / "Cảnh báo – …", one per line. */
 export const RowMessageList: React.FC<{ messages: ImportMessageDto[] }> = ({ messages }) => (

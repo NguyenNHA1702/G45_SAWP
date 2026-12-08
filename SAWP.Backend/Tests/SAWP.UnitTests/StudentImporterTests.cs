@@ -762,7 +762,8 @@ public class StudentImporterTests : TestBase
 
         var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto { SchoolYearId = 1, ValidRows = new List<ImportStudentRowDto> { row } });
 
-        result.Success.Should().BeTrue("a too-long address is a row error, not a failed import");
+        // A too-long address is a row error with its reason (OVR-13: the file is then refused as a whole, no database error)
+        result.Success.Should().Be(imported);
         result.Data!.SuccessCount.Should().Be(imported ? 1 : 0);
         if (!imported)
         {
@@ -786,7 +787,7 @@ public class StudentImporterTests : TestBase
     }
 
     [Fact]
-    public async Task IMPG08_Import_ClientFlagsNotTrusted_EveryRowCheckedAndCounted()
+    public async Task IMPG08_Import_ClientFlagsNotTrusted_EveryRowChecked_OneBadRowRefusesTheFile()
     {
         SetupImport();
         var flaggedInvalidButValid = Row("HS987", "Le Van Bo");
@@ -801,10 +802,14 @@ public class StudentImporterTests : TestBase
             ValidRows = new List<ImportStudentRowDto> { flaggedInvalidButValid, flaggedValidButInvalid }
         });
 
+        // The server's own check finds the bad row whatever the flags say; OVR-13: nothing is imported
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG49.Code);
         result.Data!.TotalRows.Should().Be(2);
-        (result.Data.SuccessCount + result.Data.SkippedCount).Should().Be(2, "no row is left out without a reason");
-        result.Data.SuccessCount.Should().Be(1);
+        result.Data.SuccessCount.Should().Be(0);
         result.Data.Errors.Should().ContainSingle().Which.Should().StartWith("Dòng 3:");
+        StudentRepoMock.Verify(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()), Times.Never);
+        UnitOfWorkMock.Verify(u => u.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -820,6 +825,147 @@ public class StudentImporterTests : TestBase
         result.Code.Should().Be(SystemMessages.MSG50.Code);
         result.Errors.Should().NotContain(e => e.Contains("truncated"));
         UnitOfWorkMock.Verify(u => u.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task IMPR_Import_Refused_EveryRowSaysWhyNothingWasImported()
+    {
+        SetupImport();
+        var ok = Row("HS990", "Le Van Bo");
+        var bad = Row("HS991", "Le Van Ba", phone: "123");
+        bad.RowNumber = 3;
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto { SchoolYearId = 1, ValidRows = new List<ImportStudentRowDto> { ok, bad } });
+
+        result.Message.Should().Be(ImportTexts.NothingImported(1));
+        result.Data!.RowResults.Should().HaveCount(2).And.OnlyContain(r => !r.Imported);
+        result.Data.RowResults.Single(r => r.RowNumber == 2).Messages.Should().ContainSingle()
+            .Which.Text.Should().Be(ImportTexts.ValidButNotImported);
+        var refused = result.Data.RowResults.Single(r => r.RowNumber == 3);
+        refused.Messages.Should().Contain(m => m.Severity == ImportSeverities.Error && m.Column == "SĐT phụ huynh");
+        refused.Messages.Last().Text.Should().Be(ImportTexts.RowNotImported);
+    }
+
+    [Fact]
+    public async Task IMPR_Import_AllValid_EveryRowGetsItsResult()
+    {
+        SetupImport();
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            SchoolYearId = 1,
+            ValidRows = new List<ImportStudentRowDto> { Row("HS992", "Le Van Bo"), Row("HS993", "Le Van Ba") }
+        });
+
+        result.Success.Should().BeTrue();
+        result.Data!.RowResults.Should().HaveCount(2).And.OnlyContain(r => r.Imported);
+        result.Data.RowResults.First().Messages.Should().ContainSingle().Which.Text.Should().Be("Đã nhập học sinh; tạo hồ sơ phụ huynh mới.");
+    }
+
+    #endregion
+
+    #region OVR-13: update only
+
+    private static Student Stored(int id, string code) => new()
+    {
+        Id = id, StudentCode = code, FullName = "Nguyễn Văn An", DateOfBirth = new DateTime(2019, 5, 15), Gender = "Nam",
+        ResidentialArea = "Hà Nội", Status = "Active"
+    };
+
+    [Fact]
+    public async Task OVR13_ParseUpdate_ChangesListed_EmptyMeansNoChange_UnknownCodeRefused()
+    {
+        SetupRepository(new List<Student> { Stored(1, "HS801"), Stored(2, "HS802") });
+        using var stream = CreateExcelStream(ws =>
+        {
+            ws.Cell(2, 1).Value = "HS801"; ws.Cell(2, 2).Value = "Nguyễn Văn Bình"; ws.Cell(2, 9).Value = "Đà Nẵng";
+            ws.Cell(3, 1).Value = "HS802";                                     // nothing filled: no change
+            ws.Cell(4, 1).Value = "HS899"; ws.Cell(4, 2).Value = "Trần Thị Lan"; // not in SAWP
+            ws.Cell(5, 1).Value = "HS802"; ws.Cell(5, 5).Value = "Nguyễn Văn Nam"; // guardian columns are not used
+        });
+
+        var rows = (await _importer.ParseExcelAsync(stream, ImportModes.Update)).Data!;
+
+        rows[0].Outcome.Should().Be(ImportRowOutcomes.Update);
+        rows[0].Messages.Should().Contain(m => m.Column == "Họ và tên" && m.Text == "'Nguyễn Văn An' → 'Nguyễn Văn Bình'");
+        rows[0].Messages.Should().Contain(m => m.Column == "Địa chỉ thường trú" && m.Text == "'Hà Nội' → 'Đà Nẵng'");
+        rows[1].Outcome.Should().Be(ImportRowOutcomes.NoChange);
+        rows[2].Outcome.Should().Be(ImportRowOutcomes.Error);
+        rows[2].Errors.Should().ContainSingle().Which.Should().Contain("chưa có trong SAWP");
+        rows[3].Outcome.Should().Be(ImportRowOutcomes.Error, "the same code twice in the file");
+        rows[3].Messages.Should().Contain(m => m.Severity == ImportSeverities.Warning && m.Text.Contains("không sửa thông tin phụ huynh"));
+    }
+
+    [Fact]
+    public async Task OVR13_ConfirmUpdate_AppliesOnlyTheFilledFields_AuditPerStudent()
+    {
+        var student = Stored(1, "HS801");
+        var studentRepo = SetupRepository(new List<Student> { student });
+        SetupRepository(new List<Guardian>());
+        var row = new ImportStudentRowDto { RowNumber = 2, StudentCode = "HS801", FullName = "Nguyễn Văn Bình", DateOfBirth = "", Gender = "" };
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            Mode = ImportModes.Update, ValidRows = new List<ImportStudentRowDto> { row, new() { RowNumber = 3, StudentCode = "HS801" } }
+        }, 10);
+
+        result.Success.Should().BeFalse("HS801 appears twice: the file is refused and nothing changes");
+        student.FullName.Should().Be("Nguyễn Văn An");
+
+        result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            Mode = ImportModes.Update, ValidRows = new List<ImportStudentRowDto> { row }
+        }, 10);
+
+        result.Success.Should().BeTrue();
+        result.Data!.SuccessCount.Should().Be(1);
+        student.FullName.Should().Be("Nguyễn Văn Bình");
+        student.DateOfBirth.Should().Be(new DateTime(2019, 5, 15), "an empty cell means no change");
+        student.ResidentialArea.Should().Be("Hà Nội");
+        studentRepo.Verify(r => r.UpdateAsync(student, It.IsAny<CancellationToken>()), Times.Once);
+        AuditServiceMock.Verify(a => a.LogActionAsync(10, AuditActions.StudentUpdate, nameof(Student), "1",
+            It.IsAny<object>(), It.IsAny<object>(), null, It.IsAny<CancellationToken>()), Times.Once);
+        result.Data.RowResults.Single().Messages.Last().Text.Should().Be("Đã cập nhật học sinh.");
+    }
+
+    [Fact]
+    public async Task OVR13_ConfirmUpdate_UnknownCode_NothingSaved()
+    {
+        var student = Stored(1, "HS801");
+        SetupRepository(new List<Student> { student });
+        SetupRepository(new List<Guardian>());
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            Mode = ImportModes.Update,
+            ValidRows = new List<ImportStudentRowDto>
+            {
+                new() { RowNumber = 2, StudentCode = "HS801", FullName = "Nguyễn Văn Bình" },
+                new() { RowNumber = 3, StudentCode = "HS899", FullName = "Trần Thị Lan" }
+            }
+        }, 10);
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Be(ImportTexts.NothingImported(1));
+        student.FullName.Should().Be("Nguyễn Văn An");
+        UnitOfWorkMock.Verify(u => u.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task OVR13_ConfirmNew_ExistingCode_NothingSaved()
+    {
+        SetupImport();
+        SetupRepository(new List<Student> { Stored(1, "HS801") });
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            SchoolYearId = 1, Mode = ImportModes.New,
+            ValidRows = new List<ImportStudentRowDto> { Row("HS801", "Le Van Bo"), Row("HS802", "Le Van Ba") }
+        });
+
+        result.Success.Should().BeFalse("new only: an existing code refuses the row, and the file is refused as a whole");
+        result.Data!.Errors.Should().ContainSingle().Which.Should().Contain("đã tồn tại");
+        StudentRepoMock.Verify(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     #endregion

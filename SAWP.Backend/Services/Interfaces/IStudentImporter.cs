@@ -7,6 +7,9 @@ namespace Services.Interfaces;
 public interface IStudentImporter
 {
     Task<ApiResponse<List<ImportStudentRowDto>>> ParseExcelAsync(Stream fileStream, CancellationToken cancellationToken = default);
+
+    /// <summary>The preview in a mode (OVR-13): new only or update only.</summary>
+    Task<ApiResponse<List<ImportStudentRowDto>>> ParseExcelAsync(Stream fileStream, string mode, CancellationToken cancellationToken = default);
     Task<ApiResponse<ImportStudentsResultDto>> ImportStudentsAsync(ImportStudentsConfirmDto request, int? actorUserId = null, CancellationToken cancellationToken = default);
     Task<byte[]> GenerateExcelTemplateAsync(CancellationToken cancellationToken = default);
 

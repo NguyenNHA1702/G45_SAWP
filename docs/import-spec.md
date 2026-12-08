@@ -90,16 +90,18 @@ already apply"), and the Ministry of Education's school charter for the age rule
 | IMP-R01 | Each row has exactly one outcome. Priority when several apply: Error > Duplicate > Warning > Update > Reuse > Create > No change. | Design A | Built (student, staff) without Update / No change |
 | IMP-R02 | The preview shows one counter per outcome; each counter filters the table. Every message of the shown rows is visible on the page, not only in a tooltip. | Design A | Built (student, staff) |
 | IMP-R03 | The confirm button states how many rows will be imported (MSG107 for students). | MSG107 | Built |
-| IMP-R04 | When rows are refused, the user can download them as the import template with the values as typed (dates as dd/MM/yyyy, all cells text), a last "Kết quả" column listing every message, and each named cell highlighted (red for an error, yellow for a warning). Nothing is stored on the server. | Design B | Built (student, staff) |
-| IMP-R05 | The downloaded file can be fixed and imported again without changing its layout. | Design B | Built (student, staff) |
-| IMP-R06 | The result lists the totals (MSG48 / MSG49 / MSG108) and every row that was not imported with its reason. | UC-09 step 5; UC-69 step 6 | Partly built: after confirming, the student dialog hides the reasons of rows refused in the preview |
+| IMP-R04 | When rows are refused, the user can download them as the import template with the values as typed (dates as dd/MM/yyyy, all cells text), a last "Kết quả" column listing every message, and each named cell highlighted (red for an error, yellow for a warning). Nothing is stored on the server. | Design B | Built (student, staff; class 08/12 – its messages name no column, so no cell is highlighted) |
+| IMP-R05 | The downloaded file can be fixed and imported again without changing its layout. | Design B | Built (student, staff; class 08/12 – its messages name no column, so no cell is highlighted) |
+| IMP-R06 | The result lists the totals (MSG48 / MSG49 / MSG108) and every row that was not imported with its reason. | UC-09 step 5; UC-69 step 6 | Partly built: after confirming, the student dialog hides the reasons of rows refused in the preview on screen; they are in the result file (IMP-R14) |
 | IMP-R07 | Import record: the result is kept after the dialog closes (who, when, file name, mode, counts, rows with outcomes and messages) and can be opened again by the role that ran it. | Redesign step 5; D3 | Open |
-| IMP-R08 | Fix in the preview: the user edits a refused cell in the table and checks the row again. | Redesign option (b); D2 | Open |
-| IMP-R09 | **All or nothing** (on by default, every import): the import is saved only when no row is refused; otherwise nothing is saved and the preview lists every reason (new message N10). The user may turn it off for one import to save only the accepted rows, after confirming how many rows are left out. The result and the audit entry record which way was used. | Team proposal 06/12 | Proposed |
+| IMP-R08 | Fix in the preview: the user edits a refused cell in the table and checks the row again. | Redesign option (b); D2 | Not planned (D2: fix the file and import it again) |
+| IMP-R09 | **All or nothing** (every import, no way to turn it off): the import is saved only when no row is refused; otherwise nothing is saved, the preview lists every reason (new message N10), and the user fixes the file with that feedback (error list, check-result and refused-rows downloads) and imports the whole file again. There is no partial import. | Team decision 08/12 | **Built** 08/12 (student, staff, class: the confirm saves nothing when a row is refused; the dialogs disable confirming) |
 | IMP-R10 | Every Warning is acknowledged before confirming: one tick box per kind of warning ("Tôi đã kiểm tra n cảnh báo về …"), listed above the confirm button. The confirm button stays disabled until all are ticked. The acknowledged warnings are written to the audit entry. | Team proposal 06/12 | Proposed (replaces the over-age confirmation) |
 | IMP-R11 | Expected count: the user may type how many rows they expect to import; if the accepted rows differ, the preview shows a Warning with both numbers (N3). | Review aid | Proposed |
 | IMP-R12 | Group totals the school can check against its own lists: per birth year and per gender (students, new only); per changed column (update only); per class and grade (class import). | Review aid | Proposed |
 | IMP-R13 | Update rows show each changed field as the value in SAWP → the value in the file. Unchanged fields are not shown; a row with no change has the outcome No change and saves nothing. | Design A | Proposed |
+| IMP-R14 | After confirming, the user can download the result: every row of the file in the import template, with a "Kết quả" column saying what was done (imported, with the guardian record created or reused; or not imported, with every reason). Rows refused in the preview keep their preview messages. Nothing is stored (the stored import record is IMP-R07). | Team request 08/12; design B | Built 08/12 (student, staff, class) |
+| IMP-R15 | Before confirming, the user can download the check result: every row of the file in the import template, with a "Kết quả" column holding its errors and warnings and what the import will do if confirmed now (imported, with the guardian record created or reused; not imported; over-age rows only with the exception confirmed). The refused-rows file (IMP-R04) stays for fixing and importing again. | Team request 08/12; design B | Built 08/12 (student, staff, class) |
 
 ## 4. Student import today (UC-09)
 
@@ -167,9 +169,12 @@ has the reason on file.
 | IMP-Y08 | SAWP does not record which exception applies and stores no exception documents (they stay with the school). | BR-10 | Proposed – see D11 |
 | IMP-Y09 | One shared function computes the age and the warning for the imports, the student forms (UC-07, UC-08) and the class assignment (UC-16); the frontend shows the same warning text. | IMP-G13 | Proposed |
 
-## 6. Split student import (proposed)
+## 6. Split student import (modes agreed, split proposed)
 
-Proposal P5 of 06/12/2026 (D5). The single file of section 4 becomes two imports, each with explicit modes:
+Proposal P5 of 06/12/2026 (D5). **Team decision 08/12/2026:** every student import runs in one explicit mode, new only
+or update only, and all or nothing (IMP-R09); the rules marked *Agreed* below are decided, the others are still
+proposals. The split into two files is still proposed (D5). The single file of section 4 becomes two imports, each with
+explicit modes:
 
 1. **Student file** – the student data only: Mã học sinh, Họ và tên, Ngày sinh, Giới tính, Địa chỉ thường trú.
 2. **Guardian file** (section 7) – Mã học sinh plus the guardian data, most of it optional, so that it can be sent
@@ -180,12 +185,12 @@ Updates through an import are not in the SRS (UC-09 only creates): this section 
 
 | ID | Rule | Source | Status |
 |---|---|---|---|
-| IMP-M01 | The user picks the mode before uploading: **Chỉ thêm mới** (new only) or **Chỉ cập nhật** (update only), as two radio buttons with no default. There is no combined "add and update" mode and no Replace mode for student or guardian records. | Team proposal 06/12; BR-52 | Proposed |
-| IMP-M02 | New only: a student code already in SAWP refuses the row (Duplicate); the row never updates the student. | BR-09 | Proposed |
-| IMP-M03 | Update only: a student code not in SAWP refuses the row (N1); the row never creates a student. | Team proposal 06/12 | Proposed |
-| IMP-M04 | Update only: the student code is the key and never changes through an import. A wrong code is fixed by deleting a student without history (section 8) or by the duplicate resolution. | BR-09 | Proposed |
-| IMP-M05 | Update only: an empty cell means "no change", never "clear the field". Clearing a field is done in the form. | Team proposal 06/12 | Proposed |
-| IMP-M06 | A student missing from a file is never changed, deactivated or removed. | BR-52 | Proposed |
+| IMP-M01 | The user picks the mode before uploading: **Chỉ thêm mới** (new only) or **Chỉ cập nhật** (update only), as two radio buttons with no default. There is no combined "add and update" mode and no Replace mode for student or guardian records. | Team proposal 06/12; BR-52 | **Built** 08/12 (student import; the split guardian file is not built) |
+| IMP-M02 | New only: a student code already in SAWP refuses the row (Duplicate); the row never updates the student. | BR-09 | **Built** 08/12 (student import; the split guardian file is not built) |
+| IMP-M03 | Update only: a student code not in SAWP refuses the row (N1); the row never creates a student. | Team proposal 06/12 | **Built** 08/12 (student import; the split guardian file is not built) |
+| IMP-M04 | Update only: the student code is the key and never changes through an import. A wrong code is fixed by deleting a student without history (section 8) or by the duplicate resolution. | BR-09 | **Built** 08/12 (student import; the split guardian file is not built) |
+| IMP-M05 | Update only: an empty cell means "no change", never "clear the field". Clearing a field is done in the form. | Team proposal 06/12 | **Built** 08/12 (student import; the split guardian file is not built) |
+| IMP-M06 | A student missing from a file is never changed, deactivated or removed. | BR-52 | **Built** 08/12 (student import; the split guardian file is not built) |
 | IMP-M07 | *Moved* to IMP-R09 (all or nothing, every import). | – | Withdrawn |
 | IMP-M08 | *Moved* to IMP-R10 (acknowledge every warning). | – | Withdrawn |
 | IMP-M09 | New only: a row with the same full name and date of birth as a student already in SAWP, or earlier in the file, is a Warning (N2), so the same child is not created twice under two codes. | BR-09 | Proposed |
@@ -194,8 +199,8 @@ Updates through an import are not in the SRS (UC-09 only creates): this section 
 | IMP-M12 | A student created without a guardian starts as **Draft** (a status the code already has) and becomes Active when a primary guardian is linked, by the guardian import or by hand; a Draft student cannot be placed in a class and is listed under "Học sinh chưa có người giám hộ chính". | BR-13 | Proposed |
 | IMP-M13 | *Moved* to section 8 (IMP-D01…IMP-D06). | – | Withdrawn |
 | IMP-M14 | *Moved* to IMP-D05 (undo an import). | – | Withdrawn |
-| IMP-M15 | Update only: a row may change Họ và tên, Ngày sinh, Giới tính and Địa chỉ thường trú, each checked by the rules of section 4 and section 5. The status is never changed by an import. | UC-08 | Proposed |
-| IMP-M16 | Update only: changing Ngày sinh of a student with a class assignment re-checks the age against that class's grade (IMP-Y05, IMP-Y06). | Section 5 | Proposed |
+| IMP-M15 | Update only: a row may change Họ và tên, Ngày sinh, Giới tính and Địa chỉ thường trú, each checked by the rules of section 4 and section 5. The status is never changed by an import. | UC-08 | **Built** 08/12 (student import; the split guardian file is not built) |
+| IMP-M16 | Update only: changing Ngày sinh of a student with a class assignment re-checks the age against that class's grade (IMP-Y05, IMP-Y06). | Section 5 | **Agreed** 08/12, not built |
 
 ## 7. Guardian import (proposed)
 
@@ -285,7 +290,7 @@ Template columns: Tên đăng nhập, Họ và tên, Email, SĐT, Vai trò, Mã 
 | IMP-A05 | Mã nhân viên (≤ 50), Chức vụ (≤ 100) and Tổ / Bộ phận (≤ 100) are optional, without HTML; Mã nhân viên is unique. | UC-53 | Built, no test (length and HTML errors) |
 | IMP-A06 | Imported accounts are Disabled and send no email. With "Bật tài khoản ngay" ticked they are Pending Activation and each gets an activation link; a link that could not be sent is listed. Ticking it asks for the same confirmation naming the roles as enabling one account (MSG65). | OVR-07; BR-73; BR-63 | Partly built: no MSG65 confirmation; the failed-link branch has no test |
 | IMP-A07 | No password is ever read from or written to an import file. | BR-63 | Built |
-| IMP-A08 | Before confirming with refused rows, the user confirms that those rows are left out (IMP-R09 when all or nothing is turned off). | IMP-G03 | Built |
+| IMP-A08 | *Withdrawn* (team decision 08/12, IMP-R09): no row is ever left out, so there is no "leave the refused rows out" confirmation. | IMP-R09 | Withdrawn (removed 08/12) |
 | IMP-A09 | The staff import is new only; it never changes an existing account (role changes need the confirmation of BR-73). | BR-73 | Built |
 
 ## 11. New messages (draft texts)
@@ -322,8 +327,8 @@ Texts for the proposed rules, as the user would read them. Each needs an id in S
 
 | ID | Question | Rules waiting |
 |---|---|---|
-| D1 | *Proposed answer:* updates through import only in the explicit update-only mode (section 6). | IMP-M01…IMP-M16, IMP-P* |
-| D2 | Fix and retry: download only, edit in the preview, or both? | IMP-R08 |
+| D1 | **Decided 08/12:** updates through an import only in the explicit update-only mode (section 6), all or nothing. | IMP-M01…IMP-M16, IMP-R09 |
+| D2 | **Decided 08/12:** fix the file with the feedback (error list and downloads) and import it again; no partial import. Editing in the preview (IMP-R08) is not planned. | IMP-R08, IMP-R09 |
 | D3 | Keep import records? For how long, who may open them? | IMP-R07, IMP-D05 |
 | D4 | Guardian email and permanent address: required (error) or optional (warning)? The SRS allows a guardian without email. With the split import (section 6) the student file can leave the address optional and the guardian file the email. | IMP-S11, IMP-S12, IMP-P02 |
 | D5 | *Proposed answer:* split into a student file and a guardian file (sections 6–7). | Sections 6, 7 |

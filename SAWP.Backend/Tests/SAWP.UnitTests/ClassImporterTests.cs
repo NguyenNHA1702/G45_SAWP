@@ -457,7 +457,7 @@ public class ClassImporterTests : TestBase
     }
 
     [Fact]
-    public async Task UTCID02_Import_SomeRowsInvalid_ImportsValidRows_MSG49()
+    public async Task UTCID02_Import_SomeRowsInvalid_ImportsNothing_MSG49()
     {
         // Arrange
         var rows = Rows(ClassImportModes.Merge,
@@ -467,12 +467,55 @@ public class ClassImporterTests : TestBase
         // Act
         var result = await _importer.ImportAsync(YearId, rows, 10);
 
-        // Assert: E4 – the invalid row is skipped and listed
-        result.Success.Should().BeTrue();
+        // Assert: OVR-13 all or nothing – the invalid row is listed and nothing is imported, not even the valid rows
+        result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG49.Code);
-        result.Data!.SkippedRows.Should().Be(1);
-        result.Data.Errors.Should().ContainSingle(e => e.StartsWith("Trang Students, dòng 3:"));
-        _assignments.Should().ContainSingle(a => a.StudentId == 1);
+        result.Message.Should().Be(ImportTexts.NothingImported(1));
+        result.Errors.Should().Contain(e => e.StartsWith("Trang Students, dòng 3:"));
+        _classes.Should().BeEmpty();
+        _assignments.Should().BeEmpty();
+        UnitOfWorkMock.Verify(u => u.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task IMPR_Import_ReturnsEveryRow_ResultFileHasBothSheetsAndImportsAgain()
+    {
+        var rows = Rows(ClassImportModes.Merge,
+            new[] { ("1A", "1", (string?)null) },
+            new[] { ("HS001", (string?)null, "1A"), ("HS999", (string?)null, "1A") });
+
+        var result = await _importer.ImportAsync(YearId, rows, 10);
+
+        result.Data!.Classes.Should().ContainSingle(r => r.ClassName == "1A" && r.IsValid);
+        result.Data.Students.Should().HaveCount(2);
+        result.Data.Students.Single(r => r.StudentCode == "HS999").IsValid.Should().BeFalse();
+
+        var file = _importer.BuildResultWorkbook(new ClassImportWorkbookDto
+        {
+            Classes = result.Data.Classes.Select(r => new ImportInvalidRowDto
+            {
+                RowNumber = r.RowNumber, Values = new List<string> { r.ClassName, r.Grade, r.HomeroomTeacherCode ?? "" },
+                Messages = new List<ImportMessageDto> { ImportMessageDto.Info("Đã nhập dòng này.") }
+            }).ToList(),
+            Students = result.Data.Students.Select(r => new ImportInvalidRowDto
+            {
+                RowNumber = r.RowNumber, Values = new List<string> { r.StudentCode, r.FullName ?? "", r.ClassName },
+                Messages = r.Errors.Select(e => ImportMessageDto.Error(null, null, e)).ToList()
+            }).ToList()
+        });
+
+        using var wb = new XLWorkbook(new MemoryStream(file));
+        wb.Worksheets.Select(w => w.Name).Should().Equal(ClassImporter.ClassesSheet, ClassImporter.StudentsSheet);
+        wb.Worksheet(ClassImporter.ClassesSheet).Cell(2, 4).GetString().Should().Be("Đã nhập dòng này.");
+        var students = wb.Worksheet(ClassImporter.StudentsSheet);
+        students.Cell(1, 4).GetString().Should().Be(ImportResultWorkbook.ResultHeader);
+        students.Cell(3, 1).GetString().Should().Be("HS999");
+        students.Cell(3, 4).GetString().Should().StartWith("Lỗi – ");
+
+        // The "Kết quả" column is ignored: the file reads back as an import file
+        var parsed = _importer.ParseWorkbook(new MemoryStream(file));
+        parsed.Success.Should().BeTrue(string.Join(" | ", parsed.Errors ?? new List<string>()));
+        parsed.Data!.Students.Should().HaveCount(2);
     }
 
     [Fact]
@@ -486,10 +529,11 @@ public class ClassImporterTests : TestBase
         // Act
         var result = await _importer.ImportAsync(YearId, rows, 10);
 
-        // Assert: E3
+        // Assert: E3 – the summary and one line per refused row
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG49.Code);
-        result.Errors.Should().HaveCount(2);
+        result.Errors.Should().HaveCount(3);
+        result.Errors![0].Should().Be(ImportTexts.NothingImported(2));
         _classes.Should().BeEmpty();
         _assignments.Should().BeEmpty();
         UnitOfWorkMock.Verify(u => u.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -633,8 +677,8 @@ public class ClassImporterTests : TestBase
         // Act
         var result = await _importer.ImportAsync(YearId, rows, 10);
 
-        // Assert: 2A and HS002 stay as they are; nothing is removed
-        result.Success.Should().BeTrue();
+        // Assert: OVR-13 – the file has refused rows, so nothing is applied: 2A and HS002 stay as they are
+        result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG49.Code);
         result.Data!.ClassesRemoved.Should().Be(0);
         result.Data.StudentsRemoved.Should().Be(0);

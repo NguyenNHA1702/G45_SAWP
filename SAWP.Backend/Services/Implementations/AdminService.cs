@@ -1006,7 +1006,7 @@ public class AdminService : IAdminService
 
                         if (notifRepo != null && reg.Student?.StudentGuardians != null)
                         {
-                            foreach (var sg in reg.Student.StudentGuardians)
+                            foreach (var sg in reg.Student.StudentGuardians.Where(sg => sg.ManagesInApp)) // OVR-12
                             {
                                 var parentUserId = sg.Guardian?.UserId;
                                 if (parentUserId.HasValue && notifiedKeys.Add((parentUserId.Value, reg.StudentId)))

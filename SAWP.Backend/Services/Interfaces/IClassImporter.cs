@@ -18,4 +18,7 @@ public interface IClassImporter
 
     /// <summary>The .xlsx template with both sheets, sample rows and instructions.</summary>
     byte[] GenerateTemplate();
+
+    /// <summary>A result file (check result, refused rows or import result) in the template's layout with a "Kết quả" column.</summary>
+    byte[] BuildResultWorkbook(ClassImportWorkbookDto rows);
 }

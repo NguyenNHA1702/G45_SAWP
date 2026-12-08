@@ -138,4 +138,18 @@ public class ClassImportResultDto
     public int SkippedRows { get; set; }
     public List<string> Errors { get; set; } = new();
     public List<string> Warnings { get; set; } = new();
+
+    /// <summary>Every row of both sheets as checked at the confirm step: valid rows were imported (for the result file).</summary>
+    public List<ClassImportClassRowDto> Classes { get; set; } = new();
+    public List<ClassImportStudentRowDto> Students { get; set; } = new();
+}
+
+/// <summary>
+/// The rows to write into a class import result file (check result, refused rows or import result): the cell values in
+/// the template's column order and the row's messages, per sheet.
+/// </summary>
+public class ClassImportWorkbookDto
+{
+    public List<ImportInvalidRowDto> Classes { get; set; } = new();
+    public List<ImportInvalidRowDto> Students { get; set; } = new();
 }

@@ -177,7 +177,7 @@ public class LunchService : ILunchService
             .Include(g => g.StudentGuardians)
             .FirstOrDefaultAsync(g => g.UserId == parentUserId, ct);
 
-        return guardian != null && guardian.StudentGuardians.Any(sg => sg.StudentId == studentId);
+        return guardian != null && ParentScope.Manages(guardian, studentId); // OVR-12
     }
 
     public async Task<ApiResponse<bool>> RegisterLunchAsync(LunchRegistrationDto request, CancellationToken cancellationToken = default)
@@ -2287,7 +2287,7 @@ public class LunchService : ILunchService
                         || s.ClassAssignments.Count == 0
                         || s.ClassAssignments.Any(ca => ca.IsActive && (ca.Class == null || ca.Class.SchoolYear == null || ca.Class.SchoolYear.IsActive)))
             .SelectMany(s => s.StudentGuardians ?? Enumerable.Empty<StudentGuardian>())
-            .Where(sg => sg.Guardian != null && sg.Guardian.UserId.HasValue && sg.Guardian.UserId.Value > 0)
+            .Where(sg => sg.ManagesInApp && sg.Guardian != null && sg.Guardian.UserId.HasValue && sg.Guardian.UserId.Value > 0) // OVR-12
             .Select(sg => sg.Guardian!.UserId!.Value)
             .Distinct()
             .ToList();

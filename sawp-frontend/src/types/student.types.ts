@@ -1,4 +1,4 @@
-import type { ImportMessageDto, ImportRowOutcome } from './import.types';
+import type { ImportMessageDto, ImportMode, ImportRowOutcome, ImportRowResultDto } from './import.types';
 
 export interface StudentProfileDto {
   id: number;
@@ -127,7 +127,9 @@ export interface ImportStudentRowDto {
 export interface ImportStudentsConfirmDto {
   schoolYearId?: number;
   allowAgeException?: boolean;
+  /** Every row of the file (OVR-13: all or nothing). */
   validRows: ImportStudentRowDto[];
+  mode: ImportMode;
 }
 
 export interface ImportStudentsResultDto {
@@ -141,6 +143,10 @@ export interface ImportStudentsResultDto {
   guardiansReused: number;
   guardiansWithoutEmail: number;
   guardiansEligibleForAccountIds: number[];
+  /** Update only: rows that matched the stored record. */
+  unchangedCount?: number;
+  /** Every row sent to the confirm step with what was done with it (for the result file). */
+  rowResults?: ImportRowResultDto[];
 }
 
 /** UC-10: a guardian record found by search. */

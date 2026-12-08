@@ -216,6 +216,12 @@ public class StudentGuardianConfiguration : IEntityTypeConfiguration<StudentGuar
     {
         builder.HasKey(sg => new { sg.StudentId, sg.GuardianId });
 
+        // OVR-12 (BR-12): contacts in calling order, one managing guardian per student
+        builder.Property(sg => sg.ContactOrder).HasDefaultValue(1);
+        builder.Property(sg => sg.ManagesInApp).HasDefaultValue(false);
+        builder.HasIndex(sg => new { sg.StudentId, sg.ContactOrder }).IsUnique();
+        builder.HasIndex(sg => sg.StudentId).IsUnique().HasFilter("[ManagesInApp] = 1").HasDatabaseName("IX_StudentGuardians_Manager");
+
         builder.HasOne(sg => sg.Student)
                .WithMany(s => s.StudentGuardians)
                .HasForeignKey(sg => sg.StudentId)

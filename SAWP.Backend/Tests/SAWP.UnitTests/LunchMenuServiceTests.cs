@@ -191,7 +191,7 @@ public class LunchMenuServiceTests : TestBase
             {
                 Id = 1,
                 UserId = 50,
-                StudentGuardians = new List<StudentGuardian> { new() { StudentId = 2 } } // Con khác, không phải Id=1
+                StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 2 } } // Con khác, không phải Id=1
             }
         });
         SetupRepository(new List<StudentMealProfile>());
@@ -233,7 +233,7 @@ public class LunchMenuServiceTests : TestBase
             {
                 Id = 1,
                 UserId = 50,
-                StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1 } }
+                StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1 } }
             }
         });
         var profiles = new List<StudentMealProfile>();
@@ -384,7 +384,7 @@ public class LunchMenuServiceTests : TestBase
             {
                 Id = 1,
                 UserId = 50,
-                StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1 } }
+                StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1 } }
             }
         });
         SetupRepository(new List<StudentMealProfile>());
@@ -1180,7 +1180,7 @@ public class LunchMenuServiceTests : TestBase
     {
         var updatedAt = new DateTime(2026, 11, 1, 5, 0, 0, DateTimeKind.Unspecified);
         SetupRepository(new List<Student> { new() { Id = 1, FullName = "Bé An" } });
-        SetupRepository(new List<Guardian> { new() { Id = 1, UserId = 50, StudentGuardians = new List<StudentGuardian> { new() { StudentId = 1 } } } });
+        SetupRepository(new List<Guardian> { new() { Id = 1, UserId = 50, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1 } } } });
         SetupRepository(new List<StudentMealProfile>
         {
             new() { Id = 1, StudentId = 1, DefaultMealType = MealType.SpecialDiet, AllergenTags = "seafood,egg", AllergyNotes = "Kiêng tôm", UpdatedAt = updatedAt }

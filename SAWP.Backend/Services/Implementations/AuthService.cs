@@ -582,7 +582,7 @@ public class AuthService : IAuthService
                 Occupation = user.Guardian.Occupation,
                 Address = user.Guardian.Address,
                 Children = user.Guardian.StudentGuardians
-                    .Where(sg => sg.Student != null)
+                    .Where(sg => sg.Student != null && sg.ManagesInApp) // OVR-12: only the children this Parent manages
                     .Select(sg =>
                     {
                         var activeClass = sg.Student.ClassAssignments.FirstOrDefault(ca => ca.IsActive)?.Class;

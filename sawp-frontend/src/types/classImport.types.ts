@@ -1,3 +1,4 @@
+import type { ImportMessageDto } from './import.types';
 // UC-69 Import Class Assignments
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
@@ -92,4 +93,20 @@ export interface ClassImportResultDto {
   skippedRows: number;
   errors: string[];
   warnings: string[];
+  /** Every row of both sheets as checked at the confirm step: valid rows were imported (for the result file). */
+  classes?: ClassImportClassRowDto[];
+  students?: ClassImportStudentRowDto[];
+}
+
+/** Rows to write into a class import result file, per sheet (backend `ClassImportWorkbookDto`). */
+export interface ClassImportWorkbookDto {
+  classes: ImportInvalidRowDto[];
+  students: ImportInvalidRowDto[];
+}
+
+/** A row for a result file: the cell values in template order and the row's messages. */
+export interface ImportInvalidRowDto {
+  rowNumber: number;
+  values: string[];
+  messages: ImportMessageDto[];
 }

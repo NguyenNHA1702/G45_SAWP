@@ -152,6 +152,7 @@ public class AuthServiceTests : TestBase
                 {
                     new()
                     {
+                        ManagesInApp = true,
                         Student = student,
                         Relationship = RelationshipTypes.Father,
                         IsPrimaryContact = true

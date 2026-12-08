@@ -5,7 +5,10 @@
 export type ImportSeverity = 'Error' | 'Warning' | 'Info';
 
 /** What happens to one import row (backend `ImportRowOutcomes`). */
-export type ImportRowOutcome = 'Create' | 'Reuse' | 'Warning' | 'Duplicate' | 'Error';
+export type ImportRowOutcome = 'Create' | 'Reuse' | 'Warning' | 'Duplicate' | 'Error' | 'Update' | 'NoChange';
+
+/** OVR-13: the mode picked before uploading (no combined mode). */
+export type ImportMode = 'New' | 'Update';
 
 /** One finding about an import row: the template column, the value as typed, the SRS message id if any. */
 export interface ImportMessageDto {
@@ -14,6 +17,14 @@ export interface ImportMessageDto {
   value?: string | null;
   code?: string | null;
   text: string;
+}
+
+/** What the confirm step did with one row it was sent (backend `ImportRowResultDto`). */
+export interface ImportRowResultDto {
+  rowNumber: number;
+  key: string;
+  imported: boolean;
+  messages: ImportMessageDto[];
 }
 
 /** One row of the staff import file, as typed, with its result (backend `StaffImportRowDto`). */

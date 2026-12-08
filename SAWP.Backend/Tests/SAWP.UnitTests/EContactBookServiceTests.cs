@@ -346,7 +346,7 @@ public class EContactBookServiceTests
         _context.UserRoles.Add(new UserRole { UserId = 60, RoleId = 6 });
         _context.Guardians.Add(guardian);
         _context.Students.Add(student);
-        _context.StudentGuardians.Add(new StudentGuardian { GuardianId = 10, StudentId = 1, Relationship = Core.Enums.RelationshipTypes.Mother });
+        _context.StudentGuardians.Add(new StudentGuardian { ManagesInApp = true, GuardianId = 10, StudentId = 1, Relationship = Core.Enums.RelationshipTypes.Mother });
         _context.Classes.Add(cls);
         _context.StudentEvaluations.Add(eval);
         await _context.SaveChangesAsync();
@@ -356,6 +356,23 @@ public class EContactBookServiceTests
         result.Success.Should().BeTrue();
         result.Data.Should().HaveCount(1);
         result.Data![0].PrivateRemind.Should().Be("Dặn dò riêng cho phụ huynh");
+    }
+
+    [Fact]
+    public async Task OVR12_GetStudentEvaluations_ByContactWhoDoesNotManage_MSG10()
+    {
+        _context.Roles.Add(new Role { Id = 6, Name = "Parent" });
+        _context.Users.Add(new User { Id = 61, Username = "father", FullName = "Father" });
+        _context.UserRoles.Add(new UserRole { UserId = 61, RoleId = 6 });
+        _context.Guardians.Add(new Guardian { Id = 11, UserId = 61 });
+        _context.Students.Add(new Student { Id = 1, StudentCode = "HS001", FullName = "Bé An" });
+        _context.StudentGuardians.Add(new StudentGuardian { GuardianId = 11, StudentId = 1, ManagesInApp = false, ContactOrder = 2 });
+        await _context.SaveChangesAsync();
+
+        var result = await _service.GetStudentEvaluationsAsync(61, 1);
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG10.Code);
     }
 
     [Fact]
@@ -410,7 +427,7 @@ public class EContactBookServiceTests
         _context.Users.Add(parentUser);
         _context.Guardians.Add(guardian);
         _context.Students.Add(student);
-        _context.StudentGuardians.Add(new StudentGuardian { GuardianId = 10, StudentId = 1, Relationship = Core.Enums.RelationshipTypes.Mother });
+        _context.StudentGuardians.Add(new StudentGuardian { ManagesInApp = true, GuardianId = 10, StudentId = 1, Relationship = Core.Enums.RelationshipTypes.Mother });
         _context.ClassAssignments.Add(new ClassAssignment { Id = 1, ClassId = 1, StudentId = 1, IsActive = true });
         _context.ClassPosts.Add(post);
         await _context.SaveChangesAsync();
@@ -477,7 +494,7 @@ public class EContactBookServiceTests
         _context.Classes.Add(cls);
         _context.Students.Add(student);
         _context.Guardians.Add(guardian);
-        _context.StudentGuardians.Add(new StudentGuardian { StudentId = 1, GuardianId = 1, Relationship = Core.Enums.RelationshipTypes.Father, IsPrimaryContact = true });
+        _context.StudentGuardians.Add(new StudentGuardian { ManagesInApp = true, StudentId = 1, GuardianId = 1, Relationship = Core.Enums.RelationshipTypes.Father, IsPrimaryContact = true });
         await _context.SaveChangesAsync();
 
         var createRes = await _service.CreateOrUpdateEvaluationAsync(10, new CreateStudentEvaluationDto
@@ -659,7 +676,7 @@ public class EContactBookServiceTests
         var guardian = new Guardian { Id = 1, UserId = 20, FullName = "PH 1" };
         _context.Students.Add(student);
         _context.Guardians.Add(guardian);
-        _context.StudentGuardians.Add(new StudentGuardian { StudentId = 1, GuardianId = 1 });
+        _context.StudentGuardians.Add(new StudentGuardian { ManagesInApp = true, StudentId = 1, GuardianId = 1 });
         _context.ClassAssignments.Add(new ClassAssignment { Id = 1, ClassId = 1, StudentId = 1, IsActive = true });
         await _context.SaveChangesAsync();
 
@@ -698,8 +715,8 @@ public class EContactBookServiceTests
         _context.Students.AddRange(s1, s2);
         _context.Guardians.AddRange(g1, g2);
         _context.StudentGuardians.AddRange(
-            new StudentGuardian { StudentId = 1, GuardianId = 1 },
-            new StudentGuardian { StudentId = 2, GuardianId = 2 });
+            new StudentGuardian { ManagesInApp = true, StudentId = 1, GuardianId = 1 },
+            new StudentGuardian { ManagesInApp = true, StudentId = 2, GuardianId = 2 });
         _context.ClassAssignments.AddRange(
             new ClassAssignment { Id = 1, ClassId = 1, StudentId = 1, IsActive = true },
             new ClassAssignment { Id = 2, ClassId = 2, StudentId = 2, IsActive = true });
@@ -754,7 +771,7 @@ public class EContactBookServiceTests
         _context.Classes.AddRange(clsOld, clsNew);
         _context.Students.Add(stu);
         _context.Guardians.Add(guardian);
-        _context.StudentGuardians.Add(new StudentGuardian { StudentId = 1, GuardianId = 1 });
+        _context.StudentGuardians.Add(new StudentGuardian { ManagesInApp = true, StudentId = 1, GuardianId = 1 });
         _context.ClassAssignments.AddRange(
             new ClassAssignment { Id = 1, ClassId = 1, StudentId = 1, IsActive = false },
             new ClassAssignment { Id = 2, ClassId = 2, StudentId = 1, IsActive = true });

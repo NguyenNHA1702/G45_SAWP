@@ -45,7 +45,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
 
@@ -115,7 +115,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 999, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 999, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(999, It.IsAny<CancellationToken>()))
@@ -140,7 +140,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
@@ -167,7 +167,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
@@ -195,7 +195,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
@@ -224,7 +224,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
@@ -258,7 +258,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
@@ -320,7 +320,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 999, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 999, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(999, It.IsAny<CancellationToken>()))
@@ -345,7 +345,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
@@ -1078,7 +1078,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
@@ -1838,7 +1838,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
@@ -1880,7 +1880,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
@@ -1918,7 +1918,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
@@ -2024,7 +2024,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
@@ -2081,7 +2081,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 1,
             UserId = 20,
-            StudentGuardians = new List<StudentGuardian> { new() { StudentId = 10, GuardianId = 1 } }
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
         };
         SetupRepository(new List<Guardian> { guardian });
         StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))

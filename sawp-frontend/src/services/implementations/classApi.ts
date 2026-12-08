@@ -17,6 +17,7 @@ import type {
   ClassImportPreviewDto,
   ClassImportResultDto,
   ClassImportRowsDto,
+  ClassImportWorkbookDto,
 } from '../../types/classImport.types';
 
 export const classApi = {
@@ -78,6 +79,12 @@ export const classApi = {
       rows,
       { timeout: 300000 },
     );
+    return res.data;
+  },
+
+  /** A result file (check result, refused rows or import result) in the template's layout with a "Kết quả" column. */
+  async downloadClassImportResultFile(rows: ClassImportWorkbookDto): Promise<Blob> {
+    const res = await apiClient.post('/classes/import/result-file', rows, { responseType: 'blob' });
     return res.data;
   },
 

@@ -154,3 +154,43 @@ old layout (with a CCCD column) is refused with a reason.
 
 - Why and details: [guardian-id-number-removal.md](guardian-id-number-removal.md).
 - Code: migration `RemoveGuardianIdentityCardNumber`, `GuardianMatcher`, `StudentImporter`.
+
+## OVR-12
+
+**Several contacts per child, one managing Parent account** (team decision, 08/12/2026). A student may have several
+guardian records (BR-12), each with a relationship and a calling order; order 1 is the primary contact (BR-13). At most
+one linked guardian per student manages the child in the app ("Quản lý trên ứng dụng"): only that guardian's Parent
+account sees the child and is notified about it. The other contacts are for the school to call, also when they hold a
+Parent account for another child. Teachers see the contacts in calling order, and the contact note (OVR-10) records the
+contact tried.
+
+- Parent account requests stay per guardian: a guardian is eligible when they manage at least one student, have a
+  valid email and no account. The manager is unique per student (database index) and is checked again when the System
+  Administrator decides. Changing the manager is an Office Staff action with an audit entry; the new manager needs an
+  account request. (These request details are proposed and still to confirm.)
+- Code, step 1 (built): `StudentGuardian.ContactOrder` and `ManagesInApp`, unique per student (migration
+  `StudentGuardianContactOrder`; existing links: a guardian with a Parent account first, then the primary contact, then
+  the oldest record, and the first one manages the child). Every "is this the Parent's child" and "which Parents to
+  notify" check goes through `Core/Common/ParentScope.cs`; the unit test
+  `ParentScopeTests.OVR12_NoServiceChecksAGuardianAccountOnALinkDirectly` fails on a direct check.
+- Not built yet: several guardians in the guardian section (the one-guardian limit in `StudentService` stays until
+  then), contacts for the Teacher, account request checks, the guardian import columns.
+
+## OVR-13
+
+**Excel imports: one explicit mode, all or nothing** (team decision, 08/12/2026). Before uploading a student file, the
+user picks **Chỉ thêm mới** (new only: a student code already in SAWP refuses the row) or **Chỉ cập nhật** (update only:
+an unknown code refuses the row; an empty cell means "no change"; the code never changes; the guardian columns are not
+used). There is no combined mode. Every import – students, staff accounts, class placement – is **all or nothing**: if
+any row is refused, nothing is saved; the user fixes the file with the feedback (error list, check-result and
+refused-rows downloads) and imports the whole file again. There is no partial import and no "leave the refused rows out"
+confirmation. Warnings (e.g. age) do not refuse a row.
+
+- Changes UC-09 (modes, updates by import, all or nothing), UC-69 step 6 and the staff import; MSG49 is the code of a
+  refused file, with the text "Tệp có n dòng lỗi nên không có dòng nào được nhập …".
+- Code: `ImportModes`, `ImportTexts` (`Core/DTOs/Import/ImportResultDtos.cs`); `StudentImporter` (mode-aware preview,
+  `CheckNewRows`, `ImportUpdatesAsync`, one audit entry per updated student), `StaffImporter.ImportAsync`,
+  `ClassImporter.ImportAsync`; the import dialogs (mode choice, confirm disabled while a row is refused).
+- Not built: the class import keeps Merge / Replace (a placement, not an update); re-checking the age against the class
+  grade when an update changes a date of birth; the split guardian file.
+
