@@ -15,6 +15,10 @@ public interface IAccountLinkService
     /// <summary>The unused, unexpired token for the raw value from a link, with its user; null otherwise.</summary>
     Task<VerificationToken?> FindUsableAsync(string rawToken, CancellationToken ct = default);
 
+    /// <summary>The token for the raw value from a link whatever its state (used, expired), without its user; null when
+    /// no token has this value. Only for saying why a link was refused; never use it to accept a link.</summary>
+    Task<VerificationToken?> FindAnyAsync(string rawToken, CancellationToken ct = default);
+
     /// <summary>Issues an activation link and emails it. False when the email could not be sent (logged).</summary>
     Task<bool> SendActivationLinkAsync(User user, CancellationToken ct = default);
 

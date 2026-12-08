@@ -8,6 +8,10 @@ named there first.
 **Code:** read [docs/srs-overrides.md](docs/srs-overrides.md) before changing sign-in, accounts, guardians,
 attendance or imports, and [docs/import-spec.md](docs/import-spec.md) before changing an import.
 
+**Sign-in:** read [docs/sign-in.md](docs/sign-in.md) before changing the login, the password pages or the emailed
+links: the password is checked before the account status, every MSG02 takes the same time, and sign-ins, refused
+password changes, "forgot password" requests and refused links are written to the audit log.
+
 **Username:** there is none. Users sign in with their email address (OVR-09 in
 [docs/srs-overrides.md](docs/srs-overrides.md)); the `Users.Username` column was dropped (migration `RemoveUsername`).
 Do not bring a username back (properties, columns, form fields, import columns, lookups, messages); identify an account

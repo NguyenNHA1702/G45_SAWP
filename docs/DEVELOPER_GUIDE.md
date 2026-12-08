@@ -225,7 +225,7 @@ This section documents all available, pre-implemented methods across the Unit of
 
 | Method | Parameters | Return Type | Description |
 | :--- | :--- | :--- | :--- |
-| `LoginAsync` | `LoginRequestDto request` (`Email`, `Password`), `CancellationToken cancellationToken = default` | `Task<ApiResponse<LoginResponseDto>>` | Validates credentials, issues JWT bearer token, and returns user roles and session expiry. Users sign in with their email address; there is no username (OVR-09). |
+| `LoginAsync` | `LoginRequestDto request` (`Email`, `Password`), `CancellationToken cancellationToken = default` | `Task<ApiResponse<LoginResponseDto>>` | Validates credentials, issues JWT bearer token, and returns user roles and session expiry. Users sign in with their email address; there is no username (OVR-09). Order of the checks, equal timing and the sign-in audit entries: [sign-in.md](sign-in.md). |
 | `ChangePasswordAsync` | `int userId`, `ChangePasswordRequestDto request` (`CurrentPassword`, `NewPassword`), `CancellationToken cancellationToken = default` | `Task<ApiResponse<bool>>` | Verifies the old password and sets the newly hashed password. |
 
 #### `IStudentService`

@@ -366,7 +366,8 @@ public class AuthServiceTests : TestBase
     [InlineData(AccountStatus.Deactivated)]
     public async Task LoginAsync_WhenAccountNotActive_ReturnsMSG03(AccountStatus status)
     {
-        // Arrange: correct password, but only Active accounts may sign in (BR-01, BR-63)
+        // Arrange: correct password, but only Active accounts may sign in (BR-01, BR-63); only the holder of the
+        // password is told the account is not active
         var user = CreateUser(BCrypt.Net.BCrypt.HashPassword("Password@123", 4));
         user.Status = status;
         UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("teacher1@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync(user);
@@ -448,7 +449,9 @@ public class AuthServiceTests : TestBase
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG02.Code);
         user.PasswordHash.Should().Be("Password@123");
-        UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        // Only the audit entry of the refused change is saved; the password stays as it was
+        AuditServiceMock.Verify(a => a.LogActionAsync(user.Id, AuditActions.UserChangePassword, It.IsAny<string>(),
+            It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -727,8 +730,10 @@ public class AuthServiceTests : TestBase
         user.PasswordHash.Should().Be("hash");
     }
 
+    // BR-01: an account waiting for activation has no password yet, so any password is wrong: the same MSG02 as an
+    // unknown email, which tells the caller nothing about the account
     [Fact]
-    public async Task LoginAsync_PendingActivationWithoutPassword_ReturnsMSG03()
+    public async Task LoginAsync_PendingActivationWithoutPassword_ReturnsMSG02()
     {
         var user = CreateUser(string.Empty);
         user.Status = AccountStatus.PendingActivation;
@@ -736,7 +741,304 @@ public class AuthServiceTests : TestBase
 
         var result = await _authService.LoginAsync(new LoginRequestDto { Email = "teacher1@sawp.edu.vn", Password = "anything" });
 
-        result.Code.Should().Be(SystemMessages.MSG03.Code);
+        result.Code.Should().Be(SystemMessages.MSG02.Code);
+    }
+
+    // BR-01: the password is checked before the account status. A wrong password on a Pending Activation or Disabled
+    // account gets MSG02, exactly as an unknown email does, so a caller without the password cannot learn that the
+    // account exists or that it is not active.
+    [Theory]
+    [InlineData(AccountStatus.PendingActivation)]
+    [InlineData(AccountStatus.Deactivated)]
+    public async Task LoginAsync_WrongPasswordOnInactiveAccount_ReturnsMSG02_StatusNotRevealed(AccountStatus status)
+    {
+        var user = CreateUser(BCrypt.Net.BCrypt.HashPassword("Password@123", 4));
+        user.Status = status;
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("teacher1@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("nobody@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync((User?)null);
+
+        var wrongPassword = await _authService.LoginAsync(new LoginRequestDto { Email = "teacher1@sawp.edu.vn", Password = "Wrong@12345" });
+        var unknownEmail = await _authService.LoginAsync(new LoginRequestDto { Email = "nobody@sawp.edu.vn", Password = "Wrong@12345" });
+
+        wrongPassword.Code.Should().Be(SystemMessages.MSG02.Code);
+        wrongPassword.Message.Should().Be(unknownEmail.Message, "the answer must not differ from that for an unknown email");
+    }
+
+    // An unknown email and an account without a password must cost about as long as a wrong password on a real
+    // account: a quicker answer would tell a caller that no account uses the email. The real hash uses BCrypt's
+    // default work factor, as stored passwords do.
+    [Fact]
+    public async Task LoginAsync_UnknownEmailAndNoPassword_TakeAsLongAsAWrongPassword()
+    {
+        var realAccount = CreateUser(BCrypt.Net.BCrypt.HashPassword("Password@123"));
+        var noPasswordAccount = CreateUser(string.Empty);
+        noPasswordAccount.Status = AccountStatus.PendingActivation;
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("teacher1@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync(realAccount);
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("pending@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync(noPasswordAccount);
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("nobody@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync((User?)null);
+
+        // The first unknown-email call also builds the placeholder hash once; it is not measured
+        await _authService.LoginAsync(new LoginRequestDto { Email = "nobody@sawp.edu.vn", Password = "Wrong@12345" });
+
+        // The three cases run in turns, so that each round compares them under the same machine load (other tests
+        // run at the same time). One round in which both take more than half the time of the wrong password is
+        // enough; without the placeholder check they take ~0 ms in every round.
+        bool similarInSomeRound = false;
+        for (var round = 0; round < TimingRounds; round++)
+        {
+            var wrongPasswordTime = await MeasureLoginAsync("teacher1@sawp.edu.vn");
+            var unknownEmailTime = await MeasureLoginAsync("nobody@sawp.edu.vn");
+            var noPasswordTime = await MeasureLoginAsync("pending@sawp.edu.vn");
+            if (unknownEmailTime > wrongPasswordTime / 2 && noPasswordTime > wrongPasswordTime / 2)
+            {
+                similarInSomeRound = true;
+                break;
+            }
+        }
+
+        similarInSomeRound.Should().BeTrue("an unknown email and an account without a password must cost a BCrypt check too");
+    }
+
+    // How many rounds the timing test may try before it fails
+    private const int TimingRounds = 5;
+
+    private async Task<TimeSpan> MeasureLoginAsync(string email)
+    {
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var result = await _authService.LoginAsync(new LoginRequestDto { Email = email, Password = "Wrong@12345" });
+        stopwatch.Stop();
+        result.Code.Should().Be(SystemMessages.MSG02.Code);
+        return stopwatch.Elapsed;
+    }
+
+    // Sign-ins are written to the audit log: a success under the account that signed in, a refusal with no user
+    // (nobody signed in), the account as entity when one was found, and the reason
+    [Fact]
+    public async Task LoginAsync_Success_IsAudited()
+    {
+        var user = CreateUser(BCrypt.Net.BCrypt.HashPassword("Password@123", 4));
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("teacher1@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var result = await _authService.LoginAsync(new LoginRequestDto { Email = "teacher1@sawp.edu.vn", Password = "Password@123" });
+
+        result.Success.Should().BeTrue();
+        AuditServiceMock.Verify(a => a.LogActionAsync(user.Id, AuditActions.UserLogin, nameof(User), user.Id.ToString(),
+            null, It.IsAny<object?>(), null, It.IsAny<CancellationToken>()), Times.Once);
+        UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("nobody@sawp.edu.vn", "Wrong@12345", AccountStatus.Active, "UnknownEmail")]
+    [InlineData("teacher1@sawp.edu.vn", "Wrong@12345", AccountStatus.Active, "WrongPassword")]
+    [InlineData("teacher1@sawp.edu.vn", "Password@123", AccountStatus.Deactivated, "AccountNotActive")]
+    public async Task LoginAsync_Refused_IsAuditedWithReason(string email, string password, AccountStatus status, string reason)
+    {
+        var user = CreateUser(BCrypt.Net.BCrypt.HashPassword("Password@123", 4));
+        user.Status = status;
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("teacher1@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync("nobody@sawp.edu.vn", It.IsAny<CancellationToken>())).ReturnsAsync((User?)null);
+        object? loggedValues = null;
+        string? loggedEntityId = null;
+        AuditServiceMock
+            .Setup(a => a.LogActionAsync(null, AuditActions.UserLoginFailed, nameof(User), It.IsAny<string?>(),
+                null, It.IsAny<object?>(), null, It.IsAny<CancellationToken>()))
+            .Callback<int?, string, string, string?, object?, object?, string?, CancellationToken>(
+                (_, _, _, entityId, _, newValues, _, _) => { loggedEntityId = entityId; loggedValues = newValues; })
+            .Returns(Task.CompletedTask);
+
+        var result = await _authService.LoginAsync(new LoginRequestDto { Email = email, Password = password });
+
+        result.Success.Should().BeFalse();
+        var json = AuditService.SerializeValues(loggedValues);
+        json.Should().Contain($"\"Reason\":\"{reason}\"");
+        json.Should().Contain($"\"Email\":\"{email}\"");
+        if (reason == "UnknownEmail")
+        {
+            loggedEntityId.Should().BeNull();
+        }
+        else
+        {
+            loggedEntityId.Should().Be(user.Id.ToString());
+        }
+        UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // A password typed into the email field by mistake is not a valid email address, so it is never stored
+    [Fact]
+    public async Task LoginAsync_Refused_DoesNotStoreATypedValueThatIsNoEmail()
+    {
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((User?)null);
+        object? loggedValues = null;
+        AuditServiceMock
+            .Setup(a => a.LogActionAsync(null, AuditActions.UserLoginFailed, nameof(User), null,
+                null, It.IsAny<object?>(), null, It.IsAny<CancellationToken>()))
+            .Callback<int?, string, string, string?, object?, object?, string?, CancellationToken>(
+                (_, _, _, _, _, newValues, _, _) => { loggedValues = newValues; })
+            .Returns(Task.CompletedTask);
+
+        await _authService.LoginAsync(new LoginRequestDto { Email = "MySecret@2026", Password = "MySecret@2026" });
+
+        var json = AuditService.SerializeValues(loggedValues);
+        json.Should().NotContain("MySecret");
+        json.Should().Contain("\"Email\":null");
+    }
+
+    // One audit entry as the tests see it: actor, entity id and the stored new values (JSON)
+    private sealed record AuditEntry(int? UserId, string? EntityId, string? NewValuesJson);
+
+    // Records every audit entry written with the given action
+    private List<AuditEntry> RecordAudit(string action)
+    {
+        var entries = new List<AuditEntry>();
+        AuditServiceMock
+            .Setup(a => a.LogActionAsync(It.IsAny<int?>(), action, It.IsAny<string>(), It.IsAny<string?>(),
+                It.IsAny<object?>(), It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Callback<int?, string, string, string?, object?, object?, string?, CancellationToken>(
+                (userId, _, _, entityId, _, newValues, _, _) =>
+                    entries.Add(new AuditEntry(userId, entityId, AuditService.SerializeValues(newValues))))
+            .Returns(Task.CompletedTask);
+        return entries;
+    }
+
+    // A refused own password change is audited when the current password is wrong (someone using the session may
+    // be guessing it) or the account is no longer active; input errors are not
+    [Fact]
+    public async Task ChangePasswordAsync_WrongCurrentPassword_IsAudited()
+    {
+        var user = CreateUser(BCrypt.Net.BCrypt.HashPassword("Password@123", 4));
+        UserRepoMock.Setup(r => r.GetByIdWithRolesAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        var entries = RecordAudit(AuditActions.UserChangePasswordFailed);
+
+        var result = await _authService.ChangePasswordAsync(user.Id, new ChangePasswordRequestDto
+        {
+            CurrentPassword = "Guess@12345", NewPassword = "NewPassword@456", ConfirmPassword = "NewPassword@456"
+        });
+
+        result.Code.Should().Be(SystemMessages.MSG02.Code);
+        entries.Should().ContainSingle();
+        entries[0].UserId.Should().Be(user.Id);
+        entries[0].EntityId.Should().Be(user.Id.ToString());
+        entries[0].NewValuesJson.Should().Contain("\"Reason\":\"WrongCurrentPassword\"");
+        UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ChangePasswordAsync_InputError_IsNotAudited()
+    {
+        var entries = RecordAudit(AuditActions.UserChangePasswordFailed);
+
+        var result = await _authService.ChangePasswordAsync(7, new ChangePasswordRequestDto
+        {
+            CurrentPassword = "Password@123", NewPassword = "weak", ConfirmPassword = "weak"
+        });
+
+        result.Code.Should().Be(SystemMessages.MSG04.Code);
+        entries.Should().BeEmpty();
+    }
+
+    // Every "forgot password" request is audited with the typed email and the result. Nobody is signed in, so there
+    // is no actor; the account is named when one uses the email. The caller's answer does not change (MSG56).
+    [Theory]
+    [InlineData("teacher@school.vn", "Teacher", "LinkSent")]
+    [InlineData("admin2@school.vn", "Admin", "NoLinkForAccount")]
+    [InlineData("nobody@school.vn", null, "NoAccount")]
+    public async Task RequestPasswordLink_IsAuditedWithTheResult(string email, string? role, string expectedResult)
+    {
+        if (role != null)
+        {
+            SetupUsers(UserWithRole(1, email, role, AccountStatus.Active, "hash"));
+        }
+        else
+        {
+            SetupUsers(UserWithRole(1, "known@school.vn", "Teacher", AccountStatus.Active, "hash"));
+        }
+        var entries = RecordAudit(AuditActions.UserPasswordLinkRequest);
+
+        var result = await _authService.RequestPasswordLinkAsync(new ForgotPasswordRequestDto { Email = email });
+
+        result.Code.Should().Be(SystemMessages.MSG56.Code);
+        entries.Should().ContainSingle();
+        entries[0].UserId.Should().BeNull();
+        entries[0].NewValuesJson.Should().Contain($"\"Email\":\"{email}\"").And.Contain($"\"Result\":\"{expectedResult}\"");
+        if (role == null)
+        {
+            entries[0].EntityId.Should().BeNull();
+        }
+        else
+        {
+            entries[0].EntityId.Should().Be("1");
+        }
+    }
+
+    [Fact]
+    public async Task RequestPasswordLink_OverTheLimit_IsAuditedAsTooManyRequests()
+    {
+        SetupUsers();
+        var entries = RecordAudit(AuditActions.UserPasswordLinkRequest);
+        for (var i = 0; i < 4; i++)
+        {
+            await _authService.RequestPasswordLinkAsync(new ForgotPasswordRequestDto { Email = "a@school.vn" });
+        }
+
+        entries.Should().HaveCount(4);
+        entries[3].NewValuesJson.Should().Contain("\"Result\":\"TooManyRequests\"");
+    }
+
+    // A refused link is audited with the reason and, when the link exists, its account and purpose; never its value
+    [Fact]
+    public async Task CheckPasswordLink_UnknownLink_IsAuditedWithoutAccount()
+    {
+        _linksMock.Setup(l => l.FindUsableAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((VerificationToken?)null);
+        var entries = RecordAudit(AuditActions.UserLinkRejected);
+
+        var result = await _authService.CheckPasswordLinkAsync(new PasswordLinkCheckRequestDto { Token = "made-up-link-value" });
+
+        result.Code.Should().Be(SystemMessages.MSG57.Code);
+        entries.Should().ContainSingle();
+        entries[0].UserId.Should().BeNull();
+        entries[0].EntityId.Should().BeNull();
+        entries[0].NewValuesJson.Should().Contain("\"Reason\":\"UnknownLink\"").And.Contain("\"Step\":\"Open\"");
+        entries[0].NewValuesJson.Should().NotContain("made-up-link-value");
+    }
+
+    [Theory]
+    [InlineData(true, false, "AlreadyUsed")]
+    [InlineData(false, true, "Expired")]
+    public async Task SetPasswordWithLink_UsedOrExpiredLink_IsAuditedWithReasonAndAccount(bool used, bool expired, string reason)
+    {
+        _linksMock.Setup(l => l.FindUsableAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((VerificationToken?)null);
+        var stored = new VerificationToken
+        {
+            Id = 5, UserId = 7, Purpose = VerificationTokenPurpose.PasswordRecovery,
+            ExpiresAt = expired ? DateTime.UtcNow.AddMinutes(-1) : DateTime.UtcNow.AddMinutes(10),
+            UsedAt = used ? DateTime.UtcNow.AddMinutes(-5) : null
+        };
+        _linksMock.Setup(l => l.FindAnyAsync("raw-token", It.IsAny<CancellationToken>())).ReturnsAsync(stored);
+        var entries = RecordAudit(AuditActions.UserLinkRejected);
+
+        var result = await _authService.SetPasswordWithLinkAsync(new SetPasswordWithLinkRequestDto
+        {
+            Token = "raw-token", NewPassword = "NewPassword@456", ConfirmPassword = "NewPassword@456"
+        });
+
+        result.Code.Should().Be(SystemMessages.MSG57.Code);
+        entries.Should().ContainSingle();
+        entries[0].EntityId.Should().Be("7");
+        entries[0].NewValuesJson.Should().Contain($"\"Reason\":\"{reason}\"")
+            .And.Contain("\"Purpose\":\"PasswordRecovery\"").And.Contain("\"Step\":\"Use\"");
+    }
+
+    [Fact]
+    public async Task ConfirmEmailChange_RefusedLink_IsAudited()
+    {
+        _linksMock.Setup(l => l.FindUsableAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((VerificationToken?)null);
+        var entries = RecordAudit(AuditActions.UserLinkRejected);
+
+        var result = await _authService.ConfirmEmailChangeAsync("old-link");
+
+        result.Code.Should().Be(SystemMessages.MSG57.Code);
+        entries.Should().ContainSingle();
+        entries[0].NewValuesJson.Should().Contain("\"Step\":\"Use\"");
     }
 
     [Fact]
