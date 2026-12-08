@@ -7,3 +7,7 @@ named there first.
 
 **Code:** read [docs/srs-overrides.md](docs/srs-overrides.md) before changing sign-in, accounts, guardians,
 attendance or imports, and [docs/import-spec.md](docs/import-spec.md) before changing an import.
+
+**Lunch:** the lunch system is being simplified (one standard lunch, no meal types, diets or allergy tracking). Read
+[docs/lunch-simplification.md](docs/lunch-simplification.md) before any lunch change, and do not build on meal types,
+meal profiles or allergen tags.
