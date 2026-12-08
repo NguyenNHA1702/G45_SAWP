@@ -17,7 +17,7 @@ Rules for code changes:
 | [OVR-01](#ovr-01) | Never notify a parent of an absence automatically | 25/10/2026 | Revised by OVR-10 |
 | [OVR-02](#ovr-02) | No parent link request; the school links every guardian | 22/11/2026 | Built |
 | [OVR-03](#ovr-03) | Password recovery and account activation by emailed link | 22/11/2026 | Built |
-| [OVR-04](#ovr-04) | Parent accounts from guardian records through account requests; staff accounts are never Parent accounts | 22/11/2026 | Built (matching revised by OVR-11) |
+| [OVR-04](#ovr-04) | Parent accounts from guardian records through account requests; staff accounts are never Parent accounts | 22/11/2026 | Built (matching revised by OVR-11; requests and approval revised by OVR-25) |
 | [OVR-05](#ovr-05) | Only the school changes an email address | 22/11/2026 | Built |
 | [OVR-06](#ovr-06) | Class setup by file import into a Draft school year | 26/11/2026 | Built |
 | [OVR-07](#ovr-07) | Accounts are Disabled until the System Administrator enables them | 26/11/2026 | Partly built |
@@ -32,6 +32,13 @@ Rules for code changes:
 | [OVR-16](#ovr-16) | Person names: Vietnamese letters and single spaces only | 08/12/2026 | Built |
 | [OVR-17](#ovr-17) | Person names: each word starts with a capital letter; the fix is offered, never applied silently | 08/12/2026 | Built |
 | [OVR-18](#ovr-18) | A student is created without a class; placement only by the class tools | 08/12/2026 | Built |
+| [OVR-19](#ovr-19) | The System Administrator runs the system, not school operations | 08/12/2026 | Not built |
+| [OVR-20](#ovr-20) | A past unexcused absence may become excused when a contact note exists | 08/12/2026 | Not built |
+| [OVR-21](#ovr-21) | No System Administrator review of an email change | 08/12/2026 | Not built (the review is to be removed) |
+| [OVR-22](#ovr-22) | The staff Excel import is part of Manage User Accounts | 08/12/2026 | Built |
+| [OVR-23](#ovr-23) | A student's age is a warning, never a refusal | 08/12/2026 | Not built |
+| [OVR-24](#ovr-24) | System Administrator accounts are created only by the deployment operator | 08/12/2026 | To check |
+| [OVR-25](#ovr-25) | Office Staff create Parent accounts; no System Administrator approval (revises OVR-04) | 08/12/2026 | Not built |
 
 ---
 
@@ -81,6 +88,8 @@ email change.
   a separate Parent account with another email (BR-68).
 - Why: Office Staff own the facts (who the guardian is, which child, the enrolment email) and the
   System Administrator owns access; linking never relies on a phone number or email the user can change (SSAWP-120).
+- **Revised by OVR-25:** the account request and the System Administrator's approval are gone; Office Staff create
+  Parent accounts directly. The rest of this entry stands.
 - **Revised by OVR-11:** an existing guardian record is reused only on an exact guardian-record email match (the ID
   card number key is gone).
 
@@ -351,3 +360,114 @@ students to a class (UC-16), where the school year is always explicit.
 - Code: built. `CreateStudentModal` / the create page has no class field; `CreateStudentDto` has no
   `InitialClassId`. MSG100 (class full on student create or update) is retired; the id is not reused.
 
+## OVR-19
+
+**The System Administrator runs the system, not school operations** (decided 08/12/2026). The System Administrator
+keeps user accounts, roles and permissions, account links, reference data, notification templates, the audit log and
+password resets. School operations belong to the school's staff: Office Staff keep the school calendar (UC-20) and the
+student and class reports (UC-49, with the School Board read-only); Service Staff keep the lunch service days (UC-32)
+and restore meals (UC-34).
+
+- Why: least privilege and separation of duties. The System Administrator is IT staff; giving that role the calendar,
+  the meal list and student reports gives it data and decisions it does not need.
+- Changes UC-20, UC-32, UC-34 and UC-49 (the System Administrator is no longer an actor) and MSG202 (only Service Staff
+  restore a meal after the cutoff). UC-59 Manage System Settings (calendar tab, lunch cutoff) is still to be settled.
+- Code: not built. The Admin role still reaches these screens and APIs: remove `Admin` from their `[Authorize(Roles =
+  …)]` attributes and frontend routes, and update the tests that sign in as Admin there.
+
+## OVR-20
+
+**A past unexcused absence may become an excused absence when a contact note exists** (decided 08/12/2026). Office
+Staff may correct a past day's Unexcused absence to Excused absence only when the record has a contact note in effect
+(OVR-10; not superseded), with the usual reason of 5 to 500 characters (BR-22) that cites the contact. Without such a
+note the correction is still refused (MSG79, new text: "Chỉ được chuyển buổi vắng của ngày đã qua sang Vắng có phép khi
+buổi vắng đó có ghi chú liên hệ gia đình còn hiệu lực."). The lunch meal of that day is not changed (BR-74).
+
+- Why: a family that told the school about an absence (by phone, before or on the day) otherwise stayed "unexcused"
+  for good, because the Teacher had forgotten to record it and a past day could not be excused.
+- Changes UC-22 (E2, new A3), BR-23, MSG79.
+- Code: not built. `AttendanceService.CorrectAttendanceAsync` refuses every past-day change to Excused absence; allow it
+  when a contact note in effect exists, and add unit tests and a browser check.
+
+## OVR-21
+
+**No System Administrator review of an email change** (decided 08/12/2026, confirmed by OVR-25). Office Staff change
+a Parent account's email themselves after confirming the person's identity outside SAWP; the new address takes effect
+when the confirmation link sent to it is opened (BR-69, UC-11). There is no request to the System Administrator and no
+review step.
+
+- Why: the System Administrator has no way to check the person's identity; Office Staff do, and they also create the
+  Parent accounts (OVR-25).
+- Code: the review flow added on 29/11 (`EmailChangeRequest`, its table, the Administrator's approve / reject, the
+  "Phase2EmailGovernance" migration) is to be removed; Office Staff send the confirmation link directly.
+
+## OVR-22
+
+**The staff Excel import is part of Manage User Accounts** (decided 08/12/2026; UC-53 A6). The System Administrator
+imports staff accounts from the template: full name, email and role required; phone, staff code (unique), position and
+department optional. Roles are only Giáo viên, Giáo vụ / Văn phòng, Nhân viên Bếp / Bán trú and Ban Giám hiệu, never
+Parent or System Administrator. The import creates new accounts only and saves the whole file or nothing (OVR-13).
+Imported accounts are Disabled and get no email, unless "Bật tài khoản ngay" is ticked and the roles are confirmed
+(MSG65, OVR-07); then each one is enabled and gets its activation link. No password is ever in the file.
+
+- Code: built. Rules: [import-spec.md](import-spec.md) section 10.
+
+## OVR-23
+
+**A student's age is a warning, never a refusal** (decided 08/12/2026; BR-79 in the updated SRS). The age for a
+school year is the school year's start year minus the year of birth; the standard age of Grade g is g + 5 (Grade 1: 6,
+Grade 5: 10). Only a date of birth that is not a valid date or lies in the future is an error.
+
+- Without a grade (student form, student import): an age outside 6–10 is a warning (MSG98).
+- With a grade (assigning to a class, class import): older than the standard age is a warning naming the gap and the
+  possible reasons (late entry, a decision of the commune People's Committee chairman, repeating a grade) (MSG99);
+  younger is a warning naming the only reason, skipping a grade by the principal's decision (MSG324).
+- Office Staff acknowledge the warning before saving; the audit entry records it. SAWP does not record which exception
+  applies and keeps no documents for it.
+- Why: SAWP does no admissions (BR-10), and the school charter allows late entry, repeating and skipping, so an age
+  band that refuses a student had no source.
+- Changes UC-07, UC-08, UC-16 (E2), MSG98 and MSG99 (now warnings), new MSG324.
+- Code: not built. Replace the 5–15 band and the over-age exception in `StudentValidationHelper` with the rule above
+  (one shared function for the forms, the imports and the class assignment). Rules: [import-spec.md](import-spec.md)
+  section 5.
+
+## OVR-24
+
+**System Administrator accounts are created only by the operator of the deployment** (decided 08/12/2026; BR-80 in the
+updated SRS). Within SAWP no one can create a System Administrator account or give an account that role (UC-53 step 3
+and A5). The operator creates it outside the user interface with a temporary password to change at the next sign-in,
+and the action is in the audit log. The email of a System Administrator account is for communication only: no
+activation or password link is ever sent to it.
+
+- Code: to check that the account form, the role change and the staff import refuse the System Administrator role
+  (the staff import already does).
+
+## OVR-25
+
+**Office Staff create Parent accounts; there is no account request and no System Administrator approval** (decided
+08/12/2026; revises OVR-04). UC-67 becomes "Create Parent Accounts"; UC-68 Review Account Requests is removed.
+
+1. Office Staff open Parent Accounts (directly, from a student's guardians, or from the student import result) and
+   select guardians on "Phụ huynh chưa có tài khoản".
+2. The system checks every row: the guardian manages at least one student (OVR-12), has a valid email that no enabled
+   or staff account uses (BR-64, BR-68), has no account, and the same email is not selected twice.
+3. Office Staff check each email against the school's enrolment form and confirm (MSG325: "Tạo {số lượng} tài khoản
+   phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.").
+4. Each valid row is created on its own (BR-67): an enabled Parent account in Pending Activation, linked to the
+   guardian record, with its activation link and an audit entry. A row whose email was taken meanwhile is not created
+   (MSG291); a failed email still creates the account (MSG292), and Office Staff resend the link later.
+
+- The System Administrator keeps oversight, not approval: a read-only list of the Parent accounts Office Staff created
+  (who, when, from which guardian record, status), disabling an account, and the audit log.
+- Why: the System Administrator saw only the checks the system had already run and had no way to know whether an email
+  belongs to the right parent; only Office Staff can check that, against the enrolment form or with the parent in
+  person. The approval added work without adding a check. The risk that remains, a valid but wrong email, is covered by
+  that check against the enrolment form.
+- Removed: the request's title, reason, note, drafts, resubmit and close; the statuses Draft, Submitted, InReview,
+  Rejected and Closed; MSG61, MSG125, MSG126, MSG128–MSG130, MSG137, MSG287–MSG290. Reworded: MSG60 ("Đã tạo {số lượng}
+  tài khoản phụ huynh; liên kết kích hoạt đã được gửi qua email."), MSG131, MSG138, MSG139. Changes BR-46 (the System
+  Administrator creates staff accounts; Office Staff create Parent accounts), BR-63, BR-64, BR-66, BR-67, BR-73.
+- Kept: accounts are created only from guardian records and linked at creation (BR-66); staff accounts are never Parent
+  accounts (BR-68); the `AccountRequest` / `AccountRequestItem` tables stay as the record of one creation and its rows.
+- Code: not built. Create the accounts directly from the Office Staff screen; remove the Administrator's review screen
+  and endpoints and the request fields; give the Administrator the read-only list.
