@@ -596,8 +596,8 @@ public static class SystemMessages
     /// <summary>[Notification (In-app)] Parent confirmation of lunch registration: Tiêu đề: Xác nhận đăng ký bán trú / Nội dung: Đã đăng ký thành công {số lượng} ngày ăn bán trú ({danh sách ngày}) cho học sinh {họ tên}.</summary>
     public static readonly SystemMessage MSG179 = new("MSG179", "Notification (In-app)", "Parent confirmation of lunch registration", "Tiêu đề: Xác nhận đăng ký bán trú / Nội dung: Đã đăng ký thành công {số lượng} ngày ăn bán trú ({danh sách ngày}) cho học sinh {họ tên}.");
 
-    /// <summary>[Toast (Success)] Meal type and allergy note updated: Đã cập nhật chế độ ăn và ghi chú dị ứng thành công.</summary>
-    public static readonly SystemMessage MSG180 = new("MSG180", "Toast (Success)", "Meal type and allergy note updated", "Đã cập nhật chế độ ăn và ghi chú dị ứng thành công.");
+    // MSG180 (meal type and allergy note updated) and MSG185 (special diet needs a description) are retired: every
+    // student gets one standard lunch, with no meal types, diets or allergy notes (OVR-14, docs/lunch-simplification.md).
 
     /// <summary>[Toast (Error)] Lunch registration deadline passed: Đã quá thời hạn đăng ký ({giờ chốt}) cho ngày {ngày}.</summary>
     public static readonly SystemMessage MSG181 = new("MSG181", "Toast (Error)", "Lunch registration deadline passed", "Đã quá thời hạn đăng ký ({giờ chốt}) cho ngày {ngày}.");
@@ -610,9 +610,6 @@ public static class SystemMessages
 
     /// <summary>[Toast (Error)] Day without lunch service: Ngày {ngày} không phục vụ ăn trưa.</summary>
     public static readonly SystemMessage MSG184 = new("MSG184", "Toast (Error)", "Day without lunch service", "Ngày {ngày} không phục vụ ăn trưa.");
-
-    /// <summary>[Inline / Toast (Error)] Special diet requires a description: Khi chọn chế độ ăn đặc biệt, vui lòng nhập mô tả dị ứng / kiêng khem cụ thể để nhà bếp chuẩn bị.</summary>
-    public static readonly SystemMessage MSG185 = new("MSG185", "Inline / Toast (Error)", "Special diet requires a description", "Khi chọn chế độ ăn đặc biệt, vui lòng nhập mô tả dị ứng / kiêng khem cụ thể để nhà bếp chuẩn bị.");
 
     /// <summary>[Notification (In-app)] Parent confirmation of lunch cancellation: Tiêu đề: Đã hủy đăng ký suất ăn bán trú / Nội dung: Đã hủy suất ăn bán trú ngày {ngày} của học sinh {họ tên} trước giờ chốt ({giờ chốt}).</summary>
     public static readonly SystemMessage MSG186 = new("MSG186", "Notification (In-app)", "Parent confirmation of lunch cancellation", "Tiêu đề: Đã hủy đăng ký suất ăn bán trú / Nội dung: Đã hủy suất ăn bán trú ngày {ngày} của học sinh {họ tên} trước giờ chốt ({giờ chốt}).");
@@ -1195,12 +1192,10 @@ public static class SystemMessages
         { "MSG177", MSG177 },
         { "MSG178", MSG178 },
         { "MSG179", MSG179 },
-        { "MSG180", MSG180 },
         { "MSG181", MSG181 },
         { "MSG182", MSG182 },
         { "MSG183", MSG183 },
         { "MSG184", MSG184 },
-        { "MSG185", MSG185 },
         { "MSG186", MSG186 },
         { "MSG187", MSG187 },
         { "MSG188", MSG188 },

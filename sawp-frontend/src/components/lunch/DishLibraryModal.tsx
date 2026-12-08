@@ -1,16 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, BookOpen, Check, Edit3, Plus, PlusCircle, Search, Trash2, UtensilsCrossed } from 'lucide-react';
+import { BookOpen, Check, Edit3, Plus, PlusCircle, Search, Trash2, UtensilsCrossed } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
 import { lunchApi } from '../../services/implementations/lunchApi';
-import {
-  ALLERGEN_OPTIONS,
-  DISH_CATEGORY_OPTIONS,
-  getAllergenShortLabel,
-  getDishCategoryInfo,
-  normalizeDishCategory,
-  normalizeMealTypeNumber,
-} from '../../constants/allergens';
+import { DISH_CATEGORY_OPTIONS, getDishCategoryInfo, normalizeDishCategory } from '../../constants/dishCategories';
 import type { Dish } from '../../types/lunch.types';
 import { CustomSelect } from '../common/CustomSelect';
 
@@ -19,12 +12,6 @@ interface DishLibraryModalProps {
   onClose: () => void;
   onChanged?: () => void;
 }
-
-const MEAL_TYPE_OPTIONS = [
-  { value: 1, label: 'Tiêu chuẩn' },
-  { value: 2, label: 'Ăn chay' },
-  { value: 3, label: 'Đặc biệt' },
-];
 
 export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalProps) {
   const [dishes, setDishes] = useState<Dish[]>([]);
@@ -38,8 +25,6 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
   const [editingId, setEditingId] = useState<number | null>(null);
   const [name, setName] = useState('');
   const [category, setCategory] = useState<number>(2);
-  const [suitableMealTypes, setSuitableMealTypes] = useState<number[]>([1]);
-  const [allergenTags, setAllergenTags] = useState<string[]>([]);
   const [isActive, setIsActive] = useState(true);
 
   const loadDishes = async () => {
@@ -65,8 +50,6 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
     setEditingId(null);
     setName('');
     setCategory(2);
-    setSuitableMealTypes([1]);
-    setAllergenTags([]);
     setIsActive(true);
   };
 
@@ -74,23 +57,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
     setEditingId(d.id);
     setName(d.name);
     setCategory(normalizeDishCategory(d.category));
-    const mts = (d.suitableMealTypes ?? []).map((m) => normalizeMealTypeNumber(m));
-    setSuitableMealTypes(mts.length > 0 ? Array.from(new Set(mts)) : [1]);
-    setAllergenTags(d.allergenTags ?? []);
     setIsActive(d.isActive);
-  };
-
-  const toggleMealType = (mt: number) => {
-    setSuitableMealTypes((prev) => {
-      if (prev.includes(mt)) {
-        return prev.length > 1 ? prev.filter((x) => x !== mt) : prev;
-      }
-      return [...prev, mt];
-    });
-  };
-
-  const toggleAllergen = (code: string) => {
-    setAllergenTags((prev) => (prev.includes(code) ? prev.filter((x) => x !== code) : [...prev, code]));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -105,8 +72,6 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
       const payload = {
         name: trimmed,
         category,
-        suitableMealTypes,
-        allergenTags,
         isActive,
       };
       if (editingId) {
@@ -158,7 +123,7 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
       open={open}
       onClose={onClose}
       title="Thư Viện Món Ăn Bán Trú"
-      subtitle="Quản lý danh mục món ăn, chế độ phù hợp và nhãn dị ứng để ghép thực đơn linh hoạt"
+      subtitle="Quản lý danh mục món ăn để ghép thực đơn"
       badgeText={`${dishes.filter((d) => d.isActive).length} món đang dùng`}
       badgeColor="amber"
       icon={<BookOpen size={22} color="var(--color-fg)" />}
@@ -233,73 +198,6 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                 </option>
               ))}
             </CustomSelect>
-          </div>
-
-          <div>
-            <label className="label" style={{ fontSize: 'var(--fs-xs)', marginBottom: 6 }}>PHÙ HỢP CHẾ ĐỘ ĂN</label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {MEAL_TYPE_OPTIONS.map((mt) => {
-                const active = suitableMealTypes.includes(mt.value);
-                return (
-                  <button
-                    key={mt.value}
-                    type="button"
-                    onClick={() => toggleMealType(mt.value)}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      padding: '5px 12px',
-                      borderRadius: 'var(--radius-full)',
-                      border: '2px solid var(--color-fg)',
-                      background: active ? '#DCFCE7' : '#FFFFFF',
-                      boxShadow: active ? '2px 2px 0 0 var(--color-fg)' : 'none',
-                      fontWeight: 800,
-                      fontSize: 'var(--fs-xs)',
-                      color: active ? '#065F46' : 'var(--color-fg)',
-                      cursor: 'pointer',
-                      transition: 'transform 0.12s ease, box-shadow 0.12s ease',
-                    }}
-                  >
-                    {active && <Check size={12} strokeWidth={3} />}
-                    {mt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <label className="label" style={{ fontSize: 'var(--fs-xs)', marginBottom: 6 }}>NHÃN CẢNH BÁO DỊ ỨNG</label>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {ALLERGEN_OPTIONS.map((al) => {
-                const checked = allergenTags.includes(al.code);
-                return (
-                  <button
-                    key={al.code}
-                    type="button"
-                    onClick={() => toggleAllergen(al.code)}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      padding: '4px 10px',
-                      borderRadius: 'var(--radius-full)',
-                      border: checked ? '2px solid var(--color-fg)' : '1.5px dashed var(--color-muted-fg)',
-                      background: checked ? '#FEE2E2' : '#FFFFFF',
-                      boxShadow: checked ? '2px 2px 0 0 var(--color-fg)' : 'none',
-                      color: checked ? '#991B1B' : 'var(--color-fg)',
-                      fontWeight: 800,
-                      fontSize: 'var(--fs-xs)',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {checked ? <AlertTriangle size={11} /> : <Plus size={11} />}
-                    {al.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           <button
@@ -444,13 +342,13 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                         <UtensilsCrossed size={14} color="var(--color-accent)" style={{ flexShrink: 0 }} />
                         <strong style={{ fontSize: 'var(--fs-sm)', color: 'var(--color-fg)' }}>{d.name}</strong>
                         {!d.isActive && (
-                          <span className="badge badge--pink" style={{ fontSize: 10 }}>Ngưng dùng</span>
+                          <span className="badge badge--pink" style={{ fontSize: 'var(--type-min)' }}>Ngưng dùng</span>
                         )}
                       </div>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6, alignItems: 'center' }}>
                         <span
                           style={{
-                            fontSize: 11,
+                            fontSize: 'var(--type-min)',
                             fontWeight: 700,
                             padding: '2px 8px',
                             borderRadius: 'var(--radius-full)',
@@ -461,25 +359,6 @@ export function DishLibraryModal({ open, onClose, onChanged }: DishLibraryModalP
                         >
                           {cat.label}
                         </span>
-                        {(d.allergenTags ?? []).map((tag) => (
-                          <span
-                            key={tag}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              fontSize: 11,
-                              fontWeight: 800,
-                              padding: '2px 8px',
-                              borderRadius: 'var(--radius-full)',
-                              background: '#FEE2E2',
-                              color: '#991B1B',
-                              border: '1.5px solid var(--color-fg)',
-                            }}
-                          >
-                            <AlertTriangle size={11} /> {getAllergenShortLabel(tag)}
-                          </span>
-                        ))}
                       </div>
                     </div>
 

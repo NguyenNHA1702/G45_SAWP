@@ -1266,7 +1266,6 @@ public class StudentService : IStudentService
             RecentRegistrations = lunchList.Take(15).Select(l => new StudentLunchHistoryItemDto
             {
                 Date = l.Date,
-                MealType = l.MealType.ToString(),
                 IsActive = l.IsActive,
                 IsWaitlisted = l.IsWaitlisted,
                 CancellationSource = l.CancellationSource?.ToString()

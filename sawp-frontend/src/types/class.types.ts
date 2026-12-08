@@ -93,6 +93,9 @@ export interface RosterStudentItemDto {
   primaryGuardianName?: string;
   primaryGuardianPhone?: string;
   emergencyContactPhone?: string;
+  /** Special-support flag and note (allergy, diet or other need), kept by Office Staff. */
+  isSpecialNeeds?: boolean;
+  specialNeedsNotes?: string | null;
 }
 
 export interface ClassRosterDto {

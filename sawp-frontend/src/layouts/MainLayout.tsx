@@ -695,7 +695,7 @@ export function MainLayout() {
                 </div>
                 <div className="user-role-badge" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                   {(userRoles.length > 0 ? userRoles : ['User']).map((role) => (
-                    <span key={role} className="badge badge--mint" style={{ fontSize: '0.7rem', padding: '1px 6px' }}>
+                    <span key={role} className="badge badge--mint" style={{ fontSize: 'var(--type-min)', padding: '1px 6px' }}>
                       {role}
                     </span>
                   ))}
@@ -753,7 +753,7 @@ export function MainLayout() {
                 <button
                   type="button"
                   className="header-btn"
-                  aria-label={`Thông báo, ${unreadCount} chưa đọc`}
+                  aria-label={`Thông báo, ${unreadCount > 99 ? '99+' : unreadCount} chưa đọc`}
                   onClick={() => {
                     const next = !showNotifs;
                     setShowNotifs(next);
@@ -775,14 +775,14 @@ export function MainLayout() {
                         height: 18,
                         borderRadius: 'var(--radius-full)',
                         padding: '0 4px',
-                        fontSize: '0.72rem',
+                        fontSize: 'var(--type-min)',
                         fontWeight: 900,
                         display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         border: '1.5px solid var(--color-fg)',
                         background: 'var(--color-secondary)',
-                        color: '#FFFFFF',
+                        color: 'var(--text-on-fill)',
                         lineHeight: 1,
                       }}
                     >
@@ -814,7 +814,7 @@ export function MainLayout() {
                               border: 'none',
                               padding: 0,
                               cursor: 'pointer',
-                              fontSize: '0.72rem',
+                              fontSize: 'var(--type-min)',
                               fontWeight: 700,
                               color: '#6D28D9',
                               textDecoration: 'underline',
@@ -823,7 +823,7 @@ export function MainLayout() {
                             Đánh dấu tất cả đã đọc
                           </button>
                         )}
-                        <span className="badge badge--violet" style={{ fontSize: '0.7rem' }}>
+                        <span className="badge badge--violet" style={{ fontSize: 'var(--type-min)' }}>
                           {unreadCount} chưa đọc
                         </span>
                       </div>
@@ -880,7 +880,7 @@ export function MainLayout() {
                             </span>
                             <span
                               style={{
-                                fontSize: '0.72rem',
+                                fontSize: 'var(--type-min)',
                                 color: 'var(--color-muted-fg)',
                                 marginTop: 2,
                               }}

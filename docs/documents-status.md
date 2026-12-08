@@ -17,8 +17,9 @@ documents: **TungNQ**.
 1. **The SRS is the requirement; the code is the evidence.** A requirement that the app does not have yet is "not
    built", not "dropped". Never delete or rewrite a use case, business rule or message to match the code; never
    describe a planned feature as finished.
-2. **Decided changes are in [srs-overrides.md](srs-overrides.md)** (OVR-01 … OVR-11). They replace the SRS text where
-   they differ. Read it before describing sign-in, accounts, guardians, attendance or imports.
+2. **Decided changes are in [srs-overrides.md](srs-overrides.md)**: every `OVR-xx` decision, listed in its table.
+   They replace the SRS text where they differ. Read it before describing sign-in, accounts, guardians, attendance or
+   imports.
 3. **Message ids:** `SystemMessages.cs` follows the SRS numbering (MSG01 …). Do not renumber messages or copy ids from
    another numbering.
 4. **Numbers in a report** (counts of use cases, rules, messages, tests, test results, coverage) must be checked with

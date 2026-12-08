@@ -27,7 +27,7 @@ Rules for code changes:
 | [OVR-11](#ovr-11) | No guardian ID number; guardian records matched by email only | 06/12/2026 | Built |
 | [OVR-12](#ovr-12) | Several contacts per child, one managing Parent account | 08/12/2026 | Partly built (step 1) |
 | [OVR-13](#ovr-13) | Excel imports: one explicit mode, all or nothing | 08/12/2026 | Built |
-| [OVR-14](#ovr-14) | One standard lunch, no meal types, diets or allergy tracking | 08/12/2026 | Not built |
+| [OVR-14](#ovr-14) | One standard lunch, no meal types, diets or allergy tracking | 08/12/2026 | Built |
 | [OVR-15](#ovr-15) | A student always has a guardian with name, relationship, address and phone or email | 08/12/2026 | Built |
 | [OVR-16](#ovr-16) | Person names: Vietnamese letters and single spaces only | 08/12/2026 | Built |
 | [OVR-17](#ovr-17) | Person names: each word starts with a capital letter; the fix is offered, never applied silently | 08/12/2026 | Built |
@@ -213,16 +213,19 @@ confirmation. Warnings (e.g. age) do not refuse a row.
 
 ## OVR-14
 
-**One standard lunch for every student; no meal types, diets or allergy tracking** (decided 08/12/2026, not built).
-Every registered student gets the menu the school serves that day. There is no choice of meal type (standard, vegetarian,
-special diet), no special-diet note, no student meal profile (default meal type, allergen tags, allergy notes) and no
-matching of dishes against allergies. If a student cannot eat what is served, the parents cancel that day's lunch before
-the cutoff (UC-30) or send the student with a meal they prepared.
+**One standard lunch for every student; no meal types, diets or allergy tracking** (decided 08/12/2026, built under
+SSAWP-589). Every registered student gets the menu the school serves that day. There is no choice of meal type
+(standard, vegetarian, special diet), no special-diet note, no student meal profile and no matching of dishes against
+allergies. The kitchen sees the counts (per class and in total) and the day's menu only, and does not change the menu
+for one student. A student's allergy, diet or other need is the special-support note of the student record: Office
+Staff keep it (UC-08), the homeroom Teacher reads it on the class roster, and the school acts on it outside SAWP. If a
+student cannot eat what is served, the parents cancel that day's lunch before the cutoff (UC-30) or send a meal from
+home.
 
-- Changes UC-29 (meal type choice, special-diet note, E2), UC-31 (dietary note) and UC-33 (meal/diet breakdown) and their
-  messages; this entry takes precedence over those texts until the SRS is updated.
-- Code: not built. What is removed and what stays: [lunch-simplification.md](lunch-simplification.md). Do not build on
-  `MealType`, `StudentMealProfile`, `Dish.SuitableMealTypes` or `Dish.AllergenTags`.
+- Changes UC-17, UC-29 (meal type choice, special-diet note, A1, E2), UC-31 (dietary note), UC-33 (meal/diet
+  breakdown), UC-34 (meal-type update only; restore is unchanged), UC-35 and UC-51 (counts by class); MSG180 and MSG185
+  are retired. This entry takes precedence over those texts until the SRS is updated.
+- Code: built. Decisions, reasons, removed endpoints and the migration: [lunch-simplification.md](lunch-simplification.md).
 
 ## OVR-15
 

@@ -27,7 +27,6 @@ public class WeeklyMenuTemplateItem
     /// </summary>
     public int DayOfWeek { get; set; }
 
-    public MealType MealType { get; set; } = MealType.StandardLunch;
     public int DishId { get; set; }
     public virtual Dish Dish { get; set; } = null!;
     public int SortOrder { get; set; }

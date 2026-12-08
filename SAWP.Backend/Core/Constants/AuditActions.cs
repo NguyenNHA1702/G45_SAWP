@@ -97,6 +97,7 @@ public static class AuditActions
     public const string LunchServiceDayUnlock = "LUNCH_SERVICE_DAY_UNLOCK";
     public const string LunchMealRestore = "LUNCH_MEAL_RESTORE";
     public const string LunchRegistrationWaitlist = "LUNCH_REGISTRATION_WAITLIST";
+    // Old entries only: meal types were removed (one standard lunch). Kept so the audit log still names old rows.
     public const string LunchRegistrationUpdateMealType = "LUNCH_REGISTRATION_UPDATE_MEAL_TYPE";
     public const string LunchMonthlyQuotaConfigure = "LUNCH_MONTHLY_QUOTA_CONFIGURE";
     public const string LunchMonthlyQuotaClear = "LUNCH_MONTHLY_QUOTA_CLEAR";
@@ -107,6 +108,7 @@ public static class AuditActions
     public const string LunchMenuTemplateUpdate = "LUNCH_MENU_TEMPLATE_UPDATE";
     public const string LunchMenuTemplateDelete = "LUNCH_MENU_TEMPLATE_DELETE";
     public const string LunchMenuTemplateApply = "LUNCH_MENU_TEMPLATE_APPLY";
+    // Old entries only: student meal profiles were removed (one standard lunch). Kept so the audit log still names old rows.
     public const string StudentMealProfileUpdate = "STUDENT_MEAL_PROFILE_UPDATE";
     public const string BoardingIncidentCreate = "BOARDING_INCIDENT_CREATE";
 

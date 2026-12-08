@@ -24,9 +24,15 @@ and `isEmailFormatValid` (frontend, the browser's own email check). Never write 
 [docs/dependencies.md](docs/dependencies.md): prefer the platform or a proven library, and record the decision there.
 The `Core` project stays without packages.
 
-**Lunch:** the lunch system is being simplified (one standard lunch, no meal types, diets or allergy tracking). Read
-[docs/lunch-simplification.md](docs/lunch-simplification.md) before any lunch change, and do not build on meal types,
-meal profiles or allergen tags.
+**Lunch:** there is one standard lunch for every registered student (OVR-14 in
+[docs/srs-overrides.md](docs/srs-overrides.md), built under SSAWP-589). Read
+[docs/lunch-simplification.md](docs/lunch-simplification.md) before any lunch change. Never add meal types, diets,
+meal profiles, allergen tags, allergy checks or a note on a lunch screen. A student's allergy, diet or other need is
+the special-support note of the student record (Office Staff keep it; the homeroom Teacher reads it on the roster).
+
+**UI text sizes and colours:** whoever changes a screen's UI code makes that screen follow
+[docs/ui-guidelines.md](docs/ui-guidelines.md) in the same change: role tokens (`--type-*`, `--text-*`) only, no raw
+`px`/`rem` font sizes or hex text colours in components, WCAG 2.2 AA contrast, nothing below 12 px.
 
 **Vietnamese text and names:** a Vietnamese letter can be stored composed ("ễ" as one character, Unicode NFC) or
 decomposed ("e" plus separate accent marks, NFD); both look the same but compare as different strings in C# and

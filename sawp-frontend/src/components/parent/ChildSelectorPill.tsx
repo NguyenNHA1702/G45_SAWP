@@ -23,6 +23,7 @@ export function ChildSelectorPill() {
       <span className="child-selector__label">Bé:</span>
       <CustomSelect
         id="child-selector-dropdown"
+        aria-label="Chọn học sinh theo dõi"
         className="child-selector__select select--sm"
         value={activeChild?.studentId ?? ''}
         onChange={(e) => selectChild(Number(e.target.value))}

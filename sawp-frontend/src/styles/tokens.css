@@ -3,8 +3,8 @@
   --color-bg: #fffdf5;
   --color-fg: #1e293b;
   --color-muted: #f1f5f9;
-  --color-muted-fg: #64748b;
-  --color-accent: #8b5cf6;
+  --color-muted-fg: #475569;            /* slate-600: 7.6:1 on white, 6.9:1 on --color-muted (was #64748b, 4.3:1 there) */
+  --color-accent: #7c3aed;              /* violet-600: white text on it 5.7:1, on --color-accent-soft 4.8:1 (was #8b5cf6, 4.2:1) */
   --color-accent-fg: #ffffff;
   --color-accent-soft: #ede9fe;
   --color-secondary: #f472b6;
@@ -38,6 +38,27 @@
   --fs-lg: 1.563rem;
   --fs-xl: 1.953rem;
   --fs-2xl: 2.441rem;
+
+  /* ===== Text roles (docs/ui-guidelines.md) =====
+     Use these in components, not the raw colours or sizes. Standard: WCAG 2.2 AA, at least 4.5:1 for text.
+     Contrast measured on white / on the lightest soft fill (--color-accent-soft). */
+  --text-primary: var(--color-fg);      /* 14.6:1 / 12.3:1 – body text, table cells, headings, labels */
+  --text-secondary: #475569;            /* 7.6:1 / 6.4:1 – helper text, captions, secondary columns (any background) */
+  --text-placeholder: #64748b;          /* 4.8:1 on white – placeholders in white inputs only */
+  --text-link: #6d28d9;                 /* 7.1:1 / 6.0:1 – links and small violet text */
+  --text-error: #b91c1c;                /* 6.5:1 / 5.5:1 – error messages, refused states */
+  --text-warning: #92400e;              /* 7.1:1 / 6.0:1 – warnings (amber fills are backgrounds only) */
+  --text-success: #047857;              /* 5.5:1 / 4.6:1 – success text (green fills are backgrounds only) */
+  --text-on-fill: var(--color-fg);      /* text on every coloured fill (badges, chips, soft panels) */
+  --text-disabled: #94a3b8;             /* 2.6:1 – disabled controls only (WCAG exempts them), never content */
+
+  /* ===== Type roles (docs/ui-guidelines.md) – never below --type-min ===== */
+  --type-heading-1: var(--fs-xl);       /* page title (heading font) */
+  --type-heading-2: var(--fs-md);       /* section and card title, bold */
+  --type-body: var(--fs-base);          /* body text, table cells, input text, buttons */
+  --type-label: var(--fs-sm);           /* form labels and table headers, semibold */
+  --type-helper: var(--fs-sm);          /* helper text, captions, badges, chips, toasts */
+  --type-min: var(--fs-xs);             /* 12px: the smallest text allowed (dense table metadata only) */
 
   /* ===== Radius & Border ===== */
   --radius-sm: 8px;

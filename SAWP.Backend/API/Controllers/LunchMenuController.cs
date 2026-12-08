@@ -18,18 +18,17 @@ public class LunchMenuController : BaseApiController
         _lunchMenuService = lunchMenuService;
     }
 
-    // ==================== THƯ VIỆN MÓN ĂN ====================
+    // ==================== DISH LIBRARY ====================
 
     [HttpGet("dishes")]
     [Authorize]
     public async Task<IActionResult> GetDishes(
         [FromQuery] DishCategory? category,
-        [FromQuery] MealType? mealType,
         [FromQuery] string? search,
         [FromQuery] bool includeInactive = false,
         CancellationToken ct = default)
     {
-        var result = await _lunchMenuService.GetDishesAsync(category, mealType, search, includeInactive, ct);
+        var result = await _lunchMenuService.GetDishesAsync(category, search, includeInactive, ct);
         return ToActionResult(result);
     }
 
@@ -103,28 +102,6 @@ public class LunchMenuController : BaseApiController
     {
         var userId = User.GetRequiredUserId();
         var result = await _lunchMenuService.ApplyTemplateAsync(id, userId, request, ct);
-        return ToActionResult(result);
-    }
-
-    // ==================== HỒ SƠ CHẾ ĐỘ ĂN HỌC SINH ====================
-
-    [HttpGet("students/{studentId}/meal-profile")]
-    [Authorize(Roles = "Parent,Teacher,ServiceStaff,OfficeStaff,SchoolBoard")]
-    public async Task<IActionResult> GetStudentMealProfile(int studentId, CancellationToken ct = default)
-    {
-        var userId = User.GetRequiredUserId();
-        var roles = User.GetRoles();
-        var result = await _lunchMenuService.GetStudentMealProfileAsync(studentId, userId, roles, ct);
-        return ToActionResult(result);
-    }
-
-    [HttpPut("students/{studentId}/meal-profile")]
-    [Authorize(Roles = "Parent,ServiceStaff")]
-    public async Task<IActionResult> UpsertStudentMealProfile(int studentId, [FromBody] UpsertStudentMealProfileRequestDto request, CancellationToken ct = default)
-    {
-        var userId = User.GetRequiredUserId();
-        var roles = User.GetRoles();
-        var result = await _lunchMenuService.UpsertStudentMealProfileAsync(studentId, userId, roles, request, ct);
         return ToActionResult(result);
     }
 }

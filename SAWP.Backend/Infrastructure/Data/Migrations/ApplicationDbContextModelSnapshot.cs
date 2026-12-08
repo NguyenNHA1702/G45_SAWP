@@ -730,10 +730,6 @@ namespace Infrastructure.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AllergenTags")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
                     b.Property<int>("Category")
                         .HasColumnType("int");
 
@@ -747,11 +743,6 @@ namespace Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
-
-                    b.Property<string>("SuitableMealTypes")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -1043,9 +1034,6 @@ namespace Infrastructure.Data.Migrations
                     b.Property<bool>("IsWaitlisted")
                         .HasColumnType("bit");
 
-                    b.Property<int>("MealType")
-                        .HasColumnType("int");
-
                     b.Property<string>("Remarks")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
@@ -1116,9 +1104,6 @@ namespace Infrastructure.Data.Migrations
                     b.Property<int>("LunchServiceDayId")
                         .HasColumnType("int");
 
-                    b.Property<int>("MealType")
-                        .HasColumnType("int");
-
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
@@ -1126,7 +1111,7 @@ namespace Infrastructure.Data.Migrations
 
                     b.HasIndex("DishId");
 
-                    b.HasIndex("LunchServiceDayId", "MealType", "DishId")
+                    b.HasIndex("LunchServiceDayId", "DishId")
                         .IsUnique();
 
                     b.ToTable("LunchServiceDayDishes");
@@ -1758,44 +1743,6 @@ namespace Infrastructure.Data.Migrations
                     b.ToTable("StudentGuardians");
                 });
 
-            modelBuilder.Entity("Core.Entities.StudentMealProfile", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("AllergenTags")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("AllergyNotes")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
-
-                    b.Property<int>("DefaultMealType")
-                        .HasColumnType("int");
-
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("UpdatedByUserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("StudentId")
-                        .IsUnique();
-
-                    b.HasIndex("UpdatedByUserId");
-
-                    b.ToTable("StudentMealProfiles");
-                });
-
             modelBuilder.Entity("Core.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -1966,9 +1913,6 @@ namespace Infrastructure.Data.Migrations
                     b.Property<int>("DishId")
                         .HasColumnType("int");
 
-                    b.Property<int>("MealType")
-                        .HasColumnType("int");
-
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
@@ -1979,7 +1923,7 @@ namespace Infrastructure.Data.Migrations
 
                     b.HasIndex("DishId");
 
-                    b.HasIndex("TemplateId", "DayOfWeek", "MealType", "DishId")
+                    b.HasIndex("TemplateId", "DayOfWeek", "DishId")
                         .IsUnique();
 
                     b.ToTable("WeeklyMenuTemplateItems");
@@ -2570,24 +2514,6 @@ namespace Infrastructure.Data.Migrations
                     b.Navigation("Guardian");
 
                     b.Navigation("Student");
-                });
-
-            modelBuilder.Entity("Core.Entities.StudentMealProfile", b =>
-                {
-                    b.HasOne("Core.Entities.Student", "Student")
-                        .WithOne()
-                        .HasForeignKey("Core.Entities.StudentMealProfile", "StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Core.Entities.User", "UpdatedByUser")
-                        .WithMany()
-                        .HasForeignKey("UpdatedByUserId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("Student");
-
-                    b.Navigation("UpdatedByUser");
                 });
 
             modelBuilder.Entity("Core.Entities.UserRole", b =>

@@ -29,7 +29,6 @@ import { lunchApi } from '../../services/implementations/lunchApi';
 import type {
   ClassMealSummary,
   DailyMealBoard,
-  DailyMenusByMealType,
   DishSummary,
   LunchPeriodReport,
   StudentMealOperationItem,
@@ -37,12 +36,6 @@ import type {
 } from '../../types/lunch.types';
 import { LUNCH_CUTOFF_DEFAULT_TIME, LUNCH_CUTOFF_LABEL, formatDateDDMMYYYY } from '../../constants/lunch';
 import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
-import {
-  detectLiveDishConflicts,
-  getAllergenFullLabel,
-  getAllergenShortLabel,
-  normalizeMealTypeNumber,
-} from '../../constants/allergens';
 import { GeometricModal } from '../../components/common/GeometricModal';
 import { DatePickerPill } from '../../components/common/DatePickerPill';
 import { DishLibraryModal } from '../../components/lunch/DishLibraryModal';
@@ -62,92 +55,30 @@ const COURSE_SLOTS = [
   { role: 'Tráng miệng • Vitamin', emoji: '🍌', bg: '#FFFDF5', accent: '#EA580C' },
 ];
 
-const MEAL_TYPE_TEXT: Record<string, string> = {
-  StandardLunch: 'Tiêu chuẩn',
-  VegetarianLunch: 'Ăn chay',
-  SpecialDiet: 'Đặc biệt',
-  '1': 'Tiêu chuẩn',
-  '2': 'Ăn chay',
-  '3': 'Đặc biệt',
-};
+// Every registered student gets the same lunch (OVR-14): the kitchen sees counts and the day's one menu only,
+// with no meal types, diets, allergy data or per-student dish changes.
 
-function getMealTypeBadgeClass(mealType: string | number): string {
-  const num = normalizeMealTypeNumber(mealType);
-  if (num === 2) return 'badge--amber';
-  if (num === 3) return 'badge--pink';
-  return 'badge--mint';
-}
-
-function formatCleanRemark(remarks?: string | null): string {
-  const raw = (remarks || '').trim();
-  if (!raw || raw === 'Suất ăn bán trú tiêu chuẩn') return '';
-  if (raw.includes('|')) {
-    const [, notePart] = raw.split('|');
-    return (notePart || '').replace(/^Ghi chú:\s*/i, '').trim();
+/** The dish names of the day's one menu; falls back to a dish list written in the service remark. */
+function getDayDishNames(dayDishes: DishSummary[] | undefined, dailyMenuRemarks?: string | null): string[] {
+  const dishNames: string[] = [];
+  for (const dish of dayDishes ?? []) {
+    dishNames.push(dish.name);
   }
-  return raw;
-}
-
-function getDistinctKitchenRemark(item: StudentMealOperationItem): string {
-  const cleanRegRemark = formatCleanRemark(item.remarks);
-  if (!cleanRegRemark) return '';
-  const profileNotes = (item.studentAllergyNotes || '').trim();
-  if (profileNotes && cleanRegRemark.toLowerCase() === profileNotes.toLowerCase()) {
-    return '';
-  }
-  return cleanRegRemark;
-}
-
-function hasStudentAllergyInfo(item: StudentMealOperationItem): boolean {
-  return (
-    (item.studentAllergenTags?.length ?? 0) > 0 ||
-    Boolean(item.studentAllergyNotes?.trim()) ||
-    Boolean(item.allergyWarning?.trim()) ||
-    (item.allergyConflicts?.length ?? 0) > 0
-  );
-}
-
-function getStudentDishes(
-  mealType: string | number,
-  dailyMenus?: DailyMenusByMealType | null,
-  dailyMenuRemarks?: string | null,
-  studentRemarks?: string | null
-): string[] {
-  const rawRemarks = (studentRemarks || '').trim();
-  if (rawRemarks.includes('|')) {
-    const [menuPart] = rawRemarks.split('|');
-    const customDishes = menuPart.split(',').map((d) => d.trim()).filter(Boolean);
-    if (customDishes.length >= 2) {
-      return customDishes;
-    }
-  }
-
-  const mtNum = normalizeMealTypeNumber(mealType);
-  if (dailyMenus) {
-    const structured =
-      mtNum === 2
-        ? dailyMenus.vegetarian
-        : mtNum === 3
-          ? dailyMenus.special
-          : dailyMenus.standard;
-    if (structured && structured.length > 0) {
-      return structured.map((d) => d.name);
-    }
-    if (dailyMenus.standard && dailyMenus.standard.length > 0) {
-      return dailyMenus.standard.map((d) => d.name);
-    }
+  if (dishNames.length > 0) {
+    return dishNames;
   }
 
   const cleanMenu = (dailyMenuRemarks || '')
     .replace(/^Thực đơn:\s*/i, '')
     .replace(/^Thực đơn Tân Lập A:\s*/i, '')
     .trim();
-  const parsed = cleanMenu
+  const isPlainServiceNote = cleanMenu.toLowerCase().includes('phục vụ bán trú bình thường');
+  const parsedNames = cleanMenu
     .split(',')
-    .map((d) => d.trim())
+    .map((name) => name.trim())
     .filter(Boolean);
-  if (parsed.length >= 2 && !cleanMenu.toLowerCase().includes('phục vụ bán trú bình thường')) {
-    return parsed;
+  if (parsedNames.length >= 2 && !isPlainServiceNote) {
+    return parsedNames;
   }
   return [];
 }
@@ -175,26 +106,30 @@ function getWeekMonToSatOfDate(isoDate: string): string[] {
   return days;
 }
 
-function previewTemplateForDate(tpl: WeeklyMenuTemplate, isoDate: string) {
-  const dow = getIsoDayOfWeek(isoDate);
-  let dayItems = tpl.items.filter((i) => i.dayOfWeek === dow);
-  if (dayItems.length === 0 && dow >= 6) {
-    dayItems = tpl.items.filter((i) => i.dayOfWeek === 1);
+/** School weekdays as ISO day numbers: 1 = Monday … 5 = Friday. */
+const SCHOOL_WEEKDAYS = [1, 2, 3, 4, 5];
+
+/** The dish names of one weekday in a weekly menu template. */
+function getTemplateDishNamesForWeekday(tpl: WeeklyMenuTemplate, dayOfWeek: number): string[] {
+  const dishNames: string[] = [];
+  for (const item of tpl.items) {
+    if (item.dayOfWeek === dayOfWeek) {
+      dishNames.push(item.dishName);
+    }
   }
-  return {
-    standard: dayItems.filter((i) => normalizeMealTypeNumber(i.mealType) === 1).map((i) => i.dishName),
-    vegetarian: dayItems.filter((i) => normalizeMealTypeNumber(i.mealType) === 2).map((i) => i.dishName),
-    special: dayItems.filter((i) => normalizeMealTypeNumber(i.mealType) === 3).map((i) => i.dishName),
-  };
+  return dishNames;
 }
 
-const KITCHEN_SUBSTITUTION_OPTIONS = [
-  'Bỏ món trùng dị ứng, thay bằng thịt nạc hấp & canh rau củ',
-  'Bỏ món trùng dị ứng, thay bằng cháo thịt bằm / cháo rau củ',
-  'Bỏ món hải sản, thay bằng thịt lợn rim nhạt & canh rau ngót',
-  'Bỏ món trứng / sữa, thay bằng thịt gà xé & hoa quả tươi',
-  'Bỏ món đậu phụ / đậu nành, thay bằng nấm xào & canh bí',
-];
+/** The dish names a template gives a date (a make-up Saturday without its own menu uses Monday's). */
+function previewTemplateForDate(tpl: WeeklyMenuTemplate, isoDate: string): string[] {
+  const dayOfWeek = getIsoDayOfWeek(isoDate);
+  let dayItems = tpl.items.filter((item) => item.dayOfWeek === dayOfWeek);
+  const isSaturdayOrSunday = dayOfWeek >= 6;
+  if (dayItems.length === 0 && isSaturdayOrSunday) {
+    dayItems = tpl.items.filter((item) => item.dayOfWeek === 1);
+  }
+  return dayItems.map((item) => item.dishName);
+}
 
 export default function MealHeadcountPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -215,7 +150,6 @@ export default function MealHeadcountPage() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'CANCELLED'>('ACTIVE');
-  const [dietFilter, setDietFilter] = useState<'ALL' | 'SPECIAL_ALLERGY' | 'CONFLICT_ONLY'>('ALL');
 
   // Phân trang (Pagination) chuẩn theo phong cách Hồ sơ học sinh
   const [pageIndex, setPageIndex] = useState<number>(1);
@@ -246,64 +180,14 @@ export default function MealHeadcountPage() {
   const [cfgRemarks, setCfgRemarks] = useState<string>('');
   const [cfgApplyFullWeek, setCfgApplyFullWeek] = useState<boolean>(false);
 
-  // Modal Xem chi tiết khẩu phần từng lớp & khay ăn học sinh (chỉ chọn phương án đổi món của bếp — không chọn chế độ ăn từng em)
+  // Class detail modal and the student tray modal (the tray shows the day's one menu)
   const [detailClass, setDetailClass] = useState<ClassMealSummary | null>(null);
   const [selectedStudentTray, setSelectedStudentTray] = useState<StudentMealOperationItem | null>(null);
-  const [kitchenNotePreset, setKitchenNotePreset] = useState<string>('');
-  const [kitchenNote, setKitchenNote] = useState<string>('');
-  const [savingKitchenNote, setSavingKitchenNote] = useState<boolean>(false);
 
-  // Modal Khôi phục suất ăn (BUG-LUN-02)
+  // Restore meal modal (BUG-LUN-02)
   const [restoreTarget, setRestoreTarget] = useState<StudentMealOperationItem | null>(null);
   const [restoreReason, setRestoreReason] = useState<string>('');
   const [restoringMeal, setRestoringMeal] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (selectedStudentTray) {
-      const existing = getDistinctKitchenRemark(selectedStudentTray).replace(/^\[Bếp đổi món\]\s*/i, '').trim();
-      if (!existing) {
-        setKitchenNotePreset('');
-        setKitchenNote('');
-      } else if (KITCHEN_SUBSTITUTION_OPTIONS.includes(existing)) {
-        setKitchenNotePreset(existing);
-        setKitchenNote(existing);
-      } else {
-        setKitchenNotePreset('__CUSTOM__');
-        setKitchenNote(existing);
-      }
-    }
-  }, [selectedStudentTray]);
-
-  const handleSaveKitchenNote = async () => {
-    if (!selectedStudentTray) return;
-    const rawValue = kitchenNotePreset === '__CUSTOM__' ? kitchenNote.trim() : kitchenNotePreset.trim();
-    const formatted = rawValue ? `[Bếp đổi món] ${rawValue}` : undefined;
-    if (formatted && formatted.length > 250) {
-      toast.error('Ghi chú đổi món của bếp tối đa 235 ký tự.');
-      return;
-    }
-    try {
-      setSavingKitchenNote(true);
-      await lunchApi.updateRegistrationMealType({
-        studentId: selectedStudentTray.studentId,
-        date: selectedDate,
-        mealType: normalizeMealTypeNumber(selectedStudentTray.mealType),
-        remarks: formatted,
-      });
-      toast.success(
-        formatted
-          ? 'Đã lưu ghi chú đổi món của Nhà bếp (hiển thị cho GVCN & Phụ huynh).'
-          : 'Đã xóa ghi chú đổi món của Nhà bếp.'
-      );
-      setSelectedStudentTray(null);
-      await fetchBoard(selectedDate);
-    } catch (err: unknown) {
-      const apiErr = asApiError(err);
-      toast.error(apiErr.errors?.[0] || apiErr.message || 'Lưu ghi chú đổi món thất bại.');
-    } finally {
-      setSavingKitchenNote(false);
-    }
-  };
 
   // Modal Gửi thông báo mở kỳ đăng ký bán trú (25–28 cuối tháng) tới toàn bộ Phụ huynh
   const [showNotifyWindowModal, setShowNotifyWindowModal] = useState<boolean>(false);
@@ -366,31 +250,16 @@ export default function MealHeadcountPage() {
       ['Tổng suất đăng ký', periodReport.totalInitialRegistered],
       ['Tổng đã hủy hợp lệ', periodReport.totalCancelled],
       ['Tổng suất thực nấu', periodReport.totalActualMeals],
-      ['Tiêu chuẩn (Mặn)', periodReport.totalStandard],
-      ['Ăn chay', periodReport.totalVegetarian],
-      ['Đặc biệt', periodReport.totalSpecialDiet],
       [],
-      ['Lớp', 'Khối', 'Tổng đăng ký', 'Đã hủy', 'Thực nấu', 'Tiêu chuẩn (Mặn)', 'Ăn chay', 'Đặc biệt'],
+      ['Lớp', 'Khối', 'Tổng đăng ký', 'Đã hủy', 'Thực nấu'],
       ...periodReport.classSummaries.map((c) => [
         formatClassLabel(c.className, c.classId),
         c.grade > 0 ? `Khối ${c.grade}` : '—',
         c.initialRegistered,
         c.cancelledCount,
         c.actualCount,
-        c.standardCount ?? 0,
-        c.vegetarianCount ?? 0,
-        c.specialDietCount ?? 0,
       ]),
-      [
-        'TỔNG CỘNG',
-        '',
-        periodReport.totalInitialRegistered,
-        periodReport.totalCancelled,
-        periodReport.totalActualMeals,
-        periodReport.totalStandard,
-        periodReport.totalVegetarian,
-        periodReport.totalSpecialDiet,
-      ],
+      ['TỔNG CỘNG', '', periodReport.totalInitialRegistered, periodReport.totalCancelled, periodReport.totalActualMeals],
     ];
 
     const csvContent = '\uFEFF' + rows.map((r) => r.map(escapeCsvCell).join(',')).join('\r\n');
@@ -415,16 +284,13 @@ export default function MealHeadcountPage() {
       ['BẢNG TỔNG HỢP SUẤT ĂN BÁN TRÚ THEO NGÀY'],
       ['Ngày', formatDateDDMMYYYY(selectedDate), 'Tổng đăng ký', board.totalInitialRegistered, 'Đã hủy', board.totalAutoCancelled, 'Thực nấu', board.totalActiveToCook],
       [],
-      ['Lớp', 'Khối', 'Đăng ký', 'Đã hủy', 'Thực ăn', 'Tiêu chuẩn (Mặn)', 'Ăn chay', 'Đặc biệt'],
+      ['Lớp', 'Khối', 'Đăng ký', 'Đã hủy', 'Thực ăn'],
       ...(board.classBreakdowns ?? []).map((cls) => [
         formatClassLabel(cls.className, cls.classId),
         cls.grade > 0 ? `Khối ${cls.grade}` : '—',
         cls.initialRegistered,
         cls.cancelledCount,
         cls.actualCount,
-        cls.standardCount ?? 0,
-        cls.vegetarianCount ?? 0,
-        cls.specialDietCount ?? 0,
       ]),
     ];
     const csvContent = '\uFEFF' + rows.map((r) => r.map(escapeCsvCell).join(',')).join('\r\n');
@@ -447,15 +313,14 @@ export default function MealHeadcountPage() {
     }
     const rows: (string | number)[][] = [
       ['DANH SÁCH HỌC SINH NHẬN SUẤT ĂN NGÀY ' + formatDateDDMMYYYY(selectedDate)],
-      ['STT', 'Mã HS', 'Họ và tên', 'Lớp', 'Chế độ ăn', 'Trạng thái', 'Dị ứng / Ghi chú'],
+      ['STT', 'Mã HS', 'Họ và tên', 'Lớp', 'Trạng thái', 'Ghi chú'],
       ...filteredStudentMeals.map((item, idx) => [
         idx + 1,
         item.studentCode,
         item.studentName,
         formatClassLabel(item.className, item.classId),
-        MEAL_TYPE_TEXT[String(item.mealType)] ?? 'Tiêu chuẩn',
         item.isActive ? 'Thực ăn' : 'Đã hủy',
-        item.isActive ? (item.studentAllergyNotes || item.remarks || '') : (item.cancellationReason || ''),
+        item.isActive ? (item.remarks || '') : (item.cancellationReason || ''),
       ]),
     ];
     const csvContent = '\uFEFF' + rows.map((r) => r.map(escapeCsvCell).join(',')).join('\r\n');
@@ -496,52 +361,13 @@ export default function MealHeadcountPage() {
     }
   };
 
-  const evaluateTrayConflicts = (studentItem: StudentMealOperationItem) => {
-    const mealTypeNum = normalizeMealTypeNumber(studentItem.mealType);
-    const dishes = getStudentDishes(
-      mealTypeNum,
-      board?.menus,
-      board?.serviceRemarks,
-      studentItem.remarks
-    ).filter((d) => !d.startsWith('(Lưu ý'));
+  // The day's one menu, shown on the summary tab and in the tray modal
+  const todayDishNames = useMemo(
+    () => getDayDishNames(board?.dishes, board?.serviceRemarks),
+    [board?.dishes, board?.serviceRemarks]
+  );
 
-    const structuredDishes: DishSummary[] = board?.menus
-      ? ((mealTypeNum === 2
-          ? board.menus.vegetarian
-          : mealTypeNum === 3
-            ? board.menus.special
-            : board.menus.standard) ?? [])
-      : [];
-    const effectiveStructured =
-      structuredDishes.length > 0 ? structuredDishes : (board?.menus?.standard ?? []);
-
-    const dishObjectsForCheck =
-      (studentItem.remarks || '').includes('|')
-        ? dishes.map((name) => {
-            const matched = effectiveStructured.find((sd) => sd.name.toLowerCase() === name.toLowerCase());
-            return matched ?? { name, allergenTags: [] };
-          })
-        : effectiveStructured.length > 0
-          ? effectiveStructured
-          : dishes.map((name) => ({ name, allergenTags: [] }));
-
-    const { conflicts: liveConflicts, conflictingDishNames } = detectLiveDishConflicts(
-      studentItem.studentAllergenTags,
-      studentItem.studentAllergyNotes,
-      dishObjectsForCheck,
-      studentItem.allergyWarning || studentItem.remarks
-    );
-
-    return {
-      mealTypeNum,
-      dishes,
-      liveConflicts,
-      conflictingDishNames,
-      hasStudentAllergyProfile: hasStudentAllergyInfo(studentItem),
-    };
-  };
-
-  // Tab 4: Báo cáo thống kê kỳ / tháng (Lunch Report)
+  // Tab 4: period / monthly lunch report
   const [reportFrom, setReportFrom] = useState<string>(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
@@ -631,28 +457,7 @@ export default function MealHeadcountPage() {
     return board.cutoffTime.replace(':', 'h');
   }, [board?.cutoffTime]);
 
-  const hasKitchenResolution = (remarks?: string | null): boolean =>
-    Boolean(remarks && /^\[Bếp đổi món\]/i.test(remarks.trim()));
-
-  const getCleanKitchenResolutionText = (remarks?: string | null): string =>
-    (remarks || '').trim().replace(/^\[Bếp đổi món\]\s*/i, '');
-
-  const mealBreakdownStats = useMemo(() => {
-    const active = (board?.studentMeals ?? []).filter((s) => s.isActive);
-    return {
-      standard: active.filter((s) => normalizeMealTypeNumber(s.mealType) === 1).length,
-      vegetarian: active.filter((s) => normalizeMealTypeNumber(s.mealType) === 2).length,
-      special: active.filter((s) => normalizeMealTypeNumber(s.mealType) === 3).length,
-      unresolvedConflicts: active.filter(
-        (s) => (s.allergyConflicts?.length ?? 0) > 0 && !hasKitchenResolution(s.remarks)
-      ).length,
-      specialOrAllergy: active.filter(
-        (s) => normalizeMealTypeNumber(s.mealType) !== 1 || hasStudentAllergyInfo(s)
-      ).length,
-    };
-  }, [board?.studentMeals]);
-
-  // Lọc danh sách học sinh
+  // Student list filters
   const filteredStudentMeals = useMemo(() => {
     const list = board?.studentMeals ?? [];
     return list.filter((item) => {
@@ -661,14 +466,6 @@ export default function MealHeadcountPage() {
       }
       if (statusFilter === 'ACTIVE' && !item.isActive) return false;
       if (statusFilter === 'CANCELLED' && item.isActive) return false;
-
-      if (dietFilter === 'CONFLICT_ONLY') {
-        if (!item.isActive || (item.allergyConflicts?.length ?? 0) === 0 || hasKitchenResolution(item.remarks)) return false;
-      } else if (dietFilter === 'SPECIAL_ALLERGY') {
-        const isSpecialOrAllergy =
-          normalizeMealTypeNumber(item.mealType) !== 1 || hasStudentAllergyInfo(item);
-        if (!item.isActive || !isSpecialOrAllergy) return false;
-      }
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -680,12 +477,12 @@ export default function MealHeadcountPage() {
 
       return true;
     });
-  }, [board?.studentMeals, selectedClassFilter, statusFilter, dietFilter, searchQuery]);
+  }, [board?.studentMeals, selectedClassFilter, statusFilter, searchQuery]);
 
-  // Reset trang về 1 khi đổi bộ lọc
+  // Back to page 1 when a filter changes
   useEffect(() => {
     setPageIndex(1);
-  }, [selectedClassFilter, statusFilter, dietFilter, searchQuery, selectedDate, pageSize]);
+  }, [selectedClassFilter, statusFilter, searchQuery, selectedDate, pageSize]);
 
   // Phân trang dữ liệu học sinh
   const totalCount = filteredStudentMeals.length;
@@ -948,7 +745,7 @@ export default function MealHeadcountPage() {
                   type="button"
                   className="btn"
                   onClick={() => setShowDishLibrary(true)}
-                  title="Quản lý Thư viện món ăn & Nhãn dị ứng"
+                  title="Quản lý Thư viện món ăn"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -1311,15 +1108,15 @@ export default function MealHeadcountPage() {
                           : `Hạn hủy suất: ${effectiveCutoffLabel}`}
                     </span>
                   </div>
-                  <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--color-muted-fg)' }}>
-                    {board.serviceRemarks ? (
+                  <p style={{ margin: '4px 0 0', fontSize: 'var(--type-body)', color: 'var(--text-secondary)' }}>
+                    {todayDishNames.length > 0 || board.serviceRemarks ? (
                       <>
                         <strong style={{ color: 'var(--color-fg)' }}>
                           {(board.date?.slice(0, 10) || selectedDate) === todayStr
                             ? 'Thực đơn trưa hôm nay:'
                             : `Thực đơn trưa ngày ${formatDateDDMMYYYY(board.date?.slice(0, 10) || selectedDate)}:`}
                         </strong>{' '}
-                        {board.serviceRemarks}
+                        {todayDishNames.length > 0 ? todayDishNames.join(', ') : board.serviceRemarks}
                       </>
                     ) : (
                       `Đơn xin nghỉ học có bữa trưa được GVCN duyệt trước ${effectiveCutoffLabel} sẽ tự động giảm trừ suất ăn.`
@@ -1475,17 +1272,9 @@ export default function MealHeadcountPage() {
                   <span style={{ fontSize: 'var(--fs-md)', fontWeight: 700, color: '#047857' }}>khẩu phần</span>
                 </div>
 
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <span className="badge badge--mint" style={{ border: '1px solid var(--color-fg)', fontWeight: 800, fontSize: 11 }}>
-                    {mealBreakdownStats.standard} Tiêu chuẩn
-                  </span>
-                  <span className="badge badge--amber" style={{ border: '1px solid var(--color-fg)', fontWeight: 800, fontSize: 11 }}>
-                    {mealBreakdownStats.vegetarian} Chay
-                  </span>
-                  <span className="badge badge--pink" style={{ border: '1px solid var(--color-fg)', fontWeight: 800, fontSize: 11 }}>
-                    {mealBreakdownStats.special} Đặc biệt
-                  </span>
-                </div>
+                <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
+                  Một suất ăn chung cho tất cả học sinh
+                </p>
               </div>
 
               {/* Card 4: Anomalies */}
@@ -1540,57 +1329,6 @@ export default function MealHeadcountPage() {
             </div>
           )}
 
-          {/* Banner cảnh báo học sinh đang trùng món dị ứng chưa xử lý */}
-          {board && mealBreakdownStats.unresolvedConflicts > 0 && (
-            <div
-              style={{
-                marginBottom: 22,
-                padding: '14px 18px',
-                borderRadius: 'var(--radius-lg)',
-                border: '2.5px solid #DC2626',
-                background: '#FEF2F2',
-                boxShadow: '3px 3px 0 0 #991B1B',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <AlertTriangle size={22} color="#DC2626" style={{ flexShrink: 0 }} />
-                <div>
-                  <div style={{ fontWeight: 900, color: '#991B1B', fontSize: 'var(--fs-sm)' }}>
-                    Phát hiện {mealBreakdownStats.unresolvedConflicts} học sinh có món ăn hôm nay trùng dị ứng thực phẩm!
-                  </div>
-                  <div style={{ fontSize: 'var(--fs-xs)', color: '#7F1D1D', marginTop: 2, fontWeight: 600 }}>
-                    Vui lòng kiểm tra khay ăn và lưu ý tránh món trùng dị ứng khi chế biến/chia suất cho các bé trước khi chốt sổ nấu.
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="btn btn--primary btn--sm"
-                onClick={() => {
-                  setSelectedClassFilter('ALL');
-                  setStatusFilter('ACTIVE');
-                  setDietFilter('CONFLICT_ONLY');
-                  handleTabChange('students');
-                }}
-                style={{
-                  background: '#DC2626',
-                  color: '#FFFFFF',
-                  border: '2px solid var(--color-fg)',
-                  borderRadius: 'var(--radius-full)',
-                  boxShadow: '2px 2px 0 0 var(--color-fg)',
-                  fontWeight: 800,
-                }}
-              >
-                Xem &amp; xử lý ngay ({mealBreakdownStats.unresolvedConflicts})
-              </button>
-            </div>
-          )}
-
           {/* Class Breakdown Table */}
           <div
             className="card"
@@ -1608,8 +1346,8 @@ export default function MealHeadcountPage() {
                   <FileSpreadsheet size={18} color="var(--color-accent)" />
                   Tổng Hợp Khẩu Phần Theo Lớp Học
                 </h3>
-                <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
-                  Bấm vào hàng của một lớp để xem chi tiết danh sách học sinh và khay ăn riêng của lớp đó.
+                <p style={{ margin: '4px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+                  Bấm vào hàng của một lớp để xem danh sách học sinh nhận suất của lớp đó.
                 </p>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -1638,7 +1376,6 @@ export default function MealHeadcountPage() {
                     <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Đăng ký</th>
                     <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Đã hủy</th>
                     <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Thực ăn</th>
-                    <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Mặn / Chay / ĐB</th>
                     <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Tỷ lệ nhận</th>
                     <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Thao tác</th>
                   </tr>
@@ -1649,12 +1386,6 @@ export default function MealHeadcountPage() {
                       const percentage = cls.initialRegistered > 0
                         ? Math.round((cls.actualCount / cls.initialRegistered) * 100)
                         : 0;
-                      const classActiveMeals = (board.studentMeals ?? []).filter(
-                        (s) => s.classId === cls.classId && s.isActive
-                      );
-                      const stdCnt = cls.standardCount ?? classActiveMeals.filter((s) => s.mealType === 'StandardLunch' || s.mealType === 1).length;
-                      const vegCnt = cls.vegetarianCount ?? classActiveMeals.filter((s) => s.mealType === 'VegetarianLunch' || s.mealType === 2).length;
-                      const spcCnt = cls.specialDietCount ?? classActiveMeals.filter((s) => s.mealType === 'SpecialDiet' || s.mealType === 3).length;
 
                       return (
                         <tr
@@ -1685,11 +1416,6 @@ export default function MealHeadcountPage() {
                           </td>
                           <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 900, color: '#047857', fontSize: 'var(--fs-base)' }}>
                             {cls.actualCount}
-                          </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'center', fontSize: 'var(--fs-xs)', fontWeight: 700 }}>
-                            <span className="badge badge--mint" style={{ marginRight: 4, padding: '2px 6px' }} title="Suất tiêu chuẩn">{stdCnt} Mặn</span>
-                            {vegCnt > 0 && <span className="badge badge--amber" style={{ marginRight: 4, padding: '2px 6px' }} title="Suất ăn chay">{vegCnt} Chay</span>}
-                            {spcCnt > 0 && <span className="badge badge--pink" style={{ padding: '2px 6px' }} title="Chế độ đặc biệt">{spcCnt} ĐB</span>}
                           </td>
                           <td style={{ padding: '12px 14px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1750,7 +1476,7 @@ export default function MealHeadcountPage() {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--color-muted-fg)' }}>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: 'var(--color-muted-fg)' }}>
                         Chưa có dữ liệu phân bổ cho ngày này.
                       </td>
                     </tr>
@@ -1782,8 +1508,8 @@ export default function MealHeadcountPage() {
                 <Users size={18} color="var(--color-accent)" />
                 Danh Sách Học Sinh Nhận Suất Ăn
               </h3>
-              <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
-                Phục vụ nhân viên bán trú chuẩn bị khay riêng (Chay / Đặc biệt) và đối chiếu phát khay ăn theo từng lớp.
+              <p style={{ margin: '4px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+                Đối chiếu phát khay ăn theo từng lớp. Tất cả học sinh nhận cùng một suất ăn.
               </p>
             </div>
 
@@ -1797,49 +1523,6 @@ export default function MealHeadcountPage() {
               >
                 <FileSpreadsheet size={14} /> Xuất CSV DS
               </button>
-              <button
-                type="button"
-                className={dietFilter === 'ALL' ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
-                onClick={() => setDietFilter('ALL')}
-                style={{ borderRadius: 'var(--radius-full)', fontWeight: 800 }}
-              >
-                Tất cả khẩu phần
-              </button>
-              <button
-                type="button"
-                className={dietFilter === 'SPECIAL_ALLERGY' ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
-                onClick={() => {
-                  setStatusFilter('ACTIVE');
-                  setDietFilter((prev) => (prev === 'SPECIAL_ALLERGY' ? 'ALL' : 'SPECIAL_ALLERGY'));
-                }}
-                style={{
-                  borderRadius: 'var(--radius-full)',
-                  fontWeight: 800,
-                  background: dietFilter === 'SPECIAL_ALLERGY' ? 'var(--color-accent)' : '#FCE7F3',
-                  color: dietFilter === 'SPECIAL_ALLERGY' ? '#FFFFFF' : '#9D174D',
-                }}
-              >
-                Khay riêng &amp; Dị ứng ({mealBreakdownStats.specialOrAllergy})
-              </button>
-              {mealBreakdownStats.unresolvedConflicts > 0 && (
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => {
-                    setStatusFilter('ACTIVE');
-                    setDietFilter((prev) => (prev === 'CONFLICT_ONLY' ? 'ALL' : 'CONFLICT_ONLY'));
-                  }}
-                  style={{
-                    borderRadius: 'var(--radius-full)',
-                    border: '2px solid #DC2626',
-                    fontWeight: 800,
-                    background: dietFilter === 'CONFLICT_ONLY' ? '#DC2626' : '#FEE2E2',
-                    color: dietFilter === 'CONFLICT_ONLY' ? '#FFFFFF' : '#991B1B',
-                  }}
-                >
-                  Trùng món dị ứng ({mealBreakdownStats.unresolvedConflicts})
-                </button>
-              )}
             </div>
           </div>
 
@@ -1969,7 +1652,6 @@ export default function MealHeadcountPage() {
                   <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Mã HS</th>
                   <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Họ và tên học sinh</th>
                   <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Lớp</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Chế độ ăn</th>
                   <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Khay ăn</th>
                   <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Trạng thái</th>
                   <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Ghi chú / Lý do hủy</th>
@@ -1994,11 +1676,6 @@ export default function MealHeadcountPage() {
                       <td style={{ padding: '10px 14px', fontWeight: 700 }}>{item.studentName}</td>
                       <td style={{ padding: '10px 14px', textAlign: 'center' }}>{formatClassLabel(item.className, item.classId)}</td>
                       <td style={{ padding: '10px 14px', textAlign: 'center' }}>
-                        <span className={`badge ${getMealTypeBadgeClass(item.mealType)}`} style={{ border: '1px solid var(--color-fg)', fontWeight: 800 }}>
-                          {MEAL_TYPE_TEXT[String(item.mealType)] ?? 'Tiêu chuẩn'}
-                        </span>
-                      </td>
-                      <td style={{ padding: '10px 14px', textAlign: 'center' }}>
                         {item.isActive ? (
                           <button
                             type="button"
@@ -2013,7 +1690,7 @@ export default function MealHeadcountPage() {
                               background: '#FFFDF5',
                               boxShadow: '2px 2px 0 0 var(--color-fg)',
                               fontWeight: 800,
-                              fontSize: '11.5px',
+                              fontSize: 'var(--type-min)',
                               color: 'var(--color-fg)',
                               cursor: 'pointer',
                               whiteSpace: 'nowrap',
@@ -2047,7 +1724,7 @@ export default function MealHeadcountPage() {
                               color: '#047857',
                               background: '#ECFDF5',
                               fontWeight: 800,
-                              fontSize: '11.5px',
+                              fontSize: 'var(--type-min)',
                               padding: '4px 10px',
                               whiteSpace: 'nowrap',
                             }}
@@ -2067,82 +1744,15 @@ export default function MealHeadcountPage() {
                           <span className="badge badge--pink" style={{ border: '1px solid var(--color-fg)' }}>Đã hủy</span>
                         )}
                       </td>
-                      <td style={{ padding: '10px 14px', color: 'var(--color-muted-fg)', fontSize: 'var(--fs-xs)' }}>
-                        {item.isActive && (item.allergyConflicts?.length ?? 0) > 0 && (
-                          hasKitchenResolution(item.remarks) ? (
-                            <div
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                padding: '2px 8px',
-                                borderRadius: 8,
-                                background: '#ECFDF5',
-                                border: '1px solid #059669',
-                                color: '#065F46',
-                                fontWeight: 800,
-                                marginBottom: 4,
-                              }}
-                            >
-                              <CheckCircle2 size={12} /> Bếp đã đổi món: {getCleanKitchenResolutionText(item.remarks)}
-                            </div>
-                          ) : (
-                            <div
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                                padding: '2px 8px',
-                                borderRadius: 8,
-                                background: '#FEE2E2',
-                                border: '1px solid #DC2626',
-                                color: '#991B1B',
-                                fontWeight: 800,
-                                marginBottom: 4,
-                              }}
-                            >
-                              <AlertTriangle size={12} /> Xung đột dị ứng: {item.allergyConflicts!.join('; ')}
-                            </div>
-                          )
-                        )}
-                        {item.isActive && ((item.studentAllergenTags?.length ?? 0) > 0 || item.studentAllergyNotes) && (
-                          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center', marginBottom: 3 }}>
-                            {(item.studentAllergenTags ?? []).map((tag) => (
-                              <span
-                                key={tag}
-                                style={{
-                                  fontSize: '10.5px',
-                                  fontWeight: 800,
-                                  padding: '1px 6px',
-                                  borderRadius: 999,
-                                  background: '#FFF1F2',
-                                  border: '1px solid #FB7185',
-                                  color: '#9F1239',
-                                }}
-                              >
-                                {getAllergenShortLabel(tag)}
-                              </span>
-                            ))}
-                            {item.studentAllergyNotes && (
-                              <span style={{ color: '#9F1239', fontWeight: 700 }}>
-                                Ghi chú dị ứng: {item.studentAllergyNotes}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                        <div>
-                          {(item.isActive
-                            ? (getDistinctKitchenRemark(item) || (!(item.studentAllergenTags?.length || item.studentAllergyNotes) ? item.allergyWarning : '') || '')
-                            : item.cancellationReason) ||
-                            (!(item.allergyConflicts?.length || item.studentAllergenTags?.length || item.studentAllergyNotes) ? '—' : '')}
-                        </div>
+                      <td style={{ padding: '10px 14px', color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
+                        {(item.isActive ? item.remarks : item.cancellationReason) || '—'}
                       </td>
                     </tr>
                   );
                 })
                 ) : (
                   <tr>
-                    <td colSpan={8} style={{ textAlign: 'center', padding: '36px', color: 'var(--color-muted-fg)' }}>
+                    <td colSpan={7} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-secondary)' }}>
                       {SYSTEM_MESSAGES.MSG43.content}
                     </td>
                   </tr>
@@ -2185,30 +1795,8 @@ export default function MealHeadcountPage() {
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <span className={`badge ${getMealTypeBadgeClass(item.mealType)}`} style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800, fontSize: 11 }}>
-                        {MEAL_TYPE_TEXT[String(item.mealType)] ?? 'Tiêu chuẩn'}
-                      </span>
-                      {(item.studentAllergenTags ?? []).map((tag: string) => (
-                        <span
-                          key={tag}
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 800,
-                            padding: '2px 8px',
-                            borderRadius: 'var(--radius-full)',
-                            background: '#FEE2E2',
-                            color: '#991B1B',
-                            border: '1.5px solid var(--color-fg)',
-                          }}
-                        >
-                          {getAllergenShortLabel(tag)}
-                        </span>
-                      ))}
-                    </div>
-
                     {(item.cancellationReason || item.remarks) && (
-                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)', lineHeight: 1.4 }}>
+                      <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                         {item.cancellationReason || item.remarks}
                       </div>
                     )}
@@ -2729,20 +2317,6 @@ export default function MealHeadcountPage() {
                   <div className="label" style={{ color: '#047857' }}>TỔNG SUẤT THỰC NẤU</div>
                   <div style={{ fontSize: 'var(--fs-xl)', fontWeight: 900, color: '#065F46', fontFamily: 'var(--font-heading)' }}>{periodReport.totalActualMeals} suất</div>
                 </div>
-                <div className="card" style={{ background: '#F0F9FF', border: '2px solid var(--color-fg)', padding: '14px 16px' }}>
-                  <div className="label">CƠ CẤU CHẾ ĐỘ ĂN</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                    <span className="badge badge--mint" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, padding: '3px 9px' }}>
-                      {periodReport.totalStandard} Mặn
-                    </span>
-                    <span className="badge badge--amber" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, padding: '3px 9px' }}>
-                      {periodReport.totalVegetarian} Chay
-                    </span>
-                    <span className="badge badge--violet" style={{ fontSize: 'var(--fs-xs)', fontWeight: 800, padding: '3px 9px' }}>
-                      {periodReport.totalSpecialDiet} Đặc biệt
-                    </span>
-                  </div>
-                </div>
                 <div className="card" style={{ background: '#FFF1F2', border: '2px solid var(--color-fg)', padding: '14px 16px' }}>
                   <div className="label" style={{ color: '#E11D48' }}>TỔNG ĐÃ HỦY HỢP LỆ</div>
                   <div style={{ fontSize: 'var(--fs-xl)', fontWeight: 900, color: '#E11D48', fontFamily: 'var(--font-heading)' }}>
@@ -2761,9 +2335,6 @@ export default function MealHeadcountPage() {
                       <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Tổng Đăng Ký</th>
                       <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Đã Hủy</th>
                       <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Thực Nấu</th>
-                      <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Tiêu Chuẩn (Mặn)</th>
-                      <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Ăn Chay</th>
-                      <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Đặc Biệt</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2776,9 +2347,6 @@ export default function MealHeadcountPage() {
                           {c.cancelledCount}
                         </td>
                         <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 900, color: '#047857' }}>{c.actualCount}</td>
-                        <td style={{ padding: '10px 14px', textAlign: 'center' }}>{c.standardCount ?? 0}</td>
-                        <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: (c.vegetarianCount ?? 0) > 0 ? 800 : 400 }}>{c.vegetarianCount ?? 0}</td>
-                        <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: (c.specialDietCount ?? 0) > 0 ? 800 : 400 }}>{c.specialDietCount ?? 0}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -2796,7 +2364,7 @@ export default function MealHeadcountPage() {
         open={Boolean(detailClass)}
         onClose={() => setDetailClass(null)}
         title={detailClass ? `Chi Tiết Suất Ăn ${formatClassLabel(detailClass.className, detailClass.classId)}` : 'Chi Tiết Suất Ăn'}
-        subtitle={`Ngày ${formatDateDDMMYYYY(selectedDate)} • Danh sách học sinh và chế độ ăn của lớp`}
+        subtitle={`Ngày ${formatDateDDMMYYYY(selectedDate)} • Danh sách học sinh nhận suất của lớp`}
         badgeText={`Thực ăn: ${detailClass?.actualCount ?? 0}/${detailClass?.initialRegistered ?? 0} suất`}
         badgeColor="mint"
         icon={<Soup size={22} color="var(--color-fg)" />}
@@ -2804,109 +2372,10 @@ export default function MealHeadcountPage() {
         maxWidth="lg"
       >
         {detailClass && (
-          <div>
-            {(() => {
-              const classMeals = (board?.studentMeals ?? []).filter((s) => s.classId === detailClass.classId);
-              const activeMeals = classMeals.filter((s) => s.isActive);
-              return (
-                <>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-                    <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
-                      Tiêu chuẩn: {activeMeals.filter((s) => s.mealType === 'StandardLunch' || s.mealType === 1).length}
-                    </span>
-                    <span className="badge badge--amber" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
-                      Ăn chay: {activeMeals.filter((s) => s.mealType === 'VegetarianLunch' || s.mealType === 2).length}
-                    </span>
-                    <span className="badge badge--pink" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
-                      Đặc biệt: {activeMeals.filter((s) => s.mealType === 'SpecialDiet' || s.mealType === 3).length}
-                    </span>
-                    <span className="badge badge--muted" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 700 }}>
-                      Đã hủy: {classMeals.filter((s) => !s.isActive).length}
-                    </span>
-                  </div>
-
-                  <span className="mobile-only-hint">← Vuốt ngang bảng để xem đủ các cột →</span>
-                  <div className="table-scroll-cue" style={{ maxHeight: 360, overflowY: 'auto', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
-                    <table className="meal-data-table" style={{ minWidth: 680 }}>
-                      <thead>
-                        <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
-                          <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 800 }}>Mã HS</th>
-                          <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 800 }}>Họ và tên</th>
-                          <th style={{ padding: '10px 12px', textAlign: 'center', fontWeight: 800 }}>Chế độ ăn</th>
-                          <th style={{ padding: '10px 12px', textAlign: 'center', fontWeight: 800 }}>Khay ăn</th>
-                          <th style={{ padding: '10px 12px', textAlign: 'center', fontWeight: 800 }}>Trạng thái</th>
-                          <th style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 800 }}>Ghi chú dị ứng / Lý do hủy</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {classMeals.length === 0 ? (
-                          <tr>
-                            <td colSpan={6} style={{ padding: 24, textAlign: 'center', color: 'var(--color-muted-fg)' }}>
-                              Chưa có học sinh đăng ký ăn trưa trong lớp này.
-                            </td>
-                          </tr>
-                        ) : (
-                          classMeals.map((s) => {
-                            return (
-                            <tr key={s.registrationId} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                              <td style={{ padding: '8px 12px', fontWeight: 800, color: 'var(--color-accent)' }}>{s.studentCode}</td>
-                              <td style={{ padding: '8px 12px', fontWeight: 700 }}>{s.studentName}</td>
-                              <td style={{ padding: '8px 12px', textAlign: 'center' }}>
-                                <span className={`badge ${getMealTypeBadgeClass(s.mealType)}`} style={{ border: '1px solid var(--color-fg)', fontWeight: 800 }}>
-                                  {MEAL_TYPE_TEXT[String(s.mealType)] ?? 'Tiêu chuẩn'}
-                                </span>
-                              </td>
-                              <td style={{ padding: '8px 12px', textAlign: 'center' }}>
-                                {s.isActive ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setSelectedStudentTray(s)}
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: 4,
-                                      padding: '4px 10px',
-                                      borderRadius: 'var(--radius-full)',
-                                      border: '1.5px solid var(--color-fg)',
-                                      background: '#FFFDF5',
-                                      boxShadow: '2px 2px 0 0 var(--color-fg)',
-                                      fontWeight: 800,
-                                      fontSize: '11px',
-                                      color: 'var(--color-fg)',
-                                      cursor: 'pointer',
-                                      whiteSpace: 'nowrap',
-                                    }}
-                                  >
-                                    <UtensilsCrossed size={11} color="var(--color-accent)" strokeWidth={2.5} />
-                                    Xem khay ăn
-                                  </button>
-                                ) : (
-                                  <span style={{ fontSize: '11px', color: 'var(--color-muted-fg)', fontStyle: 'italic' }}>Đã hủy suất</span>
-                                )}
-                              </td>
-                              <td style={{ padding: '8px 12px', textAlign: 'center' }}>
-                                {s.isActive ? (
-                                  <span className="badge badge--mint" style={{ border: '1px solid var(--color-fg)' }}>Thực ăn</span>
-                                ) : (
-                                  <span className="badge badge--pink" style={{ border: '1px solid var(--color-fg)' }}>Đã hủy</span>
-                                )}
-                              </td>
-                              <td style={{ padding: '8px 12px', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
-                                {s.isActive
-                                  ? (getDistinctKitchenRemark(s) || s.allergyWarning || '—')
-                                  : (s.cancellationReason || '—')}
-                              </td>
-                            </tr>
-                          );
-                        })
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              );
-            })()}
-          </div>
+          <ClassMealDetail
+            classMeals={(board?.studentMeals ?? []).filter((meal) => meal.classId === detailClass.classId)}
+            onOpenTray={setSelectedStudentTray}
+          />
         )}
       </GeometricModal>
 
@@ -2918,372 +2387,18 @@ export default function MealHeadcountPage() {
         onClose={() => setSelectedStudentTray(null)}
         title={`Khay Ăn Bán Trú • ${selectedStudentTray?.studentName ?? ''}`}
         subtitle={`${selectedStudentTray ? formatClassLabel(selectedStudentTray.className, selectedStudentTray.classId) : ''} • Mã HS: ${selectedStudentTray?.studentCode ?? ''} • Ngày ${formatDateDDMMYYYY(selectedDate)}`}
-        badgeText={selectedStudentTray ? (MEAL_TYPE_TEXT[String(selectedStudentTray.mealType)] ?? 'Tiêu chuẩn') : ''}
-        badgeColor={
-          selectedStudentTray && normalizeMealTypeNumber(selectedStudentTray.mealType) === 3
-            ? 'pink'
-            : selectedStudentTray && normalizeMealTypeNumber(selectedStudentTray.mealType) === 2
-              ? 'amber'
-              : 'mint'
-        }
+        badgeText={selectedStudentTray ? 'Suất ăn chung' : ''}
+        badgeColor="mint"
         icon={<Soup size={22} color="var(--color-fg)" strokeWidth={2.5} />}
         iconBg="var(--color-tertiary)"
         maxWidth="md"
       >
-        {selectedStudentTray && (() => {
-          const {
-            mealTypeNum,
-            dishes,
-            liveConflicts,
-            conflictingDishNames,
-            hasStudentAllergyProfile,
-          } = evaluateTrayConflicts(selectedStudentTray);
-          const conflictingSet = new Set(conflictingDishNames);
-          const declaredTags = selectedStudentTray.studentAllergenTags ?? [];
-          const declaredAllergyNotes = (selectedStudentTray.studentAllergyNotes ?? '').trim();
-          const kitchenRemarkDisplay = getDistinctKitchenRemark(selectedStudentTray);
-          const fallbackLegacyAllergy =
-            declaredTags.length === 0 && !declaredAllergyNotes
-              ? (selectedStudentTray.allergyWarning || '')
-              : '';
-          const showSafeBanner =
-            dishes.length > 0 &&
-            liveConflicts.length === 0 &&
-            hasStudentAllergyProfile &&
-            (mealTypeNum === 3 || (selectedStudentTray.allergyConflicts?.length ?? 0) > 0);
-
-          const isResolvedByKitchen = hasKitchenResolution(selectedStudentTray.remarks);
-          const kitchenResolutionText = getCleanKitchenResolutionText(selectedStudentTray.remarks);
-
-          return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {liveConflicts.length > 0 && isResolvedByKitchen ? (
-                <div
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '2px solid #059669',
-                    background: '#ECFDF5',
-                    color: '#065F46',
-                    fontSize: 'var(--fs-xs)',
-                    fontWeight: 800,
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: 8,
-                  }}
-                >
-                  <CheckCircle2 size={16} color="#059669" style={{ flexShrink: 0, marginTop: 1 }} />
-                  <div>
-                    <div>Nhà bếp đã xử lý đổi món tránh dị ứng: {kitchenResolutionText}</div>
-                    <div style={{ fontWeight: 600, marginTop: 2, color: '#047857' }}>
-                      Các món gốc cần loại bỏ/thay thế: {liveConflicts.join(' • ')}
-                    </div>
-                  </div>
-                </div>
-              ) : liveConflicts.length > 0 ? (
-                <div
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '2px solid #DC2626',
-                    background: '#FEF2F2',
-                    color: '#991B1B',
-                    fontSize: 'var(--fs-xs)',
-                    fontWeight: 800,
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: 8,
-                  }}
-                >
-                  <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-                  <div>
-                    <div>Cảnh báo trùng thành phần dị ứng trong khay ăn đang chọn:</div>
-                    <div style={{ fontWeight: 700, marginTop: 2 }}>{liveConflicts.join(' • ')}</div>
-                  </div>
-                </div>
-              ) : showSafeBanner ? (
-                <div
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '2px solid #059669',
-                    background: '#ECFDF5',
-                    color: '#065F46',
-                    fontSize: 'var(--fs-xs)',
-                    fontWeight: 800,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
-                >
-                  <CheckCircle2 size={16} color="#059669" style={{ flexShrink: 0 }} />
-                  <div>
-                    Khẩu phần đã đăng ký không chứa thành phần gây dị ứng đã khai báo.
-                  </div>
-                </div>
-              ) : null}
-              <div
-                style={{
-                  background: '#FFFDF5',
-                  border: '2.5px solid var(--color-fg)',
-                  borderRadius: 'var(--radius-lg)',
-                  boxShadow: '5px 5px 0 0 #E2E8F0',
-                  padding: '16px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
-                  <span
-                    style={{
-                      fontFamily: 'var(--font-heading)',
-                      fontWeight: 800,
-                      fontSize: 'var(--fs-sm)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.04em',
-                      color: 'var(--color-fg)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                    }}
-                  >
-                    <UtensilsCrossed size={15} color="var(--color-accent)" strokeWidth={2.5} />
-                    Các món trong khay ({dishes.length} món)
-                  </span>
-                  <span className={`badge ${getMealTypeBadgeClass(mealTypeNum)}`} style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800, fontSize: '11px' }}>
-                    {MEAL_TYPE_TEXT[String(mealTypeNum)] ?? 'Tiêu chuẩn'}
-                  </span>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
-                  {dishes.length === 0 ? (
-                    <div style={{ gridColumn: '1 / -1', padding: '14px 12px', textAlign: 'center', fontSize: 'var(--fs-xs)', color: 'var(--color-muted-fg)' }}>
-                      Ngày này chưa cấu hình thực đơn chi tiết cho chế độ ăn này. Bấm <strong>Cấu hình ngày</strong> hoặc áp dụng <strong>Thực đơn tuần</strong> để thiết lập món.
-                    </div>
-                  ) : (
-                    dishes.map((dish, idx) => {
-                      const slot = COURSE_SLOTS[idx % COURSE_SLOTS.length];
-                      const isDishAllergic = conflictingSet.has(dish.toLowerCase());
-                      const isDishResolved = isDishAllergic && isResolvedByKitchen;
-                      return (
-                        <div
-                          key={idx}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 10,
-                            padding: '10px 12px',
-                            background: isDishResolved ? '#ECFDF5' : isDishAllergic ? '#FEF2F2' : '#FFFFFF',
-                            border: isDishResolved
-                              ? '2px solid #059669'
-                              : isDishAllergic
-                                ? '2px solid #DC2626'
-                                : '2px solid var(--color-fg)',
-                            borderRadius: 'var(--radius-md)',
-                            boxShadow: isDishResolved
-                              ? '3px 3px 0 0 #059669'
-                              : isDishAllergic
-                                ? '3px 3px 0 0 #DC2626'
-                                : '3px 3px 0 0 var(--color-fg)',
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: 38,
-                              height: 38,
-                              borderRadius: '50%',
-                              background: isDishResolved ? '#D1FAE5' : isDishAllergic ? '#FEE2E2' : slot.bg,
-                              border: isDishResolved
-                                ? '2px solid #059669'
-                                : isDishAllergic
-                                  ? '2px solid #DC2626'
-                                  : '2px solid var(--color-fg)',
-                              display: 'grid',
-                              placeItems: 'center',
-                              fontSize: 18,
-                              flexShrink: 0,
-                            }}
-                          >
-                            {isDishResolved ? '✓' : isDishAllergic ? '⚠️' : slot.emoji}
-                          </div>
-                          <div style={{ minWidth: 0 }}>
-                            <div
-                              style={{
-                                fontSize: '10px',
-                                fontWeight: 800,
-                                textTransform: 'uppercase',
-                                color: isDishResolved ? '#059669' : isDishAllergic ? '#DC2626' : slot.accent,
-                              }}
-                            >
-                              {isDishResolved ? 'ĐÃ XỬ LÝ ĐỔI MÓN' : isDishAllergic ? 'TRÙNG DỊ ỨNG' : slot.role}
-                            </div>
-                            <div
-                              style={{
-                                fontFamily: 'var(--font-heading)',
-                                fontWeight: 800,
-                                fontSize: 'var(--fs-sm)',
-                                color: isDishResolved ? '#065F46' : isDishAllergic ? '#991B1B' : 'var(--color-fg)',
-                                textDecoration: isDishResolved ? 'line-through' : 'none',
-                                marginTop: 2,
-                              }}
-                            >
-                              {dish}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  padding: '12px 14px',
-                  borderRadius: 'var(--radius-md)',
-                  border: (declaredTags.length > 0 || declaredAllergyNotes || fallbackLegacyAllergy) ? '2px solid #FB7185' : '2px dashed var(--color-fg)',
-                  background: (declaredTags.length > 0 || declaredAllergyNotes || fallbackLegacyAllergy) ? '#FFF1F2' : '#F8FAFC',
-                  fontSize: 'var(--fs-xs)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 6,
-                }}
-              >
-                <div style={{ fontWeight: 800, color: (declaredTags.length > 0 || declaredAllergyNotes || fallbackLegacyAllergy) ? '#BE123C' : 'var(--color-fg)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <ShieldAlert size={14} /> Hồ sơ dị ứng phụ huynh khai báo:
-                </div>
-
-                {declaredTags.length > 0 && (
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {declaredTags.map((tag) => (
-                      <span
-                        key={tag}
-                        style={{
-                          padding: '3px 9px',
-                          borderRadius: '999px',
-                          border: '1.5px solid #DC2626',
-                          background: '#FEE2E2',
-                          color: '#991B1B',
-                          fontWeight: 800,
-                          fontSize: '11px',
-                        }}
-                      >
-                        {getAllergenFullLabel(tag)}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                {declaredAllergyNotes && (
-                  <div style={{ fontWeight: 700, color: '#9F1239' }}>
-                    Ghi chú dị ứng tự do: <span style={{ fontWeight: 600 }}>{declaredAllergyNotes}</span>
-                  </div>
-                )}
-
-                {fallbackLegacyAllergy && (
-                  <div style={{ fontWeight: 700, color: '#9F1239' }}>
-                    {fallbackLegacyAllergy}
-                  </div>
-                )}
-
-                {declaredTags.length === 0 && !declaredAllergyNotes && !fallbackLegacyAllergy && (
-                  <div style={{ fontWeight: 600, color: 'var(--color-muted-fg)' }}>
-                    Phụ huynh không khai báo dị ứng thực phẩm nào cho học sinh.
-                  </div>
-                )}
-
-                {kitchenRemarkDisplay && (
-                  <div style={{ marginTop: 2, paddingTop: 6, borderTop: '1px dashed #FDA4AF', color: '#475569', fontWeight: 700 }}>
-                    📝 Ghi chú chế biến bếp hiện tại: <span style={{ fontWeight: 600 }}>{kitchenRemarkDisplay}</span>
-                  </div>
-                )}
-              </div>
-
-              {board?.canManage && !board.isLocked && selectedStudentTray.isActive && (liveConflicts.length > 0 || isResolvedByKitchen) && (
-                <div
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '2px solid var(--color-fg)',
-                    background: '#ECFDF5',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontWeight: 800, fontSize: 'var(--fs-xs)', textTransform: 'uppercase', color: '#065F46' }}>
-                      Phương án đổi món / xử lý dị ứng của Nhà bếp
-                    </span>
-                  </div>
-                  <CustomSelect
-                    className="select"
-                    value={kitchenNotePreset}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setKitchenNotePreset(val);
-                      if (val !== '__CUSTOM__') {
-                        setKitchenNote(val);
-                      } else {
-                        setKitchenNote('');
-                      }
-                    }}
-                    style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, border: '2px solid var(--color-fg)', background: '#FFFFFF' }}
-                  >
-                    <option value="">-- Chọn phương án xử lý nhanh (hoặc để trống để bỏ ghi chú) --</option>
-                    {KITCHEN_SUBSTITUTION_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                    <option value="__CUSTOM__">Khác (tự nhập ghi chú...)</option>
-                  </CustomSelect>
-                  {kitchenNotePreset === '__CUSTOM__' && (
-                    <input
-                      type="text"
-                      className="input"
-                      maxLength={235}
-                      placeholder="Nhập phương án đổi món cụ thể cho bếp..."
-                      value={kitchenNote}
-                      onChange={(e) => setKitchenNote(e.target.value)}
-                      style={{ fontSize: 'var(--fs-xs)', border: '2px solid var(--color-fg)', background: '#FFFFFF' }}
-                    />
-                  )}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                    <span style={{ fontSize: 11, color: '#065F46', fontWeight: 600 }}>
-                      Phương án này sẽ hiển thị công khai trên lịch bán trú của Phụ huynh &amp; danh sách lớp của GVCN.
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn--primary btn--sm"
-                      onClick={handleSaveKitchenNote}
-                      disabled={savingKitchenNote}
-                    >
-                      {savingKitchenNote ? 'Đang lưu...' : 'Lưu phương án bếp'}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button
-                  type="button"
-                  className="btn btn--primary"
-                  onClick={() => setSelectedStudentTray(null)}
-                  style={{
-                    borderRadius: 'var(--radius-full)',
-                    border: '2px solid var(--color-fg)',
-                    boxShadow: '3px 3px 0 0 var(--color-fg)',
-                    fontWeight: 800,
-                    padding: '8px 22px',
-                    background: 'var(--color-accent)',
-                    color: '#FFFFFF',
-                  }}
-                >
-                  Đóng khay ăn
-                </button>
-              </div>
-            </div>
-          );
-        })()}
+        {selectedStudentTray && (
+          <StudentTrayMenu
+            dishNames={todayDishNames}
+            onClose={() => setSelectedStudentTray(null)}
+          />
+        )}
       </GeometricModal>
 
       {/* ===================================================================== */}
@@ -3496,67 +2611,42 @@ export default function MealHeadcountPage() {
                   gap: 6,
                 }}
               >
-                {selectedConfigTemplate ? (
-                  cfgApplyFullWeek ? (
-                    <>
-                      <div style={{ fontWeight: 800, color: 'var(--color-accent)' }}>
-                        Xem trước cả tuần sẽ áp dụng từ &ldquo;{selectedConfigTemplate.name}&rdquo;:
-                      </div>
-                      {[1, 2, 3, 4, 5].map((dow) => {
-                        const stdNames = selectedConfigTemplate.items
-                          .filter((i) => i.dayOfWeek === dow && normalizeMealTypeNumber(i.mealType) === 1)
-                          .map((i) => i.dishName);
-                        return (
-                          <div key={dow} style={{ lineHeight: 1.4 }}>
-                            <strong>Thứ {dow + 1}:</strong> {stdNames.join(', ') || 'Chưa cấu hình món'}
-                          </div>
-                        );
-                      })}
-                      <div style={{ color: 'var(--color-muted-fg)', fontWeight: 600, marginTop: 2 }}>
-                        ✓ Tự động đi kèm đầy đủ thực đơn <strong>Ăn chay</strong> và <strong>Chế độ đặc biệt</strong>.
-                      </div>
-                    </>
-                  ) : (
-                    (() => {
-                      const preview = previewTemplateForDate(selectedConfigTemplate, selectedDate);
-                      return (
-                        <>
-                          <div style={{ fontWeight: 800, color: 'var(--color-accent)' }}>
-                            Xem trước món ngày {formatDateDDMMYYYY(selectedDate)} theo &ldquo;{selectedConfigTemplate.name}&rdquo;:
-                          </div>
-                          <div>
-                            <strong>Tiêu chuẩn:</strong> {preview.standard.join(', ') || 'Chưa có món'}
-                          </div>
-                          <div>
-                            <strong>Ăn chay:</strong> {preview.vegetarian.join(', ') || 'Chưa có món'}
-                          </div>
-                          <div>
-                            <strong>Đặc biệt:</strong> {preview.special.join(', ') || 'Chưa có món'}
-                          </div>
-                        </>
-                      );
-                    })()
-                  )
-                ) : board?.menus ? (
+                {selectedConfigTemplate && cfgApplyFullWeek && (
                   <>
-                    <div style={{ fontWeight: 800, color: '#059669' }}>
-                      ✓ Thực đơn đang áp dụng cho ngày {formatDateDDMMYYYY(selectedDate)}:
+                    <div style={{ fontWeight: 800, color: 'var(--text-link)' }}>
+                      Xem trước cả tuần sẽ áp dụng từ &ldquo;{selectedConfigTemplate.name}&rdquo;:
+                    </div>
+                    {SCHOOL_WEEKDAYS.map((dayOfWeek) => (
+                      <div key={dayOfWeek} style={{ lineHeight: 1.4 }}>
+                        <strong>Thứ {dayOfWeek + 1}:</strong>{' '}
+                        {getTemplateDishNamesForWeekday(selectedConfigTemplate, dayOfWeek).join(', ') || 'Chưa cấu hình món'}
+                      </div>
+                    ))}
+                  </>
+                )}
+                {selectedConfigTemplate && !cfgApplyFullWeek && (
+                  <>
+                    <div style={{ fontWeight: 800, color: 'var(--text-link)' }}>
+                      Xem trước món ngày {formatDateDDMMYYYY(selectedDate)} theo &ldquo;{selectedConfigTemplate.name}&rdquo;:
                     </div>
                     <div>
-                      <strong>Tiêu chuẩn:</strong> {board.menus.standard.map((d) => d.name).join(', ') || '—'}
-                    </div>
-                    <div>
-                      <strong>Ăn chay:</strong> {board.menus.vegetarian.map((d) => d.name).join(', ') || '—'}
-                    </div>
-                    <div>
-                      <strong>Đặc biệt:</strong> {board.menus.special.map((d) => d.name).join(', ') || '—'}
+                      {previewTemplateForDate(selectedConfigTemplate, selectedDate).join(', ') || 'Chưa có món'}
                     </div>
                   </>
-                ) : (
-                  <div style={{ color: 'var(--color-muted-fg)', fontWeight: 600 }}>
+                )}
+                {!selectedConfigTemplate && todayDishNames.length > 0 && (
+                  <>
+                    <div style={{ fontWeight: 800, color: 'var(--text-success)' }}>
+                      ✓ Thực đơn đang áp dụng cho ngày {formatDateDDMMYYYY(selectedDate)}:
+                    </div>
+                    <div>{todayDishNames.join(', ')}</div>
+                  </>
+                )}
+                {!selectedConfigTemplate && todayDishNames.length === 0 && (
+                  <div style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
                     {board?.serviceRemarks
                       ? `Thực đơn hiện tại: ${board.serviceRemarks}`
-                      : 'Chưa chọn bộ Thực đơn tuần. Hãy chọn một Thực đơn tuần ở trên để tự động áp dụng đủ 3 chế độ ăn.'}
+                      : 'Chưa chọn bộ Thực đơn tuần. Hãy chọn một Thực đơn tuần ở trên để áp dụng thực đơn.'}
                   </div>
                 )}
               </div>
@@ -3891,7 +2981,7 @@ export default function MealHeadcountPage() {
               <strong>
                 {notifyTargetMonth ? `${notifyTargetMonth.slice(5, 7)}/${notifyTargetMonth.slice(0, 4)}` : 'kế tiếp'}
               </strong>{' '}
-              diễn ra từ ngày <strong>25 đến ngày 28 cuối tháng</strong>. Phụ huynh vui lòng mở Sổ liên lạc điện tử để chuyển sang đơn đăng ký chọn ngày ăn, chế độ ăn và khai báo dị ứng (nếu có). Lưu ý: Mốc{' '}
+              diễn ra từ ngày <strong>25 đến ngày 28 cuối tháng</strong>. Phụ huynh vui lòng mở Sổ liên lạc điện tử để chuyển sang đơn đăng ký chọn ngày ăn. Lưu ý: Mốc{' '}
               <strong>{LUNCH_CUTOFF_LABEL}</strong> là hạn cuối để thay đổi hoặc hủy suất ăn ngày hôm đó.
             </div>
           </div>
@@ -3976,6 +3066,196 @@ export default function MealHeadcountPage() {
           </div>
         </div>
       </GeometricModal>
+    </div>
+  );
+}
+
+/**
+ * The students of one class on the day: who eats and who cancelled. Every registered student gets the same lunch
+ * (OVR-14), so there is no meal type or allergy column.
+ */
+function ClassMealDetail({
+  classMeals,
+  onOpenTray,
+}: {
+  classMeals: StudentMealOperationItem[];
+  onOpenTray: (meal: StudentMealOperationItem) => void;
+}) {
+  let activeCount = 0;
+  let cancelledCount = 0;
+  for (const meal of classMeals) {
+    if (meal.isActive) {
+      activeCount++;
+    } else {
+      cancelledCount++;
+    }
+  }
+
+  const cellStyle = { padding: '8px 12px' };
+  const headerCellStyle = { padding: '10px 12px', fontWeight: 700, fontSize: 'var(--type-label)' };
+
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+        <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
+          Thực ăn: {activeCount}
+        </span>
+        <span className="badge badge--muted" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 700 }}>
+          Đã hủy: {cancelledCount}
+        </span>
+      </div>
+
+      <span className="mobile-only-hint">← Vuốt ngang bảng để xem đủ các cột →</span>
+      <div className="table-scroll-cue" style={{ maxHeight: 360, overflowY: 'auto', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
+        <table className="meal-data-table" style={{ minWidth: 560 }}>
+          <thead>
+            <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
+              <th style={{ ...headerCellStyle, textAlign: 'left' }}>Mã HS</th>
+              <th style={{ ...headerCellStyle, textAlign: 'left' }}>Họ và tên</th>
+              <th style={{ ...headerCellStyle, textAlign: 'center' }}>Khay ăn</th>
+              <th style={{ ...headerCellStyle, textAlign: 'center' }}>Trạng thái</th>
+              <th style={{ ...headerCellStyle, textAlign: 'left' }}>Ghi chú / Lý do hủy</th>
+            </tr>
+          </thead>
+          <tbody>
+            {classMeals.length === 0 ? (
+              <tr>
+                <td colSpan={5} style={{ padding: 24, textAlign: 'center', color: 'var(--text-secondary)' }}>
+                  Chưa có học sinh đăng ký ăn trưa trong lớp này.
+                </td>
+              </tr>
+            ) : (
+              classMeals.map((meal) => (
+                <tr key={meal.registrationId} style={{ borderBottom: '1px solid var(--color-border)' }}>
+                  <td style={{ ...cellStyle, fontWeight: 700, color: 'var(--text-link)' }}>{meal.studentCode}</td>
+                  <td style={{ ...cellStyle, fontWeight: 700 }}>{meal.studentName}</td>
+                  <td style={{ ...cellStyle, textAlign: 'center' }}>
+                    {meal.isActive ? (
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        onClick={() => onOpenTray(meal)}
+                        style={{ borderRadius: 'var(--radius-full)', fontSize: 'var(--type-helper)', whiteSpace: 'nowrap' }}
+                      >
+                        <UtensilsCrossed size={12} /> Xem khay ăn
+                      </button>
+                    ) : (
+                      <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontStyle: 'italic' }}>Đã hủy suất</span>
+                    )}
+                  </td>
+                  <td style={{ ...cellStyle, textAlign: 'center' }}>
+                    {meal.isActive ? (
+                      <span className="badge badge--mint" style={{ border: '1px solid var(--color-fg)' }}>Thực ăn</span>
+                    ) : (
+                      <span className="badge badge--pink" style={{ border: '1px solid var(--color-fg)' }}>Đã hủy</span>
+                    )}
+                  </td>
+                  <td style={{ ...cellStyle, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+                    {(meal.isActive ? meal.remarks : meal.cancellationReason) || '—'}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+type StudentTrayMenuProps = {
+  dishNames: string[];
+  onClose: () => void;
+};
+
+// OVR-14: every registered student gets the day's one menu, so the tray shows
+// that menu only. No meal type, allergy data or kitchen substitution.
+function StudentTrayMenu({ dishNames, onClose }: StudentTrayMenuProps) {
+  const dishCards = [];
+  for (let index = 0; index < dishNames.length; index++) {
+    const slot = COURSE_SLOTS[index % COURSE_SLOTS.length];
+    dishCards.push(
+      <div
+        key={index}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          padding: '10px 12px',
+          background: '#FFFFFF',
+          border: '2px solid var(--color-fg)',
+          borderRadius: 'var(--radius-md)',
+          boxShadow: '3px 3px 0 0 var(--color-fg)',
+        }}
+      >
+        <div
+          aria-hidden="true"
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: '50%',
+            background: slot.bg,
+            border: '2px solid var(--color-fg)',
+            display: 'grid',
+            placeItems: 'center',
+            fontSize: 'var(--fs-md)',
+            flexShrink: 0,
+          }}
+        >
+          {slot.emoji}
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 'var(--type-min)', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+            {slot.role}
+          </div>
+          <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: 'var(--type-label)', color: 'var(--text-primary)', marginTop: 2 }}>
+            {dishNames[index]}
+          </div>
+        </div>
+      </div>,
+    );
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div
+        style={{
+          background: '#FFFDF5',
+          border: '2.5px solid var(--color-fg)',
+          borderRadius: 'var(--radius-lg)',
+          padding: '16px',
+        }}
+      >
+        <div
+          style={{
+            fontFamily: 'var(--font-heading)',
+            fontWeight: 800,
+            fontSize: 'var(--type-label)',
+            color: 'var(--text-primary)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            marginBottom: 12,
+          }}
+        >
+          <UtensilsCrossed size={15} strokeWidth={2.5} aria-hidden="true" />
+          Thực đơn trong ngày ({dishNames.length} món)
+        </div>
+        {dishNames.length === 0 ? (
+          <div style={{ padding: '14px 12px', textAlign: 'center', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+            Ngày này chưa cấu hình thực đơn. Bấm <strong>Cấu hình ngày</strong> hoặc áp dụng <strong>Thực đơn tuần</strong> để thiết lập món.
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
+            {dishCards}
+          </div>
+        )}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <button type="button" className="btn btn--primary" onClick={onClose}>
+          Đóng khay ăn
+        </button>
+      </div>
     </div>
   );
 }

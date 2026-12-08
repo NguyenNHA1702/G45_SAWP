@@ -46,9 +46,7 @@ public class LunchMenuServiceTests : TestBase
         var result = await _menuService.CreateDishAsync(10, new UpsertDishRequestDto
         {
             Name = "cá basa sốt cà chua",
-            Category = DishCategory.MainDish,
-            SuitableMealTypes = new List<MealType> { MealType.StandardLunch },
-            AllergenTags = new List<string> { "seafood" }
+            Category = DishCategory.MainDish
         });
 
         result.Success.Should().BeFalse();
@@ -66,7 +64,7 @@ public class LunchMenuServiceTests : TestBase
         SetupRepository(new List<WeeklyMenuTemplateItem>());
         SetupRepository(new List<LunchServiceDayDish>
         {
-            new() { Id = 1, LunchServiceDayId = 1, MealType = MealType.StandardLunch, DishId = 5 }
+            new() { Id = 1, LunchServiceDayId = 1, DishId = 5 }
         });
 
         var result = await _menuService.DeleteDishAsync(5, 10);
@@ -110,11 +108,11 @@ public class LunchMenuServiceTests : TestBase
             IsActive = true,
             Items = new List<WeeklyMenuTemplateItem>
             {
-                new() { Id = 1, TemplateId = 10, DayOfWeek = 1, MealType = MealType.StandardLunch, DishId = 1, Dish = dish1, SortOrder = 1 },
-                new() { Id = 2, TemplateId = 10, DayOfWeek = 1, MealType = MealType.StandardLunch, DishId = 2, Dish = dish2, SortOrder = 2 },
-                new() { Id = 3, TemplateId = 10, DayOfWeek = 2, MealType = MealType.StandardLunch, DishId = 1, Dish = dish1, SortOrder = 1 },
-                new() { Id = 4, TemplateId = 10, DayOfWeek = 4, MealType = MealType.StandardLunch, DishId = 1, Dish = dish1, SortOrder = 1 },
-                new() { Id = 5, TemplateId = 10, DayOfWeek = 5, MealType = MealType.StandardLunch, DishId = 1, Dish = dish1, SortOrder = 1 },
+                new() { Id = 1, TemplateId = 10, DayOfWeek = 1, DishId = 1, Dish = dish1, SortOrder = 1 },
+                new() { Id = 2, TemplateId = 10, DayOfWeek = 1, DishId = 2, Dish = dish2, SortOrder = 2 },
+                new() { Id = 3, TemplateId = 10, DayOfWeek = 2, DishId = 1, Dish = dish1, SortOrder = 1 },
+                new() { Id = 4, TemplateId = 10, DayOfWeek = 4, DishId = 1, Dish = dish1, SortOrder = 1 },
+                new() { Id = 5, TemplateId = 10, DayOfWeek = 5, DishId = 1, Dish = dish1, SortOrder = 1 },
             }
         };
 
@@ -162,148 +160,12 @@ public class LunchMenuServiceTests : TestBase
     }
 
     [Fact]
-    public void DetectConflicts_MatchesAllergenTagsAndIgnoresSafeDishes()
+    public async Task UpsertServiceDays_WithMenuTemplateId_AppliesTheOneMenuOfTheMatchingWeekday()
     {
-        var seafoodDish = new Dish { Id = 1, Name = "Canh bí đỏ nấu tôm", AllergenTags = "seafood" };
-        var safeDish = new Dish { Id = 2, Name = "Thịt nạc hấp mềm", AllergenTags = null };
-
-        var conflictsWithSeafood = AllergenCatalog.DetectConflicts(
-            new[] { "seafood" },
-            null,
-            new[] { seafoodDish, safeDish });
-        conflictsWithSeafood.Should().HaveCount(1);
-        conflictsWithSeafood[0].Should().Contain("Canh bí đỏ nấu tôm");
-
-        var conflictsWhenSwitchedToSpecial = AllergenCatalog.DetectConflicts(
-            new[] { "seafood" },
-            null,
-            new[] { safeDish });
-        conflictsWhenSwitchedToSpecial.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task StudentMealProfile_ParentOfAnotherStudent_IsForbidden()
-    {
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Bé An" } });
-        SetupRepository(new List<Guardian>
-        {
-            new()
-            {
-                Id = 1,
-                UserId = 50,
-                StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 2 } } // Con khác, không phải Id=1
-            }
-        });
-        SetupRepository(new List<StudentMealProfile>());
-
-        var result = await _menuService.UpsertStudentMealProfileAsync(
-            1,
-            50,
-            new[] { UserRoles.Parent },
-            new UpsertStudentMealProfileRequestDto
-            {
-                DefaultMealType = MealType.VegetarianLunch,
-                AllergenTags = new List<string> { "seafood" }
-            });
-
-        result.Success.Should().BeFalse();
-        result.Code.Should().Be(SystemMessages.MSG10.Code);
-    }
-
-    [Fact]
-    public async Task StudentMealProfile_ParentUpdatesOwnChild_AndBoardDetectsAllergyConflict()
-    {
-        var targetDate = new DateTime(2026, 11, 2);
-        var student = new Student
-        {
-            Id = 1,
-            StudentCode = "HS001",
-            FullName = "Bé An",
-            Status = "Active",
-            ClassAssignments = new List<ClassAssignment>
-            {
-                new() { Id = 1, StudentId = 1, ClassId = 10, IsActive = true, StartDate = new DateTime(2026, 9, 1), Class = new Class { Id = 10, ClassName = "1A", Grade = 1, Status = "Active" } }
-            }
-        };
-
-        SetupRepository(new List<Student> { student });
-        SetupRepository(new List<Guardian>
-        {
-            new()
-            {
-                Id = 1,
-                UserId = 50,
-                StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1 } }
-            }
-        });
-        var profiles = new List<StudentMealProfile>();
-        SetupRepository(profiles);
-
-        var saveRes = await _menuService.UpsertStudentMealProfileAsync(
-            1,
-            50,
-            new[] { UserRoles.Parent },
-            new UpsertStudentMealProfileRequestDto
-            {
-                DefaultMealType = MealType.SpecialDiet,
-                AllergenTags = new List<string> { "seafood" },
-                AllergyNotes = "Dị ứng nặng hải sản"
-            });
-
-        saveRes.Success.Should().BeTrue();
-        saveRes.Data!.AllergenTags.Should().ContainSingle("seafood");
-        saveRes.Data.DefaultMealType.Should().Be(MealType.SpecialDiet); // Phụ huynh được khai báo chế độ ăn & dị ứng trong đơn đăng ký bán trú
-
-        // Setup board với món có hải sản trong thực đơn StandardLunch ngày 2026-11-02
-        var serviceDay = new LunchServiceDay { Id = 7, Date = targetDate, IsServing = true, CutoffTime = new TimeSpan(8, 15, 0) };
-        SetupRepository(new List<LunchServiceDay> { serviceDay });
-        SetupRepository(new List<LunchServiceDayDish>
-        {
-            new()
-            {
-                Id = 1,
-                LunchServiceDayId = 7,
-                LunchServiceDay = serviceDay,
-                MealType = MealType.StandardLunch,
-                DishId = 99,
-                Dish = new Dish { Id = 99, Name = "Canh cua mồng tơi", AllergenTags = "seafood" },
-                SortOrder = 1
-            }
-        });
-        SetupRepository(new List<LunchRegistration>
-        {
-            new()
-            {
-                Id = 200,
-                StudentId = 1,
-                Student = student,
-                Date = targetDate,
-                MealType = MealType.StandardLunch,
-                IsActive = true
-            }
-        });
-        SetupRepository(new List<SchoolYear> { new() { Id = 1, IsActive = true } });
-        SetupRepository(new List<Class> { new() { Id = 10, ClassName = "1A", Grade = 1, SchoolYearId = 1, Status = "Active" } });
-        SetupRepository(new List<AttendanceRecord>());
-        SetupRepository(new List<SchoolCalendarDay>());
-        SetupRepository(new List<AuditLog>());
-
-        var boardRes = await _lunchService.GetDailyMealBoardAsync(targetDate, 99, new[] { UserRoles.ServiceStaff });
-
-        boardRes.Success.Should().BeTrue();
-        boardRes.Data!.Menus.Should().NotBeNull();
-        boardRes.Data.Menus!.Standard.Should().ContainSingle(d => d.Name == "Canh cua mồng tơi");
-        boardRes.Data.StudentMeals.Should().ContainSingle();
-        boardRes.Data.StudentMeals[0].AllergyConflicts.Should().ContainSingle(c => c.Contains("Canh cua mồng tơi"));
-    }
-
-    [Fact]
-    public async Task UpsertServiceDays_WithMenuTemplateId_AppliesAllMealTypesForMatchingWeekday()
-    {
-        var thursday = new DateTime(2026, 11, 26); // Thứ 5 => DayOfWeek = 4
-        var stdDish = new Dish { Id = 1, Name = "Trứng đúc thịt hấp", Category = DishCategory.MainDish, IsActive = true };
-        var vegDish = new Dish { Id = 2, Name = "Đậu phụ sốt cà chua", Category = DishCategory.MainDish, IsActive = true };
-        var spcDish = new Dish { Id = 3, Name = "Cháo thịt nạc mềm", Category = DishCategory.Starch, IsActive = true };
+        var thursday = new DateTime(2026, 11, 26); // Thursday => DayOfWeek = 4
+        var mainDish = new Dish { Id = 1, Name = "Trứng đúc thịt hấp", Category = DishCategory.MainDish, IsActive = true };
+        var soupDish = new Dish { Id = 2, Name = "Canh rau ngót", Category = DishCategory.Soup, IsActive = true };
+        var fridayDish = new Dish { Id = 3, Name = "Cá basa sốt cà chua", Category = DishCategory.MainDish, IsActive = true };
 
         var template = new WeeklyMenuTemplate
         {
@@ -312,9 +174,9 @@ public class LunchMenuServiceTests : TestBase
             IsActive = true,
             Items = new List<WeeklyMenuTemplateItem>
             {
-                new() { Id = 1, TemplateId = 20, DayOfWeek = 4, MealType = MealType.StandardLunch, DishId = 1, Dish = stdDish, SortOrder = 1 },
-                new() { Id = 2, TemplateId = 20, DayOfWeek = 4, MealType = MealType.VegetarianLunch, DishId = 2, Dish = vegDish, SortOrder = 1 },
-                new() { Id = 3, TemplateId = 20, DayOfWeek = 4, MealType = MealType.SpecialDiet, DishId = 3, Dish = spcDish, SortOrder = 1 },
+                new() { Id = 1, TemplateId = 20, DayOfWeek = 4, DishId = 1, Dish = mainDish, SortOrder = 1 },
+                new() { Id = 2, TemplateId = 20, DayOfWeek = 4, DishId = 2, Dish = soupDish, SortOrder = 2 },
+                new() { Id = 3, TemplateId = 20, DayOfWeek = 5, DishId = 3, Dish = fridayDish, SortOrder = 1 },
             }
         };
 
@@ -332,11 +194,9 @@ public class LunchMenuServiceTests : TestBase
 
         res.Success.Should().BeTrue();
         res.Data.Should().ContainSingle();
-        res.Data![0].Remarks.Should().Be("Trứng đúc thịt hấp");
-        res.Data[0].Menus.Should().NotBeNull();
-        res.Data[0].Menus!.Standard.Should().ContainSingle(d => d.Name == "Trứng đúc thịt hấp");
-        res.Data[0].Menus!.Vegetarian.Should().ContainSingle(d => d.Name == "Đậu phụ sốt cà chua");
-        res.Data[0].Menus!.Special.Should().ContainSingle(d => d.Name == "Cháo thịt nạc mềm");
+        res.Data![0].Remarks.Should().Be("Trứng đúc thịt hấp, Canh rau ngót");
+        var dishNames = res.Data[0].Dishes.Select(d => d.Name).ToList();
+        dishNames.Should().Equal("Trứng đúc thịt hấp", "Canh rau ngót");
     }
 
     [Fact]
@@ -353,7 +213,7 @@ public class LunchMenuServiceTests : TestBase
             Remarks = "Cá basa sốt cà chua",
             Dishes = new List<LunchServiceDayDish>
             {
-                new() { Id = 1, LunchServiceDayId = 55, MealType = MealType.StandardLunch, DishId = 1, Dish = stdDish, SortOrder = 1 }
+                new() { Id = 1, LunchServiceDayId = 55, DishId = 1, Dish = stdDish, SortOrder = 1 }
             }
         };
 
@@ -370,256 +230,7 @@ public class LunchMenuServiceTests : TestBase
         res.Success.Should().BeTrue();
         res.Data![0].CutoffTime.Should().Be("08:30");
         res.Data[0].Remarks.Should().Be("Cá basa sốt cà chua");
-        res.Data[0].Menus!.Standard.Should().ContainSingle(d => d.Name == "Cá basa sốt cà chua");
-    }
-
-    [Fact]
-    public async Task Parent_RegisterBatchCannotOverrideMealType_AndUpdateMealTypeReturnsForbidden()
-    {
-        var tomorrow = new DateTime(2026, 11, 3);
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Bé Nam" } });
-        SetupRepository(new List<Guardian>
-        {
-            new()
-            {
-                Id = 1,
-                UserId = 50,
-                StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1 } }
-            }
-        });
-        SetupRepository(new List<StudentMealProfile>());
-        SetupRepository(new List<LunchServiceDay>());
-        var regs = new List<LunchRegistration>();
-        SetupRepository(regs);
-        SetupRepository(new List<Notification>());
-
-        // Phụ huynh chọn MealType = VegetarianLunch trong đơn đăng ký bán trú -> hệ thống lưu đúng chế độ ăn đã chọn
-        var regRes = await _lunchService.RegisterLunchBatchAsync(
-            50,
-            new[] { UserRoles.Parent },
-            new BatchLunchRegistrationRequestDto
-            {
-                StudentId = 1,
-                Dates = new List<DateTime> { tomorrow },
-                MealType = MealType.VegetarianLunch
-            });
-
-        regRes.Success.Should().BeTrue();
-        regs.Should().ContainSingle();
-        regs[0].MealType.Should().Be(MealType.VegetarianLunch);
-
-        // Phụ huynh đổi chế độ ăn ngày chưa qua hạn chốt (UC-29 A1) -> thành công; phụ huynh không liên kết -> bị chặn MSG10
-        var updRes = await _lunchService.UpdateRegistrationMealTypeAsync(
-            50,
-            new[] { UserRoles.Parent },
-            new UpdateLunchRegistrationMealTypeDto
-            {
-                StudentId = 1,
-                Date = tomorrow,
-                MealType = MealType.StandardLunch
-            });
-
-        updRes.Success.Should().BeTrue();
-        regs[0].MealType.Should().Be(MealType.StandardLunch);
-
-        var unlinkedRes = await _lunchService.UpdateRegistrationMealTypeAsync(
-            999,
-            new[] { UserRoles.Parent },
-            new UpdateLunchRegistrationMealTypeDto
-            {
-                StudentId = 1,
-                Date = tomorrow,
-                MealType = MealType.VegetarianLunch
-            });
-
-        unlinkedRes.Success.Should().BeFalse();
-        unlinkedRes.Code.Should().Be(SystemMessages.MSG10.Code);
-    }
-
-    [Fact]
-    public async Task ServiceStaff_CanAssignDefaultMealTypeAndUpdateDailyMealTypeBeforeLock()
-    {
-        var today = new DateTime(2026, 11, 2);
-        _clockMock.Setup(c => c.Now).Returns(today.AddHours(9)); // Đã qua 08:15 nhưng ngày chưa khóa sổ (IsLocked = false)
-
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Bé An" } });
-        SetupRepository(new List<StudentMealProfile>());
-        SetupRepository(new List<LunchServiceDay>
-        {
-            new() { Id = 1, Date = today, IsServing = true, CutoffTime = new TimeSpan(8, 15, 0), IsLocked = false }
-        });
-        var reg = new LunchRegistration { Id = 10, StudentId = 1, Date = today, MealType = MealType.StandardLunch, IsActive = true };
-        SetupRepository(new List<LunchRegistration> { reg });
-
-        var profileRes = await _menuService.UpsertStudentMealProfileAsync(
-            1,
-            99,
-            new[] { UserRoles.ServiceStaff },
-            new UpsertStudentMealProfileRequestDto
-            {
-                DefaultMealType = MealType.SpecialDiet,
-                AllergenTags = new List<string> { "seafood" },
-                AllergyNotes = "Cháo mềm kiêng hải sản"
-            });
-
-        var dailyRes = await _lunchService.UpdateRegistrationMealTypeAsync(
-            99,
-            new[] { UserRoles.ServiceStaff },
-            new UpdateLunchRegistrationMealTypeDto
-            {
-                StudentId = 1,
-                Date = today,
-                MealType = MealType.SpecialDiet,
-                Remarks = "Cháo mềm kiêng hải sản"
-            });
-
-        profileRes.Success.Should().BeTrue();
-        profileRes.Data!.DefaultMealType.Should().Be(MealType.SpecialDiet);
-        dailyRes.Success.Should().BeTrue();
-        reg.MealType.Should().Be(MealType.SpecialDiet);
-    }
-
-    [Fact]
-    public void DetectConflicts_IgnoresNonAllergyMenuRemarks_AndMatchesExplicitAllergyNote()
-    {
-        var tofuDish = new Dish { Id = 1, Name = "Đậu phụ sốt cà chua", AllergenTags = "soy" };
-        var shrimpDish = new Dish { Id = 2, Name = "Canh bí đỏ nấu tôm", AllergenTags = "seafood" };
-
-        // Trường hợp HS017: Remarks liệt kê món chay trước dấu '|' nhưng ghi chú chỉ là "Suất ăn chay thanh đạm" -> không phải dị ứng
-        var falsePositiveCheck = AllergenCatalog.DetectConflicts(
-            null,
-            null,
-            new[] { tofuDish },
-            "Cơm trắng dẻo, Đậu phụ sốt cà chua, Nấm đùi gà kho xì dầu | Ghi chú: Suất ăn chay thanh đạm");
-        falsePositiveCheck.Should().BeEmpty();
-
-        // Trường hợp HS006: Ghi chú có chữ "Dị ứng tôm" -> bắt đúng xung đột hải sản
-        var realAllergyCheck = AllergenCatalog.DetectConflicts(
-            null,
-            null,
-            new[] { shrimpDish },
-            "Cơm mềm dẻo | Ghi chú: Dị ứng tôm & hải sản có vỏ");
-        realAllergyCheck.Should().ContainSingle(c => c.Contains("Canh bí đỏ nấu tôm"));
-    }
-
-    [Fact]
-    public void DetectConflicts_TrustedAllergyNotesWithoutPrefix_MatchesStandardGroupAndCustomFoods()
-    {
-        var tofuDish = new Dish { Id = 1, Name = "Đậu phụ sốt cà chua", AllergenTags = "soy" };
-        var chayoteDish = new Dish { Id = 2, Name = "Su su xào cà rốt", AllergenTags = null };
-        var porkDish = new Dish { Id = 3, Name = "Thịt nạc thăn hấp mềm", AllergenTags = null };
-
-        // Phụ huynh chỉ gõ "đậu phụ" (không gõ chữ "dị ứng" và không tích tag) -> vẫn tự bắt nhóm soy + món Đậu phụ sốt cà chua
-        var directFoodOnly = AllergenCatalog.DetectConflicts(
-            null,
-            "đậu phụ",
-            new[] { tofuDish, porkDish });
-        directFoodOnly.Should().ContainSingle(c => c.Contains("Đậu phụ sốt cà chua"));
-
-        // Phụ huynh gõ nguyên liệu ngoài 6 nhóm ("su su, cà chua") -> bắt cả Su su xào cà rốt & Đậu phụ sốt cà chua
-        var customIngredients = AllergenCatalog.DetectConflicts(
-            new[] { "egg" },
-            "bé không ăn được su su, cà chua",
-            new[] { tofuDish, chayoteDish, porkDish });
-        customIngredients.Should().Contain(c => c.Contains("Su su xào cà rốt") && c.Contains("su su"));
-        customIngredients.Should().Contain(c => c.Contains("Đậu phụ sốt cà chua") && c.Contains("cà chua"));
-        customIngredients.Should().NotContain(c => c.Contains("Thịt nạc thăn hấp mềm"));
-    }
-
-    [Fact]
-    public async Task GetDailyMealBoard_MultiAllergyStudent_ReturnsFullTagsNotesAndAccurateSwitchConflicts()
-    {
-        var targetDate = new DateTime(2026, 11, 26);
-        var student = new Student
-        {
-            Id = 31,
-            StudentCode = "HS031",
-            FullName = "Trần Bảo Ngọc",
-            Status = "Active",
-            ClassAssignments = new List<ClassAssignment>
-            {
-                new() { Id = 1, StudentId = 31, ClassId = 10, IsActive = true, StartDate = new DateTime(2026, 9, 1), Class = new Class { Id = 10, ClassName = "1B", Grade = 1, Status = "Active" } }
-            }
-        };
-
-        SetupRepository(new List<Student> { student });
-        SetupRepository(new List<StudentMealProfile>
-        {
-            new()
-            {
-                Id = 1,
-                StudentId = 31,
-                DefaultMealType = MealType.StandardLunch,
-                AllergenTags = "egg,soy",
-                AllergyNotes = "đậu phụ"
-            }
-        });
-
-        var eggDish = new Dish { Id = 1, Name = "Trứng đúc thịt hấp", AllergenTags = "egg" };
-        var tofuDish = new Dish { Id = 2, Name = "Đậu phụ sốt cà chua", AllergenTags = "soy" };
-        var safeDish = new Dish { Id = 3, Name = "Thịt nạc thăn hấp mềm", AllergenTags = null };
-        var serviceDay = new LunchServiceDay { Id = 10, Date = targetDate, IsServing = true, CutoffTime = new TimeSpan(8, 15, 0) };
-        SetupRepository(new List<LunchServiceDay> { serviceDay });
-        SetupRepository(new List<LunchServiceDayDish>
-        {
-            new() { Id = 1, LunchServiceDayId = 10, LunchServiceDay = serviceDay, MealType = MealType.StandardLunch, DishId = 1, Dish = eggDish, SortOrder = 1 },
-            new() { Id = 2, LunchServiceDayId = 10, LunchServiceDay = serviceDay, MealType = MealType.VegetarianLunch, DishId = 2, Dish = tofuDish, SortOrder = 1 },
-            new() { Id = 3, LunchServiceDayId = 10, LunchServiceDay = serviceDay, MealType = MealType.SpecialDiet, DishId = 3, Dish = safeDish, SortOrder = 1 },
-        });
-        SetupRepository(new List<LunchRegistration>
-        {
-            new() { Id = 301, StudentId = 31, Student = student, Date = targetDate, MealType = MealType.VegetarianLunch, IsActive = true }
-        });
-        SetupRepository(new List<SchoolYear> { new() { Id = 1, IsActive = true } });
-        SetupRepository(new List<Class> { new() { Id = 10, ClassName = "1B", Grade = 1, SchoolYearId = 1, Status = "Active" } });
-        SetupRepository(new List<AttendanceRecord>());
-        SetupRepository(new List<SchoolCalendarDay>());
-        SetupRepository(new List<AuditLog>());
-
-        var boardRes = await _lunchService.GetDailyMealBoardAsync(targetDate, 99, new[] { UserRoles.ServiceStaff });
-
-        boardRes.Success.Should().BeTrue();
-        var item = boardRes.Data!.StudentMeals.Should().ContainSingle().Subject;
-        item.StudentAllergenTags.Should().BeEquivalentTo(new[] { "egg", "soy" });
-        item.StudentAllergyNotes.Should().Be("đậu phụ");
-        item.AllergyWarning.Should().Contain("Trứng").And.Contain("Đậu nành / Đậu phụ").And.Contain("đậu phụ");
-        item.AllergyConflicts.Should().ContainSingle(c => c.Contains("Đậu phụ sốt cà chua"));
-    }
-
-    [Fact]
-    public async Task UpdateRegistrationMealType_ToSafeConfiguredSpecialDiet_AllowsOptionalRemarks()
-    {
-        var targetDate = new DateTime(2026, 11, 26);
-        var safeSpecialDish = new Dish { Id = 3, Name = "Thịt nạc thăn hấp mềm", AllergenTags = null };
-        var serviceDay = new LunchServiceDay { Id = 10, Date = targetDate, IsServing = true, CutoffTime = new TimeSpan(8, 15, 0) };
-
-        SetupRepository(new List<LunchServiceDay> { serviceDay });
-        SetupRepository(new List<LunchServiceDayDish>
-        {
-            new() { Id = 1, LunchServiceDayId = 10, LunchServiceDay = serviceDay, MealType = MealType.SpecialDiet, DishId = 3, Dish = safeSpecialDish, SortOrder = 1 }
-        });
-        SetupRepository(new List<StudentMealProfile>
-        {
-            new() { Id = 1, StudentId = 31, DefaultMealType = MealType.StandardLunch, AllergenTags = "egg,soy", AllergyNotes = "đậu phụ" }
-        });
-        var reg = new LunchRegistration { Id = 301, StudentId = 31, Date = targetDate, MealType = MealType.StandardLunch, IsActive = true };
-        SetupRepository(new List<LunchRegistration> { reg });
-        SetupRepository(new List<SchoolCalendarDay>());
-        SetupRepository(new List<AuditLog>());
-
-        var res = await _lunchService.UpdateRegistrationMealTypeAsync(
-            99,
-            new[] { UserRoles.ServiceStaff },
-            new UpdateLunchRegistrationMealTypeDto
-            {
-                StudentId = 31,
-                Date = targetDate,
-                MealType = MealType.SpecialDiet,
-                Remarks = null
-            });
-
-        res.Success.Should().BeTrue();
-        reg.MealType.Should().Be(MealType.SpecialDiet);
+        res.Data[0].Dishes.Should().ContainSingle(d => d.Name == "Cá basa sốt cà chua");
     }
 
     // ==================== 1. GetDishesAsync (N/A/B) ====================
@@ -629,9 +240,9 @@ public class LunchMenuServiceTests : TestBase
     {
         SetupRepository(new List<Dish>
         {
-            new() { Id = 1, Name = "Thịt kho", Category = DishCategory.MainDish, SuitableMealTypes = "StandardLunch", IsActive = true },
-            new() { Id = 2, Name = "Canh bí", Category = DishCategory.Soup, SuitableMealTypes = "StandardLunch,VegetarianLunch", IsActive = true },
-            new() { Id = 3, Name = "Món cũ", Category = DishCategory.MainDish, SuitableMealTypes = "StandardLunch", IsActive = false }
+            new() { Id = 1, Name = "Thịt kho", Category = DishCategory.MainDish, IsActive = true },
+            new() { Id = 2, Name = "Canh bí", Category = DishCategory.Soup, IsActive = true },
+            new() { Id = 3, Name = "Món cũ", Category = DishCategory.MainDish, IsActive = false }
         });
 
         var res = await _menuService.GetDishesAsync();
@@ -644,16 +255,16 @@ public class LunchMenuServiceTests : TestBase
     }
 
     [Fact]
-    public async Task GetDishes_IncludeInactiveAndFiltersByCategoryMealTypeSearch_ReturnsMatches()
+    public async Task GetDishes_IncludeInactiveAndFiltersByCategoryAndSearch_ReturnsMatches()
     {
         SetupRepository(new List<Dish>
         {
-            new() { Id = 1, Name = "Đậu phụ sốt cà", Category = DishCategory.MainDish, SuitableMealTypes = "VegetarianLunch", IsActive = false },
-            new() { Id = 2, Name = "Gà kho gừng", Category = DishCategory.MainDish, SuitableMealTypes = "StandardLunch", IsActive = true },
-            new() { Id = 3, Name = "Canh rau ngót", Category = DishCategory.Soup, SuitableMealTypes = "VegetarianLunch", IsActive = true }
+            new() { Id = 1, Name = "Đậu phụ sốt cà", Category = DishCategory.MainDish, IsActive = false },
+            new() { Id = 2, Name = "Gà kho gừng", Category = DishCategory.MainDish, IsActive = true },
+            new() { Id = 3, Name = "Canh rau ngót", Category = DishCategory.Soup, IsActive = true }
         });
 
-        var res = await _menuService.GetDishesAsync(DishCategory.MainDish, MealType.VegetarianLunch, "  đậu phụ ", includeInactive: true);
+        var res = await _menuService.GetDishesAsync(DishCategory.MainDish, "  đậu phụ ", includeInactive: true);
 
         res.Success.Should().BeTrue();
         res.Data.Should().ContainSingle(d => d.Id == 1);
@@ -685,14 +296,11 @@ public class LunchMenuServiceTests : TestBase
         {
             Name = "  Cá hồi áp chảo  ",
             Category = DishCategory.MainDish,
-            SuitableMealTypes = new List<MealType> { MealType.StandardLunch, MealType.SpecialDiet },
-            AllergenTags = new List<string> { "seafood", "unknown_tag" },
             IsActive = true
         });
 
         res.Success.Should().BeTrue();
         res.Data!.Name.Should().Be("Cá hồi áp chảo");
-        res.Data.AllergenTags.Should().ContainSingle("seafood");
         dishes.Should().ContainSingle();
         AuditServiceMock.Verify(a => a.LogActionAsync(10, AuditActions.LunchDishCreate, nameof(Dish), It.IsAny<string>(), null, It.IsAny<object?>(), null, It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -712,19 +320,18 @@ public class LunchMenuServiceTests : TestBase
     }
 
     [Fact]
-    public async Task CreateDish_Exact120CharNameAndEmptyMealTypes_SucceedsWithDefaultStandard()
+    public async Task CreateDish_Exact120CharName_Succeeds()
     {
         SetupRepository(new List<Dish>());
 
         var res = await _menuService.CreateDishAsync(10, new UpsertDishRequestDto
         {
             Name = new string('M', 120),
-            Category = DishCategory.SideDish,
-            SuitableMealTypes = new List<MealType>()
+            Category = DishCategory.SideDish
         });
 
         res.Success.Should().BeTrue();
-        res.Data!.SuitableMealTypes.Should().ContainSingle(m => m == MealType.StandardLunch);
+        res.Data!.Name.Should().HaveLength(120);
     }
 
     // ==================== 3. UpdateDishAsync (N/A/B) ====================
@@ -732,21 +339,18 @@ public class LunchMenuServiceTests : TestBase
     [Fact]
     public async Task UpdateDish_ValidInput_UpdatesFieldsAndLogsAudit()
     {
-        var dish = new Dish { Id = 1, Name = "Cơm trắng", Category = DishCategory.Starch, SuitableMealTypes = "StandardLunch", IsActive = true };
+        var dish = new Dish { Id = 1, Name = "Cơm trắng", Category = DishCategory.Starch, IsActive = true };
         SetupRepository(new List<Dish> { dish });
 
         var res = await _menuService.UpdateDishAsync(1, 10, new UpsertDishRequestDto
         {
             Name = "Cơm gạo lứt",
             Category = DishCategory.Starch,
-            SuitableMealTypes = new List<MealType> { MealType.VegetarianLunch },
-            AllergenTags = new List<string>(),
             IsActive = true
         });
 
         res.Success.Should().BeTrue();
         res.Data!.Name.Should().Be("Cơm gạo lứt");
-        res.Data.SuitableMealTypes.Should().ContainSingle(m => m == MealType.VegetarianLunch);
         AuditServiceMock.Verify(a => a.LogActionAsync(10, AuditActions.LunchDishUpdate, nameof(Dish), "1", It.IsAny<object?>(), It.IsAny<object?>(), null, It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -843,8 +447,8 @@ public class LunchMenuServiceTests : TestBase
                 Id = 1, Name = "Mẫu B", IsActive = true,
                 Items = new List<WeeklyMenuTemplateItem>
                 {
-                    new() { Id = 2, DayOfWeek = 2, MealType = MealType.StandardLunch, DishId = 2, Dish = dish2, SortOrder = 2 },
-                    new() { Id = 1, DayOfWeek = 1, MealType = MealType.StandardLunch, DishId = 1, Dish = dish1, SortOrder = 1 }
+                    new() { Id = 2, DayOfWeek = 2, DishId = 2, Dish = dish2, SortOrder = 2 },
+                    new() { Id = 1, DayOfWeek = 1, DishId = 1, Dish = dish1, SortOrder = 1 }
                 }
             },
             new() { Id = 2, Name = "Mẫu A (Ẩn)", IsActive = false, Items = new List<WeeklyMenuTemplateItem>() }
@@ -901,9 +505,9 @@ public class LunchMenuServiceTests : TestBase
             IsActive = true,
             Items = new List<WeeklyMenuTemplateItemInputDto>
             {
-                new() { DayOfWeek = 1, MealType = MealType.StandardLunch, DishId = 1, SortOrder = 1 },
-                new() { DayOfWeek = 1, MealType = MealType.StandardLunch, DishId = 1, SortOrder = 2 },
-                new() { DayOfWeek = 6, MealType = MealType.StandardLunch, DishId = 1, SortOrder = 1 }
+                new() { DayOfWeek = 1, DishId = 1, SortOrder = 1 },
+                new() { DayOfWeek = 1, DishId = 1, SortOrder = 2 },
+                new() { DayOfWeek = 6, DishId = 1, SortOrder = 1 }
             }
         });
 
@@ -948,17 +552,17 @@ public class LunchMenuServiceTests : TestBase
         var dayZero = await _menuService.CreateTemplateAsync(10, new UpsertWeeklyMenuTemplateRequestDto
         {
             Name = "T2",
-            Items = new() { new() { DayOfWeek = 0, MealType = MealType.StandardLunch, DishId = 1 } }
+            Items = new() { new() { DayOfWeek = 0, DishId = 1 } }
         });
         var daySeven = await _menuService.CreateTemplateAsync(10, new UpsertWeeklyMenuTemplateRequestDto
         {
             Name = "T3",
-            Items = new() { new() { DayOfWeek = 7, MealType = MealType.StandardLunch, DishId = 1 } }
+            Items = new() { new() { DayOfWeek = 7, DishId = 1 } }
         });
         var missingDish = await _menuService.CreateTemplateAsync(10, new UpsertWeeklyMenuTemplateRequestDto
         {
             Name = "T4",
-            Items = new() { new() { DayOfWeek = 1, MealType = MealType.StandardLunch, DishId = 999 } }
+            Items = new() { new() { DayOfWeek = 1, DishId = 999 } }
         });
 
         emptyItems.Code.Should().Be(SystemMessages.MSG01.Code);
@@ -974,7 +578,7 @@ public class LunchMenuServiceTests : TestBase
     {
         var dish1 = new Dish { Id = 1, Name = "Cơm", Category = DishCategory.Starch };
         var dish2 = new Dish { Id = 2, Name = "Canh", Category = DishCategory.Soup };
-        var oldItem = new WeeklyMenuTemplateItem { Id = 1, TemplateId = 10, DayOfWeek = 1, MealType = MealType.StandardLunch, DishId = 1, Dish = dish1 };
+        var oldItem = new WeeklyMenuTemplateItem { Id = 1, TemplateId = 10, DayOfWeek = 1, DishId = 1, Dish = dish1 };
         var template = new WeeklyMenuTemplate { Id = 10, Name = "Mẫu cũ", IsActive = true, Items = new List<WeeklyMenuTemplateItem> { oldItem } };
         SetupRepository(new List<WeeklyMenuTemplate> { template });
         SetupRepository(new List<WeeklyMenuTemplateItem> { oldItem });
@@ -987,7 +591,7 @@ public class LunchMenuServiceTests : TestBase
             IsActive = true,
             Items = new List<WeeklyMenuTemplateItemInputDto>
             {
-                new() { DayOfWeek = 2, MealType = MealType.VegetarianLunch, DishId = 2, SortOrder = 1 }
+                new() { DayOfWeek = 2, DishId = 2, SortOrder = 1 }
             }
         });
 
@@ -1034,7 +638,7 @@ public class LunchMenuServiceTests : TestBase
         var missingDish = await _menuService.UpdateTemplateAsync(1, 10, new UpsertWeeklyMenuTemplateRequestDto
         {
             Name = "Mẫu 1",
-            Items = new() { new() { DayOfWeek = 1, MealType = MealType.StandardLunch, DishId = 999 } }
+            Items = new() { new() { DayOfWeek = 1, DishId = 999 } }
         });
 
         emptyName.Code.Should().Be(SystemMessages.MSG01.Code);
@@ -1082,9 +686,9 @@ public class LunchMenuServiceTests : TestBase
             Id = 10, Name = "Mẫu", IsActive = true,
             Items = new List<WeeklyMenuTemplateItem>
             {
-                new() { DayOfWeek = 1, MealType = MealType.StandardLunch, DishId = 1, Dish = dish },
-                new() { DayOfWeek = 2, MealType = MealType.StandardLunch, DishId = 1, Dish = dish },
-                new() { DayOfWeek = 3, MealType = MealType.StandardLunch, DishId = 1, Dish = dish }
+                new() { DayOfWeek = 1, DishId = 1, Dish = dish },
+                new() { DayOfWeek = 2, DishId = 1, Dish = dish },
+                new() { DayOfWeek = 3, DishId = 1, Dish = dish }
             }
         };
         SetupRepository(new List<WeeklyMenuTemplate> { template });
@@ -1154,7 +758,7 @@ public class LunchMenuServiceTests : TestBase
         var template = new WeeklyMenuTemplate
         {
             Id = 10, Name = "Chỉ Thứ 2", IsActive = true,
-            Items = new List<WeeklyMenuTemplateItem> { new() { DayOfWeek = 1, MealType = MealType.StandardLunch, DishId = 1, Dish = dish } }
+            Items = new List<WeeklyMenuTemplateItem> { new() { DayOfWeek = 1, DishId = 1, Dish = dish } }
         };
         SetupRepository(new List<WeeklyMenuTemplate> { template });
         SetupRepository(new List<SchoolCalendarDay>());
@@ -1173,141 +777,4 @@ public class LunchMenuServiceTests : TestBase
         res.Data.SkippedNonSchoolDates.Should().Contain(start.AddDays(1)); // Thứ 3 không có trong mẫu
     }
 
-    // ==================== 10. GetStudentMealProfileAsync (N/A) ====================
-
-    [Fact]
-    public async Task GetStudentMealProfile_LinkedParentWithExistingProfile_ReturnsProfile()
-    {
-        var updatedAt = new DateTime(2026, 11, 1, 5, 0, 0, DateTimeKind.Unspecified);
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Bé An" } });
-        SetupRepository(new List<Guardian> { new() { Id = 1, UserId = 50, StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 1 } } } });
-        SetupRepository(new List<StudentMealProfile>
-        {
-            new() { Id = 1, StudentId = 1, DefaultMealType = MealType.SpecialDiet, AllergenTags = "seafood,egg", AllergyNotes = "Kiêng tôm", UpdatedAt = updatedAt }
-        });
-
-        var res = await _menuService.GetStudentMealProfileAsync(1, 50, new[] { UserRoles.Parent });
-
-        res.Success.Should().BeTrue();
-        res.Data!.DefaultMealType.Should().Be(MealType.SpecialDiet);
-        res.Data.AllergenTags.Should().BeEquivalentTo(new[] { "seafood", "egg" });
-        res.Data.UpdatedAt!.Value.Kind.Should().Be(DateTimeKind.Utc);
-    }
-
-    [Fact]
-    public async Task GetStudentMealProfile_HomeroomTeacherWithoutProfile_FallsBackToSpecialNeedsNotes()
-    {
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Bé An", SpecialNeedsNotes = "Dị ứng lạc" } });
-        SetupRepository(new List<StaffProfile> { new() { Id = 10, UserId = 30 } });
-        SetupRepository(new List<Class> { new() { Id = 5, ClassName = "1A", HomeroomTeacherId = 10, Status = "Active" } });
-        SetupRepository(new List<ClassAssignment> { new() { Id = 1, StudentId = 1, ClassId = 5, IsActive = true } });
-        SetupRepository(new List<StudentMealProfile>());
-
-        var res = await _menuService.GetStudentMealProfileAsync(1, 30, new[] { UserRoles.Teacher });
-
-        res.Success.Should().BeTrue();
-        res.Data!.DefaultMealType.Should().Be(MealType.StandardLunch);
-        res.Data.AllergyNotes.Should().Be("Dị ứng lạc");
-        res.Data.UpdatedAt.Should().BeNull();
-    }
-
-    [Fact]
-    public async Task GetStudentMealProfile_StudentNotFound_FailsWithMSG11()
-    {
-        SetupRepository(new List<Student>());
-
-        var res = await _menuService.GetStudentMealProfileAsync(999, 50, new[] { UserRoles.ServiceStaff });
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG11.Code);
-    }
-
-    [Fact]
-    public async Task GetStudentMealProfile_UnlinkedParent_FailsWithMSG10()
-    {
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Bé An" } });
-        SetupRepository(new List<Guardian>());
-
-        var res = await _menuService.GetStudentMealProfileAsync(1, 50, new[] { UserRoles.Parent });
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG10.Code);
-    }
-
-    [Fact]
-    public async Task GetStudentMealProfile_NonHomeroomTeacher_FailsWithMSG10()
-    {
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Bé An" } });
-        SetupRepository(new List<StaffProfile> { new() { Id = 10, UserId = 30 } });
-        SetupRepository(new List<Class> { new() { Id = 5, ClassName = "1A", HomeroomTeacherId = 10, Status = "Active" } });
-        SetupRepository(new List<ClassAssignment> { new() { Id = 1, StudentId = 1, ClassId = 99, IsActive = true } });
-
-        var res = await _menuService.GetStudentMealProfileAsync(1, 30, new[] { UserRoles.Teacher });
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG10.Code);
-    }
-
-    // ==================== 11. UpsertStudentMealProfileAsync (additional N/A/B) ====================
-
-    [Fact]
-    public async Task UpsertStudentMealProfile_StudentNotFound_FailsWithMSG11()
-    {
-        SetupRepository(new List<Student>());
-
-        var res = await _menuService.UpsertStudentMealProfileAsync(999, 99, new[] { UserRoles.ServiceStaff }, new UpsertStudentMealProfileRequestDto());
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG11.Code);
-    }
-
-    [Fact]
-    public async Task UpsertStudentMealProfile_TeacherForbidden_FailsWithMSG10()
-    {
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Bé An" } });
-
-        var res = await _menuService.UpsertStudentMealProfileAsync(1, 30, new[] { UserRoles.Teacher }, new UpsertStudentMealProfileRequestDto());
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG10.Code);
-    }
-
-    [Fact]
-    public async Task UpsertStudentMealProfile_AllergyNotesBoundary250And251Chars()
-    {
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Bé An" } });
-        SetupRepository(new List<StudentMealProfile>());
-
-        var overRes = await _menuService.UpsertStudentMealProfileAsync(1, 99, new[] { UserRoles.ServiceStaff }, new UpsertStudentMealProfileRequestDto
-        {
-            DefaultMealType = MealType.StandardLunch,
-            AllergyNotes = new string('A', 251)
-        });
-        var exactRes = await _menuService.UpsertStudentMealProfileAsync(1, 99, new[] { UserRoles.ServiceStaff }, new UpsertStudentMealProfileRequestDto
-        {
-            DefaultMealType = MealType.StandardLunch,
-            AllergyNotes = new string('A', 250)
-        });
-
-        overRes.Success.Should().BeFalse();
-        overRes.Code.Should().Be(SystemMessages.MSG01.Code);
-        exactRes.Success.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task UpsertStudentMealProfile_StaffSpecialDietWithoutTagsOrNotes_FailsWithMSG01()
-    {
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Bé An" } });
-        SetupRepository(new List<StudentMealProfile>());
-
-        var res = await _menuService.UpsertStudentMealProfileAsync(1, 99, new[] { UserRoles.ServiceStaff }, new UpsertStudentMealProfileRequestDto
-        {
-            DefaultMealType = MealType.SpecialDiet,
-            AllergenTags = new List<string>(),
-            AllergyNotes = "  "
-        });
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG01.Code);
-    }
 }

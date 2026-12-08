@@ -1,4 +1,4 @@
-export type MealType = 'StandardLunch' | 'VegetarianLunch' | 'SpecialDiet' | 1 | 2 | 3;
+// One standard lunch for every registered student (OVR-14): there are no meal types, diets or allergen tags.
 
 export type DishCategory = 'Starch' | 'MainDish' | 'SideDish' | 'Soup' | 'Dessert' | 1 | 2 | 3 | 4 | 5;
 
@@ -6,11 +6,9 @@ export interface DishSummary {
   id: number;
   name: string;
   category: DishCategory;
-  allergenTags: string[];
 }
 
 export interface Dish extends DishSummary {
-  suitableMealTypes: MealType[];
   isActive: boolean;
   updatedAt: string;
 }
@@ -18,24 +16,14 @@ export interface Dish extends DishSummary {
 export interface UpsertDishPayload {
   name: string;
   category: number;
-  suitableMealTypes: number[];
-  allergenTags: string[];
   isActive: boolean;
-}
-
-export interface DailyMenusByMealType {
-  standard: DishSummary[];
-  vegetarian: DishSummary[];
-  special: DishSummary[];
 }
 
 export interface WeeklyMenuTemplateItem {
   dayOfWeek: number;
-  mealType: MealType;
   dishId: number;
   dishName: string;
   category: DishCategory;
-  allergenTags: string[];
   sortOrder: number;
 }
 
@@ -50,7 +38,6 @@ export interface WeeklyMenuTemplate {
 
 export interface WeeklyMenuTemplateItemInput {
   dayOfWeek: number;
-  mealType: number;
   dishId: number;
   sortOrder: number;
 }
@@ -76,20 +63,6 @@ export interface ApplyMenuTemplateResult {
   skippedExistingDates: string[];
 }
 
-export interface StudentMealProfile {
-  studentId: number;
-  defaultMealType: MealType;
-  allergenTags: string[];
-  allergyNotes?: string | null;
-  updatedAt?: string | null;
-}
-
-export interface UpsertStudentMealProfilePayload {
-  defaultMealType: number;
-  allergenTags: string[];
-  allergyNotes?: string;
-}
-
 export type LunchCancellationSource = 'Parent' | 'Leave' | 'Attendance' | 'Staff' | 1 | 2 | 3 | 4;
 
 export interface ClassHeadcount {
@@ -104,11 +77,8 @@ export interface MealHeadcount {
   date: string;
   isServiceDay: boolean;
   isFinalized: boolean;
-  finalizeTime: string; // giờ chốt suất ăn, vd "08:15:00"
+  finalizeTime: string; // the meal cut-off time, e.g. "08:15:00"
   totalMeals: number;
-  standardLunch: number;
-  vegetarianLunch: number;
-  specialDiet: number;
   deductedByAttendance: number;
   deductedByLeave: number;
   classes: ClassHeadcount[];
@@ -121,9 +91,6 @@ export interface ClassMealSummary {
   initialRegistered: number;
   cancelledCount: number;
   actualCount: number;
-  standardCount?: number;
-  vegetarianCount?: number;
-  specialDietCount?: number;
 }
 
 export interface MealAuditLog {
@@ -145,13 +112,9 @@ export interface StudentMealOperationItem {
   classId: number;
   className: string;
   grade: number;
-  mealType: MealType;
   isActive: boolean;
+  // Staff note of a meal restored after the cut-off; never a diet or allergy note.
   remarks?: string | null;
-  studentAllergenTags?: string[];
-  studentAllergyNotes?: string | null;
-  allergyWarning?: string | null;
-  allergyConflicts?: string[];
   cancellationSource?: LunchCancellationSource | null;
   cancelledAt?: string | null;
   cancellationReason?: string | null;
@@ -166,7 +129,8 @@ export interface DailyMealBoard {
   lockNotes?: string | null;
   cutoffTime: string;
   serviceRemarks?: string | null;
-  menus?: DailyMenusByMealType | null;
+  // The one menu of the day.
+  dishes: DishSummary[];
   canManage: boolean;
   totalInitialRegistered: number;
   totalAutoCancelled: number;
@@ -193,7 +157,7 @@ export interface RestoreMealPayload {
   reason: string;
 }
 
-// ---- UC-32: Cấu hình ngày phục vụ, hạn đăng ký/hủy và ghi chú/thực đơn ----
+// ---- UC-32: service days, the registration/cancellation cut-off, remarks and the menu ----
 export interface LunchServiceDayConfig {
   date: string;
   isServing: boolean;
@@ -201,7 +165,7 @@ export interface LunchServiceDayConfig {
   isLocked: boolean;
   lockedAt?: string | null;
   remarks?: string | null;
-  menus?: DailyMenusByMealType | null;
+  dishes: DishSummary[];
 }
 
 export interface UpsertLunchServiceDaysPayload {
@@ -210,10 +174,11 @@ export interface UpsertLunchServiceDaysPayload {
   cutoffTime: string;
   remarks?: string;
   menuTemplateId?: number;
-  menusByMealType?: Record<number, number[]>;
+  // The dishes of the day's one menu; leave out to keep the current menu.
+  dishIds?: number[];
 }
 
-// ---- UC-31: Phụ huynh xem lịch và trạng thái đăng ký của con ----
+// ---- UC-31: the Parent views the child's lunch calendar and registration state ----
 export interface StudentLunchDay {
   date: string;
   isServing: boolean;
@@ -223,12 +188,9 @@ export interface StudentLunchDay {
   hasApprovedLeave?: boolean;
   isMakeupSchoolDay?: boolean;
   serviceRemarks?: string | null;
-  menus?: DailyMenusByMealType | null;
+  dishes: DishSummary[];
   registrationId?: number | null;
   isRegistered: boolean;
-  mealType?: MealType | null;
-  studentRemarks?: string | null;
-  allergyConflicts?: string[];
   cancellationSource?: LunchCancellationSource | null;
   cancelledAt?: string | null;
   cancellationReason?: string | null;
@@ -246,7 +208,6 @@ export interface StudentLunchSchedule {
   monthlyWindowStartDay?: number;
   monthlyWindowEndDay?: number;
   isInMonthlyRegistrationWindow?: boolean;
-  mealProfile?: StudentMealProfile | null;
   days: StudentLunchDay[];
 }
 
@@ -261,12 +222,10 @@ export interface NotifyLunchRegistrationWindowResult {
   notificationTitle: string;
 }
 
-// ---- UC-29: Phụ huynh đăng ký suất ăn cho 1 hoặc nhiều ngày phục vụ ----
+// ---- UC-29: the Parent registers lunch for one or more service days ----
 export interface BatchLunchRegistrationPayload {
   studentId: number;
   dates: string[];
-  mealType: number; // 1: StandardLunch, 2: VegetarianLunch, 3: SpecialDiet
-  remarks?: string;
 }
 
 export interface BatchLunchRegistrationResult {
@@ -275,18 +234,11 @@ export interface BatchLunchRegistrationResult {
   skippedDuplicateDates: string[];
 }
 
-// ---- UC-30: Phụ huynh hủy đăng ký còn hiệu lực ----
+// ---- UC-30: the Parent cancels an active registration ----
 export interface CancelLunchRegistrationPayload {
   studentId: number;
   date: string;
   reason?: string;
-}
-
-export interface UpdateLunchRegistrationMealTypePayload {
-  studentId: number;
-  date: string;
-  mealType: number;
-  remarks?: string;
 }
 
 export interface LunchPeriodReport {
@@ -296,8 +248,5 @@ export interface LunchPeriodReport {
   totalInitialRegistered: number;
   totalCancelled: number;
   totalActualMeals: number;
-  totalStandard: number;
-  totalVegetarian: number;
-  totalSpecialDiet: number;
   classSummaries: ClassMealSummary[];
 }

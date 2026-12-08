@@ -46,7 +46,6 @@ public class LunchStatusTodayDto
 {
     public bool IsServiceAvailable { get; set; }
     public bool IsRegistered { get; set; }
-    public string? MealType { get; set; }
     public string? CutoffTimeMessage { get; set; }
 }
 

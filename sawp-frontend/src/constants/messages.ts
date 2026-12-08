@@ -1058,12 +1058,8 @@ export const SYSTEM_MESSAGES = {
     context: "Parent confirmation of lunch registration",
     content: "Tiêu đề: Xác nhận đăng ký bán trú / Nội dung: Đã đăng ký thành công {số lượng} ngày ăn bán trú ({danh sách ngày}) cho học sinh {họ tên}.",
   },
-  MSG180: {
-    code: "MSG180",
-    messageType: "Toast (Success)",
-    context: "Meal type and allergy note updated",
-    content: "Đã cập nhật chế độ ăn và ghi chú dị ứng thành công.",
-  },
+  // MSG180 (meal type and allergy note updated) and MSG185 (special diet needs a description) are retired:
+  // one standard lunch for everyone (OVR-14, docs/lunch-simplification.md).
   MSG181: {
     code: "MSG181",
     messageType: "Toast (Error)",
@@ -1087,12 +1083,6 @@ export const SYSTEM_MESSAGES = {
     messageType: "Toast (Error)",
     context: "Day without lunch service",
     content: "Ngày {ngày} không phục vụ ăn trưa.",
-  },
-  MSG185: {
-    code: "MSG185",
-    messageType: "Inline / Toast (Error)",
-    context: "Special diet requires a description",
-    content: "Khi chọn chế độ ăn đặc biệt, vui lòng nhập mô tả dị ứng / kiêng khem cụ thể để nhà bếp chuẩn bị.",
   },
   MSG186: {
     code: "MSG186",

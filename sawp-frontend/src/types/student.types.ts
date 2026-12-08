@@ -222,7 +222,6 @@ export interface StudentRequestHistoryItemDto {
 
 export interface StudentLunchHistoryItemDto {
   date: string;
-  mealType: string;
   isActive: boolean;
   isWaitlisted: boolean;
   cancellationSource?: string;

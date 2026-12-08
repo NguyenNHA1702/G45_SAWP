@@ -114,7 +114,7 @@
 }
 
 .nav-badge {
-  font-size: 0.72rem;
+  font-size: var(--type-min);
   padding: 1px 6px;
 }
 
@@ -569,7 +569,7 @@
     color: var(--color-muted-fg);
     text-decoration: none;
     font-family: var(--font-body);
-    font-size: 0.72rem;
+    font-size: var(--type-min);
     font-weight: 700;
     cursor: pointer;
     transition: background-color 150ms ease, transform 180ms var(--ease-bounce), box-shadow 180ms var(--ease-bounce);

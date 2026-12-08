@@ -99,10 +99,6 @@ public static class DbInitializer
             ("Relationship", "REL_ME", "Mẹ", 2),
             ("Relationship", "REL_ONG_BA", "Ông/Bà", 3),
             ("Relationship", "REL_NGUOI_GIAM_HO", "Người giám hộ", 4),
-            ("Allergen", "ALG_HAI_SAN", "Hải sản (Tôm, Cua, Cá)", 1),
-            ("Allergen", "ALG_DAU_PHONG", "Đậu phộng / Hạt", 2),
-            ("Allergen", "ALG_TRUNG_SUA", "Trứng & Sữa", 3),
-            ("Allergen", "ALG_DAU_NANH", "Đậu nành", 4),
         };
 
         foreach (var r in refSeed)
@@ -402,13 +398,12 @@ public static class DbInitializer
             var className = data.Student(n).ClassName;
             if (data.LunchRegistered(n))
             {
-                var meal = data.LunchMeal(n);
+                // One standard lunch for every registered student (OVR-14): no meal type, no diet remark.
                 foreach (var day in days)
                 {
                     context.LunchRegistrations.Add(new LunchRegistration
                     {
-                        StudentId = student.Id, Date = day, MealType = Enum.Parse<MealType>(meal), IsActive = true,
-                        Remarks = meal == "SpecialDiet" ? data.Lunch.SpecialDietRemarks : null
+                        StudentId = student.Id, Date = day, IsActive = true
                     });
                 }
             }
@@ -460,7 +455,7 @@ public static class DbInitializer
             {
                 var dow = serviceDay.Date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? 1 : (int)serviceDay.Date.DayOfWeek;
                 foreach (var item in template.Items.Where(i => i.DayOfWeek == dow))
-                    context.LunchServiceDayDishes.Add(new LunchServiceDayDish { LunchServiceDay = serviceDay, MealType = item.MealType, DishId = item.DishId, SortOrder = item.SortOrder });
+                    context.LunchServiceDayDishes.Add(new LunchServiceDayDish { LunchServiceDay = serviceDay, DishId = item.DishId, SortOrder = item.SortOrder });
             }
             await context.SaveChangesAsync();
         }
@@ -470,11 +465,14 @@ public static class DbInitializer
     {
         if (!await context.Dishes.AnyAsync())
         {
-            string MealCodes(List<string> meals) => string.Join(",", meals.Select(m => m switch { "S" => "StandardLunch", "V" => "VegetarianLunch", _ => "SpecialDiet" }));
-            context.Dishes.AddRange(data.Dishes.Select(d => new Dish
+            foreach (var dishSpec in data.Dishes)
             {
-                Name = d.Name, Category = Enum.Parse<DishCategory>(d.Category), SuitableMealTypes = MealCodes(d.Meals), AllergenTags = d.Allergens
-            }));
+                context.Dishes.Add(new Dish
+                {
+                    Name = dishSpec.Name,
+                    Category = Enum.Parse<DishCategory>(dishSpec.Category)
+                });
+            }
             await context.SaveChangesAsync();
         }
 
@@ -484,19 +482,19 @@ public static class DbInitializer
         foreach (var spec in data.MenuTemplates)
         {
             var template = new WeeklyMenuTemplate { Name = spec.Name, Description = spec.Description, IsActive = true };
+            // One menu per weekday (OVR-14). Template B is template A shifted by spec.Shift weekdays.
             for (var day = 1; day <= 5; day++)
             {
-                void AddItems(MealType meal, List<string> names)
+                var weekIndex = (day - 1 + spec.Shift) % 5;
+                var dishNames = week.StandardWeek[weekIndex];
+                for (var i = 0; i < dishNames.Count; i++)
                 {
-                    for (var i = 0; i < names.Count; i++)
+                    if (!dishByName.TryGetValue(dishNames[i], out var dishId))
                     {
-                        if (!dishByName.TryGetValue(names[i], out var dishId)) continue;
-                        template.Items.Add(new WeeklyMenuTemplateItem { DayOfWeek = day, MealType = meal, DishId = dishId, SortOrder = i + 1 });
+                        continue;
                     }
+                    template.Items.Add(new WeeklyMenuTemplateItem { DayOfWeek = day, DishId = dishId, SortOrder = i + 1 });
                 }
-                AddItems(MealType.StandardLunch, week.StandardWeek[(day - 1 + spec.Shift) % 5]);
-                AddItems(MealType.VegetarianLunch, week.Vegetarian);
-                AddItems(MealType.SpecialDiet, week.SpecialDiet);
             }
             context.WeeklyMenuTemplates.Add(template);
         }

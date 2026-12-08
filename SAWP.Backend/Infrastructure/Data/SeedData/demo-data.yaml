@@ -99,9 +99,6 @@ lunch:
     - "Phở bò (bánh phở), rau thơm, sữa chua"
     - "Cơm trắng, sườn xào chua ngọt, đậu hũ sốt cà, canh khoai mỡ"
   not_registered_every: 5                  # students with n % 5 == 0 do not register (80% do)
-  special_diet_every: 13                   # SpecialDiet (checked first), then vegetarian
-  vegetarian_every: 9
-  special_diet_remarks: "Dị ứng hải sản, cần món thay thế."
   lock_history_days: true                  # every day of the history is locked after its afternoon session
 
 attendance:
@@ -131,43 +128,43 @@ activity:
     - { date: "2026-11-20", title: "Nghỉ lễ 20/11", content: "Nhà trường nghỉ ngày 20/11, học sinh học bù thứ Bảy 17/10." }
   document_request: { date: "2026-11-16", type: "Giấy xác nhận học sinh", purpose: "Nộp cho ngân hàng", certificate: "XN-2026-0001", content: "Học sinh đang theo học lớp 1A." }
 
-# Lunch menu catalog (C# seed). Meals: S = StandardLunch, V = VegetarianLunch, D = SpecialDiet.
+# Lunch menu catalog (C# seed). One standard lunch for everyone (OVR-14): dishes have no meal type or allergen tag.
 dishes:
-  - { name: "Cơm trắng dẻo", category: Starch, meals: [S, V] }
-  - { name: "Cơm mềm / Cháo dinh dưỡng", category: Starch, meals: [D] }
-  - { name: "Thịt gà kho nấm hương", category: MainDish, meals: [S] }
-  - { name: "Cá basa sốt cà chua", category: MainDish, meals: [S], allergens: seafood }
-  - { name: "Thịt lợn rim tiêu", category: MainDish, meals: [S] }
-  - { name: "Trứng đúc thịt hấp", category: MainDish, meals: [S], allergens: egg }
-  - { name: "Bò hầm khoai tây cà rốt", category: MainDish, meals: [S] }
-  - { name: "Thịt nạc thăn hấp mềm", category: MainDish, meals: [S, D] }
-  - { name: "Đậu phụ sốt cà chua", category: MainDish, meals: [V, S], allergens: soy }
-  - { name: "Nấm đùi gà kho xì dầu", category: MainDish, meals: [V], allergens: soy }
-  - { name: "Rau cải ngọt xào tỏi", category: SideDish, meals: [S, V] }
-  - { name: "Đậu cove xào thịt băm", category: SideDish, meals: [S] }
-  - { name: "Su su xào cà rốt", category: SideDish, meals: [S, V] }
-  - { name: "Rau củ luộc thập cẩm", category: SideDish, meals: [S, V, D] }
-  - { name: "Canh bí đỏ nấu tôm tươi", category: Soup, meals: [S], allergens: seafood }
-  - { name: "Canh cua mồng tơi", category: Soup, meals: [S], allergens: seafood }
-  - { name: "Canh rau ngót thịt băm", category: Soup, meals: [S, D] }
-  - { name: "Canh sườn non hầm củ quả", category: Soup, meals: [S] }
-  - { name: "Canh nấm hạt sen", category: Soup, meals: [V, D] }
-  - { name: "Chuối tiêu tráng miệng", category: Dessert, meals: [S, V, D] }
-  - { name: "Sữa chua men sống", category: Dessert, meals: [S, V, D], allergens: dairy }
-  - { name: "Dưa hấu tươi", category: Dessert, meals: [S, V] }
-  - { name: "Cam tươi", category: Dessert, meals: [S, V, D] }
-  - { name: "Bánh flan caramel", category: Dessert, meals: [S], allergens: "egg,dairy" }
+  - { name: "Cơm trắng dẻo", category: Starch }
+  - { name: "Cơm mềm / Cháo dinh dưỡng", category: Starch }
+  - { name: "Thịt gà kho nấm hương", category: MainDish }
+  - { name: "Cá basa sốt cà chua", category: MainDish }
+  - { name: "Thịt lợn rim tiêu", category: MainDish }
+  - { name: "Trứng đúc thịt hấp", category: MainDish }
+  - { name: "Bò hầm khoai tây cà rốt", category: MainDish }
+  - { name: "Thịt nạc thăn hấp mềm", category: MainDish }
+  - { name: "Đậu phụ sốt cà chua", category: MainDish }
+  - { name: "Nấm đùi gà kho xì dầu", category: MainDish }
+  - { name: "Rau cải ngọt xào tỏi", category: SideDish }
+  - { name: "Đậu cove xào thịt băm", category: SideDish }
+  - { name: "Su su xào cà rốt", category: SideDish }
+  - { name: "Rau củ luộc thập cẩm", category: SideDish }
+  - { name: "Canh bí đỏ nấu tôm tươi", category: Soup }
+  - { name: "Canh cua mồng tơi", category: Soup }
+  - { name: "Canh rau ngót thịt băm", category: Soup }
+  - { name: "Canh sườn non hầm củ quả", category: Soup }
+  - { name: "Canh nấm hạt sen", category: Soup }
+  - { name: "Chuối tiêu tráng miệng", category: Dessert }
+  - { name: "Sữa chua men sống", category: Dessert }
+  - { name: "Dưa hấu tươi", category: Dessert }
+  - { name: "Cam tươi", category: Dessert }
+  - { name: "Bánh flan caramel", category: Dessert }
 
 # Weekly menu templates. Template A lists the Monday..Friday standard menus; B is A shifted by one weekday.
 menu_templates:
   - name: "Thực đơn Tuần A - Cân bằng dinh dưỡng"
-    description: "Thực đơn chuẩn 5 ngày Thứ 2 - Thứ 6, đầy đủ 3 chế độ (Tiêu chuẩn, Ăn chay, Đặc biệt)."
+    description: "Thực đơn chuẩn 5 ngày Thứ 2 - Thứ 6, cân bằng dinh dưỡng."
     shift: 0
   - name: "Thực đơn Tuần B - Đổi vị nhẹ bụng"
     description: "Thực đơn tuần luân phiên ưu tiên món hấp, canh thanh mát cho học sinh tiểu học."
     shift: 1
 
-# Dishes of the weekly menu templates: the standard menu per weekday (Monday..Friday), then the shared menus.
+# Dishes of the weekly menu templates: the menu of each weekday (Monday..Friday).
 menu_weeks:
   standard_week:
     - ["Cơm trắng dẻo", "Thịt gà kho nấm hương", "Rau cải ngọt xào tỏi", "Canh bí đỏ nấu tôm tươi", "Chuối tiêu tráng miệng"]
@@ -175,5 +172,3 @@ menu_weeks:
     - ["Cơm trắng dẻo", "Thịt lợn rim tiêu", "Đậu phụ sốt cà chua", "Canh rau ngót thịt băm", "Dưa hấu tươi"]
     - ["Cơm trắng dẻo", "Trứng đúc thịt hấp", "Su su xào cà rốt", "Canh sườn non hầm củ quả", "Cam tươi"]
     - ["Cơm trắng dẻo", "Bò hầm khoai tây cà rốt", "Rau củ luộc thập cẩm", "Canh rau ngót thịt băm", "Bánh flan caramel"]
-  vegetarian: ["Cơm trắng dẻo", "Đậu phụ sốt cà chua", "Nấm đùi gà kho xì dầu", "Rau củ luộc thập cẩm", "Canh nấm hạt sen", "Chuối tiêu tráng miệng"]
-  special_diet: ["Cơm mềm / Cháo dinh dưỡng", "Thịt nạc thăn hấp mềm", "Rau củ luộc thập cẩm", "Canh rau ngót thịt băm", "Cam tươi"]
