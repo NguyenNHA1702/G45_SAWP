@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { lunchApi } from '../../services/implementations/lunchApi';
+import { getAuthUser } from '../../services/apiClient';
 import type {
   ClassMealSummary,
   DailyMealBoard,
@@ -133,6 +134,15 @@ function previewTemplateForDate(tpl: WeeklyMenuTemplate, isoDate: string): strin
 export default function MealHeadcountPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = (searchParams.get('tab') as 'summary' | 'students' | 'logs' | 'report') || 'summary';
+  const hideTabBar = useMemo(() => {
+    try {
+      const raw = getAuthUser();
+      const roles: string[] = raw ? (JSON.parse(raw)?.roles ?? []) : [];
+      return roles.includes('ServiceStaff') && !roles.includes('OfficeStaff') && !roles.includes('SchoolBoard');
+    } catch {
+      return false;
+    }
+  }, []);
 
   const todayStr = useMemo(() => {
     const d = new Date();
@@ -931,122 +941,124 @@ export default function MealHeadcountPage() {
         </div>
       )}
 
-      {/* TAB NAVIGATION PILLS - Clean, Sleek, Unified */}
-      <div style={{ marginBottom: 24 }}>
-        <div
-          className="responsive-tabs"
-          style={{
-            gap: 6,
-            background: 'var(--color-muted)',
-            padding: '4px',
-            borderRadius: 'var(--radius-md)',
-            border: '2px solid var(--color-fg)',
-            boxShadow: '3px 3px 0 0 var(--color-fg)',
-            flexWrap: 'wrap',
-            width: '100%',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => handleTabChange('summary')}
+      {/* TAB NAVIGATION PILLS - Clean, Sleek, Unified (hidden for ServiceStaff who already have sidebar sub-tabs) */}
+      {!hideTabBar && (
+        <div style={{ marginBottom: 24 }}>
+          <div
+            className="responsive-tabs"
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 18px',
-              borderRadius: 'var(--radius-full)',
-              border: activeTab === 'summary' ? '2px solid var(--color-fg)' : '2px solid transparent',
-              background: activeTab === 'summary' ? 'var(--color-accent)' : 'transparent',
-              color: activeTab === 'summary' ? 'var(--text-inverse)' : 'var(--text-primary)',
-              fontWeight: 800,
-              fontSize: 'var(--type-helper)',
-              cursor: 'pointer',
-              boxShadow: activeTab === 'summary' ? '2px 2px 0 0 var(--color-fg)' : 'none',
-              transition: 'all 0.15s ease',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
+              gap: 6,
+              background: 'var(--color-muted)',
+              padding: '4px',
+              borderRadius: 'var(--radius-md)',
+              border: '2px solid var(--color-fg)',
+              boxShadow: '3px 3px 0 0 var(--color-fg)',
+              flexWrap: 'wrap',
+              width: '100%',
             }}
           >
-            <FileSpreadsheet size={15} />
-            1. Tổng Hợp & Chốt Suất
-          </button>
+            <button
+              type="button"
+              onClick={() => handleTabChange('summary')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 18px',
+                borderRadius: 'var(--radius-full)',
+                border: activeTab === 'summary' ? '2px solid var(--color-fg)' : '2px solid transparent',
+                background: activeTab === 'summary' ? 'var(--color-accent)' : 'transparent',
+                color: activeTab === 'summary' ? 'var(--text-inverse)' : 'var(--text-primary)',
+                fontWeight: 800,
+                fontSize: 'var(--type-helper)',
+                cursor: 'pointer',
+                boxShadow: activeTab === 'summary' ? '2px 2px 0 0 var(--color-fg)' : 'none',
+                transition: 'all 0.15s ease',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
+            >
+              <FileSpreadsheet size={15} />
+              1. Tổng Hợp & Chốt Suất
+            </button>
 
-          <button
-            type="button"
-            onClick={() => handleTabChange('students')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 18px',
-              borderRadius: 'var(--radius-full)',
-              border: activeTab === 'students' ? '2px solid var(--color-fg)' : '2px solid transparent',
-              background: activeTab === 'students' ? 'var(--color-accent)' : 'transparent',
-              color: activeTab === 'students' ? 'var(--text-inverse)' : 'var(--text-primary)',
-              fontWeight: 800,
-              fontSize: 'var(--type-helper)',
-              cursor: 'pointer',
-              boxShadow: activeTab === 'students' ? '2px 2px 0 0 var(--color-fg)' : 'none',
-              transition: 'all 0.15s ease',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            <Users size={15} />
-            2. Danh Sách Học Sinh ({totalCount})
-          </button>
+            <button
+              type="button"
+              onClick={() => handleTabChange('students')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 18px',
+                borderRadius: 'var(--radius-full)',
+                border: activeTab === 'students' ? '2px solid var(--color-fg)' : '2px solid transparent',
+                background: activeTab === 'students' ? 'var(--color-accent)' : 'transparent',
+                color: activeTab === 'students' ? 'var(--text-inverse)' : 'var(--text-primary)',
+                fontWeight: 800,
+                fontSize: 'var(--type-helper)',
+                cursor: 'pointer',
+                boxShadow: activeTab === 'students' ? '2px 2px 0 0 var(--color-fg)' : 'none',
+                transition: 'all 0.15s ease',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
+            >
+              <Users size={15} />
+              2. Danh Sách Học Sinh ({totalCount})
+            </button>
 
-          <button
-            type="button"
-            onClick={() => handleTabChange('logs')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 18px',
-              borderRadius: 'var(--radius-full)',
-              border: activeTab === 'logs' ? '2px solid var(--color-fg)' : '2px solid transparent',
-              background: activeTab === 'logs' ? 'var(--color-accent)' : 'transparent',
-              color: activeTab === 'logs' ? 'var(--text-inverse)' : 'var(--text-primary)',
-              fontWeight: 800,
-              fontSize: 'var(--type-helper)',
-              cursor: 'pointer',
-              boxShadow: activeTab === 'logs' ? '2px 2px 0 0 var(--color-fg)' : 'none',
-              transition: 'all 0.15s ease',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            <Clock size={15} />
-            3. Nhật Ký Biến Động ({board?.mealChangeLogs?.length || 0})
-          </button>
+            <button
+              type="button"
+              onClick={() => handleTabChange('logs')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 18px',
+                borderRadius: 'var(--radius-full)',
+                border: activeTab === 'logs' ? '2px solid var(--color-fg)' : '2px solid transparent',
+                background: activeTab === 'logs' ? 'var(--color-accent)' : 'transparent',
+                color: activeTab === 'logs' ? 'var(--text-inverse)' : 'var(--text-primary)',
+                fontWeight: 800,
+                fontSize: 'var(--type-helper)',
+                cursor: 'pointer',
+                boxShadow: activeTab === 'logs' ? '2px 2px 0 0 var(--color-fg)' : 'none',
+                transition: 'all 0.15s ease',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
+            >
+              <Clock size={15} />
+              3. Nhật Ký Biến Động ({board?.mealChangeLogs?.length || 0})
+            </button>
 
-          <button
-            type="button"
-            onClick={() => handleTabChange('report')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 18px',
-              borderRadius: 'var(--radius-full)',
-              border: activeTab === 'report' ? '2px solid var(--color-fg)' : '2px solid transparent',
-              background: activeTab === 'report' ? 'var(--color-accent)' : 'transparent',
-              color: activeTab === 'report' ? 'var(--text-inverse)' : 'var(--text-primary)',
-              fontWeight: 800,
-              fontSize: 'var(--type-helper)',
-              cursor: 'pointer',
-              boxShadow: activeTab === 'report' ? '2px 2px 0 0 var(--color-fg)' : 'none',
-              transition: 'all 0.15s ease',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            <CalendarRange size={15} />
-            4. Báo Cáo Thống Kê
-          </button>
+            <button
+              type="button"
+              onClick={() => handleTabChange('report')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 18px',
+                borderRadius: 'var(--radius-full)',
+                border: activeTab === 'report' ? '2px solid var(--color-fg)' : '2px solid transparent',
+                background: activeTab === 'report' ? 'var(--color-accent)' : 'transparent',
+                color: activeTab === 'report' ? 'var(--text-inverse)' : 'var(--text-primary)',
+                fontWeight: 800,
+                fontSize: 'var(--type-helper)',
+                cursor: 'pointer',
+                boxShadow: activeTab === 'report' ? '2px 2px 0 0 var(--color-fg)' : 'none',
+                transition: 'all 0.15s ease',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
+            >
+              <CalendarRange size={15} />
+              4. Báo Cáo Thống Kê
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ===================================================================== */}
       {/* MÀN HÌNH 1: TỔNG HỢP & CHỐT SUẤT BÁN TRÚ                               */}
