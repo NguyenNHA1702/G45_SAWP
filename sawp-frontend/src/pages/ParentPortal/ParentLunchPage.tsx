@@ -848,10 +848,10 @@ export default function ParentLunchPage() {
           </div>
         </div>
 
-        {/* Mobile swipe hint + Calendar Grid Wrapper */}
-        <div className="mobile-only-hint">Vuốt ngang để xem đủ các ngày trong tuần →</div>
-        <div className="calendar-mobile-scroll">
-          <div className="calendar-mobile-scroll__inner">
+        {/* Desktop/Tablet Calendar Grid */}
+        <div className="calendar-desktop-only">
+          <div className="calendar-mobile-scroll">
+            <div className="calendar-mobile-scroll__inner">
         {/* Day of Week Headers */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 10, marginBottom: 10 }}>
           {['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'].map((dow, i) => (
@@ -1153,6 +1153,245 @@ export default function ParentLunchPage() {
           })}
         </div>
           </div>
+          </div>
+        </div>
+
+        {/* Mobile Day Card List (<= 640px) */}
+        <div className="calendar-mobile-only">
+          {schedule?.days.map((day) => {
+            const dKey = toDateKey(day.date);
+            const dayNum = Number(dKey.slice(8, 10));
+            const monthNum = Number(dKey.slice(5, 7));
+            const dowNames = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+            const dowLabel = dowNames[new Date(`${dKey}T00:00:00`).getDay()] ?? '';
+            const dateLabel = `${dowLabel}, ${String(dayNum).padStart(2, '0')}/${String(monthNum).padStart(2, '0')}`;
+
+            const isSelected = selectedDates.includes(dKey);
+            const isCancelled = !day.isRegistered && day.cancellationSource != null;
+            const isBlockedByLeave = Boolean(day.hasApprovedLeave) && !day.isRegistered;
+            const canSelectToRegister = day.isServing && !day.isCutoffPassed && !day.isRegistered && !isBlockedByLeave;
+            const canCancel = day.isRegistered && !day.isCutoffPassed;
+            const cleanedRemarks = cleanText(day.serviceRemarks);
+            const menuSummary = cleanedRemarks
+              .replace(/^Thực đơn:\s*/i, '')
+              .replace(/^Thực đơn Tân Lập A:\s*/i, '');
+
+            if (!day.isServing) {
+              return (
+                <div
+                  key={`m-${dKey}`}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '8px 12px',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1.5px solid #CBD5E1',
+                    background: '#F8FAFC',
+                  }}
+                >
+                  <span style={{ fontWeight: 700, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+                    {dateLabel}
+                  </span>
+                  <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
+                    Nghỉ
+                  </span>
+                </div>
+              );
+            }
+
+            let bg = '#FFFFFF';
+            let borderColor = 'var(--color-fg)';
+            let shadow = '2px 2px 0 0 var(--color-fg)';
+
+            if (isSelected) {
+              bg = '#EDE9FE';
+              shadow = '3px 3px 0 0 var(--color-accent)';
+            } else if (day.isRegistered) {
+              bg = '#ECFDF5';
+              shadow = '3px 3px 0 0 #10B981';
+            } else if (isCancelled) {
+              bg = '#FFF1F2';
+              borderColor = 'var(--color-secondary)';
+              shadow = '2px 2px 0 0 var(--color-secondary)';
+            } else if (isBlockedByLeave) {
+              bg = '#FFFBEB';
+              borderColor = '#D97706';
+              shadow = '2px 2px 0 0 #D97706';
+            } else if (day.isCutoffPassed) {
+              bg = '#F8FAFC';
+              borderColor = '#CBD5E1';
+              shadow = 'none';
+            }
+
+            return (
+              <div
+                key={`m-${dKey}`}
+                onClick={() => toggleSelectDate(day)}
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 'var(--radius-md)',
+                  border: `2px solid ${borderColor}`,
+                  background: bg,
+                  boxShadow: shadow,
+                  cursor: canSelectToRegister ? 'pointer' : 'default',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                }}
+              >
+                {/* Top Row: Date + Makeup + Cutoff + Status */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <span
+                      style={{
+                        fontWeight: 900,
+                        fontSize: 'var(--type-body)',
+                        fontFamily: 'var(--font-heading)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      {dateLabel}
+                    </span>
+                    {day.isMakeupSchoolDay && (
+                      <span
+                        className="badge badge--violet"
+                        style={{
+                          fontSize: 'var(--type-min)',
+                          fontWeight: 800,
+                          padding: '1px 7px',
+                          border: '1px solid #7C3AED',
+                        }}
+                      >
+                        Học bù
+                      </span>
+                    )}
+                    <span
+                      style={{
+                        fontSize: 'var(--type-min)',
+                        fontWeight: 700,
+                        color: day.isCutoffPassed ? 'var(--text-secondary)' : 'var(--text-warning)',
+                        background: day.isCutoffPassed ? '#E2E8F0' : '#FEF3C7',
+                        padding: '2px 7px',
+                        borderRadius: 'var(--radius-full)',
+                      }}
+                    >
+                      {day.cutoffTime}
+                    </span>
+                  </div>
+
+                  <div>
+                    {isSelected ? (
+                      <span className="badge badge--violet" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
+                        <Check size={13} /> Đã chọn
+                      </span>
+                    ) : day.isRegistered ? (
+                      <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
+                        ✓ Đã đăng ký
+                      </span>
+                    ) : isCancelled ? (
+                      <span className="badge badge--pink" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
+                        {day.cancellationSource === 'Leave' || day.cancellationSource === 2 ? 'Đã hủy (Đơn nghỉ)' : 'Đã hủy'}
+                      </span>
+                    ) : isBlockedByLeave ? (
+                      <span className="badge badge--amber" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
+                        Nghỉ học (đã duyệt)
+                      </span>
+                    ) : day.isCutoffPassed ? (
+                      <span className="badge badge--muted" style={{ fontWeight: 700 }}>
+                        Đã khóa
+                      </span>
+                    ) : (
+                      <span
+                        className="badge"
+                        style={{
+                          border: '1.5px dashed var(--color-accent)',
+                          color: 'var(--text-link)',
+                          background: '#FAF5FF',
+                          fontWeight: 800,
+                        }}
+                      >
+                        + Đăng ký
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Menu Preview */}
+                {menuSummary && (
+                  <div
+                    style={{
+                      fontSize: 'var(--type-helper)',
+                      color: 'var(--text-secondary)',
+                      lineHeight: 1.4,
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
+                    🍴 {menuSummary}
+                  </div>
+                )}
+
+                {/* Bottom Actions */}
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                    paddingTop: 6,
+                    borderTop: '1px dashed #CBD5E1',
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setDetailDay(day)}
+                    style={{
+                      background: '#F5F3FF',
+                      border: '1.5px solid var(--color-accent)',
+                      borderRadius: 'var(--radius-full)',
+                      padding: '4px 12px',
+                      minHeight: 32,
+                      fontSize: 'var(--type-helper)',
+                      color: 'var(--text-link)',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    <Info size={14} /> Chi tiết
+                  </button>
+
+                  {canCancel && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCancelTargetDay(day);
+                        setCancelReason('');
+                      }}
+                      style={{
+                        background: '#FFE4E6',
+                        border: '1.5px solid #F43F5E',
+                        borderRadius: 'var(--radius-full)',
+                        boxShadow: '1px 1px 0 0 var(--color-fg)',
+                        padding: '4px 14px',
+                        minHeight: 32,
+                        fontSize: 'var(--type-helper)',
+                        fontWeight: 800,
+                        color: 'var(--text-error)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Hủy suất
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 

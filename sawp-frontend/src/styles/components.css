@@ -544,6 +544,12 @@
 .calendar-mobile-scroll__inner {
   min-width: 100%;
 }
+.calendar-desktop-only {
+  display: block;
+}
+.calendar-mobile-only {
+  display: none;
+}
 .mobile-only-hint {
   display: none;
 }
@@ -599,6 +605,14 @@
   }
   .calendar-mobile-scroll__inner {
     min-width: 560px;
+  }
+  .calendar-desktop-only {
+    display: none !important;
+  }
+  .calendar-mobile-only {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
   .mobile-only-hint {
     display: inline-flex;

@@ -12,7 +12,6 @@ import {
   FileSpreadsheet,
   Settings,
   Users,
-  Filter,
   Search,
   ArrowRight,
   ChevronLeft,
@@ -1502,7 +1501,7 @@ export default function MealHeadcountPage() {
           }}
         >
           {/* Header & Quick Kitchen Filters */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 'var(--type-heading-2)', fontFamily: 'var(--font-heading)', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Users size={18} color="var(--color-accent)" />
@@ -1513,13 +1512,22 @@ export default function MealHeadcountPage() {
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span className="badge badge--violet" style={{ border: '1.5px solid var(--color-fg)', padding: '5px 12px', fontWeight: 700 }}>
+                Tổng: <strong>{totalCount}</strong> HS
+              </span>
+              <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', padding: '5px 12px', fontWeight: 700 }}>
+                Thực ăn: <strong>{filteredStudentMeals.filter((s) => s.isActive).length}</strong>
+              </span>
+              <span className="badge badge--pink" style={{ border: '1.5px solid var(--color-fg)', padding: '5px 12px', fontWeight: 700 }}>
+                Đã hủy: <strong>{filteredStudentMeals.filter((s) => !s.isActive).length}</strong>
+              </span>
               <button
                 type="button"
                 className="btn btn--secondary btn--sm"
                 onClick={handleExportStudentsCsv}
                 disabled={!board || filteredStudentMeals.length === 0}
-                style={{ borderRadius: 'var(--radius-full)', fontWeight: 800 }}
+                style={{ borderRadius: 'var(--radius-full)', fontWeight: 700 }}
               >
                 <FileSpreadsheet size={14} /> Xuất CSV DS
               </button>
@@ -1528,118 +1536,69 @@ export default function MealHeadcountPage() {
 
           {/* Search & Filter Bar */}
           <div
+            className="responsive-filter-bar"
             style={{
               display: 'flex',
-              gap: 12,
+              gap: 10,
               flexWrap: 'wrap',
               alignItems: 'center',
-              padding: '14px 18px',
-              background: '#FFFDF5',
-              borderRadius: 'var(--radius-md)',
-              marginBottom: 20,
-              border: '2px solid var(--color-fg)',
-              boxShadow: '2px 2px 0 0 var(--color-fg)',
+              marginBottom: 14,
             }}
           >
             {/* Search Input */}
-            <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 0 }}>
+            <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 0 }}>
               <Search
                 size={16}
                 color="var(--color-muted-fg)"
-                style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
+                style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
               />
               <input
                 type="text"
-                className="input"
+                className="input input--sm"
                 placeholder="Tìm tên hoặc mã học sinh..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{
                   paddingLeft: 36,
                   fontSize: 'var(--type-helper)',
-                  borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
                 }}
               />
             </div>
 
             {/* Class Filter */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Filter size={15} color="var(--color-muted-fg)" />
-              <CustomSelect
-                className="select"
-                value={selectedClassFilter}
-                onChange={(e) => setSelectedClassFilter(e.target.value)}
-                style={{
-                  minWidth: 160,
-                  padding: '6px 12px',
-                  fontSize: 'var(--type-helper)',
-                  borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                }}
-              >
-                <option value="ALL">Tất cả các lớp</option>
-                {board?.classBreakdowns?.map((c) => (
-                  <option key={c.classId} value={String(c.classId)}>
-                    {c.grade > 0 ? `${formatClassLabel(c.className, c.classId)} (Khối ${c.grade})` : formatClassLabel(c.className, c.classId)}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
+            <CustomSelect
+              className="select select--sm"
+              value={selectedClassFilter}
+              onChange={(e) => setSelectedClassFilter(e.target.value)}
+              style={{
+                width: 'auto',
+                minWidth: 160,
+                fontSize: 'var(--type-helper)',
+              }}
+            >
+              <option value="ALL">Tất cả các lớp</option>
+              {board?.classBreakdowns?.map((c) => (
+                <option key={c.classId} value={String(c.classId)}>
+                  {c.grade > 0 ? `${formatClassLabel(c.className, c.classId)} (Khối ${c.grade})` : formatClassLabel(c.className, c.classId)}
+                </option>
+              ))}
+            </CustomSelect>
 
             {/* Status Filter */}
             <CustomSelect
-              className="select"
+              className="select select--sm"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'CANCELLED')}
               style={{
-                minWidth: 190,
-                padding: '6px 12px',
+                width: 'auto',
+                minWidth: 195,
                 fontSize: 'var(--type-helper)',
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
               }}
             >
               <option value="ACTIVE">Đang còn hiệu lực (Thực ăn)</option>
               <option value="CANCELLED">Đã hủy trong ngày</option>
               <option value="ALL">Tất cả bản ghi đăng ký</option>
             </CustomSelect>
-
-            {/* Page Size Select */}
-            <CustomSelect
-              className="select"
-              value={pageSize}
-              onChange={(e) => setPageSize(Number(e.target.value))}
-              style={{
-                minWidth: 120,
-                padding: '6px 12px',
-                fontSize: 'var(--type-helper)',
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-              }}
-            >
-              <option value={10}>10 dòng / trang</option>
-              <option value={20}>20 dòng / trang</option>
-              <option value={50}>50 dòng / trang</option>
-            </CustomSelect>
-          </div>
-
-          {/* Quick status counters */}
-          <div style={{ display: 'flex', gap: 8, marginBottom: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-            <span className="badge badge--violet" style={{ border: '1.5px solid var(--color-fg)' }}>
-              Tổng tìm thấy: <strong>{totalCount}</strong> học sinh
-            </span>
-            <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)' }}>
-              Thực ăn: <strong>{filteredStudentMeals.filter((s) => s.isActive).length}</strong>
-            </span>
-            <span className="badge badge--pink" style={{ border: '1.5px solid var(--color-fg)' }}>
-              Đã hủy: <strong>{filteredStudentMeals.filter((s) => !s.isActive).length}</strong>
-            </span>
-            {searchQuery && (
-              <span className="badge badge--amber" style={{ border: '1.5px solid var(--color-fg)' }}>
-                Từ khóa: &quot;{searchQuery}&quot;
-              </span>
-            )}
           </div>
 
           {/* Student Table (Desktop) & Cards (Mobile) */}
@@ -1849,13 +1808,34 @@ export default function MealHeadcountPage() {
                 gap: 12,
               }}
             >
-              <div>
-                Hiển thị <strong>{pagedStudents.length}</strong> / <strong>{totalCount}</strong> học sinh
-                {totalCount > 0 && (
-                  <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>
-                    (Bản ghi {(pageIndex - 1) * pageSize + 1} – {Math.min(pageIndex * pageSize, totalCount)})
-                  </span>
-                )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <span>
+                  Hiển thị <strong>{pagedStudents.length}</strong> / <strong>{totalCount}</strong> học sinh
+                  {totalCount > 0 && (
+                    <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>
+                      (Bản ghi {(pageIndex - 1) * pageSize + 1} – {Math.min(pageIndex * pageSize, totalCount)})
+                    </span>
+                  )}
+                </span>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', fontWeight: 600 }}>
+                  <span>Hiển thị:</span>
+                  <CustomSelect
+                    className="select select--sm"
+                    value={pageSize}
+                    onChange={(e) => setPageSize(Number(e.target.value))}
+                    style={{
+                      width: 'auto',
+                      padding: '4px 10px',
+                      fontSize: 'var(--type-helper)',
+                      borderRadius: 'var(--radius-full)',
+                      border: '1.5px solid var(--color-fg)',
+                    }}
+                  >
+                    <option value={10}>10 dòng</option>
+                    <option value={20}>20 dòng</option>
+                    <option value={50}>50 dòng</option>
+                  </CustomSelect>
+                </label>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <button
@@ -1936,76 +1916,50 @@ export default function MealHeadcountPage() {
 
           {/* Search & Filter Bar */}
           <div
+            className="responsive-filter-bar"
             style={{
               display: 'flex',
-              gap: 12,
+              gap: 10,
               flexWrap: 'wrap',
               alignItems: 'center',
-              padding: '14px 18px',
-              background: '#FFFDF5',
-              borderRadius: 'var(--radius-md)',
-              marginBottom: 20,
-              border: '2px solid var(--color-fg)',
-              boxShadow: '2px 2px 0 0 var(--color-fg)',
+              marginBottom: 14,
             }}
           >
             {/* Search Input */}
-            <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 0 }}>
+            <div style={{ position: 'relative', flex: '1 1 240px', minWidth: 0 }}>
               <Search
                 size={16}
                 color="var(--color-muted-fg)"
-                style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}
+                style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
               />
               <input
                 type="text"
-                className="input"
+                className="input input--sm"
                 placeholder="Tìm tên, mã học sinh, lớp hoặc lý do..."
                 value={logSearchQuery}
                 onChange={(e) => setLogSearchQuery(e.target.value)}
                 style={{
                   paddingLeft: 36,
                   fontSize: 'var(--type-helper)',
-                  borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
                 }}
               />
             </div>
 
             {/* Log Type Filter */}
             <CustomSelect
-              className="select"
+              className="select select--sm"
               value={logFilter}
               onChange={(e) => setLogFilter(e.target.value as 'ALL' | 'AutoCancelled' | 'ParentCancelled' | 'Restored')}
               style={{
-                minWidth: 200,
-                padding: '6px 14px',
+                width: 'auto',
+                minWidth: 195,
                 fontSize: 'var(--type-helper)',
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
               }}
             >
               <option value="ALL">Tất cả biến động ({board?.mealChangeLogs?.length || 0})</option>
               <option value="AutoCancelled">Tự hủy từ đơn xin nghỉ</option>
               <option value="ParentCancelled">Phụ huynh báo hủy</option>
               <option value="Restored">Khôi phục suất ăn</option>
-            </CustomSelect>
-
-            {/* Page Size Select */}
-            <CustomSelect
-              className="select"
-              value={logPageSize}
-              onChange={(e) => setLogPageSize(Number(e.target.value))}
-              style={{
-                minWidth: 120,
-                padding: '6px 12px',
-                fontSize: 'var(--type-helper)',
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-              }}
-            >
-              <option value={5}>5 dòng / trang</option>
-              <option value={10}>10 dòng / trang</option>
-              <option value={20}>20 dòng / trang</option>
             </CustomSelect>
           </div>
 
@@ -2177,11 +2131,32 @@ export default function MealHeadcountPage() {
                   gap: 12,
                 }}
               >
-                <div>
-                  Hiển thị <strong>{pagedLogs.length}</strong> / <strong>{totalLogCount}</strong> biến động
-                  <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>
-                    (Bản ghi {(logPageIndex - 1) * logPageSize + 1} – {Math.min(logPageIndex * logPageSize, totalLogCount)})
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <span>
+                    Hiển thị <strong>{pagedLogs.length}</strong> / <strong>{totalLogCount}</strong> biến động
+                    <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>
+                      (Bản ghi {(logPageIndex - 1) * logPageSize + 1} – {Math.min(logPageIndex * logPageSize, totalLogCount)})
+                    </span>
                   </span>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', fontWeight: 600 }}>
+                    <span>Hiển thị:</span>
+                    <CustomSelect
+                      className="select select--sm"
+                      value={logPageSize}
+                      onChange={(e) => setLogPageSize(Number(e.target.value))}
+                      style={{
+                        width: 'auto',
+                        padding: '4px 10px',
+                        fontSize: 'var(--type-helper)',
+                        borderRadius: 'var(--radius-full)',
+                        border: '1.5px solid var(--color-fg)',
+                      }}
+                    >
+                      <option value={5}>5 dòng</option>
+                      <option value={10}>10 dòng</option>
+                      <option value={20}>20 dòng</option>
+                    </CustomSelect>
+                  </label>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <button
