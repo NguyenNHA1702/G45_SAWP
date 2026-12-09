@@ -39,6 +39,12 @@ Rules for code changes:
 | [OVR-23](#ovr-23) | A student's age is a warning, never a refusal | 08/12/2026 | Not built |
 | [OVR-24](#ovr-24) | System Administrator accounts are created only by the deployment operator | 08/12/2026 | To check |
 | [OVR-25](#ovr-25) | Office Staff create Parent accounts; no System Administrator approval (revises OVR-04) | 08/12/2026 | Not built |
+| [OVR-26](#ovr-26) | Contact notes: School Board read-only, no System Administrator, no note text in the audit log | 09/12/2026 | Not built (audit text) |
+| [OVR-27](#ovr-27) | Student history and school notices as built; no announcement acknowledgement use case | 09/12/2026 | Built |
+| [OVR-28](#ovr-28) | No class timetables; the timetable is a pinned class feed post | 09/12/2026 | Works today; unused timetable code to remove |
+| [OVR-29](#ovr-29) | No reference data or notification template use cases | 09/12/2026 | Unused Admin tabs to remove |
+| [OVR-30](#ovr-30) | Office Staff may delete a student created by mistake, only while it has no history | 09/12/2026 | Not built |
+| [OVR-31](#ovr-31) | No room field on a class | 09/12/2026 | Field to remove |
 
 ---
 
@@ -471,3 +477,76 @@ activation or password link is ever sent to it.
   accounts (BR-68); the `AccountRequest` / `AccountRequestItem` tables stay as the record of one creation and its rows.
 - Code: not built. Create the accounts directly from the Office Staff screen; remove the Administrator's review screen
   and endpoints and the request fields; give the Administrator the read-only list.
+
+## OVR-26
+
+**Contact notes: the School Board reads them, the System Administrator does not, and the audit log keeps no note
+text** (decided 09/12/2026). BR-62 now names the roles: the homeroom Teacher and Office Staff record contact notes,
+the School Board reads them (to follow up families that cannot be reached), and Parents and the System Administrator
+never see them. The audit entry of a note records who, when and which absence, but not the note text.
+
+- Why: notes hold personal information about families; the System Administrator has no school role and can read the
+  audit log, so the text must not be copied there.
+- Code: `AttendanceService.AddContactNoteAsync` writes `Note` into the audit entry's new values; drop it (keep the
+  record, student, date, session, channel and outcome). The access checks already match.
+
+## OVR-27
+
+**Student history and school notices are specified as built; UC-65 (acknowledgements) is removed** (decided
+09/12/2026).
+
+- UC-12 View Student Administrative History is the "Lịch sử học sinh" tab of the student detail: class assignments of
+  every school year, attendance counts, recent requests and lunch registrations; Office Staff and the School Board see
+  any student and also the recent audit entries of the record; the homeroom Teacher sees the students of the class;
+  the Parent sees the children they manage (MSG10 otherwise, MSG11 when the student does not exist).
+- UC-47 Publish School Announcement is the "Phát thông báo trường" page: Office Staff and the School Board send a notice
+  at once to the whole school, one role, a grade or a class (for a grade or a class: the homeroom Teacher and the
+  managing Parents); title 5–150 and content 5–450 characters (MSG01), no recipients gives MSG43; no draft, no
+  scheduling, no acknowledgement; the page shows the read count of each notice. MSG67 is the success text
+  "Đã gửi thông báo tới {số người nhận} người nhận."
+- Why: the SRS must describe what the app does; drafts, scheduling and formal acknowledgement were never asked for, and
+  a read count is part of sending a notice.
+- Open: should "the whole school" include System Administrator accounts and the sender?
+- Code: built. Use the MSG67 id for the success message when the code is next touched.
+
+## OVR-28
+
+**SAWP keeps no class timetables** (decided 09/12/2026). UC-18 Manage Class Schedule and UC-19 View Child or Class
+Schedule are removed, with BR-19, MSG17 and the ClassSchedule entity. The school makes the timetable outside SAWP and
+the homeroom Teacher posts its picture as a pinned post on the class feed (UC-61), which works today.
+
+- Why: the team chose to post the timetable picture; a timetable module would be built and tested for something a
+  picture already covers.
+- Code: nothing to build. The `ClassSchedule` table, its repository and its demo seed are unused and can be removed.
+
+## OVR-29
+
+**No reference data or notification template use cases** (decided 09/12/2026). UC-56 Manage Reference Data and UC-57
+Configure Notification Templates are removed, with the ReferenceItem and NotificationTemplate entities.
+
+- Why: nothing in the app reads these values (document types are fixed in the code, notification texts are written
+  where they are sent), so the screens change nothing; messages stay fixed in the SRS message list.
+- Code: the Admin "reference data" and "templates" tabs, their endpoints and tables can be removed.
+
+## OVR-30
+
+**Office Staff may delete a student created by mistake, only while it has no history** (decided 09/12/2026). UC-08
+gets A2 (delete) and E2 (refused); new BR-81; MSG326 (confirm), MSG327 (deleted), MSG328 (refused, naming what the
+student already has).
+
+- History means any class assignment (Draft school years included), attendance record, lunch registration,
+  administrative request, evaluation or boarding incident, or a Parent account that manages only this student.
+- Deleting removes the student, its guardian links and the guardian records linked to no other student, frees the
+  student code and writes an audit entry. A student with history is archived instead (BR-52).
+- Why: a student created with a wrong code cannot be fixed any other way (an update import never changes the code);
+  allowing it only without history means no record of a real student is lost.
+- Code: not built. Most foreign keys to `Students` are Cascade today: change them to Restrict so that the database
+  refuses any delete that would wipe history, even if a check is missed.
+
+## OVR-31
+
+**A class has no room number** (decided 09/12/2026). The SRS never had it; UC-17 shows class name, grade and capacity.
+
+- Why: the values are invented by the code ("Phòng 10D"), nothing uses them except one Office Staff card, and a field
+  nobody keeps becomes wrong data.
+- Code: remove `RoomNumber`, its edit dialog and the card line.
