@@ -3,8 +3,6 @@ import { Link } from 'react-router';
 import {
   Calendar,
   CalendarCheck2,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   Filter,
   GraduationCap,
@@ -26,6 +24,7 @@ import type { ClassRosterDto } from '../../types/class.types';
 import type { DailyMealBoard, StudentMealOperationItem } from '../../types/lunch.types';
 import { formatDDMMYYYY, todayIso } from '../../utils/date';
 import { CustomSelect } from '../../components/common/CustomSelect';
+import { PaginationBar } from '../../components/common/PaginationBar';
 
 export default function HomeroomRosterPage() {
   const [roster, setRoster] = useState<ClassRosterDto | null>(null);
@@ -113,7 +112,6 @@ export default function HomeroomRosterPage() {
     setPageIndex(1);
   }, [genderFilter, searchQuery, pageSize]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredStudents.length / pageSize));
   const pagedStudents = useMemo(() => {
     const start = (pageIndex - 1) * pageSize;
     return filteredStudents.slice(start, start + pageSize);
@@ -365,26 +363,6 @@ export default function HomeroomRosterPage() {
                 <option value="Nữ">Chỉ học sinh Nữ</option>
               </CustomSelect>
             </div>
-
-            {/* Page Size */}
-            <CustomSelect
-              className="select"
-              aria-label="Số học sinh mỗi trang"
-              value={pageSize}
-              onChange={(e) => setPageSize(Number(e.target.value))}
-              style={{
-                minWidth: 130,
-                padding: '6px 12px',
-                fontSize: 'var(--type-helper)',
-                borderRadius: 'var(--radius-full)',
-                border: 'var(--border-subtle)',
-              }}
-            >
-              <option value={10}>10 dòng / trang</option>
-              <option value={20}>20 dòng / trang</option>
-              <option value={50}>50 dòng / trang</option>
-              <option value={100}>Tất cả cả lớp</option>
-            </CustomSelect>
           </div>
 
           {/* Quick summary badges */}
@@ -414,7 +392,6 @@ export default function HomeroomRosterPage() {
               borderRadius: 'var(--radius-lg)',
               padding: 0,
               overflow: 'hidden',
-              marginBottom: 24,
             }}
           >
             <div className="desktop-table-wrap" style={{ overflowX: 'auto' }}>
@@ -645,64 +622,20 @@ export default function HomeroomRosterPage() {
                 </div>
               )}
             </div>
-
-            {/* Pagination Controls */}
-            {filteredStudents.length > 0 && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '12px 18px',
-                  borderTop: 'var(--border-subtle)',
-                  background: '#F8FAFC',
-                  fontSize: 'var(--type-helper)',
-                  flexWrap: 'wrap',
-                  gap: 12,
-                }}
-              >
-                <div>
-                  Hiển thị <strong>{pagedStudents.length}</strong> / <strong>{filteredStudents.length}</strong> học sinh
-                  <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>
-                    (Bản ghi {(pageIndex - 1) * pageSize + 1} – {Math.min(pageIndex * pageSize, filteredStudents.length)})
-                  </span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="btn btn--secondary btn--sm"
-                    disabled={pageIndex <= 1}
-                    onClick={() => setPageIndex((p) => Math.max(1, p - 1))}
-                    style={{
-                      borderRadius: 'var(--radius-full)',
-                      border: '1.5px solid var(--color-fg)',
-                      boxShadow: pageIndex > 1 ? 'var(--shadow-soft)' : 'none',
-                      fontWeight: 700,
-                    }}
-                  >
-                    <ChevronLeft size={14} /> Trang trước
-                  </button>
-                  <span className="badge badge--violet" style={{ alignSelf: 'center', padding: '4px 12px', border: '1.5px solid var(--color-fg)', fontWeight: 700 }}>
-                    Trang {pageIndex} / {totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn--secondary btn--sm"
-                    disabled={pageIndex >= totalPages}
-                    onClick={() => setPageIndex((p) => Math.min(totalPages, p + 1))}
-                    style={{
-                      borderRadius: 'var(--radius-full)',
-                      border: '1.5px solid var(--color-fg)',
-                      boxShadow: pageIndex < totalPages ? 'var(--shadow-soft)' : 'none',
-                      fontWeight: 700,
-                    }}
-                  >
-                    Trang sau <ChevronRight size={14} />
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
+
+          <PaginationBar
+            pageIndex={pageIndex}
+            pageSize={pageSize}
+            totalCount={filteredStudents.length}
+            onPageChange={setPageIndex}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPageIndex(1);
+            }}
+            pageSizeOptions={[10, 20, 50, 100]}
+            itemLabel="học sinh"
+          />
         </>
       )}
 

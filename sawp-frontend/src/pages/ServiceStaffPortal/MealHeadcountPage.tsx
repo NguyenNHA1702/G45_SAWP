@@ -954,7 +954,6 @@ export default function MealHeadcountPage() {
               border: '2px solid var(--color-fg)',
               boxShadow: '3px 3px 0 0 var(--color-fg)',
               flexWrap: 'wrap',
-              width: '100%',
             }}
           >
             <button
