@@ -1,5 +1,5 @@
 // UC-67 Create Parent Accounts (OVR-25): Office Staff create the accounts directly; the System Administrator reads the
-// list of created accounts. Also the Parent email change requests (BR-69).
+// list of created accounts. UC-11 A2 (OVR-21): Office Staff change a Parent account's email, with no review.
 
 /** Outcome of one guardian row; Active is shown once the holder has set the password. */
 export type ParentAccountRowStatus = 'AccountCreated' | 'Active' | 'NotCreated' | 'EmailFailed';
@@ -74,6 +74,7 @@ export const SOURCE_LABEL: Record<ParentAccountRowDto['source'], string> = {
   Import: 'Từ kết quả nhập Excel',
 };
 
+/** A Parent account with its guardian record, on the email change tab (UC-11 A2). */
 export interface GuardianWithAccountDto {
   guardianId: number;
   userId: number;
@@ -82,30 +83,12 @@ export interface GuardianWithAccountDto {
   phoneNumber?: string;
   accountStatus: string;
   students: string[];
-  hasPendingEmailChange: boolean;
+  /** The new email of a change whose confirmation link is still open. */
+  pendingNewEmail?: string;
 }
 
-export interface EmailChangeRequestDto {
-  id: number;
-  targetUserId: number;
-  guardianId?: number;
-  targetFullName: string;
-  oldEmail: string;
+/** UC-11 A2: the new email for the Parent account of a guardian record (BR-69). */
+export interface ChangeParentEmailDto {
+  guardianId: number;
   newEmail: string;
-  reason: string;
-  status: 'Pending' | 'Approved' | 'Rejected' | 'Completed' | 'EmailFailed';
-  requestedByName: string;
-  reviewedByName?: string;
-  reviewNote?: string;
-  createdAt: string;
-  reviewedAt?: string;
-  completedAt?: string;
 }
-
-export const EMAIL_CHANGE_STATUS: Record<EmailChangeRequestDto['status'], { label: string; badge: string }> = {
-  Pending: { label: 'Chờ Admin duyệt', badge: 'badge badge--violet' },
-  Approved: { label: 'Đã duyệt, chờ PH xác nhận', badge: 'badge badge--amber' },
-  Rejected: { label: 'Bị từ chối', badge: 'badge badge--pink' },
-  Completed: { label: 'Đã đổi email', badge: 'badge badge--mint' },
-  EmailFailed: { label: 'Lỗi gửi email', badge: 'badge badge--pink' },
-};

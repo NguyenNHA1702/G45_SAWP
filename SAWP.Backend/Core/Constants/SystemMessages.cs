@@ -1,7 +1,7 @@
 namespace Core.Constants;
 
 /// <summary>
-/// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, and MSG325).
+/// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG325 and MSG340).
 /// </summary>
 public static class SystemMessages
 {
@@ -1006,6 +1006,9 @@ public static class SystemMessages
     /// <summary>[Confirmation Dialog] Confirm creating Parent accounts: Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.</summary>
     public static readonly SystemMessage MSG325 = new("MSG325", "Confirmation Dialog", "Confirm creating Parent accounts", "Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.");
 
+    /// <summary>[Email] Notice to the old address after the school changed an account's email (OVR-63): Tiêu đề: SAWP - Email đăng nhập đã được thay đổi<br>Nội dung: Xin chào {họ tên}, email đăng nhập của tài khoản SAWP của bạn đã được nhà trường thay đổi lúc {thời gian}. Từ nay bạn đăng nhập bằng email mới. Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.</summary>
+    public static readonly SystemMessage MSG340 = new("MSG340", "Email", "Notice to the old address after the school changed an account's email", "Tiêu đề: SAWP - Email đăng nhập đã được thay đổi<br>Nội dung: Xin chào {họ tên}, email đăng nhập của tài khoản SAWP của bạn đã được nhà trường thay đổi lúc {thời gian}. Từ nay bạn đăng nhập bằng email mới. Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.");
+
     /// <summary>Map of all system messages by code</summary>
     public static readonly IReadOnlyDictionary<string, SystemMessage> All = new Dictionary<string, SystemMessage>(System.StringComparer.OrdinalIgnoreCase)
     {
@@ -1311,6 +1314,7 @@ public static class SystemMessages
         { "MSG318", MSG318 },
         { "MSG319", MSG319 },
         { "MSG325", MSG325 },
+        { "MSG340", MSG340 },
     };
 
     /// <summary>Lookup a message by code (e.g. MSG01)</summary>

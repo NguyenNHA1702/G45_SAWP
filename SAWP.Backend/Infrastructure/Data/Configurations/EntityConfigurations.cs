@@ -119,39 +119,6 @@ public class AccountRequestConfiguration : IEntityTypeConfiguration<AccountReque
     }
 }
 
-public class EmailChangeRequestConfiguration : IEntityTypeConfiguration<EmailChangeRequest>
-{
-    public void Configure(EntityTypeBuilder<EmailChangeRequest> builder)
-    {
-        builder.HasKey(e => e.Id);
-        builder.Property(e => e.OldEmail).HasMaxLength(256).IsRequired();
-        builder.Property(e => e.NewEmail).HasMaxLength(256).IsRequired();
-        builder.Property(e => e.Reason).HasMaxLength(500).IsRequired();
-        builder.Property(e => e.ReviewNote).HasMaxLength(500);
-        builder.HasIndex(e => new { e.Status, e.CreatedAt });
-
-        builder.HasOne(e => e.TargetUser)
-            .WithMany()
-            .HasForeignKey(e => e.TargetUserId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne(e => e.Guardian)
-            .WithMany()
-            .HasForeignKey(e => e.GuardianId)
-            .OnDelete(DeleteBehavior.SetNull);
-
-        builder.HasOne(e => e.RequestedByUser)
-            .WithMany()
-            .HasForeignKey(e => e.RequestedByUserId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne(e => e.ReviewedByUser)
-            .WithMany()
-            .HasForeignKey(e => e.ReviewedByUserId)
-            .OnDelete(DeleteBehavior.Restrict);
-    }
-}
-
 public class AccountRequestItemConfiguration : IEntityTypeConfiguration<AccountRequestItem>
 {
     public void Configure(EntityTypeBuilder<AccountRequestItem> builder)

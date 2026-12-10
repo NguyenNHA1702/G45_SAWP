@@ -27,4 +27,10 @@ public interface IAccountLinkService
 
     /// <summary>Issues an email-change confirmation link and emails it to the new address (BR-69).</summary>
     Task<bool> SendEmailChangeLinkAsync(User user, string newEmail, CancellationToken ct = default);
+
+    /// <summary>
+    /// MSG340 (OVR-63): tells the old address that the sign-in email was changed (no link, no new address). False when
+    /// the email could not be sent (logged).
+    /// </summary>
+    Task<bool> SendEmailChangedNoticeAsync(User user, string oldEmail, DateTime changedAtUtc, CancellationToken ct = default);
 }

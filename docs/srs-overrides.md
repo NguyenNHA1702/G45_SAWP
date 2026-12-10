@@ -34,11 +34,11 @@ Rules for code changes:
 | [OVR-18](#ovr-18) | A student is created without a class; placement only by the class tools | 08/12/2026 | Built |
 | [OVR-19](#ovr-19) | The System Administrator runs the system, not school operations | 08/12/2026 | Not built |
 | [OVR-20](#ovr-20) | A past unexcused absence may become excused when a contact note exists | 08/12/2026 | Not built |
-| [OVR-21](#ovr-21) | No System Administrator review of an email change | 08/12/2026 | Not built (the review is to be removed) |
+| [OVR-21](#ovr-21) | No System Administrator review of an email change | 08/12/2026 | Built |
 | [OVR-22](#ovr-22) | The staff Excel import is part of Manage User Accounts | 08/12/2026 | Built |
 | [OVR-23](#ovr-23) | A student's age is a warning, never a refusal | 08/12/2026 | Not built |
 | [OVR-24](#ovr-24) | System Administrator accounts are created only by the deployment operator | 08/12/2026 | To check |
-| [OVR-25](#ovr-25) | Office Staff create Parent accounts; no System Administrator approval (revises OVR-04) | 08/12/2026 | Not built |
+| [OVR-25](#ovr-25) | Office Staff create Parent accounts; no System Administrator approval (revises OVR-04) | 08/12/2026 | Built |
 | [OVR-26](#ovr-26) | Contact notes: School Board read-only, no System Administrator, no note text in the audit log | 09/12/2026 | Not built (audit text) |
 | [OVR-27](#ovr-27) | Student history and school notices as built; no announcement acknowledgement use case | 09/12/2026 | Built |
 | [OVR-28](#ovr-28) | No class timetables; the timetable is a pinned class feed post | 09/12/2026 | Works today; unused timetable code to remove |
@@ -76,6 +76,8 @@ Rules for code changes:
 | [OVR-60](#ovr-60) | Office Staff take no part in the leave review | 10/12/2026 | Built (one leftover to remove) |
 | [OVR-61](#ovr-61) | Accounts are linked to their profile when created; the manual link tool (UC-55) is removed | 10/12/2026 | Link tool to make read only |
 | [OVR-62](#ovr-62) | Use case ids are never renumbered or reused | 10/12/2026 | Documents only |
+| [OVR-63](#ovr-63) | The old email address is told when the school changes an account's email (MSG340) | 10/12/2026 | Built |
+| [OVR-64](#ovr-64) | Known limitation: no identity check when an emailed link is opened | 10/12/2026 | Documents only |
 
 ---
 
@@ -435,8 +437,14 @@ review step.
 
 - Why: the System Administrator has no way to check the person's identity; Office Staff do, and they also create the
   Parent accounts (OVR-25).
-- Code: the review flow added on 29/11 (`EmailChangeRequest`, its table, the Administrator's approve / reject, the
-  "Phase2EmailGovernance" migration) is to be removed; Office Staff send the confirmation link directly.
+- Code: built (10/12/2026). On "Tài khoản phụ huynh", tab "Đổi email phụ huynh", Office Staff pick a Parent account,
+  type the new email and send the confirmation link (`POST /api/account-requests/email-change`, body `guardianId`,
+  `newEmail`). The new email is refused when it is invalid (MSG134), the same as now, used by an account that is not
+  deactivated (MSG136) or the email of a staff account (MSG135, BR-68). The list shows a change still waiting for its
+  confirmation (an open email-change link) and sends the link again. Removed: the review flow added on 29/11
+  (`EmailChangeRequest`, its table, the reason field, the Administrator's approve / reject / resend, the "requests I
+  sent" list, the review notifications); migration `DropEmailChangeRequests`. The change is in the audit log
+  (`USER_CHANGE_EMAIL` with Office Staff as the actor, and again when the Parent confirms).
 
 ## OVR-22
 
@@ -1185,3 +1193,34 @@ OVR-58).
 - Why: test cases (Reports 5.1 to 5.3), Jira issues, the design document, this page and code comments all cite the
   ids. Renumbering would silently break every one of those references.
 - Code: none. Keep citing the ids as they are, and never reuse a removed id in a test name or a comment.
+
+## OVR-63
+
+**The old email address is told when the school changes an account's email** (decided 10/12/2026). When the new
+address of an email change is confirmed and replaces the old one, SAWP emails the old address MSG340: the school changed
+the sign-in email of the SAWP account at a given time, the holder now signs in with the new email, and should contact the
+school if they did not ask for the change. It applies to Parent accounts changed by Office Staff (UC-11 A2) and to other
+accounts changed by the System Administrator (UC-53 A2).
+
+- Why: one person confirms the identity and makes the change, so a wrong or misused change would hand the account, and a
+  Parent account's view of the children, to the holder of the new address without the real holder knowing. The notice
+  is the one check that reaches the real holder; it costs one email and needs no second approver.
+- The email has no link, so it cannot be used for phishing, and it does not show the new address, so a mistyped address
+  is not disclosed. If it cannot be sent (the old mailbox is often the one that was lost), the change still stands.
+- Code: built (10/12/2026). `AuthService.ConfirmEmailChangeAsync` calls `AccountLinkService.SendEmailChangedNoticeAsync`
+  (template `EmailChangedNotice.html`, the time in school time) after the change is saved, and writes the audit entry
+  `USER_EMAIL_CHANGE_NOTICE` with whether the email was sent.
+
+## OVR-64
+
+**Known limitation: no identity check when an emailed link is opened** (decided 10/12/2026). An activation link (UC-67,
+BR-63) or an email-change confirmation link (BR-69) proves only that the person who opens it controls the mailbox; SAWP
+does not ask that person for a detail from the school's enrolment form. If an email address is entered wrongly and
+belongs to someone else, that person could set a password and see the student's data.
+
+- Why it is accepted for this release: the check (an extra step on the activation and confirmation pages, a detail that
+  families know, limits on wrong answers) cannot be specified, built and tested before the end of the project. The risk
+  is reduced by Office Staff checking each email against the enrolment form before creating accounts (MSG325), by the
+  notice to the old address on an email change (OVR-63) and by the audit log; a wrong account is disabled and created
+  again from the right guardian record. The SRS lists it as a known limitation (section 4.3).
+- Code: none in this release.

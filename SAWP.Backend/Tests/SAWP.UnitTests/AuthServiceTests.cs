@@ -635,7 +635,6 @@ public class AuthServiceTests : TestBase
         _linksMock.Setup(l => l.FindUsableAsync("raw-token", It.IsAny<CancellationToken>())).ReturnsAsync(change);
         SetupRepository(new List<VerificationToken> { change, activation, recovery, otherUsers });
         SetupRepository(new List<Guardian>());
-        SetupRepository(new List<EmailChangeRequest>());
         var users = new List<User> { user };
         UserRepoMock.Setup(r => r.Query()).Returns(() => users.BuildMock());
 
@@ -651,6 +650,54 @@ public class AuthServiceTests : TestBase
         otherUsers.ExpiresAt.Should().BeAfter(DateTime.UtcNow, "links of other accounts stay open");
         _linksMock.Verify(l => l.SendActivationLinkAsync(It.Is<User>(u => u.Email == "new@school.vn"), It.IsAny<CancellationToken>()),
             pending ? Times.Once() : Times.Never(), "a pending account gets a new activation link at the new address");
+        _linksMock.Verify(l => l.SendEmailChangedNoticeAsync(user, "old@school.vn", It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Once(), "OVR-63: the old address is told (MSG340)");
+    }
+
+    /// <summary>A confirmed change of a Parent account: the guardian record keeps the same email as the account.</summary>
+    private (User User, Guardian Guardian) SetupConfirmedEmailChange()
+    {
+        var user = UserWithRole(1, "old@school.vn", "Parent", AccountStatus.Active);
+        var guardian = new Guardian { Id = 3, UserId = 1, FullName = "Phụ Huynh Ba", Email = "old@school.vn" };
+        var change = new VerificationToken { Id = 5, UserId = 1, User = user, Purpose = VerificationTokenPurpose.EmailChange,
+            NewEmail = "new@school.vn", ExpiresAt = DateTime.UtcNow.AddMinutes(30) };
+        _linksMock.Setup(l => l.FindUsableAsync("raw-token", It.IsAny<CancellationToken>())).ReturnsAsync(change);
+        SetupRepository(new List<VerificationToken> { change });
+        SetupRepository(new List<Guardian> { guardian });
+        var users = new List<User> { user };
+        UserRepoMock.Setup(r => r.Query()).Returns(() => users.BuildMock());
+        return (user, guardian);
+    }
+
+    [Fact]
+    public async Task OVR63_ConfirmEmailChange_TellsTheOldAddress_AndAuditsTheNotice()
+    {
+        var (user, guardian) = SetupConfirmedEmailChange();
+        _linksMock.Setup(l => l.SendEmailChangedNoticeAsync(user, "old@school.vn", It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var result = await _authService.ConfirmEmailChangeAsync("raw-token");
+
+        result.Success.Should().BeTrue();
+        guardian.Email.Should().Be("new@school.vn", "BR-69: the guardian record changes with the account");
+        _linksMock.Verify(l => l.SendEmailChangedNoticeAsync(user, "old@school.vn", It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once());
+        AuditServiceMock.Verify(a => a.LogActionAsync(1, AuditActions.UserEmailChangeNotice, nameof(User), "1",
+            It.IsAny<object?>(), It.Is<object?>(v => v!.ToString()!.Contains("Sent = True")), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once());
+    }
+
+    [Fact]
+    public async Task OVR63_ConfirmEmailChange_NoticeCannotBeSent_ChangeStands_FailureAudited()
+    {
+        var (user, _) = SetupConfirmedEmailChange();
+        _linksMock.Setup(l => l.SendEmailChangedNoticeAsync(user, "old@school.vn", It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var result = await _authService.ConfirmEmailChangeAsync("raw-token");
+
+        result.Success.Should().BeTrue();
+        user.Email.Should().Be("new@school.vn");
+        AuditServiceMock.Verify(a => a.LogActionAsync(1, AuditActions.UserEmailChangeNotice, nameof(User), "1",
+            It.IsAny<object?>(), It.Is<object?>(v => v!.ToString()!.Contains("Sent = False")), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once());
     }
 
     [Fact]

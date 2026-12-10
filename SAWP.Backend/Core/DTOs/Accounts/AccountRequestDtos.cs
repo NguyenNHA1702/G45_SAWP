@@ -2,7 +2,7 @@ using Core.Common;
 namespace Core.DTOs;
 
 // UC-67 Create Parent Accounts (OVR-25): Office Staff create the accounts directly; the System Administrator reads the
-// list of created accounts. Statuses and check results travel as enum names (e.g. "AccountCreated", "EmailOfStaffAccount").
+// list of created accounts. UC-11 A2 (OVR-21): Office Staff change a Parent account's email, with no review. Statuses and check results travel as enum names (e.g. "AccountCreated", "EmailOfStaffAccount").
 
 /// <summary>A guardian record without an account (UC-67 step 2, "Phụ huynh chưa có tài khoản").</summary>
 public class GuardianWithoutAccountDto
@@ -91,6 +91,7 @@ public class ResendActivationDto
     public string? Email { get; set; }
 }
 
+/// <summary>A Parent account with its guardian record (UC-11 A2), on the email change tab.</summary>
 public class GuardianWithAccountDto
 {
     public int GuardianId { get; set; }
@@ -101,36 +102,13 @@ public class GuardianWithAccountDto
     public string? PhoneNumber { get; set; }
     public string AccountStatus { get; set; } = string.Empty;
     public List<string> Students { get; set; } = new();
-    public bool HasPendingEmailChange { get; set; }
+    /// <summary>The new email of a change whose confirmation link is still open; null when none.</summary>
+    public string? PendingNewEmail { get; set; }
 }
 
-public class CreateEmailChangeRequestDto
+/// <summary>UC-11 A2: the new email for the Parent account of a guardian record (BR-69).</summary>
+public class ChangeParentEmailDto
 {
     public int GuardianId { get; set; }
     public string NewEmail { get; set; } = string.Empty;
-    public string Reason { get; set; } = string.Empty;
-}
-
-public class DecideEmailChangeRequestDto
-{
-    public bool Approve { get; set; }
-    public string? RejectReason { get; set; }
-}
-
-public class EmailChangeRequestDto
-{
-    public int Id { get; set; }
-    public int TargetUserId { get; set; }
-    public int? GuardianId { get; set; }
-    public string TargetFullName { get; set; } = string.Empty;
-    public string OldEmail { get; set; } = string.Empty;
-    public string NewEmail { get; set; } = string.Empty;
-    public string Reason { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
-    public string RequestedByName { get; set; } = string.Empty;
-    public string? ReviewedByName { get; set; }
-    public string? ReviewNote { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime? ReviewedAt { get; set; }
-    public DateTime? CompletedAt { get; set; }
 }

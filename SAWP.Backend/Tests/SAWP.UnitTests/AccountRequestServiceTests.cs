@@ -319,4 +319,88 @@ public class AccountRequestServiceTests : TestBase
         result.Success.Should().BeTrue();
         guardian.Email.Should().Be("old_ph@example.com");
     }
+
+    // ---- UC-11 A2, OVR-21: Office Staff change a Parent account's email, with no review ----
+
+    /// <summary>A guardian record with an active Parent account.</summary>
+    private (Guardian Guardian, User Account) AddGuardianWithAccount(int id, string email)
+    {
+        var account = new User { Id = 100 + id, Email = email, FullName = $"Phụ Huynh {id}", Status = AccountStatus.Active, UserRoles = { new() { Role = ParentRole } } };
+        _users.Add(account);
+        var guardian = AddGuardian(id, email, userId: account.Id);
+        guardian.User = account;
+        return (guardian, account);
+    }
+
+    [Fact]
+    public async Task OVR21_ChangeParentEmail_SendsTheLinkToTheNewAddress_NoReview_Audited()
+    {
+        var (guardian, account) = AddGuardianWithAccount(20, "cu@example.com");
+        _links.Setup(l => l.SendEmailChangeLinkAsync(account, "moi@example.com", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        var result = await _service.ChangeParentEmailAsync(OfficeId, new ChangeParentEmailDto { GuardianId = guardian.Id, NewEmail = " moi@example.com " });
+
+        result.Success.Should().BeTrue();
+        result.Message.Should().Be("Đã gửi liên kết xác nhận đổi email tới moi@example.com.");
+        account.Email.Should().Be("cu@example.com", "BR-69: the new address replaces the old one only when the link is opened");
+        _links.Verify(l => l.SendEmailChangeLinkAsync(account, "moi@example.com", It.IsAny<CancellationToken>()), Times.Once);
+        AuditServiceMock.Verify(a => a.LogActionAsync(OfficeId, AuditActions.UserChangeEmail, nameof(User), account.Id.ToString(),
+            It.IsAny<object?>(), It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("khong-hop-le", "MSG134")]
+    [InlineData("teacher@school.vn", "MSG135")]
+    [InlineData("used@example.com", "MSG136")]
+    public async Task OVR21_ChangeParentEmail_RefusesAnInvalidOrTakenAddress_BR64_BR68(string newEmail, string message)
+    {
+        var (guardian, _) = AddGuardianWithAccount(20, "cu@example.com");
+
+        var result = await _service.ChangeParentEmailAsync(OfficeId, new ChangeParentEmailDto { GuardianId = guardian.Id, NewEmail = newEmail });
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().ContainSingle().Which.Should().Be(SystemMessages.All[message].Content);
+        _links.Verify(l => l.SendEmailChangeLinkAsync(It.IsAny<User>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task OVR21_ChangeParentEmail_SameAddressOrNoAccount_Refused()
+    {
+        var (guardian, _) = AddGuardianWithAccount(20, "cu@example.com");
+        AddGuardian(21, "khong-tk@example.com");
+
+        (await _service.ChangeParentEmailAsync(OfficeId, new ChangeParentEmailDto { GuardianId = guardian.Id, NewEmail = "CU@example.com" }))
+            .Success.Should().BeFalse();
+        (await _service.ChangeParentEmailAsync(OfficeId, new ChangeParentEmailDto { GuardianId = 21, NewEmail = "moi@example.com" }))
+            .Code.Should().Be(SystemMessages.MSG11.Code);
+    }
+
+    [Fact]
+    public async Task OVR21_ChangeParentEmail_LinkCannotBeSent_MSG59()
+    {
+        var (guardian, account) = AddGuardianWithAccount(20, "cu@example.com");
+        _links.Setup(l => l.SendEmailChangeLinkAsync(account, "moi@example.com", It.IsAny<CancellationToken>())).ReturnsAsync(false);
+
+        var result = await _service.ChangeParentEmailAsync(OfficeId, new ChangeParentEmailDto { GuardianId = guardian.Id, NewEmail = "moi@example.com" });
+
+        result.Code.Should().Be(SystemMessages.MSG59.Code);
+    }
+
+    [Fact]
+    public async Task OVR21_GuardiansWithAccount_ShowThePendingNewEmailFromTheOpenLink()
+    {
+        var (_, account) = AddGuardianWithAccount(20, "cu@example.com");
+        AddGuardianWithAccount(21, "khac@example.com");
+        SetupRepository(new List<VerificationToken>
+        {
+            new() { Id = 1, UserId = account.Id, Purpose = VerificationTokenPurpose.EmailChange, NewEmail = "moi@example.com", ExpiresAt = DateTime.UtcNow.AddHours(1) },
+            // An expired link of the other account is not a pending change
+            new() { Id = 2, UserId = 121, Purpose = VerificationTokenPurpose.EmailChange, NewEmail = "het-han@example.com", ExpiresAt = DateTime.UtcNow.AddHours(-1) },
+        });
+
+        var page = (await _service.GetGuardiansWithAccountPagedAsync(null)).Data!;
+
+        page.Items.Single(g => g.GuardianId == 20).PendingNewEmail.Should().Be("moi@example.com");
+        page.Items.Single(g => g.GuardianId == 21).PendingNewEmail.Should().BeNull();
+    }
 }

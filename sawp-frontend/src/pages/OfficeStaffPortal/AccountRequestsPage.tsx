@@ -8,12 +8,11 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { asApiError, stripSpecCodes } from '../../utils/apiError';
 import { formatViDateTime } from '../../utils/date';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
+import { isEmailFormatValid } from '../../utils/validation';
 import {
-  EMAIL_CHANGE_STATUS,
   PARENT_ACCOUNT_STATUS,
   type AccountRequestRowCheckDto,
   type CreateParentAccountsResultDto,
-  type EmailChangeRequestDto,
   type GuardianWithAccountDto,
   type GuardianWithoutAccountDto,
   type ParentAccountRowDto,
@@ -65,7 +64,8 @@ function notCreatedMessage(fullName: string, reason?: string): string {
  * UC-67 Create Parent Accounts (Office Staff, OVR-25): select guardians on "Phụ huynh chưa có tài khoản", check them,
  * confirm against the enrolment form (MSG325) and create the accounts, each row on its own (BR-67). "Tài khoản đã tạo"
  * follows up the accounts created (A1) and resends activation links (A2). No request and no approval.
- * The last tab holds the Parent email change requests (BR-69).
+ * "Đổi email phụ huynh" changes a Parent account's email with no review (UC-11 A2, BR-69, OVR-21): the link goes to
+ * the new address, and the old address is told once it is confirmed (MSG340, OVR-63).
  */
 export default function AccountRequestsPage() {
   const [params, setParams] = useSearchParams();
@@ -89,36 +89,49 @@ export default function AccountRequestsPage() {
   const [createdTotal, setCreatedTotal] = useState(0);
   const [createdPage, setCreatedPage] = useState(1);
 
-  // Email change request tab (BR-69, UC-11)
+  // Email change tab (UC-11 A2, BR-69, OVR-21): Office Staff change the email; there is no review
   const [ecSearch, setEcSearch] = useState('');
   const [ecGuardians, setEcGuardians] = useState<GuardianWithAccountDto[]>([]);
   const [ecGuardiansTotal, setEcGuardiansTotal] = useState(0);
   const [ecGuardiansPage, setEcGuardiansPage] = useState(1);
-  const [ecRequests, setEcRequests] = useState<EmailChangeRequestDto[]>([]);
-  const [ecReqTotal, setEcReqTotal] = useState(0);
-  const [ecReqPage, setEcReqPage] = useState(1);
   const [ecTarget, setEcTarget] = useState<GuardianWithAccountDto | null>(null);
   const [ecNewEmail, setEcNewEmail] = useState('');
-  const [ecReason, setEcReason] = useState('');
+  const [ecError, setEcError] = useState('');
 
-  const loadEmailChangeData = useCallback(async (q?: string, gPage = 1, rPage = 1) => {
+  const loadEmailChangeData = useCallback(async (q?: string, page = 1) => {
     try {
-      const [gRes, rRes] = await Promise.all([
-        accountRequestApi.guardiansWithAccountPaged(q, gPage, 15),
-        accountRequestApi.myEmailChangePaged(rPage, 15),
-      ]);
-      if (gRes.data) {
-        setEcGuardians(gRes.data.items);
-        setEcGuardiansTotal(gRes.data.totalCount);
-      }
-      if (rRes.data) {
-        setEcRequests(rRes.data.items);
-        setEcReqTotal(rRes.data.totalCount);
+      const res = await accountRequestApi.guardiansWithAccountPaged(q, page, 15);
+      if (res.data) {
+        setEcGuardians(res.data.items);
+        setEcGuardiansTotal(res.data.totalCount);
       }
     } catch (err) {
       showError(err);
     }
   }, []);
+
+  /** Sends the confirmation link to the new address (BR-69); the old address is told once it is confirmed (MSG340). */
+  const changeEmail = async (target: GuardianWithAccountDto, newEmail: string) => {
+    const typed = newEmail.trim();
+    if (!isEmailFormatValid(typed)) {
+      setEcError(SYSTEM_MESSAGES.MSG134.content);
+      return;
+    }
+    setEcError('');
+    setBusy(true);
+    try {
+      const res = await accountRequestApi.changeParentEmail({ guardianId: target.guardianId, newEmail: typed });
+      toast.success(res.message);
+      setEcTarget(null);
+      setEcNewEmail('');
+      void loadEmailChangeData(ecSearch, ecGuardiansPage);
+    } catch (err) {
+      const e = asApiError(err);
+      setEcError(e.errors?.[0] ?? e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const loadGuardians = useCallback(async (q?: string, page = 1) => {
     try {
@@ -256,8 +269,8 @@ export default function AccountRequestsPage() {
           <ListChecks size={15} /> Tài khoản đã tạo
         </button>
         <button role="tab" aria-selected={tab === 'email-change'} className={`btn btn--sm ${tab === 'email-change' ? 'btn--primary' : 'btn--secondary'}`}
-          onClick={() => { setTab('email-change'); void loadEmailChangeData(ecSearch, 1, 1); }}>
-          <Mail size={15} /> Yêu cầu đổi email Phụ huynh
+          onClick={() => { setTab('email-change'); void loadEmailChangeData(ecSearch, 1); }}>
+          <Mail size={15} /> Đổi email phụ huynh
         </button>
       </div>
 
@@ -474,184 +487,122 @@ export default function AccountRequestsPage() {
       )}
 
       {tab === 'email-change' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 'var(--type-heading-2)' }}>Phụ huynh đã có tài khoản</h2>
-              <form
-                style={{ display: 'flex', gap: 8 }}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setEcGuardiansPage(1);
-                  void loadEmailChangeData(ecSearch, 1, ecReqPage);
-                }}
-              >
-                <div style={{ position: 'relative' }}>
-                  <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
-                  <input
-                    className="input"
-                    style={{ paddingLeft: 30, minWidth: 240 }}
-                    placeholder="Tìm phụ huynh, email, học sinh..."
-                    value={ecSearch}
-                    onChange={(e) => setEcSearch(e.target.value)}
-                  />
-                </div>
-                <button type="submit" className="btn btn--secondary btn--sm">Tìm</button>
-              </form>
-            </div>
+        <section className="card" aria-label="Đổi email phụ huynh" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 'var(--type-heading-2)' }}>Phụ huynh đã có tài khoản</h2>
+            <form
+              style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                setEcGuardiansPage(1);
+                void loadEmailChangeData(ecSearch, 1);
+              }}
+            >
+              <input
+                className="input"
+                style={{ flex: '1 1 240px' }}
+                placeholder="Tìm phụ huynh, email, học sinh..."
+                aria-label="Tìm phụ huynh đã có tài khoản"
+                value={ecSearch}
+                onChange={(e) => setEcSearch(e.target.value)}
+              />
+              <button type="submit" className="btn btn--secondary btn--sm"><Search size={15} /> Tìm</button>
+            </form>
+          </div>
+          <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+            Chỉ đổi email sau khi đã xác nhận danh tính phụ huynh. Liên kết xác nhận được gửi tới email mới; email cũ vẫn dùng
+            được cho tới khi phụ huynh xác nhận, sau đó email cũ nhận thông báo về thay đổi.
+          </p>
 
-            {ecTarget && (
-              <form
-                className="card"
-                style={{ background: '#FFFBEB', border: '2px solid var(--color-fg)', display: 'flex', flexDirection: 'column', gap: 10 }}
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (!ecNewEmail.trim() || ecReason.trim().length < 5) {
-                    toast.error('Vui lòng nhập email mới hợp lệ và lý do từ 5 ký tự trở lên.');
-                    return;
-                  }
-                  setBusy(true);
-                  try {
-                    const res = await accountRequestApi.createEmailChange({
-                      guardianId: ecTarget.guardianId,
-                      newEmail: ecNewEmail.trim(),
-                      reason: ecReason.trim(),
-                    });
-                    toast.success(res.message || 'Đã gửi yêu cầu đổi email tới Quản trị viên.');
-                    setEcTarget(null);
-                    setEcNewEmail('');
-                    setEcReason('');
-                    void loadEmailChangeData(ecSearch, ecGuardiansPage, 1);
-                  } catch (err) {
-                    showError(err);
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                <strong>Đề xuất đổi email cho: {ecTarget.fullName} (Hiện tại: {ecTarget.currentEmail})</strong>
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  <input
-                    type="email"
-                    className="input"
-                    style={{ flex: '1 1 220px' }}
-                    placeholder="Địa chỉ email mới *"
-                    value={ecNewEmail}
-                    onChange={(e) => setEcNewEmail(e.target.value)}
-                  />
-                  <input
-                    type="text"
-                    className="input"
-                    style={{ flex: '2 1 280px' }}
-                    placeholder="Lý do đổi email (vd: Phụ huynh mất quyền truy cập email cũ) *"
-                    value={ecReason}
-                    onChange={(e) => setEcReason(e.target.value)}
-                  />
-                </div>
-                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                  <button type="button" className="btn btn--secondary btn--sm" onClick={() => setEcTarget(null)}>Hủy</button>
-                  <button type="submit" className="btn btn--primary btn--sm" disabled={busy}>Gửi Admin duyệt</button>
-                </div>
-              </form>
-            )}
+          {ecTarget && (
+            <form
+              aria-label="Đổi email đăng nhập"
+              className="card"
+              style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void changeEmail(ecTarget, ecNewEmail);
+              }}
+            >
+              <strong style={{ wordBreak: 'break-word' }}>
+                Đổi email đăng nhập của {ecTarget.fullName} (hiện tại: {ecTarget.currentEmail})
+              </strong>
+              <div className="field">
+                <label className="label" htmlFor="parent-new-email">Email mới</label>
+                <input
+                  id="parent-new-email"
+                  type="email"
+                  className="input"
+                  value={ecNewEmail}
+                  aria-invalid={ecError !== ''}
+                  aria-describedby={ecError ? 'parent-new-email-error' : undefined}
+                  onChange={(e) => setEcNewEmail(e.target.value)}
+                />
+                {ecError && <span id="parent-new-email-error" role="alert" style={{ color: 'var(--text-error)', fontSize: 'var(--type-helper)' }}>{stripSpecCodes(ecError)}</span>}
+              </div>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setEcTarget(null); setEcError(''); }}>Hủy</button>
+                <button id="btn-send-email-change" type="submit" className="btn btn--primary btn--sm" disabled={busy}>
+                  <Mail size={14} /> Gửi liên kết xác nhận
+                </button>
+              </div>
+            </form>
+          )}
 
-            <div className="data-table-wrapper">
-              <table className="data-table">
-                <thead>
-                  <tr><th>Phụ huynh</th><th>Email hiện tại</th><th>Học sinh</th><th>Trạng thái TK</th><th /></tr>
-                </thead>
-                <tbody>
-                  {ecGuardians.map((g) => (
-                    <tr key={g.guardianId}>
-                      <td><strong>{g.fullName}</strong></td>
-                      <td>{g.currentEmail}</td>
-                      <td>{g.students.join(', ')}</td>
-                      <td>{g.accountStatus}</td>
-                      <td>
+          <div className="data-table-wrapper">
+            <table className="data-table">
+              <thead>
+                <tr><th>Phụ huynh</th><th>Email hiện tại</th><th>Học sinh</th><th>Đổi email đang chờ xác nhận</th><th /></tr>
+              </thead>
+              <tbody>
+                {ecGuardians.map((g) => (
+                  <tr key={g.guardianId}>
+                    <td><strong>{g.fullName}</strong></td>
+                    <td style={{ wordBreak: 'break-all' }}>{g.currentEmail}</td>
+                    <td>{g.students.join(', ')}</td>
+                    <td style={{ wordBreak: 'break-all' }}>{g.pendingNewEmail ?? '-'}</td>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <button
                           type="button"
                           className="btn btn--secondary btn--sm"
-                          disabled={g.hasPendingEmailChange}
                           onClick={() => {
                             setEcTarget(g);
                             setEcNewEmail('');
-                            setEcReason('');
+                            setEcError('');
                           }}
                         >
-                          <Mail size={14} /> {g.hasPendingEmailChange ? 'Đang chờ duyệt' : 'Đề xuất đổi email'}
+                          <Mail size={14} /> Đổi email
                         </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {ecGuardians.length === 0 && <tr><td colSpan={5}>Không có phụ huynh đã cấp tài khoản phù hợp.</td></tr>}
-                </tbody>
-              </table>
-            </div>
-            <PaginationBar
-              pageIndex={ecGuardiansPage}
-              pageSize={15}
-              totalCount={ecGuardiansTotal}
-              onPageChange={(p) => {
-                setEcGuardiansPage(p);
-                void loadEmailChangeData(ecSearch, p, ecReqPage);
-              }}
-              itemLabel="phụ huynh"
-            />
-          </section>
-
-          <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <h2 style={{ margin: 0, fontSize: 'var(--type-heading-2)' }}>Yêu cầu đổi email tôi đã gửi</h2>
-            <div className="data-table-wrapper">
-              <table className="data-table">
-                <thead>
-                  <tr><th>Phụ huynh</th><th>Email cũ → Email mới</th><th>Lý do</th><th>Trạng thái</th><th /></tr>
-                </thead>
-                <tbody>
-                  {ecRequests.map((r) => (
-                    <tr key={r.id}>
-                      <td><strong>{r.targetFullName}</strong></td>
-                      <td>{r.oldEmail} → <strong>{r.newEmail}</strong></td>
-                      <td>{r.reason}</td>
-                      <td>
-                        <span className={EMAIL_CHANGE_STATUS[r.status].badge}>{EMAIL_CHANGE_STATUS[r.status].label}</span>
-                        {r.reviewNote && <div style={{ fontSize: 'var(--type-helper)', marginTop: 2 }}>{r.reviewNote}</div>}
-                      </td>
-                      <td>
-                        {(r.status === 'Approved' || r.status === 'EmailFailed') && (
+                        {g.pendingNewEmail && (
                           <button
                             type="button"
                             className="btn btn--secondary btn--sm"
-                            onClick={async () => {
-                              try {
-                                const res = await accountRequestApi.resendEmailChangeLink(r.id);
-                                toast.success(res.message || 'Đã gửi lại liên kết xác nhận.');
-                              } catch (err) {
-                                showError(err);
-                              }
-                            }}
+                            disabled={busy}
+                            onClick={() => void changeEmail(g, g.pendingNewEmail ?? '')}
                           >
-                            <RefreshCw size={14} /> Gửi lại link
+                            <RefreshCw size={14} /> Gửi lại liên kết
                           </button>
                         )}
-                      </td>
-                    </tr>
-                  ))}
-                  {ecRequests.length === 0 && <tr><td colSpan={5}>Chưa có yêu cầu đổi email nào.</td></tr>}
-                </tbody>
-              </table>
-            </div>
-            <PaginationBar
-              pageIndex={ecReqPage}
-              pageSize={15}
-              totalCount={ecReqTotal}
-              onPageChange={(p) => {
-                setEcReqPage(p);
-                void loadEmailChangeData(ecSearch, ecGuardiansPage, p);
-              }}
-              itemLabel="yêu cầu"
-            />
-          </section>
-        </div>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {ecGuardians.length === 0 && <tr><td colSpan={5}>Không có phụ huynh đã có tài khoản phù hợp.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <PaginationBar
+            pageIndex={ecGuardiansPage}
+            pageSize={15}
+            totalCount={ecGuardiansTotal}
+            onPageChange={(p) => {
+              setEcGuardiansPage(p);
+              void loadEmailChangeData(ecSearch, p);
+            }}
+            itemLabel="phụ huynh"
+          />
+        </section>
       )}
     </div>
   );

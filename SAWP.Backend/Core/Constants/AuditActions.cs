@@ -23,8 +23,8 @@ public static class AuditActions
     public const string UserLoginFailed = "USER_LOGIN_FAILED"; // refused sign-in; the reason is in the new values
     public const string UserLogout = "USER_LOGOUT";
     public const string UserChangeEmail = "USER_CHANGE_EMAIL";
-    public const string EmailChangeRequestSubmit = "EMAIL_CHANGE_REQUEST_SUBMIT";
-    public const string EmailChangeRequestDecide = "EMAIL_CHANGE_REQUEST_DECIDE";
+    // OVR-63: the notice to the old address after a confirmed email change, with whether it could be sent
+    public const string UserEmailChangeNotice = "USER_EMAIL_CHANGE_NOTICE";
     public const string SchoolCalendarDayConfigure = "SCHOOL_CALENDAR_DAY_CONFIGURE";
 
     // School years and classes

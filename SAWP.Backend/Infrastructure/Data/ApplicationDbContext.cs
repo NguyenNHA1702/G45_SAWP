@@ -18,7 +18,6 @@ public class ApplicationDbContext : DbContext
     public DbSet<VerificationToken> VerificationTokens => Set<VerificationToken>();
     public DbSet<AccountRequest> AccountRequests => Set<AccountRequest>();
     public DbSet<AccountRequestItem> AccountRequestItems => Set<AccountRequestItem>();
-    public DbSet<EmailChangeRequest> EmailChangeRequests => Set<EmailChangeRequest>();
     public DbSet<Student> Students => Set<Student>();
     public DbSet<StudentGuardian> StudentGuardians => Set<StudentGuardian>();
     public DbSet<SchoolYear> SchoolYears => Set<SchoolYear>();

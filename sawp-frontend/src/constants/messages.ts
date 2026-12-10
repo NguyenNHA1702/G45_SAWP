@@ -1,4 +1,4 @@
-// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, and MSG325)
+// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG325 and MSG340)
 
 export interface SystemMessage {
   code: string;
@@ -1834,6 +1834,12 @@ export const SYSTEM_MESSAGES = {
     messageType: "Confirmation Dialog",
     context: "Confirm creating Parent accounts",
     content: "Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.",
+  },
+  MSG340: {
+    code: "MSG340",
+    messageType: "Email",
+    context: "Notice to the old address after the school changed an account's email",
+    content: "Tiêu đề: SAWP - Email đăng nhập đã được thay đổi<br>Nội dung: Xin chào {họ tên}, email đăng nhập của tài khoản SAWP của bạn đã được nhà trường thay đổi lúc {thời gian}. Từ nay bạn đăng nhập bằng email mới. Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.",
   },
 } as const;
 
