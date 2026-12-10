@@ -36,26 +36,3 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
     }
 }
 
-public class ReferenceItemConfiguration : IEntityTypeConfiguration<ReferenceItem>
-{
-    public void Configure(EntityTypeBuilder<ReferenceItem> builder)
-    {
-        builder.HasKey(r => r.Id);
-        builder.Property(r => r.Category).HasMaxLength(80).IsRequired();
-        builder.Property(r => r.Code).HasMaxLength(80).IsRequired();
-        builder.Property(r => r.Label).HasMaxLength(200).IsRequired();
-        builder.HasIndex(r => new { r.Category, r.Code }).IsUnique();
-    }
-}
-
-public class NotificationTemplateConfiguration : IEntityTypeConfiguration<NotificationTemplate>
-{
-    public void Configure(EntityTypeBuilder<NotificationTemplate> builder)
-    {
-        builder.HasKey(nt => nt.Id);
-        builder.Property(nt => nt.Code).HasMaxLength(80).IsRequired();
-        builder.Property(nt => nt.TitleTemplate).HasMaxLength(200).IsRequired();
-        builder.Property(nt => nt.BodyTemplate).HasMaxLength(1000).IsRequired();
-        builder.HasIndex(nt => nt.Code).IsUnique();
-    }
-}

@@ -156,7 +156,8 @@ public class LunchController : BaseApiController
     }
 
     /// <summary>
-    /// Mở khóa ngày đã chốt suất ăn (chỉ ServiceStaff/Admin, bắt buộc nhập lý do)
+    /// Unlocks a day whose meal count was locked. Service Staff only (OVR-19: the System Administrator runs no school
+    /// operations); a reason is required.
     /// </summary>
     [HttpPost("unlock-day")]
     [Authorize(Roles = "ServiceStaff")]
@@ -168,7 +169,8 @@ public class LunchController : BaseApiController
     }
 
     /// <summary>
-    /// Tổ Bán trú / Admin gửi thông báo mở kỳ đăng ký bán trú (25–28 cuối tháng) & nhắc mốc chốt 08h15 tới toàn bộ Phụ huynh
+    /// Service Staff tell every Parent that the lunch registration for next month is open (days 25–28 of the month) and
+    /// remind them of the daily cutoff (08:15 by default). Service Staff only (OVR-19).
     /// </summary>
     [HttpPost("notify-registration-window")]
     [Authorize(Roles = "ServiceStaff")]

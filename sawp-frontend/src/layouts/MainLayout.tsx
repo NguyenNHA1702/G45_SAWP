@@ -138,7 +138,7 @@ const NAV_ITEMS: NavItem[] = [
       {
         id: 'office-calendar',
         label: 'Lịch năm học & Học bù',
-        path: '/admin/config',
+        path: '/office/calendar',
         icon: CalendarCheck2,
       },
       {

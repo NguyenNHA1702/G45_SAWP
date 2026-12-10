@@ -354,7 +354,7 @@ export default function DashboardPage() {
               </div>
               <h3>Cấu hình hệ thống</h3>
               <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-                Thiết lập lịch ngày học / ngày nghỉ lễ và mốc giờ chốt suất ăn bán trú theo ngày.
+                Phân quyền chi tiết cho từng vai trò trong hệ thống.
               </p>
               <span className="badge badge--amber">Mở cấu hình →</span>
             </Link>

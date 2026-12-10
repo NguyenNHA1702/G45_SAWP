@@ -305,11 +305,6 @@ public class ClassImporter : IClassImporter
                     await assignmentRepo.DeleteAsync(leftover, cancellationToken);
                 }
 
-                foreach (var schedule in await _unitOfWork.Repository<ClassSchedule>().FindAsync(s => s.ClassId == removed.Id, cancellationToken))
-                {
-                    await _unitOfWork.Repository<ClassSchedule>().DeleteAsync(schedule, cancellationToken);
-                }
-
                 await classRepo.DeleteAsync(removed, cancellationToken);
                 result.ClassesRemoved++;
             }

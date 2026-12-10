@@ -58,8 +58,9 @@ public class AttendanceServiceTests : TestBase
         result.Data![0].AccessReason.Should().Be("SchoolAdmin");
     }
 
+    // A Teacher records attendance for their homeroom class only (SAWP keeps no timetables, OVR-28)
     [Fact]
-    public async Task UTCID02_GetMyClasses_Teacher_ReturnsHomeroomAndFirstPeriod()
+    public async Task UTCID02_GetMyClasses_Teacher_ReturnsTheHomeroomClassOnly()
     {
         // Arrange
         SetupRepository(new List<StaffProfile> { new() { Id = 10, UserId = 30 } });
@@ -68,8 +69,6 @@ public class AttendanceServiceTests : TestBase
             new() { Id = 1, ClassName = "1A", Grade = 1, HomeroomTeacherId = 10, Status = "Active" },
             new() { Id = 2, ClassName = "1B", Grade = 1, HomeroomTeacherId = 15, Status = "Active" }
         });
-        ScheduleRepoMock.Setup(s => s.GetClassesWhereTeacherHasFirstPeriodAsync(10, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<int> { 2 });
         AttendanceRepoMock.Setup(r => r.GetSubmittedClassIdsAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<DateTime>(), AttendanceSession.Morning, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new HashSet<int>());
 
@@ -182,7 +181,6 @@ public class AttendanceServiceTests : TestBase
         // Arrange
         SetupRepository(new List<Class> { new() { Id = 1, ClassName = "1A", HomeroomTeacherId = 10, Status = "Active" } });
         SetupRepository(new List<StaffProfile> { new() { Id = 99, UserId = 45 } });
-        SetupRepository(new List<ClassSchedule>());
 
         // Act
         var result = await _service.GetAttendanceSheetAsync(1, new DateTime(2026, 10, 28), AttendanceSession.Morning, 45, new[] { UserRoles.Teacher });
@@ -742,7 +740,6 @@ public class AttendanceServiceTests : TestBase
         // Arrange
         SetupRepository(new List<StaffProfile> { new() { Id = 99, UserId = 45 } });
         SetupRepository(new List<Class> { new() { Id = 1, ClassName = "1A", HomeroomTeacherId = 10 } });
-        SetupRepository(new List<ClassSchedule>());
 
         // Act
         var result = await _service.GetClassSummaryAsync(1, new DateTime(2026, 10, 1), new DateTime(2026, 10, 28), 45, new[] { UserRoles.Teacher });
@@ -2703,7 +2700,6 @@ public class AttendanceServiceTests : TestBase
         _clockMock.Setup(c => c.Today).Returns(today);
         SetupRepository(new List<Class> { new() { Id = 2, ClassName = "2A", Status = "Active", SchoolYearId = 1, HomeroomTeacherId = 99 } });
         SetupRepository(new List<StaffProfile> { new() { Id = 10, UserId = 30 } });
-        SetupRepository(new List<ClassSchedule>());
 
         var dto = new SubmitAttendanceSheetDto { Date = today.AddDays(3), Session = AttendanceSession.Morning };
         var result = await _service.RecordDailyAttendanceAsync(2, dto, 30, new[] { UserRoles.Teacher });

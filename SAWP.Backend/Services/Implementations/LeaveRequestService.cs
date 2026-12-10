@@ -694,7 +694,7 @@ public class LeaveRequestService : ILeaveRequestService
             return ApiResponse<List<LeaveRequestItemDto>>.Ok(new List<LeaveRequestItemDto>());
         }
 
-        var reqQuery = ApplyClassLeaveFilters(scope.BaseQuery, scope.IsSchoolBoardOrAdmin, scope.NoHomeroomStudentIdsQuery, status, date, null);
+        var reqQuery = ApplyClassLeaveFilters(scope.BaseQuery, scope.IsSchoolBoard, scope.NoHomeroomStudentIdsQuery, status, date, null);
         var list = await FetchProjectedLeaveRequestsAsync(
             ApplyDefaultLeaveOrder(reqQuery),
             null,
@@ -733,8 +733,8 @@ public class LeaveRequestService : ILeaveRequestService
             statsBaseQuery = statsBaseQuery.Where(ar => ar.LeaveRequest != null && ar.LeaveRequest.StartDate.Date <= d && ar.LeaveRequest.EndDate.Date >= d);
         }
 
-        var stats = await ComputeLeaveStatsAsync(statsBaseQuery, scope.IsSchoolBoardOrAdmin, scope.NoHomeroomStudentIdsQuery, cancellationToken);
-        var reqQuery = ApplyClassLeaveFilters(scope.BaseQuery, scope.IsSchoolBoardOrAdmin, scope.NoHomeroomStudentIdsQuery, status, date, search);
+        var stats = await ComputeLeaveStatsAsync(statsBaseQuery, scope.IsSchoolBoard, scope.NoHomeroomStudentIdsQuery, cancellationToken);
+        var reqQuery = ApplyClassLeaveFilters(scope.BaseQuery, scope.IsSchoolBoard, scope.NoHomeroomStudentIdsQuery, status, date, search);
 
         var totalCount = await reqQuery.CountAsync(cancellationToken);
         var items = totalCount == 0 || (pageIndex - 1) * pageSize >= totalCount
@@ -755,7 +755,7 @@ public class LeaveRequestService : ILeaveRequestService
         });
     }
 
-    private async Task<(IQueryable<AdministrativeRequest> BaseQuery, bool IsSchoolBoardOrAdmin, IQueryable<int>? NoHomeroomStudentIdsQuery, bool IsEmpty)> BuildClassLeaveBaseQueryAsync(
+    private async Task<(IQueryable<AdministrativeRequest> BaseQuery, bool IsSchoolBoard, IQueryable<int>? NoHomeroomStudentIdsQuery, bool IsEmpty)> BuildClassLeaveBaseQueryAsync(
         int teacherUserId,
         int? classId,
         CancellationToken cancellationToken)
@@ -767,10 +767,11 @@ public class LeaveRequestService : ILeaveRequestService
             .Select(ur => ur.Role.Name)
             .ToListAsync(cancellationToken);
 
-        var isSchoolBoardOrAdmin = userRoles.Any(r => r == "SchoolBoard" || r == "Admin");
+        // The School Board sees every class; the System Administrator runs no school operations (OVR-19, OVR-60)
+        var isSchoolBoard = userRoles.Any(r => r == "SchoolBoard");
 
         var queryClasses = _unitOfWork.Repository<Class>().Query().AsNoTracking();
-        if (!isSchoolBoardOrAdmin)
+        if (!isSchoolBoard)
         {
             var isTeacher = userRoles.Any(r => r == "Teacher");
             var staffRepo = _unitOfWork.Repository<StaffProfile>();
@@ -780,7 +781,7 @@ public class LeaveRequestService : ILeaveRequestService
 
             if (!isTeacher || !teacherProfileId.HasValue)
             {
-                return (Enumerable.Empty<AdministrativeRequest>().AsQueryable(), isSchoolBoardOrAdmin, null, true);
+                return (Enumerable.Empty<AdministrativeRequest>().AsQueryable(), isSchoolBoard, null, true);
             }
 
             queryClasses = queryClasses.Where(c => c.HomeroomTeacherId == teacherProfileId.Value);
@@ -797,7 +798,7 @@ public class LeaveRequestService : ILeaveRequestService
         var targetClassIds = targetClasses.Select(c => c.Id).ToList();
         if (targetClassIds.Count == 0)
         {
-            return (Enumerable.Empty<AdministrativeRequest>().AsQueryable(), isSchoolBoardOrAdmin, null, true);
+            return (Enumerable.Empty<AdministrativeRequest>().AsQueryable(), isSchoolBoard, null, true);
         }
 
         var classesWithoutHomeroom = targetClasses
@@ -823,12 +824,12 @@ public class LeaveRequestService : ILeaveRequestService
                       && ar.StudentId.HasValue
                       && activeStudentIdsQuery.Contains(ar.StudentId.Value));
 
-        return (reqQuery, isSchoolBoardOrAdmin, noHomeroomStudentIdsQuery, false);
+        return (reqQuery, isSchoolBoard, noHomeroomStudentIdsQuery, false);
     }
 
     private static IQueryable<AdministrativeRequest> ApplyClassLeaveFilters(
         IQueryable<AdministrativeRequest> reqQuery,
-        bool isSchoolBoardOrAdmin,
+        bool isSchoolBoard,
         IQueryable<int>? noHomeroomStudentIdsQuery,
         string? status,
         DateTime? date,
@@ -836,7 +837,7 @@ public class LeaveRequestService : ILeaveRequestService
     {
         if (!string.IsNullOrWhiteSpace(status) && !status.Equals("ALL", StringComparison.OrdinalIgnoreCase) && Enum.TryParse<RequestStatus>(status, true, out var parsedStatus))
         {
-            if (isSchoolBoardOrAdmin && parsedStatus == RequestStatus.UnderReview && noHomeroomStudentIdsQuery != null)
+            if (isSchoolBoard && parsedStatus == RequestStatus.UnderReview && noHomeroomStudentIdsQuery != null)
             {
                 // LV-04: BGH xem hàng chờ duyệt bao gồm cả đơn Submitted từ lớp chưa có GVCN
                 reqQuery = reqQuery.Where(ar =>
@@ -869,7 +870,7 @@ public class LeaveRequestService : ILeaveRequestService
 
     private static async Task<LeaveRequestStatsDto> ComputeLeaveStatsAsync(
         IQueryable<AdministrativeRequest> baseQuery,
-        bool isSchoolBoardOrAdmin,
+        bool isSchoolBoard,
         IQueryable<int>? noHomeroomStudentIdsQuery,
         CancellationToken cancellationToken)
     {
@@ -880,7 +881,7 @@ public class LeaveRequestService : ILeaveRequestService
 
         var submittedCount = counts.FirstOrDefault(x => x.Status == RequestStatus.Submitted)?.Count ?? 0;
         var underReviewCount = counts.FirstOrDefault(x => x.Status == RequestStatus.UnderReview)?.Count ?? 0;
-        if (isSchoolBoardOrAdmin && noHomeroomStudentIdsQuery != null)
+        if (isSchoolBoard && noHomeroomStudentIdsQuery != null)
         {
             var noHomeroomSubmitted = await baseQuery.CountAsync(
                 ar => ar.Status == RequestStatus.Submitted
@@ -1035,7 +1036,7 @@ public class LeaveRequestService : ILeaveRequestService
             }
         }
 
-        if (roles.Contains(UserRoles.SchoolBoard) || roles.Contains(UserRoles.Admin))
+        if (roles.Contains(UserRoles.SchoolBoard))
         {
             return true;
         }
@@ -1121,14 +1122,14 @@ public class LeaveRequestService : ILeaveRequestService
 
         if (reviewerRoles != null)
         {
-            var isBoardOrAdmin = reviewerRoles.Contains(UserRoles.SchoolBoard) || reviewerRoles.Contains(UserRoles.Admin);
+            var isSchoolBoard = reviewerRoles.Contains(UserRoles.SchoolBoard);
             var isTeacher = reviewerRoles.Contains(UserRoles.Teacher);
-            if (!isBoardOrAdmin && !isTeacher)
+            if (!isSchoolBoard && !isTeacher)
             {
                 return ApiResponse<SyncLeaveResultDto>.Fail(SystemMessages.MSG10, new List<string> { "Bạn không có quyền phê duyệt hoặc từ chối đơn xin nghỉ học." });
             }
 
-            if (!isBoardOrAdmin && isTeacher && req.StudentId.HasValue)
+            if (!isSchoolBoard && isTeacher && req.StudentId.HasValue)
             {
                 var staffProfile = await _unitOfWork.Repository<StaffProfile>()
                     .Query()
@@ -1160,8 +1161,9 @@ public class LeaveRequestService : ILeaveRequestService
         var durationSchoolDays = schoolDays.Count;
         var syncResult = new SyncLeaveResultDto { RequestId = req.Id };
         var isEscalatedDecision = req.Status == RequestStatus.UnderReview || durationSchoolDays > threshold;
-        // L-A: Xác định đúng vai trò người thao tác (BGH/Admin vs GVCN) để gắn nhãn, lịch sử và thông báo chính xác
-        var isBoardActor = (reviewerRoles != null && (reviewerRoles.Contains(UserRoles.SchoolBoard) || reviewerRoles.Contains(UserRoles.Admin)))
+        // L-A: who acts (the School Board or the homeroom Teacher), for the labels, the history and the notifications.
+        // An escalated decision is always the School Board's.
+        var isBoardActor = (reviewerRoles != null && reviewerRoles.Contains(UserRoles.SchoolBoard))
                            || isEscalatedDecision;
 
         // NHÁNH 1: Yêu cầu phụ huynh bổ sung thông tin (A10)
@@ -1280,8 +1282,8 @@ public class LeaveRequestService : ILeaveRequestService
             return ApiResponse<SyncLeaveResultDto>.Ok(syncResult, "Đã chuyển đơn lên Ban Giám Hiệu phê duyệt.");
         }
 
-        // NHÁNH 3: QUYẾT ĐỊNH Phê duyệt hoặc Từ chối (GVCN <= ngưỡng ngày học; BGH > ngưỡng ngày học)
-        if (isEscalatedDecision && reviewerRoles != null && !reviewerRoles.Contains(UserRoles.SchoolBoard) && !reviewerRoles.Contains(UserRoles.Admin))
+        // Branch 3: approve or reject (the homeroom Teacher up to the school-day limit, the School Board above it)
+        if (isEscalatedDecision && reviewerRoles != null && !reviewerRoles.Contains(UserRoles.SchoolBoard))
         {
             return ApiResponse<SyncLeaveResultDto>.Fail($"Chỉ Ban Giám Hiệu mới có quyền phê duyệt hoặc từ chối đơn xin nghỉ trên {threshold} ngày học.");
         }

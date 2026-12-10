@@ -21,17 +21,10 @@ public interface IAdminService
     Task<ApiResponse<SchoolCalendarDayDto>> UpsertCalendarDayAsync(int adminUserId, UpdateCalendarDayDto request, CancellationToken ct = default);
     Task<ApiResponse<List<SchoolCalendarDayDto>>> UpsertCalendarRangeAsync(int adminUserId, UpdateCalendarRangeDto request, CancellationToken ct = default);
 
-    Task<ApiResponse<List<LunchCutoffDayDto>>> GetLunchServiceDaysAsync(string? month, CancellationToken ct = default);
-    Task<ApiResponse<LunchCutoffDayDto>> UpsertLunchCutoffAsync(int adminUserId, UpdateLunchCutoffDto request, CancellationToken ct = default);
-    Task<ApiResponse<List<LunchCutoffDayDto>>> UpsertLunchCutoffRangeAsync(int adminUserId, UpdateLunchCutoffRangeDto request, CancellationToken ct = default);
 
     // GAP-05: UC-54..UC-57
     Task<ApiResponse<RolePermissionMatrixDto>> GetRolePermissionsMatrixAsync(CancellationToken ct = default);
     Task<ApiResponse<bool>> UpdateRolePermissionsAsync(int adminUserId, int roleId, UpdateRolePermissionsDto request, CancellationToken ct = default);
     Task<ApiResponse<AdminProfileLinkingOverviewDto>> GetUserProfileLinksAsync(int targetUserId, string? search = null, CancellationToken ct = default);
     Task<ApiResponse<bool>> UpdateUserProfileLinkAsync(int adminUserId, int targetUserId, UpdateUserProfileLinkDto request, CancellationToken ct = default);
-    Task<ApiResponse<List<ReferenceItemDto>>> GetReferenceItemsAsync(string? category = null, bool activeOnly = false, CancellationToken ct = default);
-    Task<ApiResponse<ReferenceItemDto>> UpsertReferenceItemAsync(int adminUserId, int? id, UpsertReferenceItemDto request, CancellationToken ct = default);
-    Task<ApiResponse<List<NotificationTemplateDto>>> GetNotificationTemplatesAsync(CancellationToken ct = default);
-    Task<ApiResponse<NotificationTemplateDto>> UpdateNotificationTemplateAsync(int adminUserId, int id, UpdateNotificationTemplateDto request, CancellationToken ct = default);
 }

@@ -30,29 +30,3 @@ public class RolePermission
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
 
-/// <summary>
-/// UC-56: Configurable reference list items (DocumentType, Relationship, etc.).
-/// </summary>
-public class ReferenceItem
-{
-    public int Id { get; set; }
-    public string Category { get; set; } = string.Empty;
-    public string Code { get; set; } = string.Empty;
-    public string Label { get; set; } = string.Empty;
-    public int SortOrder { get; set; } = 0;
-    public bool IsActive { get; set; } = true;
-    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
-}
-
-/// <summary>
-/// UC-57: Configurable notification text templates for system events.
-/// </summary>
-public class NotificationTemplate
-{
-    public int Id { get; set; }
-    public string Code { get; set; } = string.Empty;
-    public string TitleTemplate { get; set; } = string.Empty;
-    public string BodyTemplate { get; set; } = string.Empty;
-    public bool IsActive { get; set; } = true;
-    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
-}

@@ -23,7 +23,6 @@ public class ApplicationDbContext : DbContext
     public DbSet<SchoolYear> SchoolYears => Set<SchoolYear>();
     public DbSet<SchoolCalendarDay> SchoolCalendarDays => Set<SchoolCalendarDay>();
     public DbSet<Class> Classes => Set<Class>();
-    public DbSet<ClassSchedule> ClassSchedules => Set<ClassSchedule>();
     public DbSet<ClassAssignment> ClassAssignments => Set<ClassAssignment>();
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
     public DbSet<AbsenceContactNote> AbsenceContactNotes => Set<AbsenceContactNote>();
@@ -36,7 +35,6 @@ public class ApplicationDbContext : DbContext
     public DbSet<WeeklyMenuTemplate> WeeklyMenuTemplates => Set<WeeklyMenuTemplate>();
     public DbSet<WeeklyMenuTemplateItem> WeeklyMenuTemplateItems => Set<WeeklyMenuTemplateItem>();
     public DbSet<LunchServiceDayDish> LunchServiceDayDishes => Set<LunchServiceDayDish>();
-    public DbSet<BoardingIncident> BoardingIncidents => Set<BoardingIncident>();
     public DbSet<AdministrativeRequest> AdministrativeRequests => Set<AdministrativeRequest>();
     public DbSet<ClassTransferDetail> ClassTransferDetails => Set<ClassTransferDetail>();
     public DbSet<DocumentRequestDetail> DocumentRequestDetails => Set<DocumentRequestDetail>();
@@ -44,8 +42,6 @@ public class ApplicationDbContext : DbContext
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
-    public DbSet<ReferenceItem> ReferenceItems => Set<ReferenceItem>();
-    public DbSet<NotificationTemplate> NotificationTemplates => Set<NotificationTemplate>();
 
     // Contact Book (Sổ liên lạc điện tử)
     public DbSet<ClassPost> ClassPosts => Set<ClassPost>();

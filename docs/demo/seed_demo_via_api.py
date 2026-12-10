@@ -273,7 +273,7 @@ def main():
         if name not in class_ids:
             ok, cid = api.call("POST", "/Classes", office, {
                 "schoolYearId": year_id, "className": name, "grade": spec["grade"],
-                "roomNumber": spec["room"], "capacity": spec["capacity"]})
+                "capacity": spec["capacity"]})
             if ok:
                 class_ids[name] = cid if isinstance(cid, int) else cid.get("id")
                 api.count("class")

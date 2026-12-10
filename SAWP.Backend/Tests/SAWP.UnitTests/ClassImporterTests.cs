@@ -46,7 +46,6 @@ public class ClassImporterTests : TestBase
         SetupRepository(_assignments);
         SetupRepository(_students);
         SetupRepository(_staff);
-        SetupRepository(new List<ClassSchedule>());
 
         for (var i = 1; i <= 6; i++)
         {

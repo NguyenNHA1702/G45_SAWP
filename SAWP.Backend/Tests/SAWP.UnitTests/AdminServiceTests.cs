@@ -373,7 +373,7 @@ public class AdminServiceTests : TestBase
     }
 
     [Fact]
-    public async Task GAP_05_UC54_57_Permissions_ProfileLink_ReferenceItem_AndNotificationTemplate()
+    public async Task GAP_05_UC54_Permissions_AndProfileLink()
     {
         SetupRepository(new List<Permission> { new() { Id = 1, Code = "STUDENTS_VIEW", Name = "Xem HS", Module = "HS" } });
         var rolePerms = new List<RolePermission>();
@@ -393,24 +393,6 @@ public class AdminServiceTests : TestBase
         var linkRes = await _service.UpdateUserProfileLinkAsync(1, 88, new UpdateUserProfileLinkDto { ProfileType = "Guardian", ProfileId = 5 });
         linkRes.Success.Should().BeTrue();
         guardian.UserId.Should().Be(88);
-
-        var refItems = new List<ReferenceItem>();
-        SetupRepository(refItems);
-        var refRes = await _service.UpsertReferenceItemAsync(1, null, new UpsertReferenceItemDto
-        {
-            Category = "DocumentType", Code = "DOC_NEW", Label = "Giấy mới", SortOrder = 1, IsActive = true
-        });
-        refRes.Success.Should().BeTrue();
-        refItems.Should().ContainSingle(r => r.Code == "DOC_NEW");
-
-        var tpl = new NotificationTemplate { Id = 1, Code = "LEAVE_APPROVED", TitleTemplate = "Old", BodyTemplate = "OldBody", IsActive = true };
-        SetupRepository(new List<NotificationTemplate> { tpl });
-        var tplRes = await _service.UpdateNotificationTemplateAsync(1, 1, new UpdateNotificationTemplateDto
-        {
-            TitleTemplate = "New Title", BodyTemplate = "New Body", IsActive = true
-        });
-        tplRes.Success.Should().BeTrue();
-        tpl.TitleTemplate.Should().Be("New Title");
     }
 
     [Fact]
@@ -506,29 +488,6 @@ public class AdminServiceTests : TestBase
         lunchDays.Should().HaveCount(3);
         lunchDays.Should().OnlyContain(d => !d.IsServing);
         UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task BUG26_UpsertLunchCutoffRange_LockedDayInMiddle_FailsAtomicallyWithMSG19()
-    {
-        var lunchDays = new List<LunchServiceDay>
-        {
-            new() { Id = 1, Date = new DateTime(2026, 10, 2), IsServing = true, CutoffTime = new TimeSpan(8, 15, 0), IsLocked = true }
-        };
-        SetupRepository(lunchDays);
-
-        var res = await _service.UpsertLunchCutoffRangeAsync(1, new UpdateLunchCutoffRangeDto
-        {
-            StartDate = new DateTime(2026, 10, 1),
-            EndDate = new DateTime(2026, 10, 3),
-            IsServing = false,
-            CutoffTime = "08:00"
-        });
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG19.Code);
-        lunchDays.Should().HaveCount(1, "Không được ghi dở dang bất kỳ ngày nào khi có ngày bị khóa");
-        UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

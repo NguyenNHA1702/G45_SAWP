@@ -711,7 +711,9 @@ public class LunchService : ILunchService
             return ApiResponse<BatchLunchRegistrationResultDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng chọn học sinh và ít nhất một ngày phục vụ." });
         }
 
-        var isStaffOrAdmin = roles.Contains(UserRoles.Admin) || roles.Contains(UserRoles.ServiceStaff);
+        // Service Staff act for any student; a Parent only for a child they manage. The endpoint lets in only these two
+        // roles: the System Administrator runs no school operations (OVR-19).
+        var isServiceStaff = roles.Contains(UserRoles.ServiceStaff);
         var student = await _unitOfWork.Repository<Student>()
             .Query()
             .Include(s => s.ClassAssignments.Where(ca => ca.IsActive))
@@ -734,7 +736,7 @@ public class LunchService : ILunchService
                 new List<string> { "Học sinh không ở trạng thái đang học (Active), không thể đăng ký suất ăn bán trú." });
         }
 
-        if (!isStaffOrAdmin && userId > 0)
+        if (!isServiceStaff && userId > 0)
         {
             var isLinked = await IsParentLinkedToStudentAsync(userId, request.StudentId, cancellationToken);
             if (!isLinked)
@@ -903,7 +905,7 @@ public class LunchService : ILunchService
                 await notifRepo.AddAsync(notif, cancellationToken);
             }
 
-            if (!isStaffOrAdmin && notifRepo != null)
+            if (!isServiceStaff && notifRepo != null)
             {
                 var activeClassAssignment = student.ClassAssignments?
                     .Where(ca => ca.IsActive && ca.Class != null && (ca.Class.SchoolYear == null || ca.Class.SchoolYear.IsActive))
@@ -963,8 +965,10 @@ public class LunchService : ILunchService
                 new List<string> { $"Lý do hủy suất ăn không được vượt quá {MaxCancelReasonLength} ký tự." });
         }
 
-        var isStaffOrAdmin = roles.Contains(UserRoles.Admin) || roles.Contains(UserRoles.ServiceStaff);
-        if (!isStaffOrAdmin)
+        // Service Staff act for any student; a Parent only for a child they manage. The endpoint lets in only these two
+        // roles: the System Administrator runs no school operations (OVR-19).
+        var isServiceStaff = roles.Contains(UserRoles.ServiceStaff);
+        if (!isServiceStaff)
         {
             var isLinked = await IsParentLinkedToStudentAsync(userId, request.StudentId, cancellationToken);
             if (!isLinked)
@@ -998,7 +1002,7 @@ public class LunchService : ILunchService
 
         reg.IsActive = false;
         reg.IsWaitlisted = false;
-        reg.CancellationSource = isStaffOrAdmin && !roles.Contains(UserRoles.Parent)
+        reg.CancellationSource = isServiceStaff && !roles.Contains(UserRoles.Parent)
             ? LunchCancellationSource.Staff
             : LunchCancellationSource.Parent;
         reg.CancelledAt = DateTime.UtcNow;

@@ -149,7 +149,6 @@ public class StudentRepository : Repository<Student>, IStudentRepository
                         ca.Class.Id,
                         ca.Class.ClassName,
                         ca.Class.Grade,
-                        ca.Class.RoomNumber,
                         HomeroomTeacherUserId = ca.Class.HomeroomTeacher != null ? (int?)ca.Class.HomeroomTeacher.UserId : null,
                         HomeroomTeacherName = ca.Class.HomeroomTeacher != null && ca.Class.HomeroomTeacher.User != null
                             ? ca.Class.HomeroomTeacher.User.FullName
@@ -203,7 +202,6 @@ public class StudentRepository : Repository<Student>, IStudentRepository
                 CurrentClassId = activeClass?.Id,
                 CurrentClassName = activeClass?.ClassName,
                 CurrentGrade = activeClass?.Grade,
-                CurrentRoomNumber = activeClass?.RoomNumber,
                 HomeroomTeacherName = activeClass?.HomeroomTeacherName,
                 PrimaryGuardianName = primaryGuardian?.FullName,
                 PrimaryGuardianPhone = primaryGuardian?.PhoneNumber,

@@ -97,7 +97,6 @@ public class GuardianServiceTests : TestBase
         SetupRepository(new List<LunchRegistration>());
         SetupRepository(new List<LunchServiceDay>());
         SetupRepository(new List<SchoolCalendarDay>());
-        SetupRepository(new List<ClassSchedule>());
 
         var student = new Student
         {

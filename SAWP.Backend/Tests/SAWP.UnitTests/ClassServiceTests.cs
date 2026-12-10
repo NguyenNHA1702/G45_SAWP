@@ -437,8 +437,7 @@ public class ClassServiceTests : TestBase
             SchoolYearId = 1,
             ClassName = "1A",
             Grade = 1,
-            Capacity = 35,
-            RoomNumber = "101"
+            Capacity = 35
         };
 
         // Act
@@ -634,13 +633,13 @@ public class ClassServiceTests : TestBase
     public async Task UTCID01_UpdateClass_Success()
     {
         // Arrange
-        var cls = new Class { Id = 1, ClassName = "1A", SchoolYearId = 1, Capacity = 35, RoomNumber = "101", SchoolYear = new SchoolYear { YearName = "2026-2027" } };
+        var cls = new Class { Id = 1, ClassName = "1A", SchoolYearId = 1, Capacity = 35, SchoolYear = new SchoolYear { YearName = "2026-2027" } };
         ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(1, It.IsAny<CancellationToken>()))
             .ReturnsAsync(cls);
         ClassRepoMock.Setup(r => r.GetClassesBySchoolYearAsync(1, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Class> { cls });
 
-        var request = new UpdateClassDto { ClassName = "1A", Grade = 1, RoomNumber = "102-Renovated", Capacity = 35, Status = "Active" };
+        var request = new UpdateClassDto { ClassName = "1A", Grade = 1, Capacity = 36, Status = "Active" };
 
         // Act
         var result = await _service.UpdateClassAsync(1, request, 10);
@@ -649,7 +648,7 @@ public class ClassServiceTests : TestBase
         result.Should().NotBeNull();
         result.Success.Should().BeTrue();
         result.Code.Should().Be(SystemMessages.MSG08.Code);
-        cls.RoomNumber.Should().Be("102-Renovated");
+        cls.Capacity.Should().Be(36);
     }
 
     [Fact]
@@ -1278,7 +1277,6 @@ public class ClassServiceTests : TestBase
         ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(51, It.IsAny<CancellationToken>()))
             .ReturnsAsync(targetClass);
         SetupRepository(new List<AttendanceRecord>());
-        SetupRepository(new List<ClassSchedule>());
         SetupRepository(new List<ClassAssignment>());
 
         // Act
@@ -1569,17 +1567,9 @@ public class ClassServiceTests : TestBase
     }
 
     [Fact]
-    public async Task N_CreateAndUpdateClass_RejectsOverlongRoom_BadCapacity_AndInvalidStatus()
+    public async Task N_UpdateClass_RejectsBadCapacity_AndInvalidStatus()
     {
         SetupRepository(new List<SchoolYear> { new() { Id = 1, YearName = "2026-2027" } });
-        var longRoom = new string('P', 300);
-
-        var createLong = await _service.CreateClassAsync(new CreateClassDto
-        {
-            SchoolYearId = 1, ClassName = "1A", Grade = 1, Capacity = 35, RoomNumber = longRoom
-        }, 10);
-        createLong.Success.Should().BeFalse();
-        createLong.Code.Should().Be(SystemMessages.MSG01.Code);
 
         var cls = new Class { Id = 1, ClassName = "1A", Grade = 1, SchoolYearId = 1, Capacity = 35, Status = "Active", ClassAssignments = new List<ClassAssignment>() };
         ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(cls);
@@ -1588,12 +1578,10 @@ public class ClassServiceTests : TestBase
         var badCap = await _service.UpdateClassAsync(1, new UpdateClassDto { ClassName = "1A", Grade = 1, Capacity = 10, Status = "Active" }, 10);
         var capHigh = await _service.UpdateClassAsync(1, new UpdateClassDto { ClassName = "1A", Grade = 1, Capacity = 41, Status = "Active" }, 10);
         var badStatus = await _service.UpdateClassAsync(1, new UpdateClassDto { ClassName = "1A", Grade = 1, Capacity = 35, Status = "Hack" }, 10);
-        var updateLong = await _service.UpdateClassAsync(1, new UpdateClassDto { ClassName = "1A", Grade = 1, Capacity = 35, Status = "Active", RoomNumber = longRoom }, 10);
 
         badCap.Code.Should().Be(SystemMessages.MSG01.Code);
         capHigh.Code.Should().Be(SystemMessages.MSG01.Code);
         badStatus.Code.Should().Be(SystemMessages.MSG01.Code);
-        updateLong.Code.Should().Be(SystemMessages.MSG01.Code);
     }
 
     [Fact]
@@ -1603,7 +1591,6 @@ public class ClassServiceTests : TestBase
         ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(emptyCls);
         SetupRepository(new List<Class> { emptyCls });
         SetupRepository(new List<AttendanceRecord>());
-        SetupRepository(new List<ClassSchedule>());
         SetupRepository(new List<ClassAssignment>());
 
         var delRes = await _service.DeleteClassAsync(1, 10);

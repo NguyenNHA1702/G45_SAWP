@@ -47,13 +47,13 @@ teachers:
 # Classes. `bootstrap: true` classes exist before the demo data (bootstrap seed); the others are added with it.
 # `students` is the number of students of the class; they get consecutive student numbers in this order.
 classes:
-  - { name: 1A, grade: 1, room: P101, capacity: 35, teacher: 1, students: 26, bootstrap: true }
-  - { name: 1B, grade: 1, room: P102, capacity: 35, teacher: 2, students: 25, bootstrap: true }
-  - { name: 1C, grade: 1, room: P103, capacity: 35, teacher: 3, students: 25, bootstrap: true }
-  - { name: 2A, grade: 2, room: P201, capacity: 35, teacher: 4, students: 22 }
-  - { name: 3A, grade: 3, room: P301, capacity: 35, teacher: 6, students: 21 }
-  - { name: 4A, grade: 4, room: P401, capacity: 35, teacher: 9, students: 20 }
-  - { name: 5A, grade: 5, room: P501, capacity: 35, teacher: 11, students: 20 }
+  - { name: 1A, grade: 1, capacity: 35, teacher: 1, students: 26, bootstrap: true }
+  - { name: 1B, grade: 1, capacity: 35, teacher: 2, students: 25, bootstrap: true }
+  - { name: 1C, grade: 1, capacity: 35, teacher: 3, students: 25, bootstrap: true }
+  - { name: 2A, grade: 2, capacity: 35, teacher: 4, students: 22 }
+  - { name: 3A, grade: 3, capacity: 35, teacher: 6, students: 21 }
+  - { name: 4A, grade: 4, capacity: 35, teacher: 9, students: 20 }
+  - { name: 5A, grade: 5, capacity: 35, teacher: 11, students: 20 }
 
 # Students: student n (1-based) is HS<n:000>, in the class whose cumulative `students` count contains n.
 students:

@@ -94,17 +94,4 @@ public class AdminCalendarTests : TestBase
         result.Errors.Should().Contain(e => e.Contains("03-01-2090"));
     }
 
-    [Fact]
-    public async Task DE_UpsertLunchCutoff_Outside0600To1100_FailsWithMSG01()
-    {
-        var res = await _service.UpsertLunchCutoffAsync(1, new UpdateLunchCutoffDto
-        {
-            Date = new DateTime(2026, 10, 29),
-            IsServing = true,
-            CutoffTime = "23:59"
-        });
-
-        res.Success.Should().BeFalse();
-        res.Code.Should().Be(SystemMessages.MSG01.Code);
-    }
 }

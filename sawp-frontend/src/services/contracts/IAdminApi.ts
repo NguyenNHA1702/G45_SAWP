@@ -5,18 +5,11 @@ import type {
   AdminUserDto,
   AdminUserQuery,
   CreateUserPayload,
-  LunchCutoffDayDto,
-  NotificationTemplateDto,
-  ReferenceItemDto,
   RoleOptionDto,
   RolePermissionMatrixDto,
   SchoolCalendarDayDto,
   UpdateCalendarDayPayload,
   UpdateCalendarRangePayload,
-  UpdateLunchCutoffPayload,
-  UpdateLunchCutoffRangePayload,
-  UpdateNotificationTemplatePayload,
-  UpsertReferenceItemPayload,
 } from '../../types/admin.types';
 
 export interface IAdminApi {
@@ -37,18 +30,10 @@ export interface IAdminApi {
   getCalendarDays(month?: string, schoolYearId?: number): Promise<ApiResponse<SchoolCalendarDayDto[]>>;
   upsertCalendarDay(payload: UpdateCalendarDayPayload): Promise<ApiResponse<SchoolCalendarDayDto>>;
   upsertCalendarRange(payload: UpdateCalendarRangePayload): Promise<ApiResponse<SchoolCalendarDayDto[]>>;
-  getLunchCutoffDays(month?: string): Promise<ApiResponse<LunchCutoffDayDto[]>>;
-  upsertLunchCutoff(payload: UpdateLunchCutoffPayload): Promise<ApiResponse<LunchCutoffDayDto>>;
-  upsertLunchCutoffRange(payload: UpdateLunchCutoffRangePayload): Promise<ApiResponse<LunchCutoffDayDto[]>>;
 
   // GAP-05: UC-54..UC-57
   getPermissionsMatrix(): Promise<ApiResponse<RolePermissionMatrixDto>>;
   updateRolePermissions(roleId: number, grantedPermissionCodes: string[]): Promise<ApiResponse<boolean>>;
   getUserProfileLinks(userId: number, search?: string): Promise<ApiResponse<AdminProfileLinkingOverviewDto>>;
   updateUserProfileLink(userId: number, profileType: 'Staff' | 'Guardian', profileId: number | null): Promise<ApiResponse<boolean>>;
-  getReferenceItems(category?: string, activeOnly?: boolean): Promise<ApiResponse<ReferenceItemDto[]>>;
-  createReferenceItem(payload: UpsertReferenceItemPayload): Promise<ApiResponse<ReferenceItemDto>>;
-  updateReferenceItem(id: number, payload: UpsertReferenceItemPayload): Promise<ApiResponse<ReferenceItemDto>>;
-  getNotificationTemplates(): Promise<ApiResponse<NotificationTemplateDto[]>>;
-  updateNotificationTemplate(id: number, payload: UpdateNotificationTemplatePayload): Promise<ApiResponse<NotificationTemplateDto>>;
 }

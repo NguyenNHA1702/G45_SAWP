@@ -341,12 +341,6 @@ public class ClassService : IClassService
                 await _unitOfWork.Repository<ClassAssignment>().DeleteAsync(ca, cancellationToken);
             }
 
-            var schedules = await _unitOfWork.Repository<ClassSchedule>().FindAsync(s => s.ClassId == cls.Id, cancellationToken);
-            foreach (var s in schedules)
-            {
-                await _unitOfWork.Repository<ClassSchedule>().DeleteAsync(s, cancellationToken);
-            }
-
             await _unitOfWork.Classes.DeleteAsync(cls, cancellationToken);
         }
 
@@ -385,17 +379,6 @@ public class ClassService : IClassService
             return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { classNameError });
         }
 
-        if (StudentValidationHelper.ContainsHtmlTags(request.RoomNumber))
-        {
-            return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Tên phòng học không được chứa thẻ HTML hoặc ký tự '<', '>'." });
-        }
-
-        var roomNumber = string.IsNullOrWhiteSpace(request.RoomNumber) ? null : request.RoomNumber.Trim();
-        if (roomNumber != null && roomNumber.Length > 50)
-        {
-            return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Số phòng học không được vượt quá 50 ký tự." });
-        }
-
         var normalizedClassName = request.ClassName.Trim().ToUpperInvariant();
 
         if (request.Capacity < 26 || request.Capacity > 39)
@@ -425,7 +408,6 @@ public class ClassService : IClassService
             SchoolYearId = request.SchoolYearId,
             ClassName = normalizedClassName,
             Grade = request.Grade,
-            RoomNumber = roomNumber,
             Capacity = request.Capacity,
             Status = "Active",
             IsReviewed = string.Equals(schoolYear.Status, SchoolYearStatuses.Active, StringComparison.OrdinalIgnoreCase),
@@ -440,7 +422,7 @@ public class ClassService : IClassService
             nameof(Class),
             newClass.Id.ToString(),
             null,
-            new { newClass.SchoolYearId, newClass.ClassName, newClass.Grade, newClass.RoomNumber, newClass.Capacity },
+            new { newClass.SchoolYearId, newClass.ClassName, newClass.Grade, newClass.Capacity },
             null, // TODO: pass the client IP address; it is not recorded yet.
             cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -452,7 +434,6 @@ public class ClassService : IClassService
             SchoolYearName = schoolYear.YearName,
             ClassName = newClass.ClassName,
             Grade = newClass.Grade,
-            RoomNumber = newClass.RoomNumber,
             Capacity = newClass.Capacity,
             EnrolledCount = 0,
             Status = newClass.Status,
@@ -507,7 +488,6 @@ public class ClassService : IClassService
             SchoolYearName = c.SchoolYear?.YearName ?? string.Empty,
             ClassName = c.ClassName,
             Grade = c.Grade,
-            RoomNumber = c.RoomNumber,
             Capacity = c.Capacity,
             EnrolledCount = c.ClassAssignments?.Count(IsMember) ?? 0,
             Status = c.Status,
@@ -542,7 +522,6 @@ public class ClassService : IClassService
             SchoolYearName = c.SchoolYear?.YearName ?? string.Empty,
             ClassName = c.ClassName,
             Grade = c.Grade,
-            RoomNumber = c.RoomNumber,
             Capacity = c.Capacity,
             EnrolledCount = c.ClassAssignments?.Count(IsMember) ?? 0,
             Status = c.Status,
@@ -581,17 +560,6 @@ public class ClassService : IClassService
             return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { classNameError });
         }
 
-        if (StudentValidationHelper.ContainsHtmlTags(request.RoomNumber))
-        {
-            return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Tên phòng học không được chứa thẻ HTML hoặc ký tự '<', '>'." });
-        }
-
-        var roomNumber = string.IsNullOrWhiteSpace(request.RoomNumber) ? null : request.RoomNumber.Trim();
-        if (roomNumber != null && roomNumber.Length > 50)
-        {
-            return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Số phòng học không được vượt quá 50 ký tự." });
-        }
-
         var rawStatus = request.Status?.Trim();
         string normalizedStatus;
         if (string.Equals(rawStatus, "Active", StringComparison.OrdinalIgnoreCase))
@@ -620,14 +588,13 @@ public class ClassService : IClassService
             return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG15, new List<string> { $"Không thể giảm sĩ số tối đa ({request.Capacity}) nhỏ hơn số học sinh hiện tại đang có ({enrolledCount})." });
         }
 
-        var oldValues = new { c.ClassName, c.Grade, c.RoomNumber, c.Capacity, c.Status };
+        var oldValues = new { c.ClassName, c.Grade, c.Capacity, c.Status };
 
-        var changed = c.ClassName != normalizedName || c.Grade != request.Grade || c.RoomNumber != roomNumber
+        var changed = c.ClassName != normalizedName || c.Grade != request.Grade
                       || c.Capacity != request.Capacity || c.Status != normalizedStatus;
 
         c.ClassName = normalizedName;
         c.Grade = request.Grade;
-        c.RoomNumber = roomNumber;
         c.Capacity = request.Capacity;
         c.Status = normalizedStatus;
         if (changed && string.Equals(c.SchoolYear?.Status, SchoolYearStatuses.Draft, StringComparison.OrdinalIgnoreCase))
@@ -644,7 +611,7 @@ public class ClassService : IClassService
             nameof(Class),
             c.Id.ToString(),
             oldValues,
-            new { c.ClassName, c.Grade, c.RoomNumber, c.Capacity, c.Status },
+            new { c.ClassName, c.Grade, c.Capacity, c.Status },
             null, // TODO: pass the client IP address; it is not recorded yet.
             cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -656,7 +623,6 @@ public class ClassService : IClassService
             SchoolYearName = c.SchoolYear?.YearName ?? string.Empty,
             ClassName = c.ClassName,
             Grade = c.Grade,
-            RoomNumber = c.RoomNumber,
             Capacity = c.Capacity,
             EnrolledCount = enrolledCount,
             Status = c.Status,
@@ -697,14 +663,6 @@ public class ClassService : IClassService
             return ApiResponse<bool>.Fail(
                 SystemMessages.MSG09,
                 new List<string> { "Không thể xóa lớp học vì lớp đã phát sinh dữ liệu điểm danh." });
-        }
-
-        var hasSchedule = await AnyRecordAsync<ClassSchedule>(s => s.ClassId == classId, cancellationToken);
-        if (hasSchedule)
-        {
-            return ApiResponse<bool>.Fail(
-                SystemMessages.MSG09,
-                new List<string> { "Không thể xóa lớp học vì lớp đã có thời khóa biểu." });
         }
 
         var pastAssignments = await _unitOfWork.Repository<ClassAssignment>().FindAsync(ca => ca.ClassId == classId, cancellationToken);
@@ -1246,7 +1204,6 @@ public class ClassService : IClassService
             AcademicYear = targetClass.SchoolYear?.YearName ?? string.Empty,
             SchoolYearStartDate = targetClass.SchoolYear?.StartDate,
             SchoolYearEndDate = targetClass.SchoolYear?.EndDate,
-            RoomNumber = targetClass.RoomNumber,
             Capacity = targetClass.Capacity,
             TotalEnrolled = activeAssignments.Count,
             HomeroomTeacherName = targetClass.HomeroomTeacher?.User?.FullName,
@@ -1339,7 +1296,6 @@ public class ClassService : IClassService
             SchoolYearName = targetClass.SchoolYear?.YearName ?? string.Empty,
             ClassName = targetClass.ClassName,
             Grade = targetClass.Grade,
-            RoomNumber = targetClass.RoomNumber,
             Capacity = targetClass.Capacity,
             EnrolledCount = targetClass.ClassAssignments?.Count(IsMember) ?? 0,
             Status = targetClass.Status,
