@@ -595,7 +595,7 @@ public class AdminService : IAdminService
 
         if (user.UserRoles.Any(ur => ur.Role.Name.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase)))
         {
-            return ApiResponse<bool>.Fail(SystemMessages.MSG10, new List<string> { "Đổi email tài khoản Phụ huynh phải được thực hiện qua yêu cầu của Giáo vụ tại mục Duyệt yêu cầu tài khoản." });
+            return ApiResponse<bool>.Fail(SystemMessages.MSG10, new List<string> { "Email của tài khoản Phụ huynh do Giáo vụ đổi, tại mục Tài khoản phụ huynh." });
         }
 
         if (string.Equals(user.Email, trimmed, StringComparison.OrdinalIgnoreCase))

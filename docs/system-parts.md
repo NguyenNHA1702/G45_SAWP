@@ -19,7 +19,7 @@ Paths: UI files under `sawp-frontend/src/`, server files under `SAWP.Backend/`. 
 
 | # | Part | Screens (route → page) | API client | Controller (`/api/…`) | Services | Main tables | Owner |
 |---|---|---|---|---|---|---|---|
-| 1 | Sign-in, passwords, activation | `/login`, `/forgot-password`, `/reset-password`, `/activate`, `/change-password`, `/confirm-email-change` → `pages/Auth/*` | `authApi` | `AuthController` (`/api/auth`) | `AuthService`, `AccountLinkService`, `SessionValidator`, `EmailTemplateRenderer` | `Users`, `VerificationTokens`, `EmailChangeRequests` | |
+| 1 | Sign-in, passwords, activation | `/login`, `/forgot-password`, `/reset-password`, `/activate`, `/change-password`, `/confirm-email-change` → `pages/Auth/*` | `authApi` | `AuthController` (`/api/auth`) | `AuthService`, `AccountLinkService`, `SessionValidator`, `EmailTemplateRenderer` | `Users`, `VerificationTokens` | |
 | 2 | Profile | `/profile` → `pages/Auth/ProfilePage` | `profileApi` | `AuthController` | `AuthService` | `Users`, `Guardians`, `StaffProfiles` | |
 | 3 | User accounts and staff | `/admin/users` → `UsersManagementPage`, `/staff` → `StaffListPage` | `adminApi` | `AdminController` (`/api/admin`) | `AdminService` | `Users`, `UserRoles`, `Roles`, `StaffProfiles` | |
 | 4 | System configuration | `/admin/config` → `SystemConfigPage` | `adminApi` | `AdminController` | `AdminService` | `ReferenceItems`, `NotificationTemplates`, `Permissions`, `RolePermissions`, `SchoolCalendarDays` | |

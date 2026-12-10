@@ -11,8 +11,9 @@ public static class EmailTemplates
     public const string Activation = "Activation";
     public const string PasswordRecovery = "PasswordRecovery";
     public const string EmailChange = "EmailChange";
+    public const string EmailChangedNotice = "EmailChangedNotice";
 
-    public static readonly IReadOnlyList<string> All = new[] { Activation, PasswordRecovery, EmailChange };
+    public static readonly IReadOnlyList<string> All = new[] { Activation, PasswordRecovery, EmailChange, EmailChangedNotice };
 }
 
 /// <summary>

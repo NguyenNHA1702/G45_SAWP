@@ -461,24 +461,16 @@ public class AuthService : IAuthService
             other.ExpiresAt = now;
         }
 
-        // Mark matching approved EmailChangeRequests completed if present
-        var reqRepo = _unitOfWork.Repository<EmailChangeRequest>();
-        if (reqRepo != null)
-        {
-            var pendingReqs = await reqRepo.Query()
-                .Where(r => r.TargetUserId == user.Id
-                            && r.NewEmail.ToLower() == newEmail.ToLower()
-                            && (r.Status == EmailChangeRequestStatus.Approved || r.Status == EmailChangeRequestStatus.EmailFailed))
-                .ToListAsync(cancellationToken);
-            foreach (var r in pendingReqs)
-            {
-                r.Status = EmailChangeRequestStatus.Completed;
-                r.CompletedAt = now;
-            }
-        }
-
         await _auditService.LogActionAsync(user.Id, AuditActions.UserChangeEmail, nameof(User), user.Id.ToString(),
             new { Email = oldEmail }, new { Email = newEmail, Confirmed = true }, null, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        // OVR-63 (MSG340): the old address is told that the school changed the sign-in email, so that a holder who did
+        // not ask for it can contact the school. A notice that cannot be sent does not undo the change; whether it was
+        // sent is in the audit log.
+        var noticeSent = await _accountLinks.SendEmailChangedNoticeAsync(user, oldEmail, now, cancellationToken);
+        await _auditService.LogActionAsync(user.Id, AuditActions.UserEmailChangeNotice, nameof(User), user.Id.ToString(),
+            null, new { To = oldEmail, Sent = noticeSent }, null, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         // An account that was still waiting for activation gets a new activation link, at the new address

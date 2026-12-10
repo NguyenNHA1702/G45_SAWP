@@ -4,8 +4,8 @@ import type { ApiResponse, PaginatedResult } from '../../types/common.types';
 import type {
   AccountRequestRowCheckDto,
   CreateParentAccountsDto,
+  ChangeParentEmailDto,
   CreateParentAccountsResultDto,
-  EmailChangeRequestDto,
   GuardianWithAccountDto,
   GuardianWithoutAccountDto,
   ParentAccountRowDto,
@@ -13,7 +13,7 @@ import type {
 
 /**
  * UC-67 Create Parent Accounts (Office Staff) and the read-only list of created accounts (System Administrator), plus
- * the Parent email change requests. Errors are thrown with the API's message (asApiError).
+ * the Office Staff change of a Parent account's email (UC-11 A2). Errors are thrown with the API's message (asApiError).
  */
 export const accountRequestApi = {
   guardiansWithoutAccountPaged: (search?: string, pageIndex = 1, pageSize = 25): Promise<ApiResponse<PaginatedResult<GuardianWithoutAccountDto>>> =>
@@ -41,20 +41,7 @@ export const accountRequestApi = {
       params: { ...(search ? { search } : {}), pageIndex, pageSize },
     })),
 
-  createEmailChange: (payload: { guardianId: number; newEmail: string; reason: string }): Promise<ApiResponse<EmailChangeRequestDto>> =>
+  /** Sends the confirmation link to the new address; the change takes effect when the Parent opens it (BR-69). */
+  changeParentEmail: (payload: ChangeParentEmailDto): Promise<ApiResponse<boolean>> =>
     unwrap(apiClient.post('/account-requests/email-change', payload)),
-
-  myEmailChangePaged: (pageIndex = 1, pageSize = 20): Promise<ApiResponse<PaginatedResult<EmailChangeRequestDto>>> =>
-    unwrap(apiClient.get('/account-requests/email-change/mine', { params: { pageIndex, pageSize } })),
-
-  reviewEmailChangePaged: (status?: string, search?: string, pageIndex = 1, pageSize = 20): Promise<ApiResponse<PaginatedResult<EmailChangeRequestDto>>> =>
-    unwrap(apiClient.get('/account-requests/email-change/review', {
-      params: { ...(status ? { status } : {}), ...(search ? { search } : {}), pageIndex, pageSize },
-    })),
-
-  decideEmailChange: (id: number, decision: { approve: boolean; rejectReason?: string }): Promise<ApiResponse<EmailChangeRequestDto>> =>
-    unwrap(apiClient.post(`/account-requests/email-change/${id}/decide`, decision)),
-
-  resendEmailChangeLink: (id: number): Promise<ApiResponse<boolean>> =>
-    unwrap(apiClient.post(`/account-requests/email-change/${id}/resend`)),
 };

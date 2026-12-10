@@ -23,16 +23,19 @@ public class AccountLinkServiceTests : TestBase
     private readonly Mock<IEmailService> _emailMock = new();
     private readonly Mock<IRequestOriginSource> _origins = new();
     private readonly List<VerificationToken> _tokens = new();
+    // School time is UTC+7 (Vietnam)
+    private readonly Mock<ISchoolClock> _clock = new();
     private readonly AccountLinkService _service;
     private readonly User _user = new() { Id = 7, FullName = "Giáo viên", Email = "gv07@school.vn" };
 
     public AccountLinkServiceTests()
     {
         SetupRepository(_tokens);
+        _clock.Setup(c => c.ToSchoolTime(It.IsAny<DateTime>())).Returns((DateTime utc) => utc.AddHours(7));
         _origins.Setup(o => o.GetCandidateOrigins()).Returns(System.Array.Empty<string>());
         _service = new AccountLinkService(UnitOfWorkMock.Object, _emailMock.Object,
             Options.Create(new AccountLinkOptions { FrontendOrigins = new() { "http://web.test/", "https://sawp.school.vn" } }),
-            _origins.Object, NullLogger<AccountLinkService>.Instance);
+            _origins.Object, _clock.Object, NullLogger<AccountLinkService>.Instance);
     }
 
     [Fact]
@@ -145,5 +148,37 @@ public class AccountLinkServiceTests : TestBase
         await _service.SendRecoveryLinkAsync(_user);
 
         body.Should().Contain("https://sawp.school.vn/reset-password?token=");
+    }
+
+    [Fact]
+    public async Task OVR63_EmailChangedNotice_GoesToTheOldAddress_InSchoolTime_WithoutLinkOrNewAddress()
+    {
+        string to = string.Empty, subject = string.Empty, body = string.Empty;
+        _emailMock.Setup(e => e.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), true, It.IsAny<CancellationToken>()))
+            .Callback((string address, string s, string b, bool _, CancellationToken _) => { to = address; subject = s; body = b; })
+            .Returns(Task.CompletedTask);
+        _user.Email = "moi@school.vn"; // the account already has its new address
+        var changedAtUtc = new DateTime(2026, 12, 10, 2, 30, 0, DateTimeKind.Utc);
+
+        var sent = await _service.SendEmailChangedNoticeAsync(_user, "cu@school.vn", changedAtUtc);
+
+        sent.Should().BeTrue();
+        to.Should().Be("cu@school.vn");
+        subject.Should().Be("SAWP - Email đăng nhập đã được thay đổi");
+        body.Should().Contain("đã được nhà trường thay đổi lúc 09:30 10/12/2026", "MSG340 gives the school time (UTC+7)");
+        body.Should().Contain("Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.");
+        body.Should().NotContain("moi@school.vn", "the new address is not shown");
+        body.Should().NotContain("<a ", "the notice has no link");
+    }
+
+    [Fact]
+    public async Task OVR63_EmailChangedNotice_SendFails_ReturnsFalse()
+    {
+        _emailMock.Setup(e => e.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), true, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("mailbox gone"));
+
+        var sent = await _service.SendEmailChangedNoticeAsync(_user, "cu@school.vn", DateTime.UtcNow);
+
+        sent.Should().BeFalse();
     }
 }

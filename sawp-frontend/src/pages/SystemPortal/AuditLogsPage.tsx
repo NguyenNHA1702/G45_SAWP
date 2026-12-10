@@ -80,6 +80,8 @@ const ACTION_LABELS: Record<string, string> = {
   USERLOGINFAILED: 'Đăng nhập thất bại',
   USERLOGOUT: 'Đăng xuất hệ thống',
   USERCHANGEEMAIL: 'Đổi email đăng nhập',
+  USEREMAILCHANGENOTICE: 'Báo email cũ về việc đổi email',
+  // Entries written before OVR-21 removed the email change review keep their labels
   EMAILCHANGEREQUESTSUBMIT: 'Gửi yêu cầu đổi email',
   EMAILCHANGEREQUESTDECIDE: 'Duyệt yêu cầu đổi email',
   SCHOOLCALENDARDAYCONFIGURE: 'Cập nhật lịch năm học',

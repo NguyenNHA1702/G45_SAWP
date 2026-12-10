@@ -4,7 +4,7 @@ namespace Services.Interfaces;
 
 /// <summary>
 /// UC-67 Create Parent Accounts (Office Staff, OVR-25): no request and no approval; the System Administrator reads the
-/// list of created accounts. Also the Parent email change requests (BR-69).
+/// list of created accounts. Also Office Staff change a Parent account's email (BR-69).
 /// </summary>
 public interface IAccountRequestService
 {
@@ -17,11 +17,7 @@ public interface IAccountRequestService
     // Office Staff (their own rows) and the System Administrator (every row, read only)
     Task<ApiResponse<PaginatedResult<ParentAccountRowDto>>> GetCreatedAccountsPagedAsync(int? createdByUserId, string? search, int pageIndex = 1, int pageSize = 20, CancellationToken ct = default);
 
-    // Parent Email Change Requests (Office Staff -> Admin review, BR-69)
+    // Office Staff change a Parent account's email, with no review (BR-69, UC-11 A2, OVR-21)
     Task<ApiResponse<PaginatedResult<GuardianWithAccountDto>>> GetGuardiansWithAccountPagedAsync(string? search, int pageIndex = 1, int pageSize = 25, CancellationToken ct = default);
-    Task<ApiResponse<EmailChangeRequestDto>> CreateEmailChangeRequestAsync(int staffUserId, CreateEmailChangeRequestDto request, CancellationToken ct = default);
-    Task<ApiResponse<PaginatedResult<EmailChangeRequestDto>>> GetMyEmailChangeRequestsPagedAsync(int staffUserId, int pageIndex = 1, int pageSize = 20, CancellationToken ct = default);
-    Task<ApiResponse<PaginatedResult<EmailChangeRequestDto>>> GetEmailChangeRequestsForReviewPagedAsync(string? status, string? search = null, int pageIndex = 1, int pageSize = 20, CancellationToken ct = default);
-    Task<ApiResponse<EmailChangeRequestDto>> DecideEmailChangeRequestAsync(int adminUserId, int requestId, DecideEmailChangeRequestDto decision, CancellationToken ct = default);
-    Task<ApiResponse<bool>> ResendEmailChangeLinkAsync(int actorUserId, int requestId, CancellationToken ct = default);
+    Task<ApiResponse<bool>> ChangeParentEmailAsync(int officeStaffUserId, ChangeParentEmailDto request, CancellationToken ct = default);
 }

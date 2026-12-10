@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Core.Configuration;
@@ -18,19 +19,25 @@ public class AccountLinkService : IAccountLinkService
     private readonly IEmailService _emailService;
     private readonly AccountLinkOptions _options;
     private readonly IRequestOriginSource _requestOrigins;
+    private readonly ISchoolClock _schoolClock;
     private readonly ILogger<AccountLinkService> _logger;
+
+    /// <summary>How the time of an email change is written in MSG340, in school time (e.g. "09:30 10/12/2026").</summary>
+    private const string NoticeTimeFormat = "HH:mm dd/MM/yyyy";
 
     public AccountLinkService(
         IUnitOfWork unitOfWork,
         IEmailService emailService,
         IOptions<AccountLinkOptions> options,
         IRequestOriginSource requestOrigins,
+        ISchoolClock schoolClock,
         ILogger<AccountLinkService> logger)
     {
         _unitOfWork = unitOfWork;
         _emailService = emailService;
         _options = options.Value;
         _requestOrigins = requestOrigins;
+        _schoolClock = schoolClock;
         _logger = logger;
     }
 
@@ -152,6 +159,31 @@ public class AccountLinkService : IAccountLinkService
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Could not send EmailChange confirmation to user {UserId}", user.Id);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// MSG340 (OVR-63): tells the old address that the school changed the account's sign-in email. The email has no link
+    /// and does not show the new address. False when it could not be sent (logged); the change stands either way.
+    /// </summary>
+    public async Task<bool> SendEmailChangedNoticeAsync(User user, string oldEmail, DateTime changedAtUtc, CancellationToken ct = default)
+    {
+        var changedAt = _schoolClock.ToSchoolTime(changedAtUtc).ToString(NoticeTimeFormat, CultureInfo.InvariantCulture);
+        var (subject, body) = EmailTemplateRenderer.Render(EmailTemplates.EmailChangedNotice, new Dictionary<string, string>
+        {
+            ["FullName"] = user.FullName,
+            ["ChangedAt"] = changedAt
+        });
+
+        try
+        {
+            await _emailService.SendEmailAsync(oldEmail, subject, body, true, ct);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Could not send the email change notice to the old address of user {UserId}", user.Id);
             return false;
         }
     }

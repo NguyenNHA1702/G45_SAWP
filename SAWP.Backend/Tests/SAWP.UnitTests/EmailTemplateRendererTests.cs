@@ -15,6 +15,7 @@ public class EmailTemplateRendererTests
         { EmailTemplates.Activation, new() { ["FullName"] = "Nguyễn Văn A", ["Email"] = "gv01@school.vn", ["Link"] = "http://web.test/activate?token=abc", ["Hours"] = "72" } },
         { EmailTemplates.PasswordRecovery, new() { ["FullName"] = "Nguyễn Văn A", ["Link"] = "http://web.test/reset-password?token=abc", ["Minutes"] = "15" } },
         { EmailTemplates.EmailChange, new() { ["FullName"] = "Nguyễn Văn A", ["OldEmail"] = "cu@school.vn", ["NewEmail"] = "moi@school.vn", ["Link"] = "http://web.test/confirm-email-change?token=abc", ["Hours"] = "72" } },
+        { EmailTemplates.EmailChangedNotice, new() { ["FullName"] = "Nguyễn Văn A", ["ChangedAt"] = "09:30 10/12/2026" } },
     };
 
     [Theory]
@@ -24,7 +25,12 @@ public class EmailTemplateRendererTests
         var (subject, body) = EmailTemplateRenderer.Render(template, values);
 
         subject.Should().StartWith("SAWP - ");
-        body.Should().Contain("<html").And.Contain("Nguyễn Văn A").And.Contain(values["Link"]);
+        body.Should().Contain("<html").And.Contain("Nguyễn Văn A");
+        // The email change notice (MSG340) has no link on purpose; every other email carries one
+        if (values.ContainsKey("Link"))
+        {
+            body.Should().Contain(values["Link"]);
+        }
         body.Should().NotContain("{{").And.NotContain("<!--").And.NotContain("Subject:");
     }
 
