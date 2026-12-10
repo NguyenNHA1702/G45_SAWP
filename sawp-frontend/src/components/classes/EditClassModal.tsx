@@ -21,7 +21,6 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
 }) => {
   const [grade, setGrade] = useState<number>(1);
   const [className, setClassName] = useState<string>('');
-  const [roomNumber, setRoomNumber] = useState<string>('');
   const [capacity, setCapacity] = useState<number>(35);
   const [status, setStatus] = useState<string>('Active');
   const [loading, setLoading] = useState<boolean>(false);
@@ -30,7 +29,6 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
     if (open && targetClass) {
       setGrade(targetClass.grade || 1);
       setClassName(targetClass.className || '');
-      setRoomNumber(targetClass.roomNumber || '');
       setCapacity(targetClass.capacity || 35);
       setStatus(targetClass.status || 'Active');
     }
@@ -55,14 +53,6 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
       toast.error(`Tên lớp '${trimmedName}' không khớp với Khối ${grade}. Quy tắc: Khối (${grade}) + 1 chữ cái (VD: ${grade}A).`);
       return;
     }
-    if (roomNumber.includes('<') || roomNumber.includes('>')) {
-      toast.error('Số phòng học không được chứa thẻ HTML hoặc ký tự "<", ">"!');
-      return;
-    }
-    if (roomNumber.trim().length > 50) {
-      toast.error('Số phòng học không được vượt quá 50 ký tự!');
-      return;
-    }
     if (Number.isNaN(capacity) || capacity < 26 || capacity > 39) {
       toast.error('Sĩ số tối đa mỗi lớp phải từ 26 đến 39 học sinh.');
       return;
@@ -77,7 +67,6 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
       const res = await classApi.updateClass(targetClass.id, {
         className: trimmedName,
         grade,
-        roomNumber: roomNumber.trim() || undefined,
         capacity,
         status,
       });
@@ -132,18 +121,6 @@ export const EditClassModal: React.FC<EditClassModalProps> = ({
               placeholder={`VD: ${grade}A`}
               value={className}
               onChange={(e) => setClassName(e.target.value.toUpperCase())}
-            />
-          </div>
-
-          <div className="field">
-            <label className="label">Phòng học</label>
-            <input
-              type="text"
-              className="input"
-              placeholder="VD: Phòng 101"
-              maxLength={50}
-              value={roomNumber}
-              onChange={(e) => setRoomNumber(e.target.value)}
             />
           </div>
 

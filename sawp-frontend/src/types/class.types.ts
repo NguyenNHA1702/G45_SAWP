@@ -25,7 +25,6 @@ export interface ClassSummaryDto {
   enrolledStudentsCount: number;
   enrolledCount?: number;
   availableCapacity: number;
-  roomNumber?: string;
   status: string;
   schoolYearId: number;
   schoolYearName: string;
@@ -45,14 +44,12 @@ export interface CreateClassDto {
   grade: number;
   capacity: number;
   schoolYearId?: number;
-  roomNumber?: string;
   homeroomTeacherUserId?: number;
 }
 
 export interface UpdateClassDto {
   className: string;
   grade: number;
-  roomNumber?: string;
   capacity: number;
   status: string;
 }
@@ -107,7 +104,6 @@ export interface ClassRosterDto {
   schoolYearName?: string;
   schoolYearStartDate?: string;
   schoolYearEndDate?: string;
-  roomNumber?: string;
   totalEnrolled?: number;
   totalStudents?: number;
   homeroomTeacherName?: string;

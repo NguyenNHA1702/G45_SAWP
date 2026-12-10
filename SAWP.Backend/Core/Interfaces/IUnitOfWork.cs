@@ -7,7 +7,6 @@ public interface IUnitOfWork : IDisposable
     IClassRepository Classes { get; }
     IAttendanceRepository Attendance { get; }
     ILunchRepository Lunch { get; }
-    IClassScheduleRepository Schedules { get; }
     INotificationRepository Notifications { get; }
     IRepository<T> Repository<T>() where T : class;
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

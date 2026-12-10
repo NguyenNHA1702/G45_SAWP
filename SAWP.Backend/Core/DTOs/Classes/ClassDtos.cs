@@ -26,7 +26,6 @@ public class CreateClassDto
     public int SchoolYearId { get; set; }
     public string ClassName { get; set; } = string.Empty;
     public int Grade { get; set; }
-    public string? RoomNumber { get; set; }
     public int Capacity { get; set; } = 35;
 }
 
@@ -34,7 +33,6 @@ public class UpdateClassDto
 {
     public string ClassName { get; set; } = string.Empty;
     public int Grade { get; set; }
-    public string? RoomNumber { get; set; }
     public int Capacity { get; set; } = 35;
     public string Status { get; set; } = "Active";
 }
@@ -46,7 +44,6 @@ public class ClassSummaryDto
     public string SchoolYearName { get; set; } = string.Empty;
     public string ClassName { get; set; } = string.Empty;
     public int Grade { get; set; }
-    public string? RoomNumber { get; set; }
     public int Capacity { get; set; }
     public int EnrolledCount { get; set; }
     public string Status { get; set; } = "Active";
@@ -118,7 +115,6 @@ public class ClassRosterDto
     public string AcademicYear { get; set; } = string.Empty;
     public DateTime? SchoolYearStartDate { get; set; }
     public DateTime? SchoolYearEndDate { get; set; }
-    public string? RoomNumber { get; set; }
     public int Capacity { get; set; }
     public int TotalEnrolled { get; set; }
     public string? HomeroomTeacherName { get; set; }

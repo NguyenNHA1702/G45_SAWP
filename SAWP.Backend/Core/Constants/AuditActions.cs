@@ -89,15 +89,10 @@ public static class AuditActions
 
     // Lunch and boarding
     public const string LunchServiceDayConfigure = "LUNCH_SERVICE_DAY_CONFIGURE";
-    public const string LunchServiceDayConfigureCutoff = "LUNCH_SERVICE_DAY_CONFIGURE_CUTOFF";
     public const string LunchServiceDayLock = "LUNCH_SERVICE_DAY_LOCK";
     public const string LunchServiceDayUnlock = "LUNCH_SERVICE_DAY_UNLOCK";
     public const string LunchMealRestore = "LUNCH_MEAL_RESTORE";
-    public const string LunchRegistrationWaitlist = "LUNCH_REGISTRATION_WAITLIST";
     // Old entries only: meal types were removed (one standard lunch). Kept so the audit log still names old rows.
-    public const string LunchRegistrationUpdateMealType = "LUNCH_REGISTRATION_UPDATE_MEAL_TYPE";
-    public const string LunchMonthlyQuotaConfigure = "LUNCH_MONTHLY_QUOTA_CONFIGURE";
-    public const string LunchMonthlyQuotaClear = "LUNCH_MONTHLY_QUOTA_CLEAR";
     public const string LunchDishCreate = "LUNCH_DISH_CREATE";
     public const string LunchDishUpdate = "LUNCH_DISH_UPDATE";
     public const string LunchDishDelete = "LUNCH_DISH_DELETE";
@@ -106,8 +101,6 @@ public static class AuditActions
     public const string LunchMenuTemplateDelete = "LUNCH_MENU_TEMPLATE_DELETE";
     public const string LunchMenuTemplateApply = "LUNCH_MENU_TEMPLATE_APPLY";
     // Old entries only: student meal profiles were removed (one standard lunch). Kept so the audit log still names old rows.
-    public const string StudentMealProfileUpdate = "STUDENT_MEAL_PROFILE_UPDATE";
-    public const string BoardingIncidentCreate = "BOARDING_INCIDENT_CREATE";
 
     // E-contact book & broadcasts
     public const string PostCommentDelete = "POST_COMMENT_DELETE";
@@ -116,6 +109,4 @@ public static class AuditActions
     // Admin configuration (UC-54..UC-57)
     public const string RolePermissionsUpdate = "ROLE_PERMISSIONS_UPDATE";
     public const string UserProfileLinkUpdate = "USER_PROFILE_LINK_UPDATE";
-    public const string ReferenceItemSave = "REFERENCE_ITEM_SAVE";
-    public const string NotificationTemplateSave = "NOTIFICATION_TEMPLATE_SAVE";
 }

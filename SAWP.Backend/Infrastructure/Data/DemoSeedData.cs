@@ -44,7 +44,7 @@ public sealed class DemoSeedData
     public sealed class TeacherSpec { public int N { get; set; } public int Grade { get; set; } public string Name { get; set; } = ""; public string? Phone { get; set; } }
     public sealed class ClassSpec
     {
-        public string Name { get; set; } = ""; public int Grade { get; set; } public string Room { get; set; } = "";
+        public string Name { get; set; } = ""; public int Grade { get; set; }
         public int Capacity { get; set; } public int Teacher { get; set; } public int Students { get; set; } public bool Bootstrap { get; set; }
     }
     public sealed class PickRule { public int Mul { get; set; } = 1; public int Add { get; set; } }

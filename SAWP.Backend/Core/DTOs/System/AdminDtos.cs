@@ -89,24 +89,6 @@ public class UpdateCalendarRangeDto
     public string? Note { get; set; }
 }
 
-public class LunchCutoffDayDto
-{
-    public int Id { get; set; }
-    public DateTime Date { get; set; }
-    public bool IsServing { get; set; }
-    public string CutoffTime { get; set; } = "08:15";
-    public bool IsLocked { get; set; }
-    public string? Remarks { get; set; }
-}
-
-public class UpdateLunchCutoffDto
-{
-    public DateTime Date { get; set; }
-    public bool IsServing { get; set; } = true;
-    public string CutoffTime { get; set; } = "08:15";
-    public string? Remarks { get; set; }
-}
-
 // ---- GAP-05: Admin UC-54..UC-57 ----
 
 public class PermissionDto
@@ -175,48 +157,3 @@ public class UpdateUserProfileLinkDto
     public int? ProfileId { get; set; } // null = unlink
 }
 
-public class ReferenceItemDto
-{
-    public int Id { get; set; }
-    public string Category { get; set; } = string.Empty;
-    public string Code { get; set; } = string.Empty;
-    public string Label { get; set; } = string.Empty;
-    public int SortOrder { get; set; }
-    public bool IsActive { get; set; }
-    public DateTime UpdatedAt { get; set; }
-}
-
-public class UpsertReferenceItemDto
-{
-    public string Category { get; set; } = string.Empty;
-    public string Code { get; set; } = string.Empty;
-    public string Label { get; set; } = string.Empty;
-    public int SortOrder { get; set; } = 0;
-    public bool IsActive { get; set; } = true;
-}
-
-public class NotificationTemplateDto
-{
-    public int Id { get; set; }
-    public string Code { get; set; } = string.Empty;
-    public string TitleTemplate { get; set; } = string.Empty;
-    public string BodyTemplate { get; set; } = string.Empty;
-    public bool IsActive { get; set; }
-    public DateTime UpdatedAt { get; set; }
-}
-
-public class UpdateNotificationTemplateDto
-{
-    public string TitleTemplate { get; set; } = string.Empty;
-    public string BodyTemplate { get; set; } = string.Empty;
-    public bool IsActive { get; set; } = true;
-}
-
-public class UpdateLunchCutoffRangeDto
-{
-    public DateTime StartDate { get; set; }
-    public DateTime EndDate { get; set; }
-    public bool IsServing { get; set; } = true;
-    public string CutoffTime { get; set; } = "08:15";
-    public string? Remarks { get; set; }
-}

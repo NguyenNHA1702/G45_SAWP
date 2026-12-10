@@ -23,16 +23,14 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
 }) => {
   const [grade, setGrade] = useState<number>(initialGrade || 1);
   const [className, setClassName] = useState<string>('');
-  const [roomNumber, setRoomNumber] = useState<string>('');
   const [capacity, setCapacity] = useState<number>(35);
   const [loading, setLoading] = useState<boolean>(false);
 
-  // Auto suggest room and class name prefix when grade changes
+  // Suggest the class name prefix when the grade changes
   const handleGradeChange = (newGrade: number) => {
     setGrade(newGrade);
     if (!className || className.length <= 2) {
       setClassName(`${newGrade}D`);
-      setRoomNumber(`Phòng ${newGrade}0D`);
     }
   };
 
@@ -55,16 +53,6 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
       return;
     }
 
-    if (roomNumber.includes('<') || roomNumber.includes('>')) {
-      toast.error('Tên phòng học không được chứa thẻ HTML hoặc ký tự "<", ">"!');
-      return;
-    }
-
-    if (roomNumber.trim().length > 50) {
-      toast.error('Số phòng học không được vượt quá 50 ký tự!');
-      return;
-    }
-
     if (isNaN(capacity) || capacity < 26 || capacity > 39) {
       toast.error('Sĩ số mỗi lớp phải từ 26 đến 39 học sinh.');
       return;
@@ -81,7 +69,6 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
         schoolYearId: activeSchoolYear.id,
         className: trimmedName,
         grade,
-        roomNumber: roomNumber.trim() || `Phòng ${trimmedName}`,
         capacity,
       });
 
@@ -90,7 +77,6 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
         onClassCreated(res.data, grade);
         onClose();
         setClassName('');
-        setRoomNumber('');
       } else {
         toast.error(res.message || 'Không thể tạo lớp học.');
       }
@@ -154,17 +140,6 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
           <small style={{ color: 'var(--text-secondary)' }}>
             Quy tắc đặt tên: Khối ({grade}) + 1 chữ cái phân lớp (VD: {grade}A, {grade}B).
           </small>
-        </div>
-
-        <div className="field">
-          <label className="label">Phòng học</label>
-          <input
-            type="text"
-            className="input"
-            value={roomNumber}
-            onChange={(e) => setRoomNumber(e.target.value)}
-            placeholder="Ví dụ: Phòng 40D"
-          />
         </div>
 
         <div className="field">

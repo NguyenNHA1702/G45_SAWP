@@ -175,8 +175,10 @@ public class AdminController : BaseApiController
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Nhan_su_dong_loi.xlsx");
     }
 
+    // UC-20: Office Staff keep the school calendar and the other school roles read it. The System Administrator runs no
+    // school operations (OVR-19).
     [HttpGet("calendar")]
-    [Authorize(Roles = "Admin,OfficeStaff,Parent,Teacher,ServiceStaff,SchoolBoard")]
+    [Authorize(Roles = "OfficeStaff,Parent,Teacher,ServiceStaff,SchoolBoard")]
     public async Task<IActionResult> GetCalendarDays([FromQuery] int? schoolYearId = null, [FromQuery] string? month = null, CancellationToken ct = default)
     {
         var result = await _adminService.GetCalendarDaysAsync(schoolYearId, month, ct);
@@ -184,7 +186,7 @@ public class AdminController : BaseApiController
     }
 
     [HttpPut("calendar/day")]
-    [Authorize(Roles = "Admin,OfficeStaff")]
+    [Authorize(Roles = "OfficeStaff")]
     public async Task<IActionResult> UpsertCalendarDay([FromBody] UpdateCalendarDayDto request, CancellationToken ct = default)
     {
         var userId = User.GetUserId();
@@ -194,40 +196,12 @@ public class AdminController : BaseApiController
     }
 
     [HttpPut("calendar/range")]
-    [Authorize(Roles = "Admin,OfficeStaff")]
+    [Authorize(Roles = "OfficeStaff")]
     public async Task<IActionResult> UpsertCalendarRange([FromBody] UpdateCalendarRangeDto request, CancellationToken ct = default)
     {
         var userId = User.GetUserId();
         if (!userId.HasValue) return Unauthorized();
         var result = await _adminService.UpsertCalendarRangeAsync(userId.Value, request, ct);
-        return ToActionResult(result);
-    }
-
-    [HttpGet("lunch-cutoff")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetLunchServiceDays([FromQuery] string? month = null, CancellationToken ct = default)
-    {
-        var result = await _adminService.GetLunchServiceDaysAsync(month, ct);
-        return ToActionResult(result);
-    }
-
-    [HttpPut("lunch-cutoff")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> UpsertLunchCutoff([FromBody] UpdateLunchCutoffDto request, CancellationToken ct = default)
-    {
-        var userId = User.GetUserId();
-        if (!userId.HasValue) return Unauthorized();
-        var result = await _adminService.UpsertLunchCutoffAsync(userId.Value, request, ct);
-        return ToActionResult(result);
-    }
-
-    [HttpPut("lunch-cutoff/range")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> UpsertLunchCutoffRange([FromBody] UpdateLunchCutoffRangeDto request, CancellationToken ct = default)
-    {
-        var userId = User.GetUserId();
-        if (!userId.HasValue) return Unauthorized();
-        var result = await _adminService.UpsertLunchCutoffRangeAsync(userId.Value, request, ct);
         return ToActionResult(result);
     }
 
@@ -271,53 +245,4 @@ public class AdminController : BaseApiController
         return ToActionResult(result);
     }
 
-    // ---- UC-56: Danh mục tham chiếu hệ thống ----
-
-    [HttpGet("reference-items")]
-    [Authorize(Roles = "Admin,OfficeStaff,Teacher,ServiceStaff,SchoolBoard,Parent")]
-    public async Task<IActionResult> GetReferenceItems([FromQuery] string? category = null, [FromQuery] bool activeOnly = false, CancellationToken ct = default)
-    {
-        var result = await _adminService.GetReferenceItemsAsync(category, activeOnly, ct);
-        return ToActionResult(result);
-    }
-
-    [HttpPost("reference-items")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> CreateReferenceItem([FromBody] UpsertReferenceItemDto request, CancellationToken ct = default)
-    {
-        var userId = User.GetUserId();
-        if (!userId.HasValue) return Unauthorized();
-        var result = await _adminService.UpsertReferenceItemAsync(userId.Value, null, request, ct);
-        return ToActionResult(result);
-    }
-
-    [HttpPut("reference-items/{id:int}")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> UpdateReferenceItem(int id, [FromBody] UpsertReferenceItemDto request, CancellationToken ct = default)
-    {
-        var userId = User.GetUserId();
-        if (!userId.HasValue) return Unauthorized();
-        var result = await _adminService.UpsertReferenceItemAsync(userId.Value, id, request, ct);
-        return ToActionResult(result);
-    }
-
-    // ---- UC-57: Mẫu thông báo hệ thống ----
-
-    [HttpGet("notification-templates")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetNotificationTemplates(CancellationToken ct = default)
-    {
-        var result = await _adminService.GetNotificationTemplatesAsync(ct);
-        return ToActionResult(result);
-    }
-
-    [HttpPut("notification-templates/{id:int}")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> UpdateNotificationTemplate(int id, [FromBody] UpdateNotificationTemplateDto request, CancellationToken ct = default)
-    {
-        var userId = User.GetUserId();
-        if (!userId.HasValue) return Unauthorized();
-        var result = await _adminService.UpdateNotificationTemplateAsync(userId.Value, id, request, ct);
-        return ToActionResult(result);
-    }
 }

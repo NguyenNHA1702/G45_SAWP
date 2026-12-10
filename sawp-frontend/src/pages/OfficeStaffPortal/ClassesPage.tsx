@@ -592,12 +592,8 @@ export default function ClassesPage() {
                     ) : null}
                   </div>
 
-                  {/* Header Row 2: Phòng học & Nút Sửa / Xóa lớp học */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, minHeight: 28, gap: 6 }}>
-                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-                      Phòng: <strong>{c.roomNumber || 'Chưa xếp'}</strong>
-                    </div>
-
+                  {/* Header row 2: edit / delete the class (a class has no room number, OVR-31) */}
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: 12, minHeight: 28, gap: 6 }}>
                     {canManage && (
                       <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                         <button

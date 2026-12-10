@@ -87,7 +87,6 @@ public class StudentProfileDto
     public int? CurrentClassId { get; set; }
     public string? CurrentClassName { get; set; }
     public int? CurrentGrade { get; set; }
-    public string? CurrentRoomNumber { get; set; }
     public string? HomeroomTeacherName { get; set; }
     [VietnameseText]
     public string? Address { get; set; }

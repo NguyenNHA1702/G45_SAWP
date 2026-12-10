@@ -89,43 +89,6 @@ public static class DbInitializer
             }
             await context.SaveChangesAsync();
         }
-
-        var refSeed = new (string Category, string Code, string Label, int Sort)[]
-        {
-            ("DocumentType", "DOC_XAC_NHAN_HS", "Giấy xác nhận học sinh", 1),
-            ("DocumentType", "DOC_BANG_DIEM_REN_LUYEN", "Giấy xác nhận kết quả rèn luyện", 2),
-            ("DocumentType", "DOC_MIEN_GIAM_HOC_PHI", "Đơn đề nghị miễn, giảm học phí", 3),
-            ("Relationship", "REL_CHA", "Cha", 1),
-            ("Relationship", "REL_ME", "Mẹ", 2),
-            ("Relationship", "REL_ONG_BA", "Ông/Bà", 3),
-            ("Relationship", "REL_NGUOI_GIAM_HO", "Người giám hộ", 4),
-        };
-
-        foreach (var r in refSeed)
-        {
-            if (!await context.ReferenceItems.AnyAsync(x => x.Category == r.Category && x.Code == r.Code))
-            {
-                context.ReferenceItems.Add(new ReferenceItem { Category = r.Category, Code = r.Code, Label = r.Label, SortOrder = r.Sort, IsActive = true });
-            }
-        }
-
-        var tplSeed = new (string Code, string Title, string Body)[]
-        {
-            ("LEAVE_APPROVED", "Đơn xin nghỉ học đã được duyệt", "Đơn {RequestNumber} cho học sinh {StudentName} đã được phê duyệt."),
-            ("LUNCH_WINDOW_OPEN", "Mở kỳ đăng ký suất ăn bán trú", "Kính mời phụ huynh đăng ký suất ăn tháng {TargetMonth} cho học sinh trước ngày 28 hàng tháng."),
-            ("EVALUATION_CREATED", "Phiếu nhận xét tuần mới", "GVCN đã gửi phiếu nhận xét tuần {WeekNumber} của em {StudentName}. Vui lòng xem và ký xác nhận."),
-            ("REQUEST_AMENDMENT", "Yêu cầu bổ sung hồ sơ đơn hành chính", "Đơn {RequestNumber} cần bổ sung thông tin: {AmendmentNotes}."),
-            ("EMAIL_CHANGE_CONFIRM", "Xác nhận thay đổi Email đăng nhập", "Yêu cầu đổi email sang {NewEmail} đang chờ xác nhận qua liên kết bảo mật."),
-        };
-
-        foreach (var t in tplSeed)
-        {
-            if (!await context.NotificationTemplates.AnyAsync(x => x.Code == t.Code))
-            {
-                context.NotificationTemplates.Add(new NotificationTemplate { Code = t.Code, TitleTemplate = t.Title, BodyTemplate = t.Body, IsActive = true });
-            }
-        }
-        await context.SaveChangesAsync();
     }
 
     // Creates the first Admin account from configuration while no Admin account exists.
@@ -269,27 +232,12 @@ public static class DbInitializer
                 context.Classes.Add(new Class
                 {
                     SchoolYearId = schoolYear.Id, HomeroomTeacherId = c.Teacher == 1 ? teacherStaff?.Id : null,
-                    ClassName = c.Name, Grade = c.Grade, RoomNumber = c.Room, Capacity = c.Capacity, Status = "Active"
+                    ClassName = c.Name, Grade = c.Grade, Capacity = c.Capacity, Status = "Active"
                 });
             }
             else if (c.Teacher == 1 && cls.HomeroomTeacherId == null && teacherStaff != null)
             {
                 cls.HomeroomTeacherId = teacherStaff.Id;
-            }
-            await context.SaveChangesAsync();
-        }
-
-        // 4. Class schedule: teacher1 teaches period 1 of class 1B.
-        var class1B = await context.Classes.FirstOrDefaultAsync(c => c.ClassName == "1B" && c.SchoolYearId == schoolYear.Id);
-        if (class1B != null && teacherStaff != null && !await context.ClassSchedules.AnyAsync(cs => cs.ClassId == class1B.Id && cs.TeacherStaffId == teacherStaff.Id))
-        {
-            foreach (var dow in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday })
-            {
-                context.ClassSchedules.Add(new ClassSchedule
-                {
-                    ClassId = class1B.Id, SchoolYearId = schoolYear.Id, DayOfWeek = dow, Period = 1, Subject = "Tiếng Việt",
-                    TeacherStaffId = teacherStaff.Id, EffectiveFrom = DemoSeedData.Date(data.SchoolYear.Start), IsActive = true
-                });
             }
             await context.SaveChangesAsync();
         }
@@ -324,7 +272,7 @@ public static class DbInitializer
             var cls = await context.Classes.FirstOrDefaultAsync(x => x.ClassName == c.Name && x.SchoolYearId == schoolYear.Id);
             if (cls == null)
             {
-                cls = new Class { SchoolYearId = schoolYear.Id, ClassName = c.Name, Grade = c.Grade, RoomNumber = c.Room, Capacity = c.Capacity, Status = "Active" };
+                cls = new Class { SchoolYearId = schoolYear.Id, ClassName = c.Name, Grade = c.Grade, Capacity = c.Capacity, Status = "Active" };
                 context.Classes.Add(cls);
             }
             if (cls.HomeroomTeacherId == null && staffByCode.TryGetValue($"GV{c.Teacher:000}", out var staff)) cls.HomeroomTeacherId = staff.Id;

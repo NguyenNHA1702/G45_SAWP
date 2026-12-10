@@ -99,7 +99,6 @@ public class GuardianService : IGuardianService
                 SchoolYearName = activeClass.SchoolYear?.YearName ?? string.Empty,
                 ClassName = activeClass.ClassName,
                 Grade = activeClass.Grade,
-                RoomNumber = activeClass.RoomNumber,
                 Capacity = activeClass.Capacity,
                 Status = activeClass.Status,
                 HomeroomTeacherId = activeClass.HomeroomTeacherId,
@@ -189,7 +188,6 @@ public class GuardianService : IGuardianService
             CurrentClassId = activeClass?.Id,
             CurrentClassName = activeClass?.ClassName,
             CurrentGrade = activeClass?.Grade,
-            CurrentRoomNumber = activeClass?.RoomNumber,
             HomeroomTeacherName = activeClass?.HomeroomTeacher?.User?.FullName,
             CreatedAt = student.CreatedAt,
             Guardians = student.StudentGuardians.Select(sg => new StudentGuardianItemDto

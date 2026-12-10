@@ -77,30 +77,6 @@ export interface UpdateCalendarRangePayload {
   note?: string;
 }
 
-export interface LunchCutoffDayDto {
-  id: number;
-  date: string;
-  isServing: boolean;
-  cutoffTime: string;
-  isLocked: boolean;
-  remarks: string | null;
-}
-
-export interface UpdateLunchCutoffPayload {
-  date: string;
-  isServing: boolean;
-  cutoffTime: string;
-  remarks?: string;
-}
-
-export interface UpdateLunchCutoffRangePayload {
-  startDate: string;
-  endDate: string;
-  isServing: boolean;
-  cutoffTime: string;
-  remarks?: string;
-}
-
 // ---- GAP-05: Admin UC-54..UC-57 ----
 
 export interface PermissionDto {
@@ -150,35 +126,3 @@ export interface AdminProfileLinkingOverviewDto {
   guardians: AdminProfileLinkOptionDto[];
 }
 
-export interface ReferenceItemDto {
-  id: number;
-  category: string;
-  code: string;
-  label: string;
-  sortOrder: number;
-  isActive: boolean;
-  updatedAt: string;
-}
-
-export interface UpsertReferenceItemPayload {
-  category: string;
-  code: string;
-  label: string;
-  sortOrder: number;
-  isActive: boolean;
-}
-
-export interface NotificationTemplateDto {
-  id: number;
-  code: string;
-  titleTemplate: string;
-  bodyTemplate: string;
-  isActive: boolean;
-  updatedAt: string;
-}
-
-export interface UpdateNotificationTemplatePayload {
-  titleTemplate: string;
-  bodyTemplate: string;
-  isActive: boolean;
-}

@@ -177,7 +177,6 @@ public class StudentService : IStudentService
                         ca.Class.Id,
                         ca.Class.ClassName,
                         ca.Class.Grade,
-                        ca.Class.RoomNumber,
                         HomeroomTeacherName = ca.Class.HomeroomTeacher != null && ca.Class.HomeroomTeacher.User != null
                             ? ca.Class.HomeroomTeacher.User.FullName
                             : null
@@ -226,7 +225,6 @@ public class StudentService : IStudentService
                     CurrentClassId = r.ActiveClass?.Id,
                     CurrentClassName = r.ActiveClass?.ClassName,
                     CurrentGrade = r.ActiveClass?.Grade,
-                    CurrentRoomNumber = r.ActiveClass?.RoomNumber,
                     HomeroomTeacherName = r.ActiveClass?.HomeroomTeacherName,
                     PrimaryGuardianName = primaryGuardian?.FullName,
                     PrimaryGuardianPhone = primaryGuardian?.PhoneNumber,
@@ -1375,7 +1373,6 @@ public class StudentService : IStudentService
             CurrentClassId = activeClass?.Id,
             CurrentClassName = activeClass?.ClassName,
             CurrentGrade = activeClass?.Grade,
-            CurrentRoomNumber = activeClass?.RoomNumber,
             HomeroomTeacherName = activeClass?.HomeroomTeacher?.User?.FullName,
             PrimaryGuardianName = primaryGuardian?.FullName,
             PrimaryGuardianPhone = primaryGuardian?.PhoneNumber,

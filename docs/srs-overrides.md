@@ -32,7 +32,7 @@ Rules for code changes:
 | [OVR-16](#ovr-16) | Person names: Vietnamese letters and single spaces only | 08/12/2026 | Built |
 | [OVR-17](#ovr-17) | Person names: each word starts with a capital letter; the fix is offered, never applied silently | 08/12/2026 | Built |
 | [OVR-18](#ovr-18) | A student is created without a class; placement only by the class tools | 08/12/2026 | Built |
-| [OVR-19](#ovr-19) | The System Administrator runs the system, not school operations | 08/12/2026 | Not built |
+| [OVR-19](#ovr-19) | The System Administrator runs the system, not school operations | 08/12/2026 | Built |
 | [OVR-20](#ovr-20) | A past unexcused absence may become excused when a contact note exists | 08/12/2026 | Not built |
 | [OVR-21](#ovr-21) | No System Administrator review of an email change | 08/12/2026 | Built |
 | [OVR-22](#ovr-22) | The staff Excel import is part of Manage User Accounts | 08/12/2026 | Built |
@@ -41,10 +41,10 @@ Rules for code changes:
 | [OVR-25](#ovr-25) | Office Staff create Parent accounts; no System Administrator approval (revises OVR-04) | 08/12/2026 | Built |
 | [OVR-26](#ovr-26) | Contact notes: School Board read-only, no System Administrator, no note text in the audit log | 09/12/2026 | Not built (audit text) |
 | [OVR-27](#ovr-27) | Student history and school notices as built; no announcement acknowledgement use case | 09/12/2026 | Built |
-| [OVR-28](#ovr-28) | No class timetables; the timetable is a pinned class feed post | 09/12/2026 | Works today; unused timetable code to remove |
-| [OVR-29](#ovr-29) | No reference data or notification template use cases | 09/12/2026 | Unused Admin tabs to remove |
+| [OVR-28](#ovr-28) | No class timetables; the timetable is a pinned class feed post | 09/12/2026 | Built |
+| [OVR-29](#ovr-29) | No reference data or notification template use cases | 09/12/2026 | Built |
 | [OVR-30](#ovr-30) | Office Staff may delete a student created by mistake, only while it has no history | 09/12/2026 | Not built |
-| [OVR-31](#ovr-31) | No room field on a class | 09/12/2026 | Field to remove |
+| [OVR-31](#ovr-31) | No room field on a class | 09/12/2026 | Built |
 | [OVR-32](#ovr-32) | Attendance as the team built it: the Teacher re-saves the same day; Office Staff unlock a past day | 09/12/2026 | Built |
 | [OVR-33](#ovr-33) | Failed sign-ins are limited per email address; link requests are also limited per client | 09/12/2026 | Not built |
 | [OVR-34](#ovr-34) | Sign-ins and refused account actions are written to the audit log | 09/12/2026 | Built |
@@ -54,7 +54,7 @@ Rules for code changes:
 | [OVR-38](#ovr-38) | A change of homeroom Teacher takes effect at once; no dated assignments | 09/12/2026 | Built |
 | [OVR-39](#ovr-39) | Student import in two dialogs: new students, and updates of students with their primary guardian | 09/12/2026 | Partly built |
 | [OVR-40](#ovr-40) | No temporary passwords; Reset User Password (UC-60) is removed | 09/12/2026 | Administrator reset to remove |
-| [OVR-41](#ovr-41) | No boarding incident records | 09/12/2026 | Unused table to drop |
+| [OVR-41](#ovr-41) | No boarding incident records | 09/12/2026 | Built |
 | [OVR-42](#ovr-42) | Contact book: an acknowledged weekly evaluation is final; the homeroom Teacher can remove comments | 09/12/2026 | Not built (comment removal) |
 | [OVR-43](#ovr-43) | Weekly evaluations: finalize, end-of-week lock and unlock, as built | 09/12/2026 | Built |
 | [OVR-44](#ovr-44) | Office Staff and the School Board read the contact book of every class | 09/12/2026 | Not built |
@@ -71,9 +71,9 @@ Rules for code changes:
 | [OVR-55](#ovr-55) | The "other request" is a fourth parent request type | 10/12/2026 | Built (one text fix) |
 | [OVR-56](#ovr-56) | Class import: one mode, the file replaces the Draft school year | 10/12/2026 | Not built (Merge to remove) |
 | [OVR-57](#ovr-57) | Saving an unlocked attendance sheet is an exception to the past-day rules (settles the conflict of OVR-32) | 10/12/2026 | Built |
-| [OVR-58](#ovr-58) | Service Staff own the lunch cutoff; Manage System Settings (UC-59) is removed | 10/12/2026 | Administrator tabs and endpoints to remove |
+| [OVR-58](#ovr-58) | Service Staff own the lunch cutoff; Manage System Settings (UC-59) is removed | 10/12/2026 | Built |
 | [OVR-59](#ovr-59) | Parents are notified when a day's lunch cutoff moves earlier | 10/12/2026 | Not built |
-| [OVR-60](#ovr-60) | Office Staff take no part in the leave review | 10/12/2026 | Built (one leftover to remove) |
+| [OVR-60](#ovr-60) | Office Staff take no part in the leave review | 10/12/2026 | Built |
 | [OVR-61](#ovr-61) | Accounts are linked to their profile when created; the manual link tool (UC-55) is removed | 10/12/2026 | Link tool to make read only |
 | [OVR-62](#ovr-62) | Use case ids are never renumbered or reused | 10/12/2026 | Documents only |
 | [OVR-63](#ovr-63) | The old email address is told when the school changes an account's email (MSG340) | 10/12/2026 | Built |
@@ -411,8 +411,12 @@ and restore meals (UC-34).
   the meal list and student reports gives it data and decisions it does not need.
 - Changes UC-20, UC-32, UC-34 and UC-49 (the System Administrator is no longer an actor) and MSG202 (only Service Staff
   restore a meal after the cutoff). UC-59 Manage System Settings (calendar tab, lunch cutoff) is still to be settled.
-- Code: not built. The Admin role still reaches these screens and APIs: remove `Admin` from their `[Authorize(Roles =
-  …)]` attributes and frontend routes, and update the tests that sign in as Admin there.
+- Code: built (10/12/2026). The school calendar is the Office Staff page "Lịch năm học & Học bù" (`/office/calendar`,
+  `SchoolCalendarPage`); `GET /api/admin/calendar` is for the school roles and `PUT calendar/day`, `PUT calendar/range`
+  for Office Staff only. System Configuration (`/admin/config`) is for the System Administrator and keeps only the role
+  permissions. The lunch, report and meal restore endpoints already left the Administrator out; the unreachable
+  Administrator branches of `LunchService` (lunch registration and cancellation) are removed too. (The route prefix
+  `/api/admin/calendar` stays, so the API addresses do not change.)
 
 ## OVR-20
 
@@ -564,7 +568,8 @@ the homeroom Teacher posts its picture as a pinned post on the class feed (UC-61
 
 - Why: the team chose to post the timetable picture; a timetable module would be built and tested for something a
   picture already covers.
-- Code: nothing to build. The `ClassSchedule` table, its repository and its demo seed are unused and can be removed.
+- Code: built (10/12/2026). The `ClassSchedule` entity, table, repository and demo seed are removed (migration
+  `RemoveUnusedTablesAndClassRoom`); deleting a class no longer looks for a timetable.
 
 ## OVR-29
 
@@ -573,7 +578,9 @@ Configure Notification Templates are removed, with the ReferenceItem and Notific
 
 - Why: nothing in the app reads these values (document types are fixed in the code, notification texts are written
   where they are sent), so the screens change nothing; messages stay fixed in the SRS message list.
-- Code: the Admin "reference data" and "templates" tabs, their endpoints and tables can be removed.
+- Code: built (10/12/2026). The Administrator's reference data and template tabs, their endpoints
+  (`reference-items`, `notification-templates`), service methods, seeds, audit actions and tables are removed (migration
+  `RemoveUnusedTablesAndClassRoom`).
 
 ## OVR-30
 
@@ -596,7 +603,8 @@ student already has).
 
 - Why: the values are invented by the code ("Phòng 10D"), nothing uses them except one Office Staff card, and a field
   nobody keeps becomes wrong data.
-- Code: remove `RoomNumber`, its edit dialog and the card line.
+- Code: built (10/12/2026). `Classes.RoomNumber` is dropped (migration `RemoveUnusedTablesAndClassRoom`) with its DTO
+  fields, checks, the create and edit dialog field, the class card line and the demo seed values.
 
 ## OVR-32
 
@@ -781,8 +789,8 @@ primary guardian** (decided 09/12/2026; follows OVR-13).
   SRS entity list.
 - Decision: the BoardingIncident entity is removed from the SRS (entity table, both ERDs, BR-81).
 - Why: no use case writes or reads it, and supervising meal or rest periods is outside SAWP's scope.
-- Code: the `BoardingIncidents` table and the audit action `BoardingIncidentCreate` are dead code and can be dropped in
-  a later migration. Do not build anything on them.
+- Code: built (10/12/2026). The `BoardingIncident` entity, its table (migration `RemoveUnusedTablesAndClassRoom`) and the
+  audit action `BoardingIncidentCreate` are removed.
 
 ## OVR-42
 
@@ -1117,10 +1125,11 @@ conflict of OVR-32).
   - MSG285 (cutoff saved for a date range) is retired.
 - Why: one owner for the parents' daily deadline. The kitchen already opens and closes the lunch days, so it owns the
   deadline too. A use case with nothing of its own left would mislead readers.
-- Code: Service Staff's [Cấu hình ngày] (day or week) stays as it is. Remove:
-  - the "Giờ chốt bán trú" tab in `SystemConfigPage.tsx`, and the Administrator's calendar tab (OVR-19);
-  - the endpoints `GET/PUT lunch-cutoff` and `PUT lunch-cutoff/range` in `AdminController`, with
-    `AdminService.UpsertLunchCutoffAsync`, `UpsertLunchCutoffRangeAsync` and `GetLunchServiceDaysAsync`.
+- Code: built (10/12/2026). Service Staff's [Cấu hình ngày] (day or week) stays as it is. Removed: the "Giờ chốt bán
+  trú" tab of `SystemConfigPage.tsx`, the endpoints `GET/PUT lunch-cutoff` and `PUT lunch-cutoff/range` of
+  `AdminController` with `AdminService.UpsertLunchCutoffAsync`, `UpsertLunchCutoffRangeAsync` and
+  `GetLunchServiceDaysAsync`, and the audit action `LunchServiceDayConfigureCutoff`. The calendar tab moved to Office
+  Staff (OVR-19).
 
 ## OVR-59
 
@@ -1153,9 +1162,8 @@ OVR-58).
   - Office Staff are not an actor of UC-26 or UC-27. They follow attendance on their own screens.
 - Why: this is how the app works, and leave decisions belong to the people who know the child (the Teacher) and to the
   school's management (the School Board).
-- Code: built. One leftover: the decision endpoints of `LeaveRequestsController` accept only Teacher and School Board,
-  but `LeaveRequestService` still treats the System Administrator like the School Board. Those branches cannot be
-  reached; remove them when the code is next touched (the Administrator runs no school operations, OVR-19).
+- Code: built. The branches of `LeaveRequestService` that treated the System Administrator like the School Board are
+  removed (10/12/2026); the Administrator neither sees nor decides leave requests (OVR-19).
 
 ## OVR-61
 

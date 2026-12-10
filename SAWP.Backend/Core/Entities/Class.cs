@@ -11,7 +11,6 @@ public class Class
 
     public string ClassName { get; set; } = string.Empty;
     public int Grade { get; set; }
-    public string? RoomNumber { get; set; }
     public int Capacity { get; set; } = 35;
     public string Status { get; set; } = "Active";
 

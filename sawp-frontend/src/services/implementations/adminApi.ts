@@ -5,13 +5,10 @@ import type {
   AdminUserDto,
   AdminUserQuery,
   CreateUserPayload,
-  LunchCutoffDayDto,
   RoleOptionDto,
   SchoolCalendarDayDto,
   UpdateCalendarDayPayload,
   UpdateCalendarRangePayload,
-  UpdateLunchCutoffPayload,
-  UpdateLunchCutoffRangePayload,
 } from '../../types/admin.types';
 import type { IAdminApi } from '../contracts/IAdminApi';
 
@@ -131,24 +128,7 @@ export const adminApi: IAdminApi = {
     return res.data;
   },
 
-  getLunchCutoffDays: async (month?: string): Promise<ApiResponse<LunchCutoffDayDto[]>> => {
-    const res = await apiClient.get<ApiResponse<LunchCutoffDayDto[]>>('/admin/lunch-cutoff', {
-      params: { ...(month ? { month } : {}) },
-    });
-    return res.data;
-  },
-
-  upsertLunchCutoff: async (payload: UpdateLunchCutoffPayload): Promise<ApiResponse<LunchCutoffDayDto>> => {
-    const res = await apiClient.put<ApiResponse<LunchCutoffDayDto>>('/admin/lunch-cutoff', payload);
-    return res.data;
-  },
-
-  upsertLunchCutoffRange: async (payload: UpdateLunchCutoffRangePayload): Promise<ApiResponse<LunchCutoffDayDto[]>> => {
-    const res = await apiClient.put<ApiResponse<LunchCutoffDayDto[]>>('/admin/lunch-cutoff/range', payload);
-    return res.data;
-  },
-
-  // GAP-05: UC-54..UC-57
+  // UC-54: role permissions; the profile links of an account
   getPermissionsMatrix: async () => {
     const res = await apiClient.get('/admin/permissions');
     return res.data;
@@ -165,28 +145,6 @@ export const adminApi: IAdminApi = {
   },
   updateUserProfileLink: async (userId: number, profileType: 'Staff' | 'Guardian', profileId: number | null) => {
     const res = await apiClient.put(`/admin/users/${userId}/profile-link`, { profileType, profileId });
-    return res.data;
-  },
-  getReferenceItems: async (category?: string, activeOnly = false) => {
-    const res = await apiClient.get('/admin/reference-items', {
-      params: { ...(category ? { category } : {}), ...(activeOnly ? { activeOnly: true } : {}) },
-    });
-    return res.data;
-  },
-  createReferenceItem: async (payload) => {
-    const res = await apiClient.post('/admin/reference-items', payload);
-    return res.data;
-  },
-  updateReferenceItem: async (id: number, payload) => {
-    const res = await apiClient.put(`/admin/reference-items/${id}`, payload);
-    return res.data;
-  },
-  getNotificationTemplates: async () => {
-    const res = await apiClient.get('/admin/notification-templates');
-    return res.data;
-  },
-  updateNotificationTemplate: async (id: number, payload) => {
-    const res = await apiClient.put(`/admin/notification-templates/${id}`, payload);
     return res.data;
   },
 };

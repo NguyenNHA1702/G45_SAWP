@@ -31,6 +31,7 @@ import AuditLogsPage from './pages/SystemPortal/AuditLogsPage';
 import UsersManagementPage from './pages/AdminPortal/UsersManagementPage';
 import StaffListPage from './pages/AdminPortal/StaffListPage';
 import ParentAccountsAdminPage from './pages/AdminPortal/ParentAccountsAdminPage';
+import SchoolCalendarPage from './pages/OfficeStaffPortal/SchoolCalendarPage';
 import AccountRequestsPage from './pages/OfficeStaffPortal/AccountRequestsPage';
 import BroadcastNotificationsPage from './pages/Shared/BroadcastNotificationsPage';
 import SystemConfigPage from './pages/AdminPortal/SystemConfigPage';
@@ -362,8 +363,16 @@ export default function App() {
           <Route
             path="/admin/config"
             element={
-              <RequireRole roles={['Admin', 'OfficeStaff']}>
+              <RequireRole roles={['Admin']}>
                 <SystemConfigPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/office/calendar"
+            element={
+              <RequireRole roles={['OfficeStaff']}>
+                <SchoolCalendarPage />
               </RequireRole>
             }
           />

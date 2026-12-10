@@ -218,7 +218,6 @@ public class ClassConfiguration : IEntityTypeConfiguration<Class>
     {
         builder.HasKey(c => c.Id);
         builder.Property(c => c.ClassName).HasMaxLength(50).IsRequired();
-        builder.Property(c => c.RoomNumber).HasMaxLength(50);
         builder.Property(c => c.Status).HasMaxLength(50);
 
         builder.HasOne(c => c.SchoolYear)
@@ -410,61 +409,6 @@ public class LunchMonthlyQuotaConfiguration : IEntityTypeConfiguration<LunchMont
         builder.HasOne(q => q.UpdatedByUser)
                .WithMany()
                .HasForeignKey(q => q.UpdatedByUserId)
-               .OnDelete(DeleteBehavior.Restrict);
-    }
-}
-
-public class BoardingIncidentConfiguration : IEntityTypeConfiguration<BoardingIncident>
-{
-    public void Configure(EntityTypeBuilder<BoardingIncident> builder)
-    {
-        builder.HasKey(bi => bi.Id);
-        builder.Property(bi => bi.Date).HasColumnType("date");
-        builder.Property(bi => bi.IncidentType).IsRequired().HasMaxLength(50);
-        builder.Property(bi => bi.Note).IsRequired().HasMaxLength(1000);
-
-        builder.HasOne(bi => bi.Student)
-               .WithMany()
-               .HasForeignKey(bi => bi.StudentId)
-               .OnDelete(DeleteBehavior.Cascade);
-
-        builder.HasOne(bi => bi.Class)
-               .WithMany()
-               .HasForeignKey(bi => bi.ClassId)
-               .OnDelete(DeleteBehavior.SetNull);
-
-        builder.HasOne(bi => bi.RecordedByUser)
-               .WithMany()
-               .HasForeignKey(bi => bi.RecordedByUserId)
-               .OnDelete(DeleteBehavior.Restrict);
-    }
-}
-
-public class ClassScheduleConfiguration : IEntityTypeConfiguration<ClassSchedule>
-{
-    public void Configure(EntityTypeBuilder<ClassSchedule> builder)
-    {
-        builder.HasKey(cs => cs.Id);
-        builder.Property(cs => cs.Subject).HasMaxLength(100).IsRequired();
-        builder.Property(cs => cs.EffectiveFrom).HasColumnType("date");
-        builder.Property(cs => cs.EffectiveTo).HasColumnType("date");
-
-        builder.HasIndex(cs => new { cs.ClassId, cs.DayOfWeek, cs.Period, cs.EffectiveFrom }).IsUnique();
-        builder.HasIndex(cs => new { cs.TeacherStaffId, cs.DayOfWeek });
-
-        builder.HasOne(cs => cs.Class)
-               .WithMany()
-               .HasForeignKey(cs => cs.ClassId)
-               .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne(cs => cs.SchoolYear)
-               .WithMany()
-               .HasForeignKey(cs => cs.SchoolYearId)
-               .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne(cs => cs.TeacherStaff)
-               .WithMany()
-               .HasForeignKey(cs => cs.TeacherStaffId)
                .OnDelete(DeleteBehavior.Restrict);
     }
 }
