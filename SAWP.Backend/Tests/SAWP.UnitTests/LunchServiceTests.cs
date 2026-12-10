@@ -2311,4 +2311,22 @@ public class LunchServiceTests : TestBase
         classRow.InitialRegistered.Should().Be(2);
         classRow.ActualCount.Should().Be(1);
     }
+
+    // OVR-45: only Service Staff restore a meal; the leave synchronisation restores without roles before the cutoff
+    [Fact]
+    public async Task OVR45_RestoreMeal_BeforeCutoff_TeacherRefused_SystemRestoreAllowed()
+    {
+        var today = new DateTime(2026, 10, 28);
+        _clockMock.Setup(c => c.Now).Returns(today.AddHours(7)); // before the 08:15 cutoff
+        var reg = new LunchRegistration { Id = 1, StudentId = 1, Date = today, IsActive = false, CancellationSource = LunchCancellationSource.Leave };
+        SetupRepository(new List<LunchRegistration> { reg });
+
+        var teacherResult = await _service.RestoreMealForStudentAsync(1, today, "GV muốn khôi phục", 10, new[] { UserRoles.Teacher });
+        reg.IsActive.Should().BeFalse("a Teacher never restores a meal");
+        teacherResult.Code.Should().Be(SystemMessages.MSG10.Code);
+
+        var systemResult = await _service.RestoreMealForStudentAsync(1, today, "Phụ huynh thu hồi đơn", 20, null);
+        systemResult.Success.Should().BeTrue();
+        reg.IsActive.Should().BeTrue();
+    }
 }

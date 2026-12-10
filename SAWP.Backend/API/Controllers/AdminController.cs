@@ -119,16 +119,6 @@ public class AdminController : BaseApiController
         return ToActionResult(result);
     }
 
-    [HttpPost("users/{id}/reset-password")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> ResetUserPassword(int id, [FromBody] ResetUserPasswordRequestDto request, CancellationToken ct = default)
-    {
-        var userId = User.GetUserId();
-        if (!userId.HasValue) return Unauthorized();
-        var result = await _adminService.ResetUserPasswordAsync(userId.Value, id, request.NewPassword, ct);
-        return ToActionResult(result);
-    }
-
     // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
     // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
     /// <summary>Staff import template (design C): 7 columns (no username, OVR-09) and a sheet listing the accepted role labels.</summary>
@@ -225,24 +215,11 @@ public class AdminController : BaseApiController
         return ToActionResult(result);
     }
 
-    // ---- UC-55: Liên kết thủ công User <-> StaffProfile / Guardian ----
+    // ---- The profile an account is linked to (read only, OVR-61: linked at creation, never changed) ----
 
     [HttpGet("users/{id:int}/profile-links")]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetUserProfileLinks(int id, [FromQuery] string? search = null, CancellationToken ct = default)
-    {
-        var result = await _adminService.GetUserProfileLinksAsync(id, search, ct);
-        return ToActionResult(result);
-    }
-
-    [HttpPut("users/{id:int}/profile-link")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> UpdateUserProfileLink(int id, [FromBody] UpdateUserProfileLinkDto request, CancellationToken ct = default)
-    {
-        var userId = User.GetUserId();
-        if (!userId.HasValue) return Unauthorized();
-        var result = await _adminService.UpdateUserProfileLinkAsync(userId.Value, id, request, ct);
-        return ToActionResult(result);
-    }
+    public async Task<IActionResult> GetUserProfileLinks(int id, CancellationToken ct = default)
+        => ToActionResult(await _adminService.GetUserProfileLinksAsync(id, ct));
 
 }

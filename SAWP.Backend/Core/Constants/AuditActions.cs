@@ -11,7 +11,6 @@ public static class AuditActions
     public const string UserUpdateRoles = "USER_UPDATE_ROLES";
     public const string UserActivate = "USER_ACTIVATE";
     public const string UserDeactivate = "USER_DEACTIVATE";
-    public const string UserResetPassword = "USER_RESET_PASSWORD";
     public const string UserChangePassword = "USER_CHANGE_PASSWORD";
     public const string UserChangePasswordFailed = "USER_CHANGE_PASSWORD_FAILED"; // refused own password change; reason in the new values
     public const string UserRecoverPassword = "USER_RECOVER_PASSWORD"; // new password set through an emailed link (UC-66)
@@ -108,5 +107,4 @@ public static class AuditActions
 
     // Admin configuration (UC-54..UC-57)
     public const string RolePermissionsUpdate = "ROLE_PERMISSIONS_UPDATE";
-    public const string UserProfileLinkUpdate = "USER_PROFILE_LINK_UPDATE";
 }

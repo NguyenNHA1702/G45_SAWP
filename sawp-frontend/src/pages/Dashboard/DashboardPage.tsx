@@ -328,7 +328,7 @@ export default function DashboardPage() {
               </div>
               <h3>Quản lý tài khoản</h3>
               <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-                Tạo tài khoản, phân quyền vai trò, khóa/mở khóa, đặt lại mật khẩu và nhập nhân sự Excel.
+                Tạo tài khoản, phân quyền vai trò, khóa/mở khóa và nhập nhân sự Excel.
               </p>
               <span className="badge badge--mint">Quản lý người dùng →</span>
             </Link>

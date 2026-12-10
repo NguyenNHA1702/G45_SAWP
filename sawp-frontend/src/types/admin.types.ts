@@ -99,16 +99,6 @@ export interface RolePermissionMatrixDto {
   roles: RolePermissionMatrixItemDto[];
 }
 
-export interface AdminProfileLinkOptionDto {
-  profileId: number;
-  profileType: 'Staff' | 'Guardian' | string;
-  codeOrPhone: string;
-  fullName: string;
-  secondaryInfo?: string | null;
-  linkedUserId?: number | null;
-  linkedUserEmail?: string | null;
-}
-
 export interface AdminUserProfileLinkInfoDto {
   userId: number;
   fullName: string;
@@ -118,11 +108,5 @@ export interface AdminUserProfileLinkInfoDto {
   linkedStaffLabel?: string | null;
   linkedGuardianId?: number | null;
   linkedGuardianLabel?: string | null;
-}
-
-export interface AdminProfileLinkingOverviewDto {
-  user?: AdminUserProfileLinkInfoDto | null;
-  staffProfiles: AdminProfileLinkOptionDto[];
-  guardians: AdminProfileLinkOptionDto[];
 }
 

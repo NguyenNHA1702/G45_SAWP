@@ -1,200 +1,88 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link2, Unlink, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApi } from '../../services/implementations/adminApi';
-import { asApiError } from '../../utils/apiError';
-import type { AdminProfileLinkingOverviewDto, AdminUserDto } from '../../types/admin.types';
-import { CustomSelect } from '../common/CustomSelect';
+import type { AdminUserDto, AdminUserProfileLinkInfoDto } from '../../types/admin.types';
 
 interface ProfileLinkModalProps {
   user: AdminUserDto | null;
   onClose: () => void;
-  onSaved: () => void;
 }
 
-export function ProfileLinkModal({ user, onClose, onSaved }: ProfileLinkModalProps) {
-  const [overview, setOverview] = useState<AdminProfileLinkingOverviewDto | null>(null);
-  const [profileType, setProfileType] = useState<'Staff' | 'Guardian'>('Guardian');
-  const [selectedProfileId, setSelectedProfileId] = useState<number | ''>('');
-  const [search, setSearch] = useState('');
+/**
+ * [Hồ sơ] in User Account Management, read only (OVR-61): the guardian record or staff profile an account is linked to.
+ * The link is made when the account is created (UC-53, UC-67) and never changes; a wrong Parent account is disabled and
+ * created again from the right guardian record.
+ */
+export function ProfileLinkModal({ user, onClose }: ProfileLinkModalProps) {
+  const [info, setInfo] = useState<AdminUserProfileLinkInfoDto | null>(null);
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  const loadLinks = useCallback(async (uId: number, q: string) => {
-    setLoading(true);
-    try {
-      const res = await adminApi.getUserProfileLinks(uId, q || undefined);
-      if (res.success && res.data) {
-        setOverview(res.data);
-        if (res.data.user?.linkedStaffProfileId) {
-          setProfileType('Staff');
-          setSelectedProfileId(res.data.user.linkedStaffProfileId);
-        } else {
-          setProfileType('Guardian');
-          setSelectedProfileId(res.data.user?.linkedGuardianId ?? '');
-        }
-      }
-    } catch {
-      toast.error('Không thể tải thông tin liên kết hồ sơ.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
 
   useEffect(() => {
-    if (user) {
-      setSearch('');
-      loadLinks(user.id, '');
-    } else {
-      setOverview(null);
+    if (!user) {
+      setInfo(null);
+      return;
     }
-  }, [user, loadLinks]);
+    let cancelled = false;
+    setLoading(true);
+    adminApi
+      .getUserProfileLinks(user.id)
+      .then((res) => {
+        if (!cancelled && res.success && res.data) {
+          setInfo(res.data);
+        }
+      })
+      .catch(() => {
+        toast.error('Không thể tải thông tin hồ sơ liên kết.');
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   if (!user) return null;
 
-  const isParentUser = user.roles.includes('Parent');
-  const effectiveProfileType: 'Staff' | 'Guardian' = isParentUser ? 'Guardian' : 'Staff';
-  const activeType = overview?.user?.linkedGuardianId && !isParentUser ? profileType : effectiveProfileType;
-  const options = activeType === 'Staff' ? (overview?.staffProfiles ?? []) : (overview?.guardians ?? []);
-
-  const handleSave = async () => {
-    try {
-      setSaving(true);
-      const res = await adminApi.updateUserProfileLink(
-        user.id,
-        activeType,
-        selectedProfileId === '' ? null : Number(selectedProfileId)
-      );
-      if (res.success) {
-        toast.success(res.message || 'Đã cập nhật liên kết hồ sơ thành công.');
-        onSaved();
-        onClose();
-      } else {
-        toast.error(res.errors?.[0] || res.message || 'Không thể cập nhật liên kết hồ sơ.');
-      }
-    } catch (err) {
-      const apiErr = asApiError(err);
-      toast.error(apiErr.errors?.[0] || apiErr.message || 'Lỗi khi liên kết hồ sơ.');
-    } finally {
-      setSaving(false);
-    }
-  };
+  const hasNoLink = info !== null && !info.linkedStaffLabel && !info.linkedGuardianLabel;
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', display: 'grid', placeItems: 'center', zIndex: 1000, padding: 16 }}>
-      <div className="card" style={{ width: '100%', maxWidth: 540, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div role="dialog" aria-labelledby="profile-link-title" className="card" style={{ width: '100%', maxWidth: 480, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Link2 size={18} /> Liên kết hồ sơ thủ công
+          <h3 id="profile-link-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Link2 size={18} /> Hồ sơ liên kết
           </h3>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={onClose}>
+          <button type="button" className="btn btn--secondary btn--sm" aria-label="Đóng" onClick={onClose}>
             <X size={15} />
           </button>
         </div>
 
-        <div style={{ fontSize: 'var(--type-helper)', background: 'var(--color-muted)', padding: '10px 12px', borderRadius: 10 }}>
+        <div style={{ fontSize: 'var(--type-helper)', background: 'var(--color-muted)', padding: '10px 12px', borderRadius: 10, wordBreak: 'break-word' }}>
           <div>
             <strong>Tài khoản:</strong> {user.fullName} (<code>{user.email}</code>)
           </div>
-          {overview?.user?.linkedStaffLabel && (
-            <div style={{ marginTop: 4 }}>Nhân sự đang gắn: <strong>{overview.user.linkedStaffLabel}</strong></div>
+          {loading && <div style={{ marginTop: 4 }}>Đang tải...</div>}
+          {info?.linkedStaffLabel && (
+            <div style={{ marginTop: 4 }}>Hồ sơ nhân sự: <strong>{info.linkedStaffLabel}</strong></div>
           )}
-          {overview?.user?.linkedGuardianLabel && (
-            <div style={{ marginTop: 4 }}>Phụ huynh đang gắn: <strong>{overview.user.linkedGuardianLabel}</strong></div>
+          {info?.linkedGuardianLabel && (
+            <div style={{ marginTop: 4 }}>Hồ sơ người giám hộ: <strong>{info.linkedGuardianLabel}</strong></div>
           )}
+          {hasNoLink && <div style={{ marginTop: 4 }}>Tài khoản chưa liên kết hồ sơ nào.</div>}
         </div>
 
-        <div style={{ display: 'flex', gap: 10 }}>
-          {isParentUser ? (
-            <button
-              type="button"
-              className="btn btn--primary btn--sm"
-              onClick={() => {
-                setProfileType('Guardian');
-                setSelectedProfileId(overview?.user?.linkedGuardianId ?? '');
-              }}
-            >
-              Hồ sơ Phụ huynh
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={activeType === 'Staff' ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
-              onClick={() => {
-                setProfileType('Staff');
-                setSelectedProfileId(overview?.user?.linkedStaffProfileId ?? '');
-              }}
-            >
-              Hồ sơ Nhân sự
-            </button>
-          )}
-        </div>
+        <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+          Tài khoản được liên kết với hồ sơ khi tạo và không đổi liên kết sau đó. Nếu liên kết sai, hãy vô hiệu hóa tài khoản
+          và tạo lại từ đúng hồ sơ.
+        </p>
 
-        <div style={{ display: 'flex', gap: 8 }}>
-          <input
-            type="text"
-            className="input"
-            style={{ flex: 1 }}
-            placeholder={activeType === 'Staff' ? 'Tìm mã NV, họ tên, phòng ban...' : 'Tìm tên phụ huynh, SĐT, email...'}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => loadLinks(user.id, search)}>
-            Tìm
-          </button>
-        </div>
-
-        {loading ? (
-          <div style={{ padding: 20, textAlign: 'center' }}>Đang tải danh sách hồ sơ...</div>
-        ) : (
-          <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
-            Chọn {activeType === 'Staff' ? 'Hồ sơ Nhân sự' : 'Hồ sơ Phụ huynh'} để liên kết
-            <CustomSelect
-              className="input"
-              style={{ width: '100%', marginTop: 6 }}
-              value={selectedProfileId}
-              onChange={(e) => setSelectedProfileId(e.target.value ? Number(e.target.value) : '')}
-            >
-              {activeType === 'Guardian' && <option value="">— Không liên kết (Gỡ liên kết) —</option>}
-              {activeType === 'Staff' && <option value="">— Chọn hồ sơ nhân sự —</option>}
-              {options.map((opt) => (
-                <option key={opt.profileId} value={opt.profileId}>
-                  {opt.fullName} ({opt.codeOrPhone})
-                  {opt.linkedUserId && opt.linkedUserId !== user.id ? ` [Đang gắn: ${opt.linkedUserEmail}]` : ''}
-                </option>
-              ))}
-            </CustomSelect>
-          </label>
-        )}
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          {overview?.user?.linkedGuardianId && (
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm"
-              disabled={saving}
-              onClick={async () => {
-                setSaving(true);
-                try {
-                  const res = await adminApi.updateUserProfileLink(user.id, 'Guardian', null);
-                  if (res.success) {
-                    toast.success(res.message || 'Đã gỡ liên kết phụ huynh.');
-                    onSaved();
-                    onClose();
-                  }
-                } finally {
-                  setSaving(false);
-                }
-              }}
-            >
-              <Unlink size={14} /> Gỡ liên kết PH
-            </button>
-          )}
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn--secondary btn--sm" onClick={onClose}>
             Đóng
-          </button>
-          <button type="button" className="btn btn--primary btn--sm" disabled={saving || loading} onClick={handleSave}>
-            {saving ? 'Đang lưu...' : 'Lưu liên kết'}
           </button>
         </div>
       </div>

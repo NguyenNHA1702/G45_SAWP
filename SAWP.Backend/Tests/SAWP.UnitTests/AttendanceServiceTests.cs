@@ -2739,4 +2739,29 @@ public class AttendanceServiceTests : TestBase
         noStaffRes.Code.Should().Be(SystemMessages.MSG01.Code);
         noStaffRes.Message.Should().Contain("Giáo vụ");
     }
+
+    // OVR-26 (BR-62): the audit entry of a contact note never holds the note text
+    [Fact]
+    public async Task OVR26_AddContactNote_AuditEntryHasNoNoteText()
+    {
+        var rec = UnexcusedRecord();
+        AttendanceRepoMock.Setup(a => a.GetByIdWithStudentClassAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(rec);
+        SetupHomeroom();
+        SetupRepository(new List<AbsenceContactNote>());
+        SetupRepository(new List<Notification>());
+        var note = ValidNote();
+        object? newValues = null;
+        AuditServiceMock
+            .Setup(a => a.LogActionAsync(It.IsAny<int?>(), AuditActions.AttendanceContactNoteCreate, It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<object?>(), It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Callback((int? _, string _, string _, string _, object? _, object? values, string? _, CancellationToken _) => newValues = values)
+            .Returns(Task.CompletedTask);
+
+        var result = await _service.AddContactNoteAsync(10, note, 30, new[] { UserRoles.Teacher });
+
+        result.Success.Should().BeTrue();
+        newValues.Should().NotBeNull();
+        newValues!.ToString().Should().NotContain("Note =").And.NotContain(note.Note!);
+        newValues.ToString().Should().Contain("AttendanceRecordId = 10");
+    }
 }

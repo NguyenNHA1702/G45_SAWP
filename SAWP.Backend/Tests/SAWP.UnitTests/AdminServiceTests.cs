@@ -107,36 +107,6 @@ public class AdminServiceTests : TestBase
     }
 
     [Fact]
-    public async Task UTCID04_ResetPassword_ActiveTeacher_SetsTemporaryPasswordAndEndsSessions()
-    {
-        var user = Account(7, "Teacher", AccountStatus.Active);
-        UserRepoMock.Setup(r => r.GetByIdWithRolesAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(user);
-
-        var result = await _service.ResetUserPasswordAsync(1, 7, "Temp@12345");
-
-        result.Code.Should().Be(SystemMessages.MSG46.Code);
-        user.MustChangePassword.Should().BeTrue();
-        user.SessionVersion.Should().Be(1);
-        BCrypt.Net.BCrypt.Verify("Temp@12345", user.PasswordHash).Should().BeTrue();
-    }
-
-    [Theory]
-    [InlineData("Admin", AccountStatus.Active)]
-    [InlineData("Teacher", AccountStatus.PendingActivation)]
-    [InlineData("Teacher", AccountStatus.Deactivated)]
-    public async Task UTCID05_ResetPassword_AdministratorOrInactiveAccount_ReturnsMSG10(string role, AccountStatus status)
-    {
-        var user = Account(7, role, status);
-        UserRepoMock.Setup(r => r.GetByIdWithRolesAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(user);
-
-        var result = await _service.ResetUserPasswordAsync(1, 7, "Temp@12345");
-
-        result.Code.Should().Be(SystemMessages.MSG10.Code);
-        user.PasswordHash.Should().Be("hash");
-        user.MustChangePassword.Should().BeFalse();
-    }
-
-    [Fact]
     public async Task UTCID06_Deactivate_EndsSessions_ReturnsMSG39()
     {
         var user = Account(7, "Teacher", AccountStatus.Active);
@@ -390,9 +360,10 @@ public class AdminServiceTests : TestBase
         _users.Add(user);
         var guardian = new Guardian { Id = 5, FullName = "PH Test", PhoneNumber = "0909123123" };
         SetupRepository(new List<Guardian> { guardian });
-        var linkRes = await _service.UpdateUserProfileLinkAsync(1, 88, new UpdateUserProfileLinkDto { ProfileType = "Guardian", ProfileId = 5 });
+        guardian.UserId = 88; // linked when the account was created (OVR-61)
+        var linkRes = await _service.GetUserProfileLinksAsync(88);
         linkRes.Success.Should().BeTrue();
-        guardian.UserId.Should().Be(88);
+        linkRes.Data!.LinkedGuardianId.Should().Be(5);
     }
 
     [Fact]
@@ -499,16 +470,7 @@ public class AdminServiceTests : TestBase
         SetupRepository(new List<Guardian> { new() { Id = 10, FullName = "PH Test", PhoneNumber = "0909000111" } });
         SetupRepository(new List<StaffProfile> { new() { Id = 12, UserId = 50, StaffCode = "STF050", Position = "Teacher", Department = "TH" } });
 
-        // #2: Teacher cannot link to Guardian; Parent cannot link to Staff
-        var linkGuardianToTeacher = await _service.UpdateUserProfileLinkAsync(
-            1, 50, new UpdateUserProfileLinkDto { ProfileType = "Guardian", ProfileId = 10 });
-        linkGuardianToTeacher.Success.Should().BeFalse();
-        linkGuardianToTeacher.Code.Should().Be(SystemMessages.MSG09.Code);
-
-        var linkStaffToParent = await _service.UpdateUserProfileLinkAsync(
-            1, 51, new UpdateUserProfileLinkDto { ProfileType = "Staff", ProfileId = 12 });
-        linkStaffToParent.Success.Should().BeFalse();
-        linkStaffToParent.Code.Should().Be(SystemMessages.MSG09.Code);
+        // #2 (linking a profile by hand) is gone: accounts are linked at creation and the link never changes (OVR-61)
 
         // #3: Cannot assign Parent role manually via UpdateUserRolesAsync or convert Parent to Teacher
         var cleanTeacher = Account(52, "Teacher", AccountStatus.PendingActivation, hash: "");
@@ -550,5 +512,86 @@ public class AdminServiceTests : TestBase
         await _service.CreateUserAsync(1, request);
 
         _users.Should().ContainSingle().Which.FullName.Should().Be("Phạm Thu Hà");
+    }
+
+    // ---- OVR-24 (BR-80): within SAWP no one creates a System Administrator account or grants the role ----
+
+    [Fact]
+    public async Task OVR24_CreateUser_SystemAdministratorRole_Refused()
+    {
+        var result = await _service.CreateUserAsync(1, NewTeacher(role: "Admin"));
+
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().ContainSingle().Which.Should().Contain("BR-80");
+        _users.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task OVR24_ChangeRole_ToSystemAdministrator_Refused()
+    {
+        var teacher = Account(60, "Teacher", AccountStatus.PendingActivation, hash: "");
+        _users.Add(teacher);
+
+        var result = await _service.UpdateUserRolesAsync(1, 60, new UpdateUserRolesRequestDto { Roles = new List<string> { "Admin" } });
+
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().ContainSingle().Which.Should().Contain("BR-80");
+        teacher.UserRoles.Should().ContainSingle(ur => ur.Role.Name == "Teacher");
+    }
+
+    [Fact]
+    public async Task OVR24_ChangeRole_OfASystemAdministratorAccount_Refused()
+    {
+        var otherAdministrator = Account(61, "Admin", AccountStatus.PendingActivation, hash: "");
+        _users.Add(otherAdministrator);
+
+        var result = await _service.UpdateUserRolesAsync(1, 61, new UpdateUserRolesRequestDto { Roles = new List<string> { "Teacher" } });
+
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        otherAdministrator.UserRoles.Should().ContainSingle(ur => ur.Role.Name == "Admin");
+    }
+
+    // ---- OVR-51: a school notice reaches the five school roles, never the System Administrator or the sender ----
+
+    private static User ActiveWithRole(int id, string role) => new()
+    {
+        Id = id, Status = AccountStatus.Active, UserRoles = new List<UserRole> { new() { Role = new Role { Name = role } } }
+    };
+
+    [Fact]
+    public async Task OVR51_WholeSchoolNotice_LeavesOutTheSystemAdministratorAndTheSender()
+    {
+        const int senderId = 30;
+        SetupRepository(new List<User>
+        {
+            ActiveWithRole(20, "Parent"), ActiveWithRole(21, "Teacher"), ActiveWithRole(22, "Admin"), ActiveWithRole(senderId, "OfficeStaff")
+        });
+        var notifications = new List<Notification>();
+        SetupRepository(notifications);
+        var notificationService = new NotificationService(UnitOfWorkMock.Object, AuditServiceMock.Object);
+
+        var result = await notificationService.BroadcastAsync(senderId, new BroadcastNotificationRequestDto
+        {
+            TargetScope = "All", Title = "Thông báo nghỉ lễ", Content = "Nhà trường thông báo lịch nghỉ lễ."
+        });
+
+        result.Success.Should().BeTrue();
+        result.Data!.RecipientCount.Should().Be(2);
+        notifications.Select(n => n.UserId).Should().BeEquivalentTo(new[] { 20, 21 });
+    }
+
+    [Fact]
+    public async Task OVR51_RoleNotice_ToTheSystemAdministrator_Refused()
+    {
+        SetupRepository(new List<User> { ActiveWithRole(22, "Admin") });
+        SetupRepository(new List<Notification>());
+        var notificationService = new NotificationService(UnitOfWorkMock.Object, AuditServiceMock.Object);
+
+        var result = await notificationService.BroadcastAsync(30, new BroadcastNotificationRequestDto
+        {
+            TargetScope = "Role", TargetRole = "Admin", Title = "Thông báo", Content = "Nội dung thông báo."
+        });
+
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
     }
 }

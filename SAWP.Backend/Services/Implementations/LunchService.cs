@@ -1136,7 +1136,8 @@ public class LunchService : ILunchService
 
         var afterCutoff = IsCutoffPassed(targetDate, resolved.Cutoff, resolved.IsLocked);
 
-        // Phương án A (SSAWP-135): Sau giờ chốt, chặn Teacher/OfficeStaff; chỉ ServiceStaff được khôi phục ngoại lệ kèm lý do + AuditLog + thông báo bếp
+        // Option A (SSAWP-135): after the cutoff only Service Staff restore a meal, as an exception with a reason, an audit
+        // entry and a notice to the kitchen
         if (afterCutoff)
         {
             var isKitchen = roles != null && roles.Contains(UserRoles.ServiceStaff);
@@ -1155,27 +1156,11 @@ public class LunchService : ILunchService
             }
         }
 
-        if (roles != null)
+        // OVR-45: only Service Staff restore a meal. A caller that passes roles is refused without that role; the
+        // leave synchronisation calls this without roles.
+        if (roles != null && !roles.Contains(UserRoles.ServiceStaff))
         {
-            bool isTeacherOnlyRestore = roles.Contains(UserRoles.Teacher) &&
-                                        !roles.Contains(UserRoles.ServiceStaff) &&
-                                        !roles.Contains(UserRoles.OfficeStaff);
-            if (isTeacherOnlyRestore)
-            {
-                var allowedClassIds = userId > 0
-                    ? await GetTeacherHomeroomClassIdsAsync(userId, cancellationToken)
-                    : new HashSet<int>();
-
-                var caRepo = _unitOfWork.Repository<ClassAssignment>();
-                var studentInHomeroom = caRepo != null && await caRepo.Query()
-                    .AnyAsync(ca => ca.StudentId == studentId && ca.IsActive && allowedClassIds.Contains(ca.ClassId), cancellationToken);
-                if (!studentInHomeroom)
-                {
-                    return ApiResponse<bool>.Fail(
-                        SystemMessages.MSG20,
-                        new List<string> { "Giáo viên chỉ được phép khôi phục suất ăn cho học sinh thuộc lớp mình chủ nhiệm." });
-                }
-            }
+            return ApiResponse<bool>.Fail(SystemMessages.MSG10);
         }
 
         var reg = await _unitOfWork.Repository<LunchRegistration>()

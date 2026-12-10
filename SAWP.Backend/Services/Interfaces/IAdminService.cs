@@ -15,7 +15,6 @@ public interface IAdminService
     Task<ApiResponse<bool>> DeleteUserAsync(int adminUserId, int targetUserId, CancellationToken ct = default);
     Task<ApiResponse<bool>> ResendActivationLinkAsync(int adminUserId, int targetUserId, CancellationToken ct = default);
     Task<ApiResponse<bool>> ChangeUserEmailAsync(int adminUserId, int targetUserId, string newEmail, CancellationToken ct = default);
-    Task<ApiResponse<bool>> ResetUserPasswordAsync(int adminUserId, int targetUserId, string newPassword, CancellationToken ct = default);
 
     Task<ApiResponse<List<SchoolCalendarDayDto>>> GetCalendarDaysAsync(int? schoolYearId, string? month, CancellationToken ct = default);
     Task<ApiResponse<SchoolCalendarDayDto>> UpsertCalendarDayAsync(int adminUserId, UpdateCalendarDayDto request, CancellationToken ct = default);
@@ -23,8 +22,8 @@ public interface IAdminService
 
 
     // GAP-05: UC-54..UC-57
+    // OVR-61: an account is linked to its guardian record or staff profile at creation; the link is only shown
+    Task<ApiResponse<AdminUserProfileLinkInfoDto>> GetUserProfileLinksAsync(int targetUserId, CancellationToken ct = default);
     Task<ApiResponse<RolePermissionMatrixDto>> GetRolePermissionsMatrixAsync(CancellationToken ct = default);
     Task<ApiResponse<bool>> UpdateRolePermissionsAsync(int adminUserId, int roleId, UpdateRolePermissionsDto request, CancellationToken ct = default);
-    Task<ApiResponse<AdminProfileLinkingOverviewDto>> GetUserProfileLinksAsync(int targetUserId, string? search = null, CancellationToken ct = default);
-    Task<ApiResponse<bool>> UpdateUserProfileLinkAsync(int adminUserId, int targetUserId, UpdateUserProfileLinkDto request, CancellationToken ct = default);
 }

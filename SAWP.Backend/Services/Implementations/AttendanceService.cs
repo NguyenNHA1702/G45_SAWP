@@ -1043,8 +1043,8 @@ public class AttendanceService : IAttendanceService
                     Session = rec.Session.ToString(),
                     ContactedAt = note.ContactedAt,
                     Channel = note.Channel.ToString(),
-                    Outcome = note.Outcome.ToString(),
-                    note.Note
+                    Outcome = note.Outcome.ToString()
+                    // OVR-26 (BR-62): never the note text; the System Administrator reads the audit log
                 },
                 null,
                 ct);
