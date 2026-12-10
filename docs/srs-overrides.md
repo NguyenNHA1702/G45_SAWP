@@ -70,6 +70,12 @@ Rules for code changes:
 | [OVR-54](#ovr-54) | Staff import: email rules and no invented default values | 10/12/2026 | Not built |
 | [OVR-55](#ovr-55) | The "other request" is a fourth parent request type | 10/12/2026 | Built (one text fix) |
 | [OVR-56](#ovr-56) | Class import: one mode, the file replaces the Draft school year | 10/12/2026 | Not built (Merge to remove) |
+| [OVR-57](#ovr-57) | Saving an unlocked attendance sheet is an exception to the past-day rules (settles the conflict of OVR-32) | 10/12/2026 | Built |
+| [OVR-58](#ovr-58) | Service Staff own the lunch cutoff; Manage System Settings (UC-59) is removed | 10/12/2026 | Administrator tabs and endpoints to remove |
+| [OVR-59](#ovr-59) | Parents are notified when a day's lunch cutoff moves earlier | 10/12/2026 | Not built |
+| [OVR-60](#ovr-60) | Office Staff take no part in the leave review | 10/12/2026 | Built (one leftover to remove) |
+| [OVR-61](#ovr-61) | Accounts are linked to their profile when created; the manual link tool (UC-55) is removed | 10/12/2026 | Link tool to make read only |
+| [OVR-62](#ovr-62) | Use case ids are never renumbered or reused | 10/12/2026 | Documents only |
 
 ---
 
@@ -596,9 +602,9 @@ unlock the sheet of a past day** (decided 09/12/2026).
   - Office Staff still correct a single record with a reason of 5 to 500 characters (UC-22, BR-22).
 - Why: this is the design of the team member who owns the attendance code, the demo uses it, and it lets a Teacher
   fix a mistake the same day without asking anyone.
-- Known conflict, not yet decided: saving an unlocked sheet asks for no reason per record. It also does not apply the
-  rule of OVR-20 (a past unexcused absence may become excused only when a contact note exists). To keep OVR-20, the
-  unlocked save would need the same past-day checks as a correction.
+- Settled by OVR-57 (10/12/2026): saving an unlocked sheet asks for no reason per record and is not bound by the rule
+  of OVR-20 (a past unexcused absence may become excused only when a contact note exists). The unlock is the
+  authorisation.
 - Code: built. Do not rework it; ask before changing the unlock flow.
 
 ## OVR-33
@@ -1056,3 +1062,118 @@ the all-or-nothing rule of OVR-13 for the class import).
   - Remove `ClassImportModes.Merge` and the mode radio buttons in `ImportClassAssignmentsModal.tsx`.
   - Make the panel say the file replaces the Draft, with a summary of the differences.
   - Remove or rewrite the Merge unit tests and the browser test that re-imports with "Gộp".
+
+## OVR-57
+
+**Saving an unlocked attendance sheet is an exception to the past-day rules** (decided 10/12/2026; settles the open
+conflict of OVR-32).
+
+- Context: OVR-32 kept the team's unlock flow: Office Staff unlock the sheet of a past day and the homeroom Teacher
+  saves it once. Two rules of the SRS did not fit that save. A change to a past day needs a reason for each record
+  (BR-22, UC-22), and a past unexcused absence may become excused only when a contact note exists (OVR-20, BR-23).
+  The app asks for neither when the Teacher saves an unlocked sheet.
+- Decision:
+  - The Teacher's single save of a sheet that Office Staff unlocked asks for no reason per record and is not bound by
+    the contact-note condition.
+  - The unlock, with its request or note, is the authorisation. The save writes the old and new values to the audit
+    log.
+  - An excused absence without an approved leave request still needs its remark of at least 5 characters (BR-23).
+  - Office Staff corrections of single records (UC-22) keep their reason and the contact-note condition.
+- Why: the unlock is itself a decision of Office Staff, taken for that one sheet, so asking again record by record adds
+  nothing. The record-by-record checks belong to the corrections that Office Staff make without an unlock. This is how
+  the app works.
+- Code: built. No change.
+
+## OVR-58
+
+**Service Staff own the lunch cutoff, and Manage System Settings (UC-59) is removed** (decided 10/12/2026).
+
+- Context: two roles could set the lunch cutoff (the parents' deadline to register or cancel a meal). Service Staff
+  set it in [Cấu hình ngày] on the kitchen page. The System Administrator also had a "Giờ chốt bán trú" tab in System
+  Configuration, for one day or a range of up to 90 days (UC-59). The Administrator runs no school operations
+  (OVR-19), and the other parts of UC-59 already had owners.
+- Decision:
+  - Service Staff alone set a day's cutoff, for the selected day or for every school day of its week (UC-32). The
+    default (08:15) stays a deployment setting.
+  - UC-59 is removed. Its calendar tab is UC-20 (Office Staff), the cutoff is UC-32, and the deployment settings
+    (password policy BR-03, attachment limits BR-50) have no screen: the deployment operator sets them.
+  - The Administrator's System Configuration keeps the role permissions only (UC-54).
+  - MSG285 (cutoff saved for a date range) is retired.
+- Why: one owner for the parents' daily deadline. The kitchen already opens and closes the lunch days, so it owns the
+  deadline too. A use case with nothing of its own left would mislead readers.
+- Code: Service Staff's [Cấu hình ngày] (day or week) stays as it is. Remove:
+  - the "Giờ chốt bán trú" tab in `SystemConfigPage.tsx`, and the Administrator's calendar tab (OVR-19);
+  - the endpoints `GET/PUT lunch-cutoff` and `PUT lunch-cutoff/range` in `AdminController`, with
+    `AdminService.UpsertLunchCutoffAsync`, `UpsertLunchCutoffRangeAsync` and `GetLunchServiceDaysAsync`.
+
+## OVR-59
+
+**Parents are notified when a day's lunch cutoff moves earlier** (decided 10/12/2026; settles the open point of
+OVR-58).
+
+- Context: the cutoff is the deadline for parents to register for or cancel a meal (BR-28). When Service Staff moved a
+  day's cutoff earlier, nobody was told, so a family that planned to cancel before the old time could miss the new
+  one. A team member raised this and is building it.
+- Decision:
+  - When Service Staff move the cutoff of a day earlier, while that day's current cutoff has not passed yet, every
+    Parent account that manages an active student receives an in-app notification with the day, the old time and the
+    new time.
+  - The message is MSG339. Title: "Giờ chốt đăng ký bán trú thay đổi". Content: "Hạn đăng ký và hủy suất ăn bán trú
+    ngày {ngày} đổi từ {giờ cũ} thành {giờ mới}. Vui lòng đăng ký hoặc hủy suất ăn trước {giờ mới}."
+  - A later cutoff gives parents more time and sends nothing.
+- Why: moving the deadline earlier without notice could cost a family a meal or a cancellation it planned in time.
+- Code: not built. `LunchService.UpsertServiceDaysAsync` sends no notification when the cutoff changes. When it is
+  built, check the recipients and the text against UC-32 step 4.
+
+## OVR-60
+
+**Office Staff take no part in the leave review** (decided 10/12/2026).
+
+- Context: the SRS listed Office Staff in the review of leave requests (UC-26, UC-27). In the app the homeroom Teacher
+  decides and the School Board decides escalated requests; Office Staff have no review screen.
+- Decision:
+  - The homeroom Teacher decides routine leave requests (UC-26). The School Board decides escalated requests, those
+    longer than the threshold of school days (UC-27).
+  - Office Staff are not an actor of UC-26 or UC-27. They follow attendance on their own screens.
+- Why: this is how the app works, and leave decisions belong to the people who know the child (the Teacher) and to the
+  school's management (the School Board).
+- Code: built. One leftover: the decision endpoints of `LeaveRequestsController` accept only Teacher and School Board,
+  but `LeaveRequestService` still treats the System Administrator like the School Board. Those branches cannot be
+  reached; remove them when the code is next touched (the Administrator runs no school operations, OVR-19).
+
+## OVR-61
+
+**Accounts are linked to their guardian record or staff profile when they are created, and the manual link tool
+(UC-55) is removed** (decided 10/12/2026).
+
+- Context: Parent accounts are created from their guardian record (UC-67), and staff accounts with their staff profile
+  (UC-53, also by the staff import), so every account is linked when it is created. The app still has a manual tool:
+  [Hồ sơ] in User Account Management opens "Liên kết hồ sơ thủ công", where the System Administrator can link a
+  Parent account to any guardian record, move a staff profile to another account, or unlink a Parent account.
+- Decision:
+  - An account is linked to its guardian record or staff profile when it is created, and the link never changes.
+  - A Parent account made for the wrong person is disabled and created again from the right guardian record (UC-67). A
+    wrong email address is corrected by Office Staff (UC-11). A child missing from a parent's view is linked to that
+    parent's guardian record (UC-10).
+  - UC-55 is removed. The [Hồ sơ] window stays as a read-only view, because the account list does not show the linked
+    record.
+- Why: the tool is never needed. It would also let the System Administrator decide which children a Parent account
+  sees, without the check against the enrolment forms that Office Staff make (OVR-25), and the Administrator runs no
+  school operations (OVR-19).
+- Code: make the [Hồ sơ] window (`ProfileLinkModal`) read only, and remove `PUT users/{id}/profile-link`
+  (`AdminService.UpdateUserProfileLinkAsync`) and its use of the audit action `UserProfileLinkUpdate`. Keep
+  `GET users/{id}/profile-links` for the read-only view.
+
+## OVR-62
+
+**Use case ids are never renumbered or reused** (decided 10/12/2026).
+
+- Context: several use cases were removed (UC-18, UC-19, UC-55, UC-56, UC-57, UC-59, UC-60, UC-65, UC-68). Closing the
+  gaps would change the number of most of the others.
+- Decision:
+  - Ids are permanent labels: a use case keeps its id, and a removed id is never given to anything else.
+  - Each removed id keeps a row in the use case table of the SRS (1.3.3) with its former name and "Not used. Retired:
+    …", as removed business rules and messages already do.
+- Why: test cases (Reports 5.1 to 5.3), Jira issues, the design document, this page and code comments all cite the
+  ids. Renumbering would silently break every one of those references.
+- Code: none. Keep citing the ids as they are, and never reuse a removed id in a test name or a comment.
