@@ -138,7 +138,7 @@ export default function MealHeadcountPage() {
     try {
       const raw = getAuthUser();
       const roles: string[] = raw ? (JSON.parse(raw)?.roles ?? []) : [];
-      return roles.includes('ServiceStaff') && !roles.includes('OfficeStaff') && !roles.includes('SchoolBoard');
+      return (roles.includes('ServiceStaff') || roles.includes('OfficeStaff')) && !roles.includes('SchoolBoard');
     } catch {
       return false;
     }
@@ -941,7 +941,7 @@ export default function MealHeadcountPage() {
         </div>
       )}
 
-      {/* TAB NAVIGATION PILLS - Clean, Sleek, Unified (hidden for ServiceStaff who already have sidebar sub-tabs) */}
+      {/* TAB NAVIGATION PILLS - Clean, Sleek, Unified (hidden for ServiceStaff and OfficeStaff who already have sidebar sub-tabs) */}
       {!hideTabBar && (
         <div style={{ marginBottom: 24 }}>
           <div
