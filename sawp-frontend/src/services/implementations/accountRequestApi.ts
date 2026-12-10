@@ -2,23 +2,20 @@ import { apiClient } from '../apiClient';
 import { unwrap } from '../../utils/apiError';
 import type { ApiResponse, PaginatedResult } from '../../types/common.types';
 import type {
-  AccountRequestDecisionDto,
-  AccountRequestDecisionResultDto,
-  AccountRequestDto,
-  AccountRequestItemDto,
   AccountRequestRowCheckDto,
+  CreateParentAccountsDto,
+  CreateParentAccountsResultDto,
   EmailChangeRequestDto,
   GuardianWithAccountDto,
   GuardianWithoutAccountDto,
-  SaveAccountRequestDto,
-  SaveAccountRequestResultDto,
+  ParentAccountRowDto,
 } from '../../types/accountRequest.types';
 
-/** UC-67 (Office Staff) and UC-68 (System Administrator). Errors are thrown with the API's message (asApiError). */
+/**
+ * UC-67 Create Parent Accounts (Office Staff) and the read-only list of created accounts (System Administrator), plus
+ * the Parent email change requests. Errors are thrown with the API's message (asApiError).
+ */
 export const accountRequestApi = {
-  guardiansWithoutAccount: (search?: string): Promise<ApiResponse<GuardianWithoutAccountDto[]>> =>
-    unwrap(apiClient.get('/account-requests/guardians-without-account', { params: { search } })),
-
   guardiansWithoutAccountPaged: (search?: string, pageIndex = 1, pageSize = 25): Promise<ApiResponse<PaginatedResult<GuardianWithoutAccountDto>>> =>
     unwrap(apiClient.get('/account-requests/guardians-without-account/paged', {
       params: { ...(search ? { search } : {}), pageIndex, pageSize },
@@ -27,43 +24,17 @@ export const accountRequestApi = {
   checkRows: (guardianIds: number[]): Promise<ApiResponse<AccountRequestRowCheckDto[]>> =>
     unwrap(apiClient.post('/account-requests/check', { guardianIds })),
 
-  create: (payload: SaveAccountRequestDto): Promise<ApiResponse<SaveAccountRequestResultDto>> =>
+  createAccounts: (payload: CreateParentAccountsDto): Promise<ApiResponse<CreateParentAccountsResultDto>> =>
     unwrap(apiClient.post('/account-requests', payload)),
 
-  updateDraft: (id: number, payload: SaveAccountRequestDto): Promise<ApiResponse<SaveAccountRequestResultDto>> =>
-    unwrap(apiClient.put(`/account-requests/${id}`, payload)),
-
-  mine: (): Promise<ApiResponse<AccountRequestDto[]>> => unwrap(apiClient.get('/account-requests/mine')),
-
-  minePaged: (pageIndex = 1, pageSize = 15): Promise<ApiResponse<PaginatedResult<AccountRequestDto>>> =>
-    unwrap(apiClient.get('/account-requests/mine/paged', { params: { pageIndex, pageSize } })),
-
-  get: (id: number): Promise<ApiResponse<AccountRequestDto>> => unwrap(apiClient.get(`/account-requests/${id}`)),
-
-  resubmit: (id: number, itemIds: number[]): Promise<ApiResponse<SaveAccountRequestResultDto>> =>
-    unwrap(apiClient.post(`/account-requests/${id}/resubmit`, { itemIds })),
-
-  closeRows: (id: number, itemIds: number[], note: string): Promise<ApiResponse<AccountRequestDto>> =>
-    unwrap(apiClient.post(`/account-requests/${id}/close-rows`, { itemIds, note })),
-
-  resendActivation: (itemId: number, email?: string): Promise<ApiResponse<AccountRequestItemDto>> =>
-    unwrap(apiClient.post(`/account-requests/items/${itemId}/resend-activation`, { email })),
-
-  review: (status?: string): Promise<ApiResponse<AccountRequestDto[]>> =>
-    unwrap(apiClient.get('/account-requests/review', { params: { status } })),
-
-  reviewPaged: (status?: string, search?: string, pageIndex = 1, pageSize = 15): Promise<ApiResponse<PaginatedResult<AccountRequestDto>>> =>
-    unwrap(apiClient.get('/account-requests/review/paged', {
-      params: {
-        ...(status ? { status } : {}),
-        ...(search ? { search } : {}),
-        pageIndex,
-        pageSize,
-      },
+  /** Office Staff get the rows they created; the System Administrator gets every row. */
+  createdPaged: (search?: string, pageIndex = 1, pageSize = 20): Promise<ApiResponse<PaginatedResult<ParentAccountRowDto>>> =>
+    unwrap(apiClient.get('/account-requests/created/paged', {
+      params: { ...(search ? { search } : {}), pageIndex, pageSize },
     })),
 
-  decide: (id: number, decision: AccountRequestDecisionDto): Promise<ApiResponse<AccountRequestDecisionResultDto>> =>
-    unwrap(apiClient.post(`/account-requests/${id}/decisions`, decision)),
+  resendActivation: (itemId: number, email?: string): Promise<ApiResponse<ParentAccountRowDto>> =>
+    unwrap(apiClient.post(`/account-requests/items/${itemId}/resend-activation`, { email })),
 
   guardiansWithAccountPaged: (search?: string, pageIndex = 1, pageSize = 25): Promise<ApiResponse<PaginatedResult<GuardianWithAccountDto>>> =>
     unwrap(apiClient.get('/account-requests/guardians-with-account/paged', {

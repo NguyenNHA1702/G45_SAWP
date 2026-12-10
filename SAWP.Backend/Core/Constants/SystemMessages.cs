@@ -1,7 +1,7 @@
 namespace Core.Constants;
 
 /// <summary>
-/// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319).
+/// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, and MSG325).
 /// </summary>
 public static class SystemMessages
 {
@@ -241,13 +241,11 @@ public static class SystemMessages
     public static readonly SystemMessage MSG59 = new("MSG59", "Toast (Error)", "Activation or recovery email could not be sent", "Không thể gửi email lúc này. Vui lòng thử lại sau.");
     public static readonly SystemMessage MSG59_EmailUnavailable = MSG59;
 
-    /// <summary>[Toast (Success)] Account request submitted: Đã gửi yêu cầu tạo tài khoản đến quản trị viên.</summary>
-    public static readonly SystemMessage MSG60 = new("MSG60", "Toast (Success)", "Account request submitted", "Đã gửi yêu cầu tạo tài khoản đến quản trị viên.");
-    public static readonly SystemMessage MSG60_AccountRequestSubmitted = MSG60;
+    /// <summary>[Toast (Success)] Parent accounts created: Đã tạo {số lượng} tài khoản phụ huynh; liên kết kích hoạt đã được gửi qua email.</summary>
+    public static readonly SystemMessage MSG60 = new("MSG60", "Toast (Success)", "Parent accounts created", "Đã tạo {số lượng} tài khoản phụ huynh; liên kết kích hoạt đã được gửi qua email.");
+    public static readonly SystemMessage MSG60_ParentAccountsCreated = MSG60;
 
-    /// <summary>[Toast (Success)] Account request reviewed: Đã xử lý yêu cầu tạo tài khoản.</summary>
-    public static readonly SystemMessage MSG61 = new("MSG61", "Toast (Success)", "Account request reviewed", "Đã xử lý yêu cầu tạo tài khoản.");
-    public static readonly SystemMessage MSG61_AccountRequestReviewed = MSG61;
+    // MSG61 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
 
     /// <summary>[Toast / Summary (Error)] School year not in Draft: Chỉ có thể nhập dữ liệu xếp lớp cho năm học ở trạng thái Bản nháp.</summary>
     public static readonly SystemMessage MSG62 = new("MSG62", "Toast / Summary (Error)", "School year not in Draft", "Chỉ có thể nhập dữ liệu xếp lớp cho năm học ở trạng thái Bản nháp.");
@@ -432,26 +430,21 @@ public static class SystemMessages
     /// <summary>[Inline / Toast (Error)] Guardian email invalid: Email người giám hộ không hợp lệ.</summary>
     public static readonly SystemMessage MSG123 = new("MSG123", "Inline / Toast (Error)", "Guardian email invalid", "Email người giám hộ không hợp lệ.");
 
-    /// <summary>[Notification (In-app)] New account request sent to the reviewer: Tiêu đề: Yêu cầu cấp tài khoản phụ huynh mới / Nội dung: {người gửi} đã gửi yêu cầu "{tiêu đề}" ({số lượng} người giám hộ).</summary>
-    public static readonly SystemMessage MSG125 = new("MSG125", "Notification (In-app)", "New account request sent to the reviewer", "Tiêu đề: Yêu cầu cấp tài khoản phụ huynh mới / Nội dung: {người gửi} đã gửi yêu cầu \"{tiêu đề}\" ({số lượng} người giám hộ).");
+    // MSG125 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
 
-    /// <summary>[Inline / Toast (Error)] Close rows: closing note missing: Vui lòng nhập ghi chú khi đóng dòng.</summary>
-    public static readonly SystemMessage MSG126 = new("MSG126", "Inline / Toast (Error)", "Close rows: closing note missing", "Vui lòng nhập ghi chú khi đóng dòng.");
+    // MSG126 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
 
     /// <summary>[Toast (Error)] Resend activation: account is not pending activation: Chỉ gửi lại liên kết cho tài khoản đang chờ kích hoạt.</summary>
     public static readonly SystemMessage MSG127 = new("MSG127", "Toast (Error)", "Resend activation: account is not pending activation", "Chỉ gửi lại liên kết cho tài khoản đang chờ kích hoạt.");
 
-    /// <summary>[Inline / Toast (Error)] Account request: only drafts can be edited: Chỉ sửa được yêu cầu đang ở trạng thái nháp.</summary>
-    public static readonly SystemMessage MSG128 = new("MSG128", "Inline / Toast (Error)", "Account request: only drafts can be edited", "Chỉ sửa được yêu cầu đang ở trạng thái nháp.");
+    // MSG128 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
 
-    /// <summary>[Inline / Toast (Error)] Account request: title missing or too long: Tiêu đề yêu cầu là bắt buộc (tối đa 200 ký tự).</summary>
-    public static readonly SystemMessage MSG129 = new("MSG129", "Inline / Toast (Error)", "Account request: title missing or too long", "Tiêu đề yêu cầu là bắt buộc (tối đa 200 ký tự).");
+    // MSG129 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
 
-    /// <summary>[Inline / Toast (Error)] Account request: reason not selected: Vui lòng chọn lý do của yêu cầu.</summary>
-    public static readonly SystemMessage MSG130 = new("MSG130", "Inline / Toast (Error)", "Account request: reason not selected", "Vui lòng chọn lý do của yêu cầu.");
+    // MSG130 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
 
-    /// <summary>[Inline / Toast (Error)] Account request has no guardian: Yêu cầu cần ít nhất một người giám hộ.</summary>
-    public static readonly SystemMessage MSG131 = new("MSG131", "Inline / Toast (Error)", "Account request has no guardian", "Yêu cầu cần ít nhất một người giám hộ.");
+    /// <summary>[Inline / Toast (Error)] No guardian selected: Vui lòng chọn ít nhất một người giám hộ.</summary>
+    public static readonly SystemMessage MSG131 = new("MSG131", "Inline / Toast (Error)", "No guardian selected", "Vui lòng chọn ít nhất một người giám hộ.");
 
     /// <summary>[Toast (Error)] Guardian already has an account: Người giám hộ đã có tài khoản.</summary>
     public static readonly SystemMessage MSG132 = new("MSG132", "Toast (Error)", "Guardian already has an account", "Người giám hộ đã có tài khoản.");
@@ -468,14 +461,13 @@ public static class SystemMessages
     /// <summary>[Toast (Error)] Guardian email already used by another account: Email đã được dùng cho một tài khoản khác.</summary>
     public static readonly SystemMessage MSG136 = new("MSG136", "Toast (Error)", "Guardian email already used by another account", "Email đã được dùng cho một tài khoản khác.");
 
-    /// <summary>[Toast (Error)] Guardian is already in an unprocessed request: Người giám hộ đang nằm trong một yêu cầu chưa xử lý xong.</summary>
-    public static readonly SystemMessage MSG137 = new("MSG137", "Toast (Error)", "Guardian is already in an unprocessed request", "Người giám hộ đang nằm trong một yêu cầu chưa xử lý xong.");
+    // MSG137 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
 
-    /// <summary>[Toast (Error)] Same email appears twice in one request: Email này xuất hiện hai lần trong yêu cầu.</summary>
-    public static readonly SystemMessage MSG138 = new("MSG138", "Toast (Error)", "Same email appears twice in one request", "Email này xuất hiện hai lần trong yêu cầu.");
+    /// <summary>[Toast (Error)] Same email selected twice: Email này xuất hiện hai lần trong danh sách đã chọn.</summary>
+    public static readonly SystemMessage MSG138 = new("MSG138", "Toast (Error)", "Same email selected twice", "Email này xuất hiện hai lần trong danh sách đã chọn.");
 
-    /// <summary>[Toast (Error)] Row excluded from request because of a validation error: {họ tên}: {lý do} – không đưa vào yêu cầu.</summary>
-    public static readonly SystemMessage MSG139 = new("MSG139", "Toast (Error)", "Row excluded from request because of a validation error", "{họ tên}: {lý do} – không đưa vào yêu cầu.");
+    /// <summary>[Toast (Error)] Row not created because of a check: {họ tên}: {lý do} – không tạo tài khoản.</summary>
+    public static readonly SystemMessage MSG139 = new("MSG139", "Toast (Error)", "Row not created because of a check", "{họ tên}: {lý do} – không tạo tài khoản.");
 
     /// <summary>[Inline / Toast (Error)] Calendar day invalid: Ngày cấu hình lịch học không hợp lệ.</summary>
     public static readonly SystemMessage MSG140 = new("MSG140", "Inline / Toast (Error)", "Calendar day invalid", "Ngày cấu hình lịch học không hợp lệ.");
@@ -915,17 +907,13 @@ public static class SystemMessages
     /// <summary>[Toast (Error)] Admin password reset does not meet password policy: Mật khẩu mới chưa đáp ứng yêu cầu bảo mật (tối thiểu 8 ký tự, gồm hoa, thường, số, ký tự đặc biệt).</summary>
     public static readonly SystemMessage MSG286 = new("MSG286", "Toast (Error)", "Admin password reset does not meet password policy", "Mật khẩu mới chưa đáp ứng yêu cầu bảo mật (tối thiểu 8 ký tự, gồm hoa, thường, số, ký tự đặc biệt).");
 
-    /// <summary>[Notification (In-app)] Account request has been processed: Tiêu đề: Yêu cầu cấp tài khoản đã được xử lý / Nội dung: Yêu cầu "{tiêu đề}": {số lượng} tài khoản đã tạo, {số lượng} bị từ chối, {số lượng} lỗi.</summary>
-    public static readonly SystemMessage MSG287 = new("MSG287", "Notification (In-app)", "Account request has been processed", "Tiêu đề: Yêu cầu cấp tài khoản đã được xử lý / Nội dung: Yêu cầu \"{tiêu đề}\": {số lượng} tài khoản đã tạo, {số lượng} bị từ chối, {số lượng} lỗi.");
+    // MSG287 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
 
-    /// <summary>[Inline / Toast (Error)] Account request review: no row selected: Vui lòng chọn các dòng cần duyệt hoặc từ chối.</summary>
-    public static readonly SystemMessage MSG288 = new("MSG288", "Inline / Toast (Error)", "Account request review: no row selected", "Vui lòng chọn các dòng cần duyệt hoặc từ chối.");
+    // MSG288 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
 
-    /// <summary>[Inline / Toast (Error)] Account request rejection: reason missing: Vui lòng nhập lý do từ chối.</summary>
-    public static readonly SystemMessage MSG289 = new("MSG289", "Inline / Toast (Error)", "Account request rejection: reason missing", "Vui lòng nhập lý do từ chối.");
+    // MSG289 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
 
-    /// <summary>[Toast (Error)] Row could not be approved: {họ tên}: {lý do} – chưa được duyệt.</summary>
-    public static readonly SystemMessage MSG290 = new("MSG290", "Toast (Error)", "Row could not be approved", "{họ tên}: {lý do} – chưa được duyệt.");
+    // MSG290 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
 
     /// <summary>[Toast (Error)] Account could not be created for a row: Không tạo được tài khoản (có thể email vừa được dùng cho tài khoản khác).</summary>
     public static readonly SystemMessage MSG291 = new("MSG291", "Toast (Error)", "Account could not be created for a row", "Không tạo được tài khoản (có thể email vừa được dùng cho tài khoản khác).");
@@ -1015,6 +1003,9 @@ public static class SystemMessages
     public static readonly SystemMessage MSG319 = new("MSG319", "Toast (Success)", "Contact note marked superseded", "Đã đánh dấu ghi chú liên hệ không còn hiệu lực.");
     public static readonly SystemMessage MSG319_ContactNoteSuperseded = MSG319;
 
+    /// <summary>[Confirmation Dialog] Confirm creating Parent accounts: Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.</summary>
+    public static readonly SystemMessage MSG325 = new("MSG325", "Confirmation Dialog", "Confirm creating Parent accounts", "Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.");
+
     /// <summary>Map of all system messages by code</summary>
     public static readonly IReadOnlyDictionary<string, SystemMessage> All = new Dictionary<string, SystemMessage>(System.StringComparer.OrdinalIgnoreCase)
     {
@@ -1078,7 +1069,6 @@ public static class SystemMessages
         { "MSG58", MSG58 },
         { "MSG59", MSG59 },
         { "MSG60", MSG60 },
-        { "MSG61", MSG61 },
         { "MSG62", MSG62 },
         { "MSG63", MSG63 },
         { "MSG64", MSG64 },
@@ -1137,19 +1127,13 @@ public static class SystemMessages
         { "MSG121", MSG121 },
         { "MSG122", MSG122 },
         { "MSG123", MSG123 },
-        { "MSG125", MSG125 },
-        { "MSG126", MSG126 },
         { "MSG127", MSG127 },
-        { "MSG128", MSG128 },
-        { "MSG129", MSG129 },
-        { "MSG130", MSG130 },
         { "MSG131", MSG131 },
         { "MSG132", MSG132 },
         { "MSG133", MSG133 },
         { "MSG134", MSG134 },
         { "MSG135", MSG135 },
         { "MSG136", MSG136 },
-        { "MSG137", MSG137 },
         { "MSG138", MSG138 },
         { "MSG139", MSG139 },
         { "MSG140", MSG140 },
@@ -1297,10 +1281,6 @@ public static class SystemMessages
         { "MSG284", MSG284 },
         { "MSG285", MSG285 },
         { "MSG286", MSG286 },
-        { "MSG287", MSG287 },
-        { "MSG288", MSG288 },
-        { "MSG289", MSG289 },
-        { "MSG290", MSG290 },
         { "MSG291", MSG291 },
         { "MSG292", MSG292 },
         { "MSG293", MSG293 },
@@ -1330,6 +1310,7 @@ public static class SystemMessages
         { "MSG317", MSG317 },
         { "MSG318", MSG318 },
         { "MSG319", MSG319 },
+        { "MSG325", MSG325 },
     };
 
     /// <summary>Lookup a message by code (e.g. MSG01)</summary>

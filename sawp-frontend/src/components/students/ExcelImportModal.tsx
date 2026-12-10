@@ -633,12 +633,12 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
             {mode !== 'Update' && (
             <p style={{ margin: 0, fontSize: 'var(--type-helper)' }}>
               Không tạo tài khoản người dùng nào. {importResult.guardiansEligibleForAccountIds.length} phụ huynh có email và chưa có
-              tài khoản, có thể được yêu cầu cấp tài khoản.
+              tài khoản, Giáo vụ có thể tạo tài khoản phụ huynh cho họ.
             </p>
             )}
             {importResult.guardiansEligibleForAccountIds.length > 0 && (
               <div>
-                {/* UC-09 A5: open an account request pre-filled with these guardians, linked to this import */}
+                {/* UC-09 A4: open Create Parent Accounts (UC-67) with these guardians, linked to this import */}
                 <button
                   id="btn-request-accounts"
                   type="button"
@@ -650,7 +650,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                     navigate(`/office/account-requests?guardianIds=${ids}&source=Import&ref=${ref}`);
                   }}
                 >
-                  Yêu cầu cấp tài khoản
+                  Tạo tài khoản phụ huynh
                 </button>
               </div>
             )}

@@ -691,7 +691,7 @@ export default function UsersManagementPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {editingRolesUser.roles.includes(UserRole.Parent) ? (
                 <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-                  Tài khoản Phụ huynh được tạo và quản lý qua luồng Yêu cầu cấp tài khoản, không thể chuyển sang vai trò khác.
+                  Tài khoản Phụ huynh do Giáo vụ tạo từ hồ sơ người giám hộ, không thể chuyển sang vai trò khác.
                 </p>
               ) : (
                 roles

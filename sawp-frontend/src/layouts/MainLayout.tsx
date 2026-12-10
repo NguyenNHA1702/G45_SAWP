@@ -119,7 +119,7 @@ const NAV_ITEMS: NavItem[] = [
       },
       {
         id: 'office-account-requests',
-        label: 'Yêu cầu cấp tài khoản',
+        label: 'Tài khoản phụ huynh',
         path: '/office/account-requests',
         icon: UserPlus,
       },
@@ -329,7 +329,7 @@ const NAV_ITEMS: NavItem[] = [
       },
       {
         id: 'admin-account-requests',
-        label: 'Duyệt yêu cầu cấp tài khoản',
+        label: 'Tài khoản phụ huynh',
         path: '/admin/account-requests',
         icon: UserPlus,
       },
@@ -559,7 +559,7 @@ export function MainLayout() {
       return [
         ...base,
         { id: 'm-users', label: 'Tài khoản', path: '/admin/users', icon: UserCog },
-        { id: 'm-acc-req', label: 'Cấp TK', path: '/admin/account-requests', icon: UserPlus },
+        { id: 'm-acc-req', label: 'TK phụ huynh', path: '/admin/account-requests', icon: UserPlus },
         { id: 'm-config', label: 'Cấu hình', path: '/admin/config', icon: Settings },
       ];
     }

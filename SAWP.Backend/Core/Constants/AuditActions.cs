@@ -52,11 +52,8 @@ public static class AuditActions
     public const string StudentGuardianUpdate = "STUDENT_GUARDIAN_UPDATE";
     public const string StudentGuardianUnlink = "STUDENT_GUARDIAN_UNLINK";
     public const string GuardianContactUpdate = "GUARDIAN_CONTACT_UPDATE";
-    public const string AccountRequestSaveDraft = "ACCOUNT_REQUEST_SAVE_DRAFT";
-    public const string AccountRequestSubmit = "ACCOUNT_REQUEST_SUBMIT";
-    public const string AccountRequestDecide = "ACCOUNT_REQUEST_DECIDE";
-    public const string AccountRequestCloseRows = "ACCOUNT_REQUEST_CLOSE_ROWS";
-    public const string AccountRequestResubmit = "ACCOUNT_REQUEST_RESUBMIT";
+    // UC-67 (OVR-25): Office Staff create a Parent account from a guardian record, one entry per account
+    public const string ParentAccountCreate = "PARENT_ACCOUNT_CREATE";
     public const string AccountRequestResendActivation = "ACCOUNT_REQUEST_RESEND_ACTIVATION";
 
     // Attendance
