@@ -45,6 +45,31 @@ Rules for code changes:
 | [OVR-29](#ovr-29) | No reference data or notification template use cases | 09/12/2026 | Unused Admin tabs to remove |
 | [OVR-30](#ovr-30) | Office Staff may delete a student created by mistake, only while it has no history | 09/12/2026 | Not built |
 | [OVR-31](#ovr-31) | No room field on a class | 09/12/2026 | Field to remove |
+| [OVR-32](#ovr-32) | Attendance as the team built it: the Teacher re-saves the same day; Office Staff unlock a past day | 09/12/2026 | Built |
+| [OVR-33](#ovr-33) | Failed sign-ins are limited per email address; link requests are also limited per client | 09/12/2026 | Not built |
+| [OVR-34](#ovr-34) | Sign-ins and refused account actions are written to the audit log | 09/12/2026 | Built |
+| [OVR-35](#ovr-35) | The School Board reads the staff list | 09/12/2026 | Built |
+| [OVR-36](#ovr-36) | Feature group 3 is called "School Year & Class Management" | 09/12/2026 | Documents only |
+| [OVR-37](#ovr-37) | No maximum number of guardians per student; SAWP records no custody decision | 09/12/2026 | Not built (the app still allows one guardian) |
+| [OVR-38](#ovr-38) | A change of homeroom Teacher takes effect at once; no dated assignments | 09/12/2026 | Built |
+| [OVR-39](#ovr-39) | Student import in two dialogs: new students, and updates of students with their primary guardian | 09/12/2026 | Partly built |
+| [OVR-40](#ovr-40) | No temporary passwords; Reset User Password (UC-60) is removed | 09/12/2026 | Administrator reset to remove |
+| [OVR-41](#ovr-41) | No boarding incident records | 09/12/2026 | Unused table to drop |
+| [OVR-42](#ovr-42) | Contact book: an acknowledged weekly evaluation is final; the homeroom Teacher can remove comments | 09/12/2026 | Not built (comment removal) |
+| [OVR-43](#ovr-43) | Weekly evaluations: finalize, end-of-week lock and unlock, as built | 09/12/2026 | Built |
+| [OVR-44](#ovr-44) | Office Staff and the School Board read the contact book of every class | 09/12/2026 | Not built |
+| [OVR-45](#ovr-45) | Only Service Staff restore a cancelled meal | 10/12/2026 | Partly built (server roles to narrow) |
+| [OVR-46](#ovr-46) | Sign-in: the account's state is shown only after the correct password | 10/12/2026 | Built |
+| [OVR-47](#ovr-47) | The role is called "Parent"; "guardian record" is the contact record | 10/12/2026 | Documents only |
+| [OVR-48](#ovr-48) | Student profile: one shared detail view for every role | 10/12/2026 | Built |
+| [OVR-49](#ovr-49) | The requirements decide which actions are audit logged; a missing entry is a code gap | 10/12/2026 | Partly built |
+| [OVR-50](#ovr-50) | One role per account; the role changes only before the account is first activated | 10/12/2026 | Partly built |
+| [OVR-51](#ovr-51) | A whole-school notice goes to the five school roles, never to the sender | 10/12/2026 | Not built |
+| [OVR-52](#ovr-52) | Student update import: three warnings | 10/12/2026 | Not built |
+| [OVR-53](#ovr-53) | Class import: Vietnamese sheet names, values checked as typed, age warnings | 10/12/2026 | Not built |
+| [OVR-54](#ovr-54) | Staff import: email rules and no invented default values | 10/12/2026 | Not built |
+| [OVR-55](#ovr-55) | The "other request" is a fourth parent request type | 10/12/2026 | Built (one text fix) |
+| [OVR-56](#ovr-56) | Class import: one mode, the file replaces the Draft school year | 10/12/2026 | Not built (Merge to remove) |
 
 ---
 
@@ -550,3 +575,484 @@ student already has).
 - Why: the values are invented by the code ("Phòng 10D"), nothing uses them except one Office Staff card, and a field
   nobody keeps becomes wrong data.
 - Code: remove `RoomNumber`, its edit dialog and the card line.
+
+## OVR-32
+
+**Attendance works as the team built it: the Teacher can save a sheet again on the same day, and Office Staff can
+unlock the sheet of a past day** (decided 09/12/2026).
+
+- Context: the SRS locked an attendance sheet for the Teacher as soon as it was submitted, and Office Staff corrected
+  records one at a time. The app (commits `59c3e75`, 28/11, and `29c4c96`, 29/11) does something else: the Teacher can
+  save the sheet again until the end of the day, and Office Staff can unlock the sheet of a past day.
+- Decision:
+  - On the same school day, the homeroom Teacher may save a submitted sheet again as often as needed, with no reason.
+  - After that day the sheet is locked for the Teacher. The Teacher can send a re-attendance request with a reason of
+    at least 5 characters.
+  - Office Staff can unlock the whole sheet of any past school day, on a request or on their own, with an optional
+    note. They can also reject a pending request.
+  - The Teacher saves the unlocked sheet once. That save, or Office Staff locking the sheet again, ends the unlock.
+  - A request is Pending, Unlocked, Completed or Rejected. The notifications are MSG329 (unlocked), MSG330 (rejected)
+    and MSG331 (completed).
+  - Office Staff still correct a single record with a reason of 5 to 500 characters (UC-22, BR-22).
+- Why: this is the design of the team member who owns the attendance code, the demo uses it, and it lets a Teacher
+  fix a mistake the same day without asking anyone.
+- Known conflict, not yet decided: saving an unlocked sheet asks for no reason per record. It also does not apply the
+  rule of OVR-20 (a past unexcused absence may become excused only when a contact note exists). To keep OVR-20, the
+  unlocked save would need the same past-day checks as a correction.
+- Code: built. Do not rework it; ask before changing the unlock flow.
+
+## OVR-33
+
+**Failed sign-ins are limited per email address, and requests for emailed links are also limited per client**
+(decided 09/12/2026).
+
+- Context: nothing limited failed sign-ins, so anyone could keep guessing passwords for an email address (Jira
+  SSAWP-179, SSAWP-346). Requests for password links were limited per email address only, so one client could ask
+  for links for many addresses.
+- Decision:
+  - After 5 failed sign-ins for one email address within 15 minutes, every sign-in with that address is refused for
+    15 minutes, even with the correct password, with message MSG332 (new in the next SRS version: "Bạn đã đăng nhập
+    sai quá nhiều lần. Vui lòng thử lại sau {số phút} phút.").
+  - An email address that belongs to no account is counted the same way, so the answer never shows whether an account
+    exists.
+  - A successful sign-in clears the count. The number of failures and the waiting time are settings.
+  - Password and activation link requests are also limited per client, by default 10 requests in 15 minutes from one
+    network address (MSG58).
+  - New business rule BR-82; BR-04 gains the per-client limit.
+- Why: a limit stops password guessing. Counting per typed address, whether or not an account has it, gives no hint
+  about which accounts exist. The wait is short, so someone who locks out another user on purpose cannot do it for
+  long.
+- Code: not built (SSAWP-179, SSAWP-346).
+
+## OVR-34
+
+**Sign-ins and refused account actions are written to the audit log** (decided 09/12/2026).
+
+- Context: the app has written these entries since 08/12/2026 (SSAWP-339), but BR-49 listed only roles, permissions,
+  profile links and settings.
+- Decision: BR-49 also requires audit entries for successful sign-ins, refused sign-ins, refused changes of one's own
+  password, password link requests and refused links, each with its reason. An entry never holds a typed password or
+  a link. It holds the email typed at a refused sign-in only when that text is a valid email address. The audit log
+  shows the actor of an entry written before anyone signed in as "Người dùng chưa đăng nhập".
+- Why: these are the security events an investigation needs, and the requirements must ask for what the app records.
+- Open, not decided: Office Staff and the School Board read the audit log, so they see the emails typed at refused
+  sign-ins (Jira SSAWP-537).
+- Code: built.
+
+## OVR-35
+
+**The School Board reads the staff list** (decided 09/12/2026).
+
+- Context: the app gives the School Board a read-only staff list ("Danh sách nhân sự", `/staff`); the SRS gave the
+  staff list to the System Administrator only.
+- Decision: the School Board reads the staff list: staff code, name, role, position, department, homeroom class,
+  contact details and account status. It cannot import, create, enable or change accounts (UC-53 A7).
+- Why: the Board manages the school's staff and needs to know who works there and how to reach them. Reading changes
+  nothing, so least privilege still holds.
+- Code: built.
+
+## OVR-36
+
+**Feature group 3 is called "School Year & Class Management"** (decided 09/12/2026).
+
+- Context: the group was "School Year, Class & Schedule Management", but its schedule use cases were removed by
+  OVR-28.
+- Decision: the new name is used in the SRS headings, the use case list and the use case diagrams.
+- Why: a group named after a function SAWP no longer has would mislead readers.
+- Code: none. Use the new name in documents.
+
+## OVR-37
+
+**There is no maximum number of guardians per student, and SAWP records no custody decision** (decided 09/12/2026).
+
+- Context: BR-12 allows several guardians per student, but nothing said whether there is a limit or what happens when
+  a student's parents live apart.
+- Decision: SAWP sets no maximum number of guardians per student. When parents live apart, the school decides from its
+  own records which guardian manages the student in the app (OVR-12, BR-76). The other guardians stay contacts of the
+  school and do not see the student's data. SAWP stores no custody information.
+- Why: a fixed maximum would turn away real families. Custody is decided outside the school, and the single managing
+  account (OVR-12) already lets the school follow that decision.
+- Code: not built. `StudentService` still refuses a second guardian with "Mỗi học sinh chỉ được liên kết tối đa 1
+  người giám hộ." This limit must go, together with the rest of OVR-12: a calling order for each guardian, and one
+  guardian marked as managing the student in the app.
+
+## OVR-38
+
+**A change of homeroom Teacher takes effect at once; there are no dated homeroom assignments** (decided 09/12/2026).
+
+- Context: the SRS had Office Staff choose a teacher and an effective date, and kept every assignment with its dates
+  in a HomeroomAssignment table. The app has one homeroom teacher field on the class, changes it at once, and writes
+  the previous and the new teacher to the audit log.
+- Decision:
+  - A class has at most one homeroom Teacher at a time, and a Teacher is homeroom Teacher of at most one class per
+    school year (BR-16).
+  - A change takes effect immediately. The previous Teacher loses homeroom access to the class, and the new Teacher
+    gets it, the class's earlier records included.
+  - The audit log is the record of who was homeroom Teacher when. Each record keeps its own author (who took the
+    attendance, wrote the evaluation, decided the leave request).
+- Why: homeroom teachers change rarely, for example for sick or maternity leave. The audit log answers who taught the
+  class on a given date. Dated assignments would need a history table, a date field and date-aware access checks, for
+  little use.
+- Code: built. Do not add effective dates or a homeroom history table.
+
+## OVR-39
+
+**The student Excel import has two dialogs: one for new students, and one that updates existing students and their
+primary guardian** (decided 09/12/2026; follows OVR-13).
+
+- Context: there is one import dialog with a choice of mode (OVR-13) and one template. The template marks the guardian
+  columns as required, but the update mode ignores them. A wrong guardian phone number or email could therefore only be
+  fixed one student at a time.
+- Decision:
+  - Two buttons on Student Records, "Nhập học sinh mới" and "Cập nhật học sinh". Each dialog has its own template,
+    checks, preview and result, and there is no mode choice.
+  - Both follow the rules of every import: header check, all or nothing (BR-77), warnings acknowledged before
+    confirming, refused rows downloadable with a result column, and audit entries.
+  - **Import new students:** as today's new-only mode. Students are imported with their primary guardian (OVR-15).
+  - **Update students:** the template has the same columns, but only "Mã học sinh" is required, and an empty cell means
+    "no change". Office Staff can correct the file they imported and upload it again.
+  - A row changes the student's name, date of birth, gender and address, and the student's **primary guardian**
+    (calling order 1): name, relationship, phone, email, and the guardian's address from the same address column.
+  - The student code and the status never change.
+  - A row is refused when it would:
+    - change the email of a guardian who has a Parent account (the school does that in the guardian form, BR-69);
+    - use an email that belongs to another guardian record or to an enabled staff account (BR-68);
+    - change a guardian record shared with a sibling differently from another row.
+  - The update never adds, removes or replaces a guardian and never changes which guardian manages the student.
+  - The preview shows each change as old value → new value, and says when a guardian record is shared with other
+    students.
+  - Other contacts (calling order 2 and later) are added and corrected one at a time in the student's guardian section.
+- Why: each dialog has one job, so its template says exactly what it does. Most guardian data enters SAWP through the
+  new-students import, so the update must be able to correct it, especially a wrong email, which blocks the family's
+  Parent account.
+- Code: partly built. The update mode changes the four student fields and ignores the guardian columns. There is still
+  one dialog with a mode choice and one template. Suggested order: guardian correction in the update import, with
+  tests; then separate templates; then the two dialogs. OVR-52 adds three warnings to the update dialog.
+
+## OVR-40
+
+**There are no temporary passwords, and Reset User Password (UC-60) is removed** (decided 09/12/2026).
+
+- Context: OVR-03 replaced default passwords with emailed links, but UC-60 still let the System Administrator set a
+  temporary password for another user (the [MK] button in User Accounts).
+- Decision:
+  - SAWP never issues a temporary password.
+  - A user who forgot the password uses the emailed reset link (UC-66). A user who lost access to their mailbox gets a
+    new email address from the school after an identity check (BR-69), confirms it, then resets the password.
+  - The only temporary password is the one the deployment operator sets for a System Administrator account (OVR-24,
+    BR-80). It must be changed at the next sign-in, on the "Change Temporary Password" page, which stays for those
+    accounts only.
+  - MSG286 is retired.
+- Why: a password handed over by another person is the weakest point of an account's life: it can be read, reused or
+  sent to the wrong person. Every non-administrator case is already covered by emailed links. Administrators have no
+  email recovery (BR-04, BR-65), so the operator's procedure stays for them.
+- Code: remove the Administrator's [MK] reset button and its endpoint. Keep the forced change page for
+  operator-created Administrator accounts.
+
+## OVR-41
+
+**SAWP keeps no boarding incident records** (decided 09/12/2026).
+
+- Context: a daily boarding incident log (meal or nap incidents recorded by the Teacher and shown to the Parent) was
+  added on 14–15/11/2026 (migration `20261114171149_AddBoardingQuotaAndIncidents`). Its endpoints and screens were
+  removed on 22–24/11 (SSAWP-175, SSAWP-177), but the `BoardingIncidents` table stayed, unused, and was copied into the
+  SRS entity list.
+- Decision: the BoardingIncident entity is removed from the SRS (entity table, both ERDs, BR-81).
+- Why: no use case writes or reads it, and supervising meal or rest periods is outside SAWP's scope.
+- Code: the `BoardingIncidents` table and the audit action `BoardingIncidentCreate` are dead code and can be dropped in
+  a later migration. Do not build anything on them.
+
+## OVR-42
+
+**Contact book: a weekly evaluation the Parent has acknowledged is final, and the homeroom Teacher can remove
+comments** (decided 09/12/2026).
+
+- Context: BR-59 asked for "a new follow-up weekly evaluation or note" after the Parent acknowledges an evaluation,
+  while BR-61 allows one evaluation per student per week. The app refuses every change after the acknowledgement and
+  has no follow-up. On the class feed, the app lets only a comment's author delete it (commit `208f681`), while BR-58,
+  UC-61 A3 and UC-62 A1 let the homeroom Teacher remove inappropriate comments.
+- Decision:
+  - Once the Parent acknowledges a weekly evaluation, nobody changes it, and there is no follow-up evaluation or note.
+    BR-59 loses its last sentence.
+  - The homeroom Teacher can remove a Parent's comment on the class feed (BR-58 unchanged).
+- Why: one evaluation per week and a signature that means "read and agreed" leave no room for a second version, and
+  the app already works this way. A class feed shared by many families needs someone who can remove an inappropriate
+  comment, and the homeroom Teacher answers for the class.
+- Code: not built for comments. `EContactBookService` must let the homeroom Teacher of the class delete a Parent's
+  comment, not only the comment's author, and write the deletion to the audit log with the Teacher as the actor.
+
+## OVR-43
+
+**Weekly evaluations can be finalized, lock at the end of the week and can be unlocked, as the app does** (decided
+09/12/2026).
+
+- Context: the team built finalize, finalize-week and unlock on 29/11/2026 (commit `13944bc`, with unit tests), but
+  UC-63 described only the lock after the Parent's acknowledgement.
+- Decision:
+  - The homeroom Teacher can finalize ("Chốt") one weekly evaluation, or every evaluation of the class for a week
+    ("Chốt nhận xét Tuần n").
+  - An evaluation also locks by itself when its week is over.
+  - The Teacher can unlock ("Mở khóa nhận xét") a finalized or past-week evaluation to correct it, but not one the
+    Parent has acknowledged.
+  - Finalizing changes nothing for the Parent, who sees an evaluation as soon as it is saved.
+  - New messages MSG333 (one evaluation finalized), MSG334 (a week finalized) and MSG335 (unlocked) take the app's
+    texts.
+- Why: the design of the team member who owns the contact book code, with tests. The end-of-week lock stops old
+  evaluations from changing silently, and the Parent's acknowledgement still makes an evaluation final.
+- Code: built. Give the success texts their message ids (MSG333–MSG335) when the code is next touched.
+
+## OVR-44
+
+**Office Staff and the School Board read the contact book of every class** (decided 09/12/2026).
+
+- Context: the API already lets Office Staff and the School Board read class feed posts, attachments and weekly
+  evaluations, and lets Office Staff upload attachments. No screen or menu gives them access: the Class Contact Book
+  page is for Teachers only.
+- Decision:
+  - Office Staff and the School Board open the Class Contact Book of any class, read only: posts, attachments,
+    comments, and the weekly evaluations with the private note to the Parent and the Parent's acknowledgement and
+    feedback.
+  - They never post, comment, like, moderate, write, finalize, unlock or acknowledge.
+- Why: the school answers for what its teachers tell families, and Office Staff and the School Board follow up
+  complaints and oversee the classes. Reading changes nothing, so least privilege still holds.
+- Code: not built. Add a read-only Class Contact Book screen and menu entry for both roles, with a class picker. Remove
+  Office Staff from the attachment upload endpoint: only Teachers create posts, so an Office Staff upload attaches to
+  nothing.
+
+## OVR-45
+
+**Only Service Staff restore a cancelled meal** (decided 10/12/2026).
+
+- Context: the restore-meal endpoint (`LunchController`) accepts the homeroom Teacher (own class) and Office Staff
+  before the cutoff, and Service Staff at any time. No screen gives Teachers or Office Staff a restore button: the
+  button is on the kitchen pages and shown to Service Staff only, and the Teacher's Class Boarding page is read only.
+  The SRS said both "Service Staff restore" and "the Teacher restores".
+- Decision:
+  - Service Staff restore a cancelled meal (UC-34). After the cutoff they must give a reason, and every restore is
+    written to the audit log (BR-31).
+  - A locked meal day refuses a restore until Service Staff unlock it (MSG27).
+  - A meal cancelled because of attendance comes back by itself when the attendance changes back (BR-74).
+- Why: the kitchen owns the meal count. One role restoring keeps the count and its audit trail in one place, and it is
+  what the screens already do.
+- Code: the screens are right. Remove the Teacher and Office Staff roles from the restore endpoint, and the
+  Teacher-only branch in `LunchService.RestoreMealForStudentAsync`. Do not add a restore button for other roles.
+
+## OVR-46
+
+**At sign-in, the account's state is shown only after the correct password** (decided 10/12/2026).
+
+- Context: the question was whether a Disabled account should also get the general "wrong email or password" message
+  (MSG02) instead of "account not active" (MSG03).
+- Decision: keep the current behaviour.
+  - An unknown email, a wrong password, or an account that has no password yet all get MSG02.
+  - Only after the correct password does a Disabled or deactivated account get MSG03.
+- Why: only a person who already knows the password sees MSG03, so it reveals nothing to an attacker. Without it, the
+  owner of a disabled account cannot find out why sign-in fails, because password recovery is silent for disabled
+  accounts. The failed sign-in limit (OVR-33) stops guessing.
+- Code: built (`AuthService.LoginAsync`, see `docs/sign-in.md`). Do not check the account state before the password.
+
+## OVR-47
+
+**The role is called "Parent"; "guardian record" is the contact record** (decided 10/12/2026).
+
+- Context: the SRS mixed "Parent / Guardian" and "Parent" for the same role.
+- Decision: documents call the role "Parent" (Phụ huynh). A parent may be a legal guardian. "Guardian record" (Người
+  giám hộ) is the contact record of a parent or other guardian, and "Người giám hộ" stays one of the relationship types.
+  Names that are about records do not change, for example "Link or Unlink Guardian to Student" (UC-10).
+- Why: the actor list, the terms table and the app's role label already say "Parent".
+- Code: none. UI texts do not change. Use "Parent" for the role in new code comments and documents.
+
+## OVR-48
+
+**Student profile: every role uses one shared detail view** (decided 10/12/2026).
+
+- Context: the app shows every role the same component (`StudentDetailModal`). Office Staff and the School Board see it
+  as a page (`/students/:id`); the Teacher and the Parent see it as a pop-up. The SRS screen layout showed the Office
+  Staff student list for all roles.
+- Decision: the SRS shows one layout of the shared detail view. Only Office Staff act on it: they edit the record and
+  manage its guardians. The School Board, the Teacher and the Parent only read it.
+- Why: it matches the app, and one picture is enough when the view is shared.
+- Code: built. Keep one shared component; do not split it into separate role screens.
+
+## OVR-49
+
+**The requirements decide which actions are written to the audit log; a required entry the app does not write is a
+code defect** (decided 10/12/2026).
+
+- Context: about half the use cases mentioned the audit entry and half did not, while the app logged some actions the
+  use cases did not mention.
+- Decision:
+  - An action is audit logged when a business rule asks for it (BR-11, BR-16, BR-31, BR-45, BR-49, BR-62, BR-69, BR-72,
+    BR-76, BR-79, BR-80, BR-81, BR-82), or when it is a material administrative action (SRS 3.2.4). Examples are a
+    staff decision on a request and a change to school records.
+  - Each such use case now says so in its steps.
+  - The requirements are not changed to match the app: when the app does not write a required entry, the code is
+    fixed.
+- Why: the audit log must be complete where the school needs it (who changed a student's or guardian's data, who
+  decided a request), and testers need to know which actions leave a trace.
+- Code: partly built. Every required entry is written today, except:
+  - A Parent's own profile change updates the guardian record (name, phone, address, occupation) without an audit entry
+    (`AuthService.UpdateProfileAsync`, BR-11). Write `GuardianContactUpdate` with the old and new values.
+  - Class assignment and the class import do not record an age warning that Office Staff acknowledged (BR-79). Check
+    first that the class assignment shows the warning at all.
+  - Nothing in the app updates or archives a school year, so neither is logged. Check what "updates and archives" in
+    UC-13 should mean.
+  - Features still to build must write their entries: deleting a student created by mistake (OVR-30), guardian
+    corrections in the update import (OVR-39), Office Staff creating Parent accounts (OVR-25), and the Teacher removing
+    a Parent's comment (OVR-42).
+  - Unused audit actions of removed features can be deleted: `LunchRegistrationWaitlist`,
+    `LunchRegistrationUpdateMealType`, `LunchMonthlyQuotaConfigure`, `LunchMonthlyQuotaClear`,
+    `StudentMealProfileUpdate` and `BoardingIncidentCreate`.
+  - Entries no rule asks for, such as sign-out, may stay.
+
+## OVR-50
+
+**An account has one role, and the role can change only before the account is first activated** (decided
+10/12/2026).
+
+- Context: BR-73 said a role may change only while the account "has no associated data", without saying what that
+  means. The app's check (`AdminService.HasAssociatedOperationalDataAsync`) refuses the change once the account has
+  been activated, or when a guardian record, a homeroom class, attendance records or a request refer to it. The role
+  editor still lets the Administrator tick several roles.
+- Decision:
+  - An account has exactly one role.
+  - The role can be changed only before the account is first activated and while no record refers to it.
+  - After that, the System Administrator disables the account and creates a new one with the new role. The new
+    account may use the same email address, because a Disabled account does not reserve its address (BR-64).
+  - A person who needs two roles has two accounts (BR-47, BR-68).
+- Why: every past record stays with the account and role that created it. The rule needs no long per-role list of
+  "associated data", and it is what the app already checks.
+- Code: partly built.
+  - Make the role editor in `UsersManagementPage.tsx` a single choice. Today it shows checkboxes (`selectedRoles`,
+    `toggleRoleInList`).
+  - Make `UpdateUserRolesAsync` accept exactly one role.
+  - List existing accounts that have several roles, and agree with the school which role each keeps.
+  - Keep `HasAssociatedOperationalDataAsync` as it is. The create form and the staff import already use one role.
+
+## OVR-51
+
+**A whole-school notice goes to the five school roles, and never to the sender** (decided 10/12/2026).
+
+- Context: the "whole school" choice in `NotificationService.BroadcastAsync` sends to every active account, including
+  the System Administrator and the sender. The "one role" choice offers only the five school roles.
+- Decision:
+  - "The whole school" means the active accounts of Parents, Teachers, Office Staff, Service Staff and the School Board.
+    The System Administrator is not a recipient.
+  - The sender never receives their own notice, whichever recipients are chosen (whole school, role, grade or class).
+- Why: the System Administrator runs the system, not the school (OVR-19). The sender already sees the notice in the
+  sent list, and the "read n/m" count should count only the people the notice was for.
+- Code: not built. Filter the roles for "All", leave out the sender in every scope, and change the option text
+  "Toàn trường (Tất cả tài khoản đang hoạt động)" so it no longer says "every account".
+
+## OVR-52
+
+**The student update import shows three warnings** (decided 10/12/2026; adds to OVR-39).
+
+- Context: the update dialog (OVR-39) can change a guardian's phone and email. Parents also correct these themselves in
+  their profile, and Office Staff correct records in the forms. An old file could silently undo those corrections.
+- Decision: three warnings, each acknowledged before confirming and never a refusal.
+  1. **Changed after the last import:** the student or the primary guardian record was changed in SAWP, by anything
+     other than an import, after it was last imported. The warning names who changed it and when (MSG336: "Hồ sơ đã
+     được {người sửa} sửa ngày {ngày}, sau lần nhập trước; tệp có thể là dữ liệu cũ."). It is read from the audit log.
+  2. **Guardian name change:** the primary guardian's name changes (MSG337: "Đổi họ tên người giám hộ chỉ để sửa lỗi
+     gõ; người giám hộ khác thì liên kết ở mục Người giám hộ."). A different person is linked, not renamed.
+  3. **Age against the class:** a changed date of birth is checked against the grade of the student's class in the
+     active school year, and in a Draft school year if any (MSG99, MSG324). A student without a class is checked
+     against the general range of 6–10 years (MSG98, BR-79).
+- Why: an old file must not undo a newer correction without anyone noticing. Fixing typos in bulk stays possible. The
+  age rule is BR-79.
+- Code: not built. Warning 1 needs an audit entry for each record an import changes, and the missing audit entry for a
+  Parent's own profile change (OVR-49). If the audit query is too slow, store a "last changed by hand" time and person
+  on Student and Guardian. Build the warning acknowledgement (one tick box per kind of warning, written to the audit
+  entry) and OVR-23's age warnings at the same time.
+
+## OVR-53
+
+**Class import: Vietnamese sheet names, values checked as typed, and age warnings** (decided 10/12/2026).
+
+- Context: the class import template uses English sheet names ("Classes", "Students"). The import changes values to
+  upper case before checking them, so "3a" is stored as "3A". Its messages name no column, and it still uses the old
+  age band as an error.
+- Decision:
+  - The sheets are "Lớp" and "Học sinh". Files with the old names are still read.
+  - Values are checked as typed (BR-77). A class name in lower case is an error that shows the expected form; it is not
+    corrected silently.
+  - Every message names its column and value, so the result file highlights the cell.
+  - A student whose age differs from the standard age of the class's grade gets a warning (MSG99 older, MSG324
+    younger, BR-79), as do a class over capacity and a class without students. All are acknowledged before confirming.
+  - The homeroom teacher code belongs to an enabled Teacher account, appears once on the sheet, and that Teacher is
+    homeroom Teacher of no other class of the year (BR-16).
+- Why: every UI text is Vietnamese, and the import rules are the same for all imports (BR-77).
+- Code: not built in `ClassImporter.cs` and `ImportClassAssignmentsModal.tsx`. Remove the `ToUpperInvariant` calls,
+  give messages a column and value, replace `ValidateAgeForGrade` with the warnings, and add the acknowledgement. Update
+  the unit tests and the class import browser spec.
+
+## OVR-54
+
+**Staff import: the email rules, and no invented default values** (decided 10/12/2026).
+
+- Context: the staff import refuses an email used by any account, Disabled ones included. It accepts an email that
+  belongs to a guardian record without a word. When optional columns are empty, it fills in the English role name as
+  the position, "Nhà trường" as the department, and a generated staff code. Its file limit is 10 MB, while the other
+  imports allow 5 MB.
+- Decision:
+  - The email must be unique among enabled accounts only (BR-64).
+  - An email that belongs to a guardian record gets a warning naming the guardian, who can then not receive a Parent
+    account with that address (MSG338: "Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận
+    được tài khoản phụ huynh với email này.", BR-68).
+  - Empty optional columns (position, department, staff code) stay empty.
+  - The file limit is 5 MB, as for the other imports.
+- Why:
+  - A Disabled account must not block re-creating a staff member (OVR-50).
+  - A staff member who is also a parent needs a second email address, and the school should know before confirming.
+  - SAWP should not invent data: an English word in a Vietnamese list, or a made-up code, looks real but is not.
+- Code: not built.
+  - `StaffImporter.CheckRowsAsync` reads every `User.Email`; check enabled accounts only, and add the guardian check.
+  - Remove the defaults.
+  - `StaffProfile.StaffCode`, `Position` and `Department` are non-null strings: make them nullable (migration), and
+    filter the unique index on `StaffCode` so that it holds only for a given code.
+  - Set `RequestSizeLimit` to 5 MB.
+  - Update the tests.
+
+## OVR-55
+
+**The "other request" is a fourth type of parent request** (decided 10/12/2026).
+
+- Context: BR-33 allowed three parent request types (leave, class transfer, school document) and required a formal
+  scope decision for any other. The app has a fourth, "Loại đơn khác" (built 25/11/2026, commits `7d42b1a`,
+  `e7e9b6f`), and the SRS already described it in UC-40 A1, UC-41, UC-42 A1, UC-38 A1 and UC-52.
+- Decision: the Other Request (đơn khác / kiến nghị) is the fourth type: a free-text request or proposal from a Parent
+  to the school about a linked child. It follows the school document request workflow (review, School Board when
+  needed, a written answer to complete it). This decision is the scope decision BR-33 asks for. Any further type needs a
+  new one.
+- Why: it is already built and described, and it reuses the document workflow with no new screen, role or data.
+  Parents need a private way to write to the school office about anything that is not a leave, a transfer or a document.
+- Code: built; do not remove the tab. One fix: `RequestWorkflowEngine.SubmitOtherRequestAsync` passes the title and
+  content through `NormalizeWhitespace`, which changes what the Parent typed. Check the lengths on the text as typed,
+  with only leading and trailing spaces ignored, and store it unchanged. Do the same for the document request's
+  purpose.
+
+## OVR-56
+
+**Class import: one mode, in which the file replaces the Draft school year's classes** (decided 10/12/2026; confirms
+the all-or-nothing rule of OVR-13 for the class import).
+
+- Context: importing into a Draft school year that already has classes offered two modes. Replace made the Draft
+  exactly the file. Merge (preselected) applied only the differences and never removed anything.
+- Decision:
+  - There is one mode, today's Replace. The file replaces the Draft's classes and class assignments.
+  - Before saving, the preview lists the differences: classes added or removed, students added, moved or left without
+    a class, and homeroom teacher changes.
+  - A class the file does not name is removed with its assignments. A student the file does not name loses their class
+    in that school year. A class row without a teacher code leaves the class without a homeroom Teacher.
+  - A class the file names that already exists keeps its capacity. Only classes that change go back to Not reviewed.
+  - Each file must list every class and student of the year. Small corrections are made on Classes & Placement
+    (UC-14, UC-16). A completely new start is done by discarding the Draft school year (UC-13 A2).
+  - All or nothing is confirmed: if any row is refused, nothing is saved.
+- Why: one rule that is easy to explain, with the file as the single source. The Draft is seen by no other role until
+  it is activated (BR-72), so replacing it breaks nothing. Keeping same-named classes, instead of deleting and
+  re-creating them, keeps the capacities and review marks that the file cannot carry.
+- Code: not built.
+  - Remove `ClassImportModes.Merge` and the mode radio buttons in `ImportClassAssignmentsModal.tsx`.
+  - Make the panel say the file replaces the Draft, with a summary of the differences.
+  - Remove or rewrite the Merge unit tests and the browser test that re-imports with "Gộp".
