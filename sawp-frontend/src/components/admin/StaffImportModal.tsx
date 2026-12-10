@@ -197,7 +197,7 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
         </div>
         <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
           Vai trò ghi đúng một trong: Giáo viên; Giáo vụ / Văn phòng; Nhân viên Bếp / Bán trú; Ban Giám hiệu. Tài khoản phụ huynh
-          do Giáo vụ tạo từ hồ sơ người giám hộ; tài khoản Quản trị hệ thống được tạo từng tài khoản.
+          do Giáo vụ tạo từ hồ sơ người giám hộ; tài khoản Quản trị hệ thống do đơn vị vận hành SAWP tạo, ngoài giao diện SAWP.
         </p>
 
         {fileErrors.length > 0 && (

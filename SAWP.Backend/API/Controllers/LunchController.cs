@@ -182,10 +182,11 @@ public class LunchController : BaseApiController
     }
 
     /// <summary>
-    /// Khôi phục suất ăn khi học sinh có đơn nghỉ nhưng thực tế vẫn đi học
+    /// UC-34: restores a cancelled meal when a student on leave comes to school after all. Service Staff only (OVR-45):
+    /// they are the only role with a restore button, and the System Administrator runs no school operations (OVR-19).
     /// </summary>
     [HttpPost("restore-meal")]
-    [Authorize(Roles = "ServiceStaff,Teacher,OfficeStaff")]
+    [Authorize(Roles = "ServiceStaff")]
     public async Task<IActionResult> RestoreMeal([FromBody] RestoreMealRequest request, CancellationToken cancellationToken)
     {
         var userId = User.GetRequiredUserId();

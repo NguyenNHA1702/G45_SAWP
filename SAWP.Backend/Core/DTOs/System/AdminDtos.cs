@@ -57,11 +57,6 @@ public class UpdateUserStatusRequestDto
     public bool IsActive { get; set; }
 }
 
-public class ResetUserPasswordRequestDto
-{
-    public string NewPassword { get; set; } = string.Empty;
-}
-
 public class SchoolCalendarDayDto
 {
     public int Id { get; set; }
@@ -119,18 +114,6 @@ public class UpdateRolePermissionsDto
     public List<string> GrantedPermissionCodes { get; set; } = new();
 }
 
-public class AdminProfileLinkOptionDto
-{
-    public int ProfileId { get; set; }
-    public string ProfileType { get; set; } = string.Empty; // Staff | Guardian
-    public string CodeOrPhone { get; set; } = string.Empty;
-    [VietnameseText]
-    public string FullName { get; set; } = string.Empty;
-    public string? SecondaryInfo { get; set; }
-    public int? LinkedUserId { get; set; }
-    public string? LinkedUserEmail { get; set; }
-}
-
 public class AdminUserProfileLinkInfoDto
 {
     public int UserId { get; set; }
@@ -142,18 +125,5 @@ public class AdminUserProfileLinkInfoDto
     public string? LinkedStaffLabel { get; set; }
     public int? LinkedGuardianId { get; set; }
     public string? LinkedGuardianLabel { get; set; }
-}
-
-public class AdminProfileLinkingOverviewDto
-{
-    public AdminUserProfileLinkInfoDto? User { get; set; }
-    public List<AdminProfileLinkOptionDto> StaffProfiles { get; set; } = new();
-    public List<AdminProfileLinkOptionDto> Guardians { get; set; } = new();
-}
-
-public class UpdateUserProfileLinkDto
-{
-    public string ProfileType { get; set; } = "Staff"; // Staff | Guardian
-    public int? ProfileId { get; set; } // null = unlink
 }
 

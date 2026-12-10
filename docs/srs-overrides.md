@@ -37,9 +37,9 @@ Rules for code changes:
 | [OVR-21](#ovr-21) | No System Administrator review of an email change | 08/12/2026 | Built |
 | [OVR-22](#ovr-22) | The staff Excel import is part of Manage User Accounts | 08/12/2026 | Built |
 | [OVR-23](#ovr-23) | A student's age is a warning, never a refusal | 08/12/2026 | Not built |
-| [OVR-24](#ovr-24) | System Administrator accounts are created only by the deployment operator | 08/12/2026 | To check |
+| [OVR-24](#ovr-24) | System Administrator accounts are created only by the deployment operator | 08/12/2026 | Built |
 | [OVR-25](#ovr-25) | Office Staff create Parent accounts; no System Administrator approval (revises OVR-04) | 08/12/2026 | Built |
-| [OVR-26](#ovr-26) | Contact notes: School Board read-only, no System Administrator, no note text in the audit log | 09/12/2026 | Not built (audit text) |
+| [OVR-26](#ovr-26) | Contact notes: School Board read-only, no System Administrator, no note text in the audit log | 09/12/2026 | Built |
 | [OVR-27](#ovr-27) | Student history and school notices as built; no announcement acknowledgement use case | 09/12/2026 | Built |
 | [OVR-28](#ovr-28) | No class timetables; the timetable is a pinned class feed post | 09/12/2026 | Built |
 | [OVR-29](#ovr-29) | No reference data or notification template use cases | 09/12/2026 | Built |
@@ -53,18 +53,18 @@ Rules for code changes:
 | [OVR-37](#ovr-37) | No maximum number of guardians per student; SAWP records no custody decision | 09/12/2026 | Not built (the app still allows one guardian) |
 | [OVR-38](#ovr-38) | A change of homeroom Teacher takes effect at once; no dated assignments | 09/12/2026 | Built |
 | [OVR-39](#ovr-39) | Student import in two dialogs: new students, and updates of students with their primary guardian | 09/12/2026 | Partly built |
-| [OVR-40](#ovr-40) | No temporary passwords; Reset User Password (UC-60) is removed | 09/12/2026 | Administrator reset to remove |
+| [OVR-40](#ovr-40) | No temporary passwords; Reset User Password (UC-60) is removed | 09/12/2026 | Built |
 | [OVR-41](#ovr-41) | No boarding incident records | 09/12/2026 | Built |
 | [OVR-42](#ovr-42) | Contact book: an acknowledged weekly evaluation is final; the homeroom Teacher can remove comments | 09/12/2026 | Not built (comment removal) |
 | [OVR-43](#ovr-43) | Weekly evaluations: finalize, end-of-week lock and unlock, as built | 09/12/2026 | Built |
 | [OVR-44](#ovr-44) | Office Staff and the School Board read the contact book of every class | 09/12/2026 | Not built |
-| [OVR-45](#ovr-45) | Only Service Staff restore a cancelled meal | 10/12/2026 | Partly built (server roles to narrow) |
+| [OVR-45](#ovr-45) | Only Service Staff restore a cancelled meal | 10/12/2026 | Built |
 | [OVR-46](#ovr-46) | Sign-in: the account's state is shown only after the correct password | 10/12/2026 | Built |
 | [OVR-47](#ovr-47) | The role is called "Parent"; "guardian record" is the contact record | 10/12/2026 | Documents only |
 | [OVR-48](#ovr-48) | Student profile: one shared detail view for every role | 10/12/2026 | Built |
 | [OVR-49](#ovr-49) | The requirements decide which actions are audit logged; a missing entry is a code gap | 10/12/2026 | Partly built |
 | [OVR-50](#ovr-50) | One role per account; the role changes only before the account is first activated | 10/12/2026 | Partly built |
-| [OVR-51](#ovr-51) | A whole-school notice goes to the five school roles, never to the sender | 10/12/2026 | Not built |
+| [OVR-51](#ovr-51) | A whole-school notice goes to the five school roles, never to the sender | 10/12/2026 | Built |
 | [OVR-52](#ovr-52) | Student update import: three warnings | 10/12/2026 | Not built |
 | [OVR-53](#ovr-53) | Class import: Vietnamese sheet names, values checked as typed, age warnings | 10/12/2026 | Not built |
 | [OVR-54](#ovr-54) | Staff import: email rules and no invented default values | 10/12/2026 | Not built |
@@ -74,7 +74,7 @@ Rules for code changes:
 | [OVR-58](#ovr-58) | Service Staff own the lunch cutoff; Manage System Settings (UC-59) is removed | 10/12/2026 | Built |
 | [OVR-59](#ovr-59) | Parents are notified when a day's lunch cutoff moves earlier | 10/12/2026 | Not built |
 | [OVR-60](#ovr-60) | Office Staff take no part in the leave review | 10/12/2026 | Built |
-| [OVR-61](#ovr-61) | Accounts are linked to their profile when created; the manual link tool (UC-55) is removed | 10/12/2026 | Link tool to make read only |
+| [OVR-61](#ovr-61) | Accounts are linked to their profile when created; the manual link tool (UC-55) is removed | 10/12/2026 | Built |
 | [OVR-62](#ovr-62) | Use case ids are never renumbered or reused | 10/12/2026 | Documents only |
 | [OVR-63](#ovr-63) | The old email address is told when the school changes an account's email (MSG340) | 10/12/2026 | Built |
 | [OVR-64](#ovr-64) | Known limitation: no identity check when an emailed link is opened | 10/12/2026 | Documents only |
@@ -488,8 +488,9 @@ and A5). The operator creates it outside the user interface with a temporary pas
 and the action is in the audit log. The email of a System Administrator account is for communication only: no
 activation or password link is ever sent to it.
 
-- Code: to check that the account form, the role change and the staff import refuse the System Administrator role
-  (the staff import already does).
+- Code: built (10/12/2026). Creating an account and changing a role refuse the System Administrator role, and the role of
+  a System Administrator account cannot be changed in SAWP either (only the operator grants or withdraws it); the
+  account form and the role editor no longer offer the role. The staff import already refused it.
 
 ## OVR-25
 
@@ -538,8 +539,9 @@ never see them. The audit entry of a note records who, when and which absence, b
 
 - Why: notes hold personal information about families; the System Administrator has no school role and can read the
   audit log, so the text must not be copied there.
-- Code: `AttendanceService.AddContactNoteAsync` writes `Note` into the audit entry's new values; drop it (keep the
-  record, student, date, session, channel and outcome). The access checks already match.
+- Code: built (10/12/2026). `AttendanceService.AddContactNoteAsync` no longer writes the note text into the audit entry
+  (it keeps the record, student, date, session, contact time, channel and outcome). Entries written before the fix
+  still hold the text; they are test data and go with the next database reset. The access checks already matched.
 
 ## OVR-27
 
@@ -776,8 +778,9 @@ primary guardian** (decided 09/12/2026; follows OVR-13).
 - Why: a password handed over by another person is the weakest point of an account's life: it can be read, reused or
   sent to the wrong person. Every non-administrator case is already covered by emailed links. Administrators have no
   email recovery (BR-04, BR-65), so the operator's procedure stays for them.
-- Code: remove the Administrator's [MK] reset button and its endpoint. Keep the forced change page for
-  operator-created Administrator accounts.
+- Code: built (10/12/2026). The [MK] button, `POST users/{id}/reset-password`, `AdminService.ResetUserPasswordAsync`
+  and the audit action `UserResetPassword` are removed. The forced change page for operator-created Administrator
+  accounts stays.
 
 ## OVR-41
 
@@ -864,8 +867,9 @@ comments** (decided 09/12/2026).
   - A meal cancelled because of attendance comes back by itself when the attendance changes back (BR-74).
 - Why: the kitchen owns the meal count. One role restoring keeps the count and its audit trail in one place, and it is
   what the screens already do.
-- Code: the screens are right. Remove the Teacher and Office Staff roles from the restore endpoint, and the
-  Teacher-only branch in `LunchService.RestoreMealForStudentAsync`. Do not add a restore button for other roles.
+- Code: built (10/12/2026). `POST /api/lunch/restore-meal` is for Service Staff only; `RestoreMealForStudentAsync`
+  refuses any caller with roles but without Service Staff. The restore after a Parent withdraws a leave request is a
+  system action and passes no roles, so it works before the cutoff only, as before.
 
 ## OVR-46
 
@@ -971,8 +975,9 @@ code defect** (decided 10/12/2026).
   - The sender never receives their own notice, whichever recipients are chosen (whole school, role, grade or class).
 - Why: the System Administrator runs the system, not the school (OVR-19). The sender already sees the notice in the
   sent list, and the "read n/m" count should count only the people the notice was for.
-- Code: not built. Filter the roles for "All", leave out the sender in every scope, and change the option text
-  "Toàn trường (Tất cả tài khoản đang hoạt động)" so it no longer says "every account".
+- Code: built (10/12/2026). "All" reaches the active accounts of the five school roles; a role notice cannot target
+  the System Administrator; the sender is left out of every scope, and so out of the read count. The option now reads
+  "Toàn trường (Phụ huynh và nhân sự nhà trường đang hoạt động)".
 
 ## OVR-52
 
@@ -1184,9 +1189,10 @@ OVR-58).
 - Why: the tool is never needed. It would also let the System Administrator decide which children a Parent account
   sees, without the check against the enrolment forms that Office Staff make (OVR-25), and the Administrator runs no
   school operations (OVR-19).
-- Code: make the [Hồ sơ] window (`ProfileLinkModal`) read only, and remove `PUT users/{id}/profile-link`
-  (`AdminService.UpdateUserProfileLinkAsync`) and its use of the audit action `UserProfileLinkUpdate`. Keep
-  `GET users/{id}/profile-links` for the read-only view.
+- Code: built (10/12/2026). The [Hồ sơ] window ("Hồ sơ liên kết") only shows the linked guardian record or staff
+  profile; `PUT users/{id}/profile-link`, `AdminService.UpdateUserProfileLinkAsync` and the audit action
+  `UserProfileLinkUpdate` are removed. `GET users/{id}/profile-links` returns the account's own link only (no lists of
+  other profiles to choose from).
 
 ## OVR-62
 

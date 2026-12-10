@@ -1,7 +1,6 @@
 import { useNavigate } from 'react-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  KeyRound,
   Link2,
   Lock,
   Mail,
@@ -65,8 +64,6 @@ export default function UsersManagementPage() {
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
 
   // Reset password modal
-  const [resettingUser, setResettingUser] = useState<AdminUserDto | null>(null);
-  const [resetPasswordVal, setResetPasswordVal] = useState('');
 
   // Change email modal (BR-69, UC-53 A2: staff only, excluding self & Parents)
   const [emailChangeUser, setEmailChangeUser] = useState<AdminUserDto | null>(null);
@@ -257,24 +254,6 @@ export default function UsersManagementPage() {
     }
   };
 
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!resettingUser) return;
-    try {
-      const res = await adminApi.resetUserPassword(resettingUser.id, resetPasswordVal);
-      if (res.success) {
-        toast.success(getSystemMessage('MSG46')?.content || 'Đổi mật khẩu thành công.');
-        setResettingUser(null);
-        setResetPasswordVal('');
-      } else {
-        showApiError(res.code, res.message, res.errors);
-      }
-    } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { message?: string; errors?: string[] } } })?.response?.data;
-      toast.error(msg?.errors?.[0] || msg?.message || getSystemMessage('MSG04')?.content || 'Đặt lại mật khẩu thất bại.');
-    }
-  };
-
   const toggleRoleInList = (list: string[], roleName: string, setter: (v: string[]) => void) => {
     if (list.includes(roleName)) {
       setter(list.filter((r) => r !== roleName));
@@ -431,7 +410,7 @@ export default function UsersManagementPage() {
                           <button
                             type="button"
                             className="btn btn--secondary btn--sm"
-                            title="Liên kết thủ công với hồ sơ Phụ huynh hoặc Nhân sự"
+                            title="Xem hồ sơ người giám hộ hoặc nhân sự liên kết với tài khoản"
                             onClick={() => setLinkingUser(u)}
                           >
                             <Link2 size={14} /> Hồ sơ
@@ -449,18 +428,6 @@ export default function UsersManagementPage() {
                               <Mail size={14} /> Đổi Email
                             </button>
                           )}
-                          <button
-                            type="button"
-                            className="btn btn--secondary btn--sm"
-                            title={u.status === 'Active' ? 'Đặt lại mật khẩu' : 'Chỉ đặt lại được mật khẩu của tài khoản đang hoạt động'}
-                            disabled={u.status !== 'Active' || u.roles.includes('Admin')}
-                            onClick={() => {
-                              setResettingUser(u);
-                              setResetPasswordVal('');
-                            }}
-                          >
-                            <KeyRound size={14} /> MK
-                          </button>
                           {u.status === 'PendingActivation' && (
                             <button
                               type="button"
@@ -567,17 +534,6 @@ export default function UsersManagementPage() {
                         <Mail size={14} /> Đổi Email
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className="btn btn--secondary btn--sm"
-                      disabled={u.status !== 'Active' || u.roles.includes('Admin')}
-                      onClick={() => {
-                        setResettingUser(u);
-                        setResetPasswordVal('');
-                      }}
-                    >
-                      <KeyRound size={14} /> MK
-                    </button>
                     {u.status === 'PendingActivation' && (
                       <button
                         type="button"
@@ -658,7 +614,8 @@ export default function UsersManagementPage() {
             <div>
               <div style={{ fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>Vai trò:</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {roles.filter((r) => r.name !== 'Parent').map((r) => (
+                {/* Never Parent (UC-67) or System Administrator (BR-80, OVR-24) */}
+                {roles.filter((r) => r.name !== UserRole.Parent && r.name !== UserRole.Admin).map((r) => (
                   <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--type-helper)', cursor: 'pointer' }}>
                     <input
                       type="radio"
@@ -693,9 +650,13 @@ export default function UsersManagementPage() {
                 <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                   Tài khoản Phụ huynh do Giáo vụ tạo từ hồ sơ người giám hộ, không thể chuyển sang vai trò khác.
                 </p>
+              ) : editingRolesUser.roles.includes(UserRole.Admin) ? (
+                <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+                  Vai trò Quản trị hệ thống chỉ do đơn vị vận hành SAWP cấp hoặc thu hồi, ngoài giao diện SAWP.
+                </p>
               ) : (
                 roles
-                  .filter((r) => r.name !== UserRole.Parent)
+                  .filter((r) => r.name !== UserRole.Parent && r.name !== UserRole.Admin)
                   .map((r) => (
                     <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
                       <input
@@ -711,37 +672,11 @@ export default function UsersManagementPage() {
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setEditingRolesUser(null)}>Hủy</button>
-              {!editingRolesUser.roles.includes(UserRole.Parent) && (
+              {!editingRolesUser.roles.includes(UserRole.Parent) && !editingRolesUser.roles.includes(UserRole.Admin) && (
                 <button type="button" className="btn btn--primary btn--sm" onClick={handleSaveRoles}>Lưu vai trò</button>
               )}
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Reset Password Modal */}
-      {resettingUser && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', display: 'grid', placeItems: 'center', zIndex: 1000, padding: 16 }}>
-          <form onSubmit={handleResetPassword} noValidate className="card" style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0 }}>Đặt lại mật khẩu: {resettingUser.email}</h3>
-              <button type="button" className="btn btn--secondary btn--sm" onClick={() => setResettingUser(null)}><X size={15} /></button>
-            </div>
-            <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-              Nhập mật khẩu tạm thời và chuyển cho người dùng qua kênh của nhà trường. Người dùng phải đổi mật khẩu ở lần đăng nhập tiếp theo; các phiên đăng nhập hiện tại sẽ kết thúc.
-            </p>
-            <input
-              type="password"
-              className="input"
-              placeholder="Mật khẩu tạm thời (≥ 8 ký tự, hoa/thường/số/đặc biệt)"
-              value={resetPasswordVal}
-              onChange={(e) => setResetPasswordVal(e.target.value)}
-            />
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button type="button" className="btn btn--secondary btn--sm" onClick={() => setResettingUser(null)}>Hủy</button>
-              <button type="submit" className="btn btn--primary btn--sm">Xác nhận đặt lại</button>
-            </div>
-          </form>
         </div>
       )}
 
@@ -796,7 +731,7 @@ export default function UsersManagementPage() {
         </div>
       )}
 
-      <ProfileLinkModal user={linkingUser} onClose={() => setLinkingUser(null)} onSaved={loadData} />
+      <ProfileLinkModal user={linkingUser} onClose={() => setLinkingUser(null)} />
     </div>
   );
 }

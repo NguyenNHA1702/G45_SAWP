@@ -40,8 +40,9 @@ public class StaffImporter : IStaffImporter
     };
 
     /// <summary>
-    /// The role labels a file may use, exactly as the app shows them on the staff pages. Parent accounts come from account
-    /// requests (OVR-04); System Administrator accounts are created one by one, so neither is importable.
+    /// The role labels a file may use, exactly as the app shows them on the staff pages. Office Staff create Parent accounts
+    /// from guardian records (OVR-25) and only the deployment operator creates System Administrator accounts (OVR-24), so
+    /// neither is importable.
     /// </summary>
     internal static readonly IReadOnlyDictionary<string, string> RoleLabels = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -276,7 +277,7 @@ public class StaffImporter : IStaffImporter
         {
             help.Cell(line++, 1).Value = label;
         }
-        help.Cell(line + 1, 1).Value = "Tài khoản phụ huynh được tạo qua yêu cầu cấp tài khoản; tài khoản Quản trị hệ thống được tạo từng tài khoản.";
+        help.Cell(line + 1, 1).Value = "Tài khoản phụ huynh do Giáo vụ tạo từ hồ sơ người giám hộ; tài khoản Quản trị hệ thống do đơn vị vận hành SAWP tạo, ngoài giao diện SAWP.";
         help.Column(1).AdjustToContents();
 
         using var stream = new MemoryStream();

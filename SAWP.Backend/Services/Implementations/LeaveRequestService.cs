@@ -1667,12 +1667,14 @@ public class LeaveRequestService : ILeaveRequestService
 
                     if (shouldRestore)
                     {
+                        // A system restore after the Parent withdrew the leave request, not a staff restore (OVR-45):
+                        // no roles, so it works before the cutoff only, like any restore that is not Service Staff's
                         await _lunchService.RestoreMealForStudentAsync(
                             req.StudentId.Value,
                             d,
                             $"Phụ huynh thu hồi đơn {req.RequestNumber}",
                             parentUserId,
-                            new[] { UserRoles.Parent },
+                            null,
                             cancellationToken);
                     }
                 }

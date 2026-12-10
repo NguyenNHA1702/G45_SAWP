@@ -76,11 +76,6 @@ export const adminApi: IAdminApi = {
     return res.data;
   },
 
-  resetUserPassword: async (userId: number, newPassword: string): Promise<ApiResponse<boolean>> => {
-    const res = await apiClient.post<ApiResponse<boolean>>(`/admin/users/${userId}/reset-password`, { newPassword });
-    return res.data;
-  },
-
   // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
   // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
   // Import workflow: staff import with preview and confirm (design C); see docs/import-workflow-redesign.md
@@ -137,14 +132,8 @@ export const adminApi: IAdminApi = {
     const res = await apiClient.put(`/admin/roles/${roleId}/permissions`, { grantedPermissionCodes });
     return res.data;
   },
-  getUserProfileLinks: async (userId: number, search?: string) => {
-    const res = await apiClient.get(`/admin/users/${userId}/profile-links`, {
-      params: search ? { search } : {},
-    });
-    return res.data;
-  },
-  updateUserProfileLink: async (userId: number, profileType: 'Staff' | 'Guardian', profileId: number | null) => {
-    const res = await apiClient.put(`/admin/users/${userId}/profile-link`, { profileType, profileId });
+  getUserProfileLinks: async (userId: number) => {
+    const res = await apiClient.get(`/admin/users/${userId}/profile-links`);
     return res.data;
   },
 };

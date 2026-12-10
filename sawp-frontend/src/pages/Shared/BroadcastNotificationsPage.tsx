@@ -125,7 +125,7 @@ export default function BroadcastNotificationsPage() {
               value={targetScope}
               onChange={(e) => setTargetScope(e.target.value as 'All' | 'Role' | 'Grade' | 'Class')}
             >
-              <option value="All">Toàn trường (Tất cả tài khoản đang hoạt động)</option>
+              <option value="All">Toàn trường (Phụ huynh và nhân sự nhà trường đang hoạt động)</option>
               <option value="Role">Theo vai trò (Phụ huynh / GVCN / Nhân viên...)</option>
               <option value="Grade">Theo khối lớp (GVCN & Phụ huynh khối)</option>
               <option value="Class">Theo lớp học cụ thể (GVCN & Phụ huynh lớp)</option>

@@ -1,7 +1,7 @@
 import type { StaffImportConfirmDto, StaffImportResultDto, StaffImportRowDto } from '../../types/import.types';
 import type { ApiResponse, PaginatedResult } from '../../types/common.types';
 import type {
-  AdminProfileLinkingOverviewDto,
+  AdminUserProfileLinkInfoDto,
   AdminUserDto,
   AdminUserQuery,
   CreateUserPayload,
@@ -22,7 +22,6 @@ export interface IAdminApi {
   deleteUser(userId: number): Promise<ApiResponse<boolean>>;
   resendActivationLink(userId: number): Promise<ApiResponse<boolean>>;
   changeUserEmail(userId: number, newEmail: string): Promise<ApiResponse<boolean>>;
-  resetUserPassword(userId: number, newPassword: string): Promise<ApiResponse<boolean>>;
   downloadStaffImportTemplate(): Promise<Blob>;
   previewStaffImport(file: File): Promise<ApiResponse<StaffImportRowDto[]>>;
   confirmStaffImport(payload: StaffImportConfirmDto): Promise<ApiResponse<StaffImportResultDto>>;
@@ -34,6 +33,6 @@ export interface IAdminApi {
   // GAP-05: UC-54..UC-57
   getPermissionsMatrix(): Promise<ApiResponse<RolePermissionMatrixDto>>;
   updateRolePermissions(roleId: number, grantedPermissionCodes: string[]): Promise<ApiResponse<boolean>>;
-  getUserProfileLinks(userId: number, search?: string): Promise<ApiResponse<AdminProfileLinkingOverviewDto>>;
-  updateUserProfileLink(userId: number, profileType: 'Staff' | 'Guardian', profileId: number | null): Promise<ApiResponse<boolean>>;
+  /** The guardian record or staff profile an account is linked to (read only, OVR-61). */
+  getUserProfileLinks(userId: number): Promise<ApiResponse<AdminUserProfileLinkInfoDto>>;
 }

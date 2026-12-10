@@ -20,6 +20,16 @@ public class NotificationService : INotificationService
         _auditService = auditService;
     }
 
+    /// <summary>The five school roles a school notice may reach (OVR-51); never the System Administrator.</summary>
+    private static readonly List<string> SchoolRoleNames = new()
+    {
+        UserRoles.Parent.ToString(),
+        UserRoles.Teacher.ToString(),
+        UserRoles.OfficeStaff.ToString(),
+        UserRoles.ServiceStaff.ToString(),
+        UserRoles.SchoolBoard.ToString()
+    };
+
     public async Task<UnreadCountDto> GetUnreadCountAsync(int userId, CancellationToken cancellationToken = default)
     {
         var count = await _unitOfWork.Notifications.CountUnreadAsync(userId, cancellationToken);
@@ -95,10 +105,12 @@ public class NotificationService : INotificationService
 
         if (string.Equals(scope, "All", StringComparison.OrdinalIgnoreCase))
         {
+            // OVR-51: the whole school is the active accounts of the five school roles, never the System Administrator
             var ids = await _unitOfWork.Repository<User>()
                 .Query()
                 .AsNoTracking()
-                .Where(u => u.Status == AccountStatus.Active)
+                .Where(u => u.Status == AccountStatus.Active
+                         && u.UserRoles.Any(ur => SchoolRoleNames.Contains(ur.Role.Name)))
                 .Select(u => u.Id)
                 .ToListAsync(cancellationToken);
             userIds.UnionWith(ids);
@@ -111,6 +123,13 @@ public class NotificationService : INotificationService
                 return ApiResponse<BroadcastNotificationResultDto>.Fail(
                     SystemMessages.MSG01,
                     new List<string> { "Vui lòng chọn vai trò nhận thông báo." });
+            }
+            // OVR-51: a school notice goes to a school role only
+            if (!SchoolRoleNames.Contains(roleName))
+            {
+                return ApiResponse<BroadcastNotificationResultDto>.Fail(
+                    SystemMessages.MSG01,
+                    new List<string> { "Thông báo của nhà trường chỉ gửi tới các vai trò trong trường." });
             }
 
             var ids = await _unitOfWork.Repository<User>()
@@ -157,6 +176,9 @@ public class NotificationService : INotificationService
                 SystemMessages.MSG01,
                 new List<string> { "Phạm vi gửi thông báo không hợp lệ (All, Role, Grade, Class)." });
         }
+
+        // OVR-51: the sender is never a recipient, in any scope, so the read count counts the others only
+        userIds.Remove(senderUserId);
 
         if (userIds.Count == 0)
         {

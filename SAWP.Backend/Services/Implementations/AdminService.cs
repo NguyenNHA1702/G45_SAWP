@@ -295,10 +295,16 @@ public class AdminService : IAdminService
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Vai trò được chọn không hợp lệ." });
         }
 
-        // UC-53 A3, BR-66: Parent accounts come from guardian records through account requests, not from here
+        // UC-53 A3, BR-66: Office Staff create Parent accounts from guardian records (UC-67), not from here
         if (dbRoles.Any(r => r.Name.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase)))
         {
-            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Tài khoản phụ huynh được tạo từ hồ sơ người giám hộ qua yêu cầu cấp tài khoản." });
+            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Tài khoản phụ huynh do Giáo vụ tạo từ hồ sơ người giám hộ." });
+        }
+
+        // OVR-24 (BR-80): within SAWP no one creates a System Administrator account; the deployment operator does
+        if (IsSystemAdministratorRole(dbRoles))
+        {
+            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { SystemAdministratorRoleRefused });
         }
 
         var user = new User
@@ -401,6 +407,21 @@ public class AdminService : IAdminService
         if (dbRoles.Count == 0)
         {
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Vai trò không hợp lệ." });
+        }
+
+        // OVR-24 (BR-80): within SAWP no one grants the System Administrator role, and the role of a System Administrator
+        // account is changed only by the deployment operator
+        var targetIsSystemAdministrator = false;
+        foreach (var userRole in user.UserRoles)
+        {
+            if (userRole.Role != null && userRole.Role.Name.Equals(UserRoles.Admin.ToString(), StringComparison.OrdinalIgnoreCase))
+            {
+                targetIsSystemAdministrator = true;
+            }
+        }
+        if (IsSystemAdministratorRole(dbRoles) || targetIsSystemAdministrator)
+        {
+            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { SystemAdministratorRoleRefused });
         }
 
         // OVR-04 / BR-68: a staff account is never a Parent account, so Parent is never combined with another role
@@ -767,46 +788,6 @@ public class AdminService : IAdminService
         return ApiResponse<bool>.Ok(true, SystemMessages.MSG08);
     }
 
-    public async Task<ApiResponse<bool>> ResetUserPasswordAsync(int adminUserId, int targetUserId, string newPassword, CancellationToken ct = default)
-    {
-        if (!PasswordPolicy.IsValid(newPassword))
-        {
-            return ApiResponse<bool>.Fail(SystemMessages.MSG04, new List<string> { "Mật khẩu mới chưa đáp ứng yêu cầu bảo mật (tối thiểu 8 ký tự, gồm hoa, thường, số, ký tự đặc biệt)." });
-        }
-
-        var user = await _unitOfWork.Users.GetByIdWithRolesAsync(targetUserId, ct);
-        if (user == null)
-        {
-            return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Không tìm thấy tài khoản người dùng." });
-        }
-
-        // UC-60 E1, BR-65: not for System Administrator accounts or accounts that are not Active
-        var isAdministrator = user.UserRoles.Any(ur => ur.Role != null && ur.Role.Name.Equals(UserRoles.Admin.ToString(), StringComparison.OrdinalIgnoreCase));
-        if (isAdministrator || user.Status != AccountStatus.Active)
-        {
-            return ApiResponse<bool>.Fail(SystemMessages.MSG10);
-        }
-
-        // Temporary password, communicated outside SAWP; it must be changed at the next sign-in (UC-60 A1, BR-02)
-        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
-        user.MustChangePassword = true;
-        user.SessionVersion++; // UC-60 step 5, BR-03: active sessions end
-        user.UpdatedAt = DateTime.UtcNow;
-
-        await _auditService.LogActionAsync(
-            adminUserId,
-            AuditActions.UserResetPassword,
-            nameof(User),
-            user.Id.ToString(),
-            null,
-            new { user.Email, ResetAt = DateTime.UtcNow },
-            null, // TODO: pass the client IP address; it is not recorded yet.
-            ct);
-        await _unitOfWork.SaveChangesAsync(ct);
-
-        return ApiResponse<bool>.Ok(true, SystemMessages.MSG46);
-    }
-
     public async Task<ApiResponse<List<SchoolCalendarDayDto>>> GetCalendarDaysAsync(int? schoolYearId, string? month, CancellationToken ct = default)
     {
         int targetYearId;
@@ -1061,6 +1042,50 @@ public class AdminService : IAdminService
         }, SystemMessages.MSG44);
     }
 
+    // ---- OVR-61: the profile an account is linked to, read only ----
+
+    /// <summary>
+    /// The guardian record or staff profile an account is linked to. The link is made when the account is created
+    /// (UC-53, UC-67) and never changes (OVR-61), so this is read only.
+    /// </summary>
+    public async Task<ApiResponse<AdminUserProfileLinkInfoDto>> GetUserProfileLinksAsync(int targetUserId, CancellationToken ct = default)
+    {
+        var user = await _unitOfWork.Repository<User>()
+            .Query()
+            .AsNoTracking()
+            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+            .Include(u => u.StaffProfile)
+            .FirstOrDefaultAsync(u => u.Id == targetUserId, ct);
+        if (user == null)
+        {
+            return ApiResponse<AdminUserProfileLinkInfoDto>.Fail(SystemMessages.MSG43);
+        }
+
+        var linkedGuardian = await _unitOfWork.Repository<Guardian>()
+            .Query()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(g => g.UserId == targetUserId, ct);
+
+        var info = new AdminUserProfileLinkInfoDto
+        {
+            UserId = user.Id,
+            FullName = user.FullName,
+            Email = user.Email,
+            Roles = user.UserRoles.Select(ur => ur.Role.Name).ToList()
+        };
+        if (user.StaffProfile != null)
+        {
+            info.LinkedStaffProfileId = user.StaffProfile.Id;
+            info.LinkedStaffLabel = $"{user.StaffProfile.StaffCode} - {user.StaffProfile.Position}";
+        }
+        if (linkedGuardian != null)
+        {
+            info.LinkedGuardianId = linkedGuardian.Id;
+            info.LinkedGuardianLabel = $"{linkedGuardian.FullName} ({linkedGuardian.PhoneNumber ?? linkedGuardian.Email})";
+        }
+        return ApiResponse<AdminUserProfileLinkInfoDto>.Ok(info);
+    }
+
     // ---- UC-54: role permissions ----
 
     public async Task<ApiResponse<RolePermissionMatrixDto>> GetRolePermissionsMatrixAsync(CancellationToken ct = default)
@@ -1180,244 +1205,6 @@ public class AdminService : IAdminService
         await _unitOfWork.SaveChangesAsync(ct);
 
         return ApiResponse<bool>.Ok(true, "Đã cập nhật ma trận phân quyền thành công.");
-    }
-
-    public async Task<ApiResponse<AdminProfileLinkingOverviewDto>> GetUserProfileLinksAsync(int targetUserId, string? search = null, CancellationToken ct = default)
-    {
-        var user = await _unitOfWork.Repository<User>()
-            .Query()
-            .AsNoTracking()
-            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
-            .Include(u => u.StaffProfile)
-            .FirstOrDefaultAsync(u => u.Id == targetUserId, ct);
-
-        if (user == null)
-        {
-            return ApiResponse<AdminProfileLinkingOverviewDto>.Fail(SystemMessages.MSG43);
-        }
-
-        var linkedGuardian = await _unitOfWork.Repository<Guardian>()
-            .Query()
-            .AsNoTracking()
-            .FirstOrDefaultAsync(g => g.UserId == targetUserId, ct);
-
-        var q = search?.Trim().ToLower();
-
-        var staffQuery = _unitOfWork.Repository<StaffProfile>()
-            .Query()
-            .AsNoTracking()
-            .Include(sp => sp.User)
-            .AsQueryable();
-
-        if (!string.IsNullOrEmpty(q))
-        {
-            staffQuery = staffQuery.Where(sp =>
-                sp.StaffCode.ToLower().Contains(q) ||
-                sp.User.FullName.ToLower().Contains(q) ||
-                sp.Department.ToLower().Contains(q));
-        }
-
-        var staffOptions = await staffQuery
-            .OrderBy(sp => sp.StaffCode)
-            .Take(60)
-            .Select(sp => new AdminProfileLinkOptionDto
-            {
-                ProfileId = sp.Id,
-                ProfileType = "Staff",
-                CodeOrPhone = sp.StaffCode,
-                FullName = sp.User.FullName,
-                SecondaryInfo = $"{sp.Position} • {sp.Department}",
-                LinkedUserId = sp.UserId,
-                LinkedUserEmail = sp.User.Email
-            })
-            .ToListAsync(ct);
-
-        var guardianQuery = _unitOfWork.Repository<Guardian>()
-            .Query()
-            .AsNoTracking()
-            .Include(g => g.User)
-            .AsQueryable();
-
-        if (!string.IsNullOrEmpty(q))
-        {
-            guardianQuery = guardianQuery.Where(g =>
-                g.FullName.ToLower().Contains(q) ||
-                (g.PhoneNumber != null && g.PhoneNumber.Contains(q)) ||
-                (g.Email != null && g.Email.ToLower().Contains(q)));
-        }
-
-        var guardianOptions = await guardianQuery
-            .OrderBy(g => g.UserId == null ? 0 : 1)
-            .ThenBy(g => g.FullName)
-            .Take(60)
-            .Select(g => new AdminProfileLinkOptionDto
-            {
-                ProfileId = g.Id,
-                ProfileType = "Guardian",
-                CodeOrPhone = g.PhoneNumber ?? string.Empty,
-                FullName = g.FullName,
-                SecondaryInfo = g.Email,
-                LinkedUserId = g.UserId,
-                LinkedUserEmail = g.User != null ? g.User.Email : null
-            })
-            .ToListAsync(ct);
-
-        var isParentUser = user.UserRoles.Any(ur => ur.Role.Name.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase));
-
-        return ApiResponse<AdminProfileLinkingOverviewDto>.Ok(new AdminProfileLinkingOverviewDto
-        {
-            User = new AdminUserProfileLinkInfoDto
-            {
-                UserId = user.Id,
-                FullName = user.FullName,
-                Email = user.Email,
-                Roles = user.UserRoles.Select(ur => ur.Role.Name).ToList(),
-                LinkedStaffProfileId = user.StaffProfile?.Id,
-                LinkedStaffLabel = user.StaffProfile != null ? $"{user.StaffProfile.StaffCode} - {user.StaffProfile.Position}" : null,
-                LinkedGuardianId = linkedGuardian?.Id,
-                LinkedGuardianLabel = linkedGuardian != null ? $"{linkedGuardian.FullName} ({linkedGuardian.PhoneNumber ?? linkedGuardian.Email})" : null
-            },
-            StaffProfiles = isParentUser ? new List<AdminProfileLinkOptionDto>() : staffOptions,
-            Guardians = isParentUser ? guardianOptions : new List<AdminProfileLinkOptionDto>()
-        });
-    }
-
-    public async Task<ApiResponse<bool>> UpdateUserProfileLinkAsync(int adminUserId, int targetUserId, UpdateUserProfileLinkDto request, CancellationToken ct = default)
-    {
-        var user = await _unitOfWork.Repository<User>()
-            .Query()
-            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
-            .Include(u => u.StaffProfile)
-            .FirstOrDefaultAsync(u => u.Id == targetUserId, ct);
-
-        if (user == null)
-        {
-            return ApiResponse<bool>.Fail(SystemMessages.MSG43);
-        }
-
-        var isParentAccount = user.UserRoles.Any(ur => ur.Role.Name.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase));
-        var isStaffOrAdminAccount = user.UserRoles.Any(ur =>
-            !ur.Role.Name.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase));
-
-        if (string.Equals(request.ProfileType, "Guardian", StringComparison.OrdinalIgnoreCase))
-        {
-            var gRepo = _unitOfWork.Repository<Guardian>();
-            var currentLinked = await gRepo.Query().Where(g => g.UserId == targetUserId).ToListAsync(ct);
-
-            if (!request.ProfileId.HasValue || request.ProfileId.Value <= 0)
-            {
-                foreach (var oldG in currentLinked)
-                {
-                    oldG.UserId = null;
-                    await gRepo.UpdateAsync(oldG, ct);
-                }
-
-                await _auditService.LogActionAsync(
-                    adminUserId,
-                    AuditActions.UserProfileLinkUpdate,
-                    nameof(User),
-                    targetUserId.ToString(),
-                    new { ProfileType = "Guardian", OldProfileIds = currentLinked.Select(x => x.Id).ToList() },
-                    new { ProfileType = "Guardian", NewProfileId = (int?)null },
-                    null,
-                    ct);
-                await _unitOfWork.SaveChangesAsync(ct);
-                return ApiResponse<bool>.Ok(true, "Đã gỡ liên kết hồ sơ phụ huynh khỏi tài khoản.");
-            }
-
-            // BR-68: Staff/Admin accounts cannot be linked to Guardian profiles
-            if (!isParentAccount || isStaffOrAdminAccount || user.StaffProfile != null)
-            {
-                return ApiResponse<bool>.Fail(
-                    SystemMessages.MSG09,
-                    new List<string> { "Chỉ tài khoản Phụ huynh (Parent) mới được liên kết với hồ sơ Phụ huynh; không thể gắn hồ sơ Phụ huynh cho tài khoản Nhân sự/Admin (BR-68)." });
-            }
-
-            var targetGuardian = await gRepo.GetByIdAsync(request.ProfileId.Value, ct);
-            if (targetGuardian == null)
-            {
-                return ApiResponse<bool>.Fail(SystemMessages.MSG43);
-            }
-            if (targetGuardian.UserId.HasValue && targetGuardian.UserId.Value != targetUserId)
-            {
-                return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Hồ sơ phụ huynh này đang liên kết với một tài khoản khác. Vui lòng gỡ liên kết cũ trước." });
-            }
-
-            foreach (var oldG in currentLinked.Where(x => x.Id != targetGuardian.Id))
-            {
-                oldG.UserId = null;
-                await gRepo.UpdateAsync(oldG, ct);
-            }
-
-            targetGuardian.UserId = targetUserId;
-            await gRepo.UpdateAsync(targetGuardian, ct);
-
-            await _auditService.LogActionAsync(
-                adminUserId,
-                AuditActions.UserProfileLinkUpdate,
-                nameof(User),
-                targetUserId.ToString(),
-                new { ProfileType = "Guardian", OldProfileIds = currentLinked.Select(x => x.Id).ToList() },
-                new { ProfileType = "Guardian", NewProfileId = targetGuardian.Id },
-                null,
-                ct);
-            await _unitOfWork.SaveChangesAsync(ct);
-            return ApiResponse<bool>.Ok(true, $"Đã liên kết tài khoản với phụ huynh {targetGuardian.FullName}.");
-        }
-        else if (string.Equals(request.ProfileType, "Staff", StringComparison.OrdinalIgnoreCase))
-        {
-            if (isParentAccount || !isStaffOrAdminAccount)
-            {
-                return ApiResponse<bool>.Fail(
-                    SystemMessages.MSG09,
-                    new List<string> { "Không thể liên kết hồ sơ Nhân sự cho tài khoản Phụ huynh (BR-68)." });
-            }
-
-            var hasLinkedGuardian = await _unitOfWork.Repository<Guardian>()
-                .Query()
-                .AnyAsync(g => g.UserId == targetUserId, ct);
-            if (hasLinkedGuardian)
-            {
-                return ApiResponse<bool>.Fail(
-                    SystemMessages.MSG09,
-                    new List<string> { "Tài khoản này đang gắn với hồ sơ Phụ huynh; vui lòng gỡ liên kết Phụ huynh trước khi gắn hồ sơ Nhân sự (BR-68)." });
-            }
-
-            if (!request.ProfileId.HasValue || request.ProfileId.Value <= 0)
-            {
-                return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Hồ sơ nhân sự yêu cầu gắn với một tài khoản; vui lòng chọn hồ sơ nhân sự cần gán." });
-            }
-
-            var spRepo = _unitOfWork.Repository<StaffProfile>();
-            var targetStaff = await spRepo.GetByIdAsync(request.ProfileId.Value, ct);
-            if (targetStaff == null)
-            {
-                return ApiResponse<bool>.Fail(SystemMessages.MSG43);
-            }
-
-            if (user.StaffProfile != null && user.StaffProfile.Id != targetStaff.Id)
-            {
-                return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { $"Tài khoản này đang gắn với hồ sơ nhân sự {user.StaffProfile.StaffCode}." });
-            }
-
-            var oldOwnerId = targetStaff.UserId;
-            targetStaff.UserId = targetUserId;
-            await spRepo.UpdateAsync(targetStaff, ct);
-
-            await _auditService.LogActionAsync(
-                adminUserId,
-                AuditActions.UserProfileLinkUpdate,
-                nameof(StaffProfile),
-                targetStaff.Id.ToString(),
-                new { OldUserId = oldOwnerId },
-                new { NewUserId = targetUserId, targetStaff.StaffCode },
-                null,
-                ct);
-            await _unitOfWork.SaveChangesAsync(ct);
-            return ApiResponse<bool>.Ok(true, $"Đã gắn hồ sơ nhân sự {targetStaff.StaffCode} cho tài khoản {user.Email}.");
-        }
-
-        return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Loại hồ sơ phải là Staff hoặc Guardian." });
     }
 
     public async Task<ApiResponse<List<SchoolCalendarDayDto>>> UpsertCalendarRangeAsync(
@@ -1592,6 +1379,23 @@ public class AdminService : IAdminService
         }).ToList();
 
         return ApiResponse<List<SchoolCalendarDayDto>>.Ok(items, SystemMessages.MSG44);
+    }
+
+    /// <summary>The refusal of OVR-24 (BR-80): the System Administrator role is granted outside SAWP.</summary>
+    private const string SystemAdministratorRoleRefused =
+        "Vai trò Quản trị hệ thống chỉ do đơn vị vận hành SAWP cấp hoặc thu hồi, ngoài giao diện SAWP (BR-80).";
+
+    /// <summary>True when one of the roles is the System Administrator role.</summary>
+    private static bool IsSystemAdministratorRole(IEnumerable<Role> roles)
+    {
+        foreach (var role in roles)
+        {
+            if (role.Name.Equals(UserRoles.Admin.ToString(), StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static AdminUserDto MapToUserDto(User u) => new()
