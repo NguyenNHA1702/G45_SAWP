@@ -506,8 +506,16 @@ activation or password link is ever sent to it.
   Administrator creates staff accounts; Office Staff create Parent accounts), BR-63, BR-64, BR-66, BR-67, BR-73.
 - Kept: accounts are created only from guardian records and linked at creation (BR-66); staff accounts are never Parent
   accounts (BR-68); the `AccountRequest` / `AccountRequestItem` tables stay as the record of one creation and its rows.
-- Code: not built. Create the accounts directly from the Office Staff screen; remove the Administrator's review screen
-  and endpoints and the request fields; give the Administrator the read-only list.
+- Code: built (10/12/2026). Office Staff create the accounts on "Tài khoản phụ huynh" (`/office/account-requests`):
+  select guardians, the checks of every row (`POST /api/account-requests/check`; the guardian must manage a student,
+  BR-76), the MSG325 confirmation, then `POST /api/account-requests` creates each row on its own and returns the result
+  of every row (MSG60, MSG139, MSG291, MSG292). "Tài khoản đã tạo" lists the rows an Office Staff member created and
+  resends activation links. The System Administrator reads every row on `/admin/account-requests` (read only,
+  `GET /api/account-requests/created/paged`). Removed: the request form, drafts, resubmit, close rows, the
+  Administrator's review and its endpoints (`review`, `decisions`, `mine`, `{id}`), the request notifications, and the
+  columns Title, Reason, Note, Status, FollowsUpRequestId, SubmittedAt, CompletedAt, DecidedByUserId and DecidedAt
+  (migration `CreateParentAccountsDirectly`; `RequestedByUserId` is now `CreatedByUserId`). Each account gets the audit
+  entry `PARENT_ACCOUNT_CREATE`. The Parent email change review (OVR-21) is not changed yet.
 
 ## OVR-26
 

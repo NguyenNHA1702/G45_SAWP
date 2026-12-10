@@ -9,6 +9,7 @@ using Core.Entities;
 using Core.Enums;
 using FluentAssertions;
 using Infrastructure.ExternalServices;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using MockQueryable;
 using MockQueryable.Moq;
@@ -19,17 +20,20 @@ using Xunit;
 
 namespace SAWP.UnitTests;
 
-/// <summary>SSAWP-153: UC-67 Request Parent Accounts, UC-68 Review Account Requests (BR-63, BR-66, BR-67, BR-68).</summary>
+/// <summary>
+/// UC-67 Create Parent Accounts (OVR-25): Office Staff create the accounts directly, with no request and no approval
+/// (BR-63, BR-64, BR-66, BR-67, BR-68, BR-76); the System Administrator reads the list of created accounts.
+/// </summary>
 public class AccountRequestServiceTests : TestBase
 {
-    private const int OfficeId = 3, AdminId = 1;
+    private const int OfficeId = 3;
+    private const int OtherOfficeId = 7;
 
     private readonly Mock<IAccountLinkService> _links = new();
     private readonly Mock<IEmailService> _email = new();
     private readonly List<User> _users = new();
     private readonly List<Guardian> _guardians = new();
-    private readonly List<AccountRequest> _requests = new();
-    private readonly List<Notification> _notifications = new();
+    private readonly List<AccountRequest> _creations = new();
     private readonly AccountRequestService _service;
 
     private static readonly Role AdminRole = new() { Id = 1, Name = "Admin" };
@@ -38,21 +42,21 @@ public class AccountRequestServiceTests : TestBase
 
     public AccountRequestServiceTests()
     {
-        _users.Add(new User { Id = AdminId, Email = "admin@school.vn", FullName = "Admin", Status = AccountStatus.Active, UserRoles = { new() { Role = AdminRole } } });
-        _users.Add(new User { Id = OfficeId, Email = "office@school.vn", FullName = "Giáo vụ", Status = AccountStatus.Active, UserRoles = { new() { Role = new Role { Name = "OfficeStaff" } } } });
-        _users.Add(new User { Id = 4, Email = "teacher@school.vn", FullName = "GV", Status = AccountStatus.Active, UserRoles = { new() { Role = TeacherRole } } });
-        _users.Add(new User { Id = 5, Email = "used@example.com", FullName = "PH cũ", Status = AccountStatus.Active, UserRoles = { new() { Role = ParentRole } } });
+        _users.Add(new User { Id = 1, Email = "admin@school.vn", FullName = "Quản Trị", Status = AccountStatus.Active, UserRoles = { new() { Role = AdminRole } } });
+        _users.Add(new User { Id = OfficeId, Email = "office@school.vn", FullName = "Giáo Vụ", Status = AccountStatus.Active, UserRoles = { new() { Role = new Role { Name = "OfficeStaff" } } } });
+        _users.Add(new User { Id = 4, Email = "teacher@school.vn", FullName = "Giáo Viên", Status = AccountStatus.Active, UserRoles = { new() { Role = TeacherRole } } });
+        _users.Add(new User { Id = 5, Email = "used@example.com", FullName = "Phụ Huynh Cũ", Status = AccountStatus.Active, UserRoles = { new() { Role = ParentRole } } });
+        _users.Add(new User { Id = OtherOfficeId, Email = "office2@school.vn", FullName = "Giáo Vụ Hai", Status = AccountStatus.Active, UserRoles = { new() { Role = new Role { Name = "OfficeStaff" } } } });
 
         SetupRepository(_users);
         UserRepoMock.Setup(r => r.Query()).Returns(() => _users.BuildMock());
         UserRepoMock.Setup(r => r.GetByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((int id, CancellationToken _) => _users.FirstOrDefault(u => u.Id == id));
         SetupRepository(_guardians);
-        SetupRepository(_requests);
-        // Items live in their request's collection, as EF loads them
-        var items = SetupRepository(new List<AccountRequestItem>());
-        items.Setup(r => r.Query()).Returns(() => _requests.SelectMany(r => r.Items).ToList().BuildMock());
-        SetupRepository(_notifications);
+        SetupRepository(_creations);
+        // Rows live in their creation's collection, as EF loads them
+        var rows = SetupRepository(new List<AccountRequestItem>());
+        rows.Setup(r => r.Query()).Returns(() => _creations.SelectMany(c => c.Items).ToList().BuildMock());
         SetupRepository(new List<Role> { AdminRole, TeacherRole, ParentRole });
         SetupRepository(new List<UserRole>());
 
@@ -62,40 +66,35 @@ public class AccountRequestServiceTests : TestBase
             NullLogger<AccountRequestService>.Instance);
     }
 
-    private Guardian AddGuardian(int id, string? email, int? userId = null)
+    /// <summary>A guardian record; by default it manages one student in the app (BR-76).</summary>
+    private Guardian AddGuardian(int id, string? email, int? userId = null, bool managesAStudent = true)
     {
-        var g = new Guardian { Id = id, FullName = $"Phụ huynh {id}", Email = email, UserId = userId, PhoneNumber = "09000000" + id };
-        _guardians.Add(g);
-        return g;
+        var guardian = new Guardian { Id = id, FullName = $"Phụ Huynh {id}", Email = email, UserId = userId, PhoneNumber = "09000000" + id };
+        var student = new Student { Id = 1000 + id, StudentCode = "HS" + id, FullName = $"Học Sinh {id}" };
+        guardian.StudentGuardians.Add(new StudentGuardian
+        {
+            Guardian = guardian, GuardianId = id, Student = student, StudentId = student.Id, ManagesInApp = managesAStudent
+        });
+        _guardians.Add(guardian);
+        return guardian;
     }
 
-    private AccountRequest AddSubmittedRequest(int id, params Guardian[] guardians)
+    private static CreateParentAccountsDto Create(params int[] guardianIds) => new() { GuardianIds = guardianIds.ToList() };
+
+    /// <summary>The rows of the saved creations get ids, as the database would give them.</summary>
+    private void NumberTheRows()
     {
-        var request = new AccountRequest
+        var nextId = 1;
+        foreach (var row in _creations.SelectMany(c => c.Items))
         {
-            Id = id, Title = "Đầu năm", Reason = AccountRequestReason.NewSchoolYearIntake, RequestedByUserId = OfficeId,
-            RequestedByUser = _users.First(u => u.Id == OfficeId), Status = AccountRequestStatus.Submitted, SubmittedAt = DateTime.UtcNow
-        };
-        var itemId = id * 100;
-        foreach (var g in guardians)
-        {
-            request.Items.Add(new AccountRequestItem
-            {
-                Id = ++itemId, AccountRequest = request, AccountRequestId = id, GuardianId = g.Id, Guardian = g,
-                Email = g.Email, Status = AccountRequestItemStatus.Waiting
-            });
+            row.Id = nextId;
+            row.AccountRequestId = row.AccountRequest.Id;
+            nextId++;
         }
-        _requests.Add(request);
-        return request;
     }
-
-    private SaveAccountRequestDto Submit(params int[] guardianIds) => new()
-    {
-        Title = "Yêu cầu cấp tài khoản", Reason = "NewSchoolYearIntake", GuardianIds = guardianIds.ToList(), Submit = true
-    };
 
     [Fact]
-    public async Task UTCID01_CheckRows_ReportsEveryRule()
+    public async Task UC67_Check_ReportsEveryRule()
     {
         AddGuardian(10, "ok@example.com");
         AddGuardian(11, "x@example.com", userId: 5);
@@ -104,296 +103,220 @@ public class AccountRequestServiceTests : TestBase
         AddGuardian(14, "TEACHER@school.vn");
         AddGuardian(15, "used@example.com");
         AddGuardian(16, "OK@example.com");
-        var inOpen = AddGuardian(17, "open@example.com");
-        AddSubmittedRequest(1, inOpen);
+        AddGuardian(17, "nostudent@example.com", managesAStudent: false);
 
         var rows = (await _service.CheckRowsAsync(new List<int> { 10, 11, 12, 13, 14, 15, 16, 17 })).Data!;
 
         rows.Select(r => r.CheckResult).Should().Equal(
-            "Passed", "AlreadyHasAccount", "MissingEmail", "InvalidEmail", "EmailOfStaffAccount", "EmailInUse", "DuplicateInRequest", "InOpenRequest");
-        rows.Single(r => r.GuardianId == 14).Message.Should().Contain("BR-68");
+            "Passed", "AlreadyHasAccount", "MissingEmail", "InvalidEmail", "EmailOfStaffAccount", "EmailInUse",
+            "DuplicateInRequest", "NoManagedStudent");
+        rows.Single(r => r.GuardianId == 14).Message.Should().Be(SystemMessages.MSG135.Content);
+        rows.Single(r => r.GuardianId == 16).Message.Should().Be(SystemMessages.MSG138.Content);
     }
 
     [Fact]
-    public async Task UTCID02_Submit_LeavesOutFailingRows_NotifiesAdministrators_MSG60()
+    public async Task UC67_Create_EnabledPendingAccountsLinkedToTheirRecords_NoApproval_MSG60()
     {
-        AddGuardian(10, "ok@example.com");
-        AddGuardian(12, null);
+        var first = AddGuardian(10, "a@example.com");
+        AddGuardian(11, "b@example.com");
 
-        var result = await _service.CreateRequestAsync(OfficeId, Submit(10, 12));
+        var result = await _service.CreateParentAccountsAsync(OfficeId, Create(10, 11));
 
+        result.Success.Should().BeTrue();
         result.Code.Should().Be(SystemMessages.MSG60.Code);
-        result.Data!.ExcludedRows.Should().ContainSingle(e => e.GuardianId == 12 && e.CheckResult == "MissingEmail");
-        var saved = _requests.Single();
-        saved.Status.Should().Be(AccountRequestStatus.Submitted);
-        saved.Items.Should().ContainSingle(i => i.GuardianId == 10 && i.Status == AccountRequestItemStatus.Waiting && i.Email == "ok@example.com");
-        _notifications.Should().ContainSingle(n => n.UserId == AdminId);
-    }
+        result.Message.Should().Be("Đã tạo 2 tài khoản phụ huynh; liên kết kích hoạt đã được gửi qua email.");
+        result.Data!.Created.Should().Be(2);
 
-    [Fact]
-    public async Task UTCID03_Submit_NoValidRow_ReturnsMSG01_NothingSaved()
-    {
-        AddGuardian(12, null);
-
-        var result = await _service.CreateRequestAsync(OfficeId, Submit(12));
-
-        result.Code.Should().Be(SystemMessages.MSG01.Code);
-        _requests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task UTCID04_SaveDraft_KeepsAllRows_NoNotification()
-    {
-        AddGuardian(10, "ok@example.com");
-        AddGuardian(12, null);
-
-        var draft = Submit(10, 12);
-        draft.Submit = false;
-        var result = await _service.CreateRequestAsync(OfficeId, draft);
-
-        result.Code.Should().Be(SystemMessages.MSG08.Code);
-        _requests.Single().Status.Should().Be(AccountRequestStatus.Draft);
-        _requests.Single().Items.Should().HaveCount(2);
-        _notifications.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task UTCID05_ApproveAllValid_CreatesPendingParentAccountsLinkedToRecords_MSG61()
-    {
-        var g1 = AddGuardian(10, "a@example.com");
-        var g2 = AddGuardian(11, "b@example.com");
-        var request = AddSubmittedRequest(1, g1, g2);
-
-        var result = await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { ApproveAllValid = true });
-
-        result.Code.Should().Be(SystemMessages.MSG61.Code);
-        result.Data!.AccountsCreated.Should().Be(2);
         var created = _users.Single(u => u.Email == "a@example.com");
-        created.Email.Should().Be("a@example.com", "the guardian's email is the sign-in name (OVR-09)");
-        created.Status.Should().Be(AccountStatus.PendingActivation);
+        created.Status.Should().Be(AccountStatus.PendingActivation, "BR-63: enabled at creation, active after the password is set");
         created.PasswordHash.Should().BeEmpty("BR-63: no password until activation");
         created.UserRoles.Should().ContainSingle(r => r.RoleId == ParentRole.Id);
-        g1.User.Should().BeSameAs(created, "BR-66: linked to its guardian record at creation");
+        first.User.Should().BeSameAs(created, "BR-66: linked to its guardian record at creation");
         _links.Verify(l => l.SendActivationLinkAsync(created, It.IsAny<CancellationToken>()), Times.Once);
-        request.Status.Should().Be(AccountRequestStatus.Completed);
-        _notifications.Should().ContainSingle(n => n.UserId == OfficeId);
+
+        var creation = _creations.Single();
+        creation.CreatedByUserId.Should().Be(OfficeId);
+        creation.Source.Should().Be(AccountRequestSource.Manual);
+        creation.Items.Should().HaveCount(2);
+        creation.Items.Should().OnlyContain(i => i.Status == AccountRequestItemStatus.AccountCreated
+                                                 && i.CheckResult == AccountRequestCheckResult.Passed);
+        AuditServiceMock.Verify(a => a.LogActionAsync(OfficeId, AuditActions.ParentAccountCreate, nameof(User), It.IsAny<string>(),
+            It.IsAny<object?>(), It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     [Fact]
-    public async Task UTCID06_ApproveOneRejectOne_PartlyCompleted_RejectNeedsReason()
+    public async Task UC67_E1_RowThatFailsACheck_RecordedNotCreated_OtherRowsCreated()
     {
-        var g1 = AddGuardian(10, "a@example.com");
-        var g2 = AddGuardian(11, "b@example.com");
-        var request = AddSubmittedRequest(1, g1, g2);
-        var (row1, row2) = (request.Items.First(), request.Items.Last());
+        AddGuardian(10, "a@example.com");
+        AddGuardian(12, null);
 
-        var noReason = await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { RejectItemIds = { row2.Id } });
-        noReason.Code.Should().Be(SystemMessages.MSG01.Code);
+        var result = await _service.CreateParentAccountsAsync(OfficeId, Create(10, 12));
 
-        await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { ApproveItemIds = { row1.Id }, RejectItemIds = { row2.Id }, RejectReason = "Sai email" });
-
-        row1.Status.Should().Be(AccountRequestItemStatus.AccountCreated);
-        row2.Status.Should().Be(AccountRequestItemStatus.Rejected);
-        row2.Reason.Should().Be("Sai email");
-        request.Status.Should().Be(AccountRequestStatus.PartlyCompleted);
+        result.Data!.Created.Should().Be(1);
+        result.Data.NotCreated.Should().Be(1);
+        var failed = _creations.Single().Items.Single(i => i.GuardianId == 12);
+        failed.Status.Should().Be(AccountRequestItemStatus.NotCreated);
+        failed.CheckResult.Should().Be(AccountRequestCheckResult.MissingEmail);
+        failed.Reason.Should().Be(SystemMessages.MSG133.Content);
+        _users.Should().NotContain(u => u.FullName == "Phụ Huynh 12");
     }
 
     [Fact]
-    public async Task UTCID07_DecidePartOfTheRows_RequestStaysInReview()
+    public async Task UC67_E1_NoRowPasses_NothingSaved_MSG139PerRow()
     {
-        var request = AddSubmittedRequest(1, AddGuardian(10, "a@example.com"), AddGuardian(11, "b@example.com"));
+        AddGuardian(12, null);
+        AddGuardian(17, "nostudent@example.com", managesAStudent: false);
 
-        await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { ApproveItemIds = { request.Items.First().Id } });
+        var result = await _service.CreateParentAccountsAsync(OfficeId, Create(12, 17));
 
-        request.Status.Should().Be(AccountRequestStatus.InReview);
-        request.Items.Last().Status.Should().Be(AccountRequestItemStatus.Waiting);
-        _notifications.Should().BeEmpty("Office Staff are told when the request is finished");
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG139.Code);
+        result.Errors.Should().HaveCount(2);
+        result.Errors![0].Should().Be("Phụ Huynh 12: Hồ sơ người giám hộ chưa có email (BR-64) – không tạo tài khoản.");
+        _creations.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task UTCID08_EmailServiceDown_AccountsCreated_RowsEmailFailed_MSG59()
+    public async Task UC67_E1_NoGuardianSelected_MSG131()
+    {
+        var result = await _service.CreateParentAccountsAsync(OfficeId, Create());
+
+        result.Code.Should().Be(SystemMessages.MSG131.Code);
+        _creations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UC67_E2_EmailTakenMeanwhile_RowNotCreated_NextRowStillCreated_BR67()
+    {
+        AddGuardian(10, "late@example.com");
+        AddGuardian(11, "b@example.com");
+        // Saves: the creation, row 10 (refused by the database), row 10's failure, row 11, row 11's email result
+        UnitOfWorkMock.SetupSequence(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1)
+            .ThrowsAsync(new DbUpdateException("duplicate email"))
+            .ReturnsAsync(1)
+            .ReturnsAsync(1)
+            .ReturnsAsync(1);
+
+        var result = await _service.CreateParentAccountsAsync(OfficeId, Create(10, 11));
+
+        result.Data!.Created.Should().Be(1);
+        var rows = _creations.Single().Items;
+        rows.Single(i => i.GuardianId == 10).Status.Should().Be(AccountRequestItemStatus.NotCreated);
+        rows.Single(i => i.GuardianId == 10).Reason.Should().Be(SystemMessages.MSG291.Content);
+        rows.Single(i => i.GuardianId == 11).Status.Should().Be(AccountRequestItemStatus.AccountCreated);
+    }
+
+    [Fact]
+    public async Task UC67_E3_EmailServiceDown_AccountsStillCreated_RowsEmailFailed_MSG292()
     {
         _email.Setup(e => e.IsAvailableAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
-        var request = AddSubmittedRequest(1, AddGuardian(10, "a@example.com"));
+        AddGuardian(10, "a@example.com");
 
-        var result = await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { ApproveAllValid = true });
+        var result = await _service.CreateParentAccountsAsync(OfficeId, Create(10));
 
-        result.Code.Should().Be(SystemMessages.MSG59.Code);
+        result.Success.Should().BeTrue();
+        result.Data!.EmailFailed.Should().Be(1);
         _users.Should().Contain(u => u.Email == "a@example.com");
-        request.Items.Single().Status.Should().Be(AccountRequestItemStatus.EmailFailed);
+        var row = _creations.Single().Items.Single();
+        row.Status.Should().Be(AccountRequestItemStatus.EmailFailed);
+        row.Reason.Should().Be(SystemMessages.MSG292.Content);
         _links.Verify(l => l.SendActivationLinkAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
-    public async Task UTCID09_OneRowFailsItsCheckAtReview_OtherRowsContinue()
+    public async Task UC67_Create_FromImport_RecordsTheSource()
     {
-        var late = AddGuardian(11, "late@example.com");
-        var request = AddSubmittedRequest(1, AddGuardian(10, "a@example.com"), late);
-        // The address was taken by another account after the request was sent
-        _users.Add(new User { Id = 9, Email = "late@example.com", FullName = "X", UserRoles = { new() { Role = ParentRole } } });
+        AddGuardian(10, "a@example.com");
 
-        var result = await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { ApproveAllValid = true });
+        await _service.CreateParentAccountsAsync(OfficeId,
+            new CreateParentAccountsDto { GuardianIds = { 10 }, Source = "Import", SourceReference = "hoc_sinh.xlsx" });
 
-        result.Data!.AccountsCreated.Should().Be(1);
-        request.Items.Single(i => i.GuardianId == 10).Status.Should().Be(AccountRequestItemStatus.AccountCreated);
-        request.Items.Single(i => i.GuardianId == 11).Status.Should().Be(AccountRequestItemStatus.Waiting);
-        request.Status.Should().Be(AccountRequestStatus.InReview);
-
-        var explicitApprove = await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { ApproveItemIds = { request.Items.Single(i => i.GuardianId == 11).Id } });
-        explicitApprove.Data!.NotApproved.Should().ContainSingle(n => n.CheckResult == "EmailInUse");
+        _creations.Single().Source.Should().Be(AccountRequestSource.Import);
+        _creations.Single().SourceReference.Should().Be("hoc_sinh.xlsx");
     }
 
     [Fact]
-    public async Task UTCID10_RejectWholeRequest_Rejected()
+    public async Task UC67_A1_OfficeStaffSeeTheirOwnRows_AdministratorSeesAll_ActiveShownFromTheAccount()
     {
-        var request = AddSubmittedRequest(1, AddGuardian(10, "a@example.com"), AddGuardian(11, "b@example.com"));
+        AddGuardian(10, "a@example.com");
+        AddGuardian(11, "b@example.com");
+        await _service.CreateParentAccountsAsync(OfficeId, Create(10));
+        await _service.CreateParentAccountsAsync(OtherOfficeId, Create(11));
+        foreach (var creation in _creations)
+        {
+            creation.CreatedByUser = _users.Single(u => u.Id == creation.CreatedByUserId);
+        }
+        // The holder of the first account has set the password
+        _users.Single(u => u.Email == "a@example.com").Status = AccountStatus.Active;
 
-        await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { RejectAll = true, RejectReason = "Trùng đợt trước" });
+        var mine = (await _service.GetCreatedAccountsPagedAsync(OfficeId, null)).Data!;
+        var all = (await _service.GetCreatedAccountsPagedAsync(null, null)).Data!;
 
-        request.Status.Should().Be(AccountRequestStatus.Rejected);
-        request.Items.Should().OnlyContain(i => i.Status == AccountRequestItemStatus.Rejected && i.Reason == "Trùng đợt trước");
-        _users.Should().HaveCount(4);
+        mine.Items.Should().ContainSingle(r => r.GuardianId == 10 && r.Status == "Active" && r.CreatedByName == "Giáo Vụ");
+        all.Items.Select(r => r.GuardianId).Should().BeEquivalentTo(new[] { 10, 11 });
     }
 
     [Fact]
-    public async Task UTCID11_ResubmitRejectedRows_NewLinkedRequest_OriginalRowsClosed()
+    public async Task UC67_A2_ResendActivation_CorrectedEmail_UpdatesAccountAndRecord_StaffEmailRefused()
     {
-        var request = AddSubmittedRequest(1, AddGuardian(10, "a@example.com"));
-        await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { RejectAll = true, RejectReason = "Sai email" });
-        var row = request.Items.Single();
-
-        var result = await _service.ResubmitRowsAsync(OfficeId, 1, new AccountRequestRowsDto { ItemIds = { row.Id } });
-
-        result.Code.Should().Be(SystemMessages.MSG60.Code);
-        var follow = _requests.Single(r => r.Id != 1);
-        follow.FollowsUpRequestId.Should().Be(1);
-        follow.Items.Should().ContainSingle(i => i.GuardianId == 10);
-        row.Status.Should().Be(AccountRequestItemStatus.Closed);
-    }
-
-    [Fact]
-    public async Task UTCID12_CloseRows_NeedsNoteAndRejectedOrFailedRows()
-    {
-        var request = AddSubmittedRequest(1, AddGuardian(10, "a@example.com"));
-        var row = request.Items.Single();
-
-        (await _service.CloseRowsAsync(OfficeId, 1, new AccountRequestRowsDto { ItemIds = { row.Id }, Note = "x" }))
-            .Code.Should().Be(SystemMessages.MSG09.Code, "a waiting row cannot be closed");
-
-        await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { RejectAll = true, RejectReason = "Sai" });
-        (await _service.CloseRowsAsync(OfficeId, 1, new AccountRequestRowsDto { ItemIds = { row.Id } }))
-            .Code.Should().Be(SystemMessages.MSG01.Code);
-        (await _service.CloseRowsAsync(OfficeId, 1, new AccountRequestRowsDto { ItemIds = { row.Id }, Note = "Phụ huynh đã chuyển trường" }))
-            .Success.Should().BeTrue();
-        row.Status.Should().Be(AccountRequestItemStatus.Closed);
-    }
-
-    [Fact]
-    public async Task UTCID13_ResendActivation_CorrectedEmail_UpdatesAccountAndRecord_StaffEmailRefused()
-    {
-        var g = AddGuardian(10, "sai@example.com");
-        var request = AddSubmittedRequest(1, g);
-        await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { ApproveAllValid = true });
-        var row = request.Items.Single();
+        var guardian = AddGuardian(10, "sai@example.com");
+        await _service.CreateParentAccountsAsync(OfficeId, Create(10));
+        NumberTheRows();
+        var row = _creations.Single().Items.Single();
         var user = _users.Single(u => u.Email == "sai@example.com");
-        row.CreatedUser = user;
 
-        (await _service.ResendActivationAsync(OfficeId, row.Id, new ResendActivationDto { Email = "teacher@school.vn" }))
-            .Errors.Should().ContainSingle().Which.Should().Contain("BR-68");
+        var refused = await _service.ResendActivationAsync(OfficeId, row.Id, new ResendActivationDto { Email = "teacher@school.vn" });
+        refused.Errors.Should().ContainSingle().Which.Should().Be(SystemMessages.MSG135.Content);
 
         var ok = await _service.ResendActivationAsync(OfficeId, row.Id, new ResendActivationDto { Email = "dung@example.com" });
 
         ok.Success.Should().BeTrue();
         user.Email.Should().Be("dung@example.com");
-        g.Email.Should().Be("dung@example.com");
+        guardian.Email.Should().Be("dung@example.com");
         _links.Verify(l => l.SendActivationLinkAsync(user, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     [Fact]
-    public async Task UTCID14_OfficeStaff_SeeOnlyTheirOwnRequests()
+    public async Task UC67_A2_ResendActivation_ActiveAccount_MSG127()
     {
-        AddSubmittedRequest(1, AddGuardian(10, "a@example.com"));
+        AddGuardian(10, "a@example.com");
+        await _service.CreateParentAccountsAsync(OfficeId, Create(10));
+        NumberTheRows();
+        _users.Single(u => u.Email == "a@example.com").Status = AccountStatus.Active;
 
-        (await _service.GetRequestAsync(99, false, 1)).Code.Should().Be(SystemMessages.MSG11.Code);
-        (await _service.GetRequestAsync(OfficeId, false, 1)).Success.Should().BeTrue();
-        (await _service.GetRequestAsync(AdminId, true, 1)).Success.Should().BeTrue();
+        var result = await _service.ResendActivationAsync(OfficeId, 1, new ResendActivationDto());
+
+        result.Code.Should().Be(SystemMessages.MSG127.Code);
     }
 
     [Fact]
-    public async Task BUG28_ResendActivation_OtherOfficeStaff_Succeeds()
+    public async Task UC67_A2_ResendActivation_ByAnotherOfficeStaffMember_Succeeds()
     {
-        var g = AddGuardian(10, "ph@example.com");
-        var request = AddSubmittedRequest(1, g);
-        await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { ApproveAllValid = true });
-        var row = request.Items.Single();
-        var user = _users.Single(u => u.Email == "ph@example.com");
-        row.CreatedUser = user;
+        AddGuardian(10, "ph@example.com");
+        await _service.CreateParentAccountsAsync(OfficeId, Create(10));
+        NumberTheRows();
 
-        const int anotherOfficeStaffId = 999;
-        var res = await _service.ResendActivationAsync(anotherOfficeStaffId, row.Id, new ResendActivationDto());
+        var result = await _service.ResendActivationAsync(OtherOfficeId, 1, new ResendActivationDto());
 
-        res.Success.Should().BeTrue();
-        _links.Verify(l => l.SendActivationLinkAsync(user, It.IsAny<CancellationToken>()), Times.Exactly(2));
+        result.Success.Should().BeTrue();
     }
 
     [Fact]
-    public async Task CheckBug2nd_08_ResendActivation_AllowsEmailFromDeactivatedAccount()
+    public async Task UC67_A2_ResendActivation_AllowsEmailOfADeactivatedAccount_BR64()
     {
-        var g = AddGuardian(10, "sai@example.com");
-        var request = AddSubmittedRequest(1, g);
-        await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { ApproveAllValid = true });
-        var row = request.Items.Single();
-        var user = _users.Single(u => u.Email == "sai@example.com");
-        row.CreatedUser = user;
-
+        var guardian = AddGuardian(10, "sai@example.com");
+        await _service.CreateParentAccountsAsync(OfficeId, Create(10));
+        NumberTheRows();
         _users.Add(new User
         {
-            Id = 999,
-            Email = "old_ph@example.com",
-            FullName = "Old Deactivated",
-            Status = AccountStatus.Deactivated,
+            Id = 999, Email = "old_ph@example.com", FullName = "Đã Khóa", Status = AccountStatus.Deactivated,
             UserRoles = { new UserRole { Role = ParentRole } }
         });
 
-        var res = await _service.ResendActivationAsync(OfficeId, row.Id, new ResendActivationDto { Email = "old_ph@example.com" });
+        var result = await _service.ResendActivationAsync(OfficeId, 1, new ResendActivationDto { Email = "old_ph@example.com" });
 
-        res.Success.Should().BeTrue();
-        user.Email.Should().Be("old_ph@example.com");
-        g.Email.Should().Be("old_ph@example.com");
+        result.Success.Should().BeTrue();
+        guardian.Email.Should().Be("old_ph@example.com");
     }
-
-    #region Free-text length limits
-
-    [Fact]
-    public async Task Rule_RejectReasonAndCloseNote_TooLong_MessageNotException()
-    {
-        var request = AddSubmittedRequest(1, AddGuardian(10, "a@example.com"));
-        var row = request.Items.Single();
-
-        (await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { RejectAll = true, RejectReason = new string('a', 501) }))
-            .Code.Should().Be(SystemMessages.MSG01.Code);
-        row.Status.Should().NotBe(AccountRequestItemStatus.Rejected);
-
-        await _service.DecideAsync(AdminId, 1, new AccountRequestDecisionDto { RejectAll = true, RejectReason = new string('r', 500) });
-        (await _service.CloseRowsAsync(OfficeId, 1, new AccountRequestRowsDto { ItemIds = { row.Id }, Note = new string('n', 201) }))
-            .Code.Should().Be(SystemMessages.MSG01.Code);
-
-        (await _service.CloseRowsAsync(OfficeId, 1, new AccountRequestRowsDto { ItemIds = { row.Id }, Note = new string('n', 200) }))
-            .Success.Should().BeTrue();
-        row.Reason!.Length.Should().BeLessThanOrEqualTo(500, "the row reason column holds 500 characters");
-        row.Reason.Should().EndWith("Đóng: " + new string('n', 200));
-    }
-
-    [Fact]
-    public async Task Rule_RequestNote_Over1000_Refused()
-    {
-        AddGuardian(10, "a@example.com");
-        var draft = Submit(10);
-        draft.Note = new string('a', 1001);
-
-        (await _service.CreateRequestAsync(OfficeId, draft)).Code.Should().Be(SystemMessages.MSG01.Code);
-        _requests.Should().BeEmpty();
-    }
-
-    #endregion
 }

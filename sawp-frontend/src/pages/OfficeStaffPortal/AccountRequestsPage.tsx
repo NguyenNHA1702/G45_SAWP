@@ -1,72 +1,93 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
-import { FilePlus2, Mail, RefreshCw, Search, Send, Trash2, UserCheck } from 'lucide-react';
+import { ListChecks, Mail, RefreshCw, Search, UserCheck, UserPlus } from 'lucide-react';
 import { accountRequestApi } from '../../services/implementations/accountRequestApi';
 import { PaginationBar } from '../../components/common/PaginationBar';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { asApiError, stripSpecCodes } from '../../utils/apiError';
-import { formatViDateTime, formatViDate, todayIso } from '../../utils/date';
+import { formatViDateTime } from '../../utils/date';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
 import {
   EMAIL_CHANGE_STATUS,
-  ITEM_STATUS,
-  REASON_LABEL,
-  REQUEST_STATUS,
-  type AccountRequestDto,
-  type AccountRequestReason,
+  PARENT_ACCOUNT_STATUS,
   type AccountRequestRowCheckDto,
+  type CreateParentAccountsResultDto,
   type EmailChangeRequestDto,
   type GuardianWithAccountDto,
   type GuardianWithoutAccountDto,
+  type ParentAccountRowDto,
 } from '../../types/accountRequest.types';
-import { CustomSelect } from '../../components/common/CustomSelect';
 
-type Tab = 'guardians' | 'form' | 'mine' | 'email-change';
+type Tab = 'guardians' | 'created' | 'email-change';
 
-interface FormState {
-  draftId?: number;
-  title: string;
-  reason: AccountRequestReason;
-  note: string;
-  source: 'Manual' | 'Import';
-  sourceReference?: string;
+/** Where the guardians of a creation were selected (UC-67 step 1). */
+type Source = 'Manual' | 'Import';
+
+/** The guardians being created, after the checks of step 3 and before the confirmation of step 4. */
+interface PendingCreation {
   rows: AccountRequestRowCheckDto[];
+  source: Source;
+  sourceReference?: string;
 }
 
-const newForm = (source: 'Manual' | 'Import' = 'Manual', sourceReference?: string): FormState => ({
-  title: `${source === 'Import' ? 'Cấp tài khoản sau khi nhập dữ liệu' : 'Yêu cầu cấp tài khoản phụ huynh'} ${formatViDate(todayIso())}`,
-  reason: 'NewSchoolYearIntake',
-  note: '',
-  source,
-  sourceReference,
-  rows: [],
-});
+/** The placeholder for a number in MSG325. */
+const COUNT_PLACEHOLDER = '{số lượng}';
+
+/** The placeholders of MSG139 ("{họ tên}: {lý do} – không tạo tài khoản."). */
+const NAME_PLACEHOLDER = '{họ tên}';
+const REASON_PLACEHOLDER = '{lý do}';
+
+/** How long a toast about a row that was not created stays on screen, in milliseconds. */
+const ROW_ERROR_TOAST_MS = 8000;
 
 const showError = (err: unknown) => {
   const e = asApiError(err);
   toast.error(e.errors?.[0] ?? e.message);
-  e.errors?.slice(1).forEach((m) => toast.error(m));
+  e.errors?.slice(1).forEach((m) => toast.error(m, { duration: ROW_ERROR_TOAST_MS }));
 };
 
 /**
- * UC-67 Request Parent Accounts (Office Staff): Guardians Without Account, the request form (draft or submit, MSG60),
- * and My Account Requests with resubmit, close and resend activation (A1–A4).
+ * MSG139 for one row that fails a check. The reason is a check message, which ends with a full stop; the stop is
+ * left out because MSG139 goes on after the reason.
+ */
+function notCreatedMessage(fullName: string, reason?: string): string {
+  let reasonText = stripSpecCodes(reason ?? '');
+  if (reasonText.endsWith('.')) {
+    reasonText = reasonText.slice(0, -1);
+  }
+  return SYSTEM_MESSAGES.MSG139.content
+    .replace(NAME_PLACEHOLDER, fullName)
+    .replace(REASON_PLACEHOLDER, reasonText);
+}
+
+/**
+ * UC-67 Create Parent Accounts (Office Staff, OVR-25): select guardians on "Phụ huynh chưa có tài khoản", check them,
+ * confirm against the enrolment form (MSG325) and create the accounts, each row on its own (BR-67). "Tài khoản đã tạo"
+ * follows up the accounts created (A1) and resends activation links (A2). No request and no approval.
+ * The last tab holds the Parent email change requests (BR-69).
  */
 export default function AccountRequestsPage() {
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>('guardians');
+  const [busy, setBusy] = useState(false);
+
+  // Guardians without an account (steps 1-3)
   const [search, setSearch] = useState('');
   const [guardians, setGuardians] = useState<GuardianWithoutAccountDto[]>([]);
   const [guardiansTotal, setGuardiansTotal] = useState(0);
   const [guardiansPage, setGuardiansPage] = useState(1);
   const [selected, setSelected] = useState<number[]>([]);
-  const [form, setForm] = useState<FormState>(newForm());
-  const [busy, setBusy] = useState(false);
-  const [mine, setMine] = useState<AccountRequestDto[]>([]);
-  const [mineTotal, setMineTotal] = useState(0);
-  const [minePage, setMinePage] = useState(1);
-  const [detail, setDetail] = useState<AccountRequestDto | null>(null);
-  const [rowSel, setRowSel] = useState<number[]>([]);
+
+  // Confirmation (step 4) and result (step 6)
+  const [pending, setPending] = useState<PendingCreation | null>(null);
+  const [lastResult, setLastResult] = useState<CreateParentAccountsResultDto | null>(null);
+
+  // Created accounts (A1, A2)
+  const [createdSearch, setCreatedSearch] = useState('');
+  const [createdRows, setCreatedRows] = useState<ParentAccountRowDto[]>([]);
+  const [createdTotal, setCreatedTotal] = useState(0);
+  const [createdPage, setCreatedPage] = useState(1);
 
   // Email change request tab (BR-69, UC-11)
   const [ecSearch, setEcSearch] = useState('');
@@ -111,162 +132,117 @@ export default function AccountRequestsPage() {
     }
   }, []);
 
-  const loadMine = useCallback(async (page = 1) => {
+  const loadCreated = useCallback(async (q?: string, page = 1) => {
     try {
-      const res = await accountRequestApi.minePaged(page, 15);
+      const res = await accountRequestApi.createdPaged(q, page, 20);
       if (res.data) {
-        setMine(res.data.items);
-        setMineTotal(res.data.totalCount);
+        setCreatedRows(res.data.items);
+        setCreatedTotal(res.data.totalCount);
       }
     } catch (err) {
       showError(err);
     }
   }, []);
 
-  const openDetail = useCallback(async (id: number) => {
+  /** Step 3: check the selected guardians, then ask for the confirmation of step 4. */
+  const prepare = useCallback(async (ids: number[], source: Source, sourceReference?: string) => {
+    if (ids.length === 0) {
+      toast.error(SYSTEM_MESSAGES.MSG131.content);
+      return;
+    }
+    setBusy(true);
     try {
-      setDetail((await accountRequestApi.get(id)).data ?? null);
-      setRowSel([]);
-      setTab('mine');
+      const rows = (await accountRequestApi.checkRows(ids)).data ?? [];
+      const passing = rows.filter((r) => r.passed);
+      if (passing.length === 0) {
+        // E1: no row can be created; say why for each row
+        rows.forEach((r) => toast.error(notCreatedMessage(r.fullName, r.message), { duration: ROW_ERROR_TOAST_MS }));
+        return;
+      }
+      setPending({ rows, source, sourceReference });
     } catch (err) {
       showError(err);
+    } finally {
+      setBusy(false);
     }
   }, []);
 
-  const startForm = useCallback(async (ids: number[], source: 'Manual' | 'Import' = 'Manual', ref?: string) => {
-    const base = newForm(source, ref);
-    if (ids.length > 0) {
-      try {
-        base.rows = (await accountRequestApi.checkRows(ids)).data ?? [];
-      } catch (err) {
-        showError(err);
-      }
-    }
-    setForm(base);
-    setTab('form');
-  }, []);
-
-  // Entry points (UC-67 step 1): ?guardianIds=1,2&source=Import from the import result or a student's guardians,
-  // ?id=5 from a notification
+  // Entry points (step 1): ?guardianIds=1,2&source=Import&ref=… from the import result or a student's guardians,
+  // ?tab=created or ?tab=email-change from a link
   useEffect(() => {
     const ids = (params.get('guardianIds') ?? '').split(',').map(Number).filter((n) => n > 0);
-    const id = Number(params.get('id'));
+    const tabParam = params.get('tab');
     if (ids.length > 0) {
-      void startForm(ids, params.get('source') === 'Import' ? 'Import' : 'Manual', params.get('ref') ?? undefined);
-    } else if (id > 0) {
-      void loadMine().then(() => openDetail(id));
-    } else if (params.get('tab') === 'email-change') {
+      const source: Source = params.get('source') === 'Import' ? 'Import' : 'Manual';
+      void loadGuardians();
+      void prepare(ids, source, params.get('ref') ?? undefined);
+    } else if (tabParam === 'created') {
+      setTab('created');
+      void loadCreated();
+    } else if (tabParam === 'email-change') {
       setTab('email-change');
       void loadEmailChangeData();
     } else {
       void loadGuardians();
     }
-  }, [params, startForm, openDetail, loadMine, loadGuardians, loadEmailChangeData]);
+  }, [params, prepare, loadGuardians, loadCreated, loadEmailChangeData]);
 
-  const save = async (submit: boolean) => {
-    if (!form.title.trim()) {
-      toast.error(SYSTEM_MESSAGES.MSG01.content);
-      return;
-    }
-    if (form.rows.length === 0) {
-      toast.error('Yêu cầu cần ít nhất một người giám hộ.');
-      return;
-    }
-    setBusy(true);
-    const payload = {
-      title: form.title.trim(),
-      reason: form.reason,
-      note: form.note.trim() || undefined,
-      guardianIds: form.rows.map((r) => r.guardianId),
-      source: form.source,
-      sourceReference: form.sourceReference,
-      submit,
-    };
-    try {
-      const res = form.draftId ? await accountRequestApi.updateDraft(form.draftId, payload) : await accountRequestApi.create(payload);
-      toast.success(res.message || (submit ? SYSTEM_MESSAGES.MSG60.content : SYSTEM_MESSAGES.MSG08.content));
-      res.data?.excludedRows.forEach((e) => toast.error(`${e.fullName}: ${stripSpecCodes(e.message)} – không đưa vào yêu cầu.`, { duration: 8000 }));
-      setParams({});
-      await loadMine();
-      if (res.data) await openDetail(res.data.request.id);
-    } catch (err) {
-      showError(err);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const continueDraft = (r: AccountRequestDto) => {
-    setForm({
-      draftId: r.id,
-      title: r.title,
-      reason: r.reason,
-      note: r.note ?? '',
-      source: r.source === 'Import' ? 'Import' : 'Manual',
-      sourceReference: r.sourceReference,
-      rows: (r.items ?? []).map((i) => ({
-        guardianId: i.guardianId,
-        fullName: i.guardianName,
-        email: i.currentEmail,
-        checkResult: i.checkResult ?? 'Passed',
-        message: i.checkMessage,
-        passed: (i.checkResult ?? 'Passed') === 'Passed',
-      })),
-    });
-    setTab('form');
-  };
-
-  const followUpRows = detail?.items?.filter((i) => rowSel.includes(i.id)) ?? [];
-
-  const resubmit = async () => {
-    if (!detail) return;
+  /** Steps 4-6: Office Staff confirmed; create the accounts and show the result of every row. */
+  const create = async () => {
+    if (!pending) return;
+    const guardianIds = pending.rows.filter((r) => r.passed).map((r) => r.guardianId);
     setBusy(true);
     try {
-      const res = await accountRequestApi.resubmit(detail.id, rowSel);
+      const res = await accountRequestApi.createAccounts({
+        guardianIds,
+        source: pending.source,
+        sourceReference: pending.sourceReference,
+      });
       toast.success(res.message || SYSTEM_MESSAGES.MSG60.content);
-      res.data?.excludedRows.forEach((e) => toast.error(`${e.fullName}: ${stripSpecCodes(e.message)}`, { duration: 8000 }));
-      await loadMine();
-      // Show the new request (linked to the original one, whose rows are now closed)
-      await openDetail(res.data?.request.id ?? detail.id);
+      res.data?.rows.forEach((row) => {
+        if (row.status === 'NotCreated') {
+          toast.error(notCreatedMessage(row.guardianName, row.reason), { duration: ROW_ERROR_TOAST_MS });
+        }
+        if (row.status === 'EmailFailed') {
+          toast.error(`${row.guardianName}: ${SYSTEM_MESSAGES.MSG292.content}`, { duration: ROW_ERROR_TOAST_MS });
+        }
+      });
+      setLastResult(res.data ?? null);
+      setPending(null);
+      setSelected([]);
+      setParams({});
+      void loadGuardians(search, guardiansPage);
     } catch (err) {
       showError(err);
+      setPending(null);
     } finally {
       setBusy(false);
     }
   };
 
-  const closeRows = async () => {
-    if (!detail) return;
-    const note = window.prompt('Ghi chú khi đóng các dòng đã chọn:');
-    if (!note) return;
-    try {
-      const res = await accountRequestApi.closeRows(detail.id, rowSel, note);
-      toast.success(res.message || SYSTEM_MESSAGES.MSG08.content);
-      if (res.data) setDetail(res.data);
-      setRowSel([]);
-    } catch (err) {
-      showError(err);
-    }
-  };
-
-  const resend = async (itemId: number, currentEmail?: string) => {
-    const email = window.prompt('Email nhận liên kết kích hoạt (sửa nếu sai):', currentEmail ?? '');
+  /** A2: resend the activation link, to a corrected email if Office Staff change it (UC-11 A1). */
+  const resend = async (row: ParentAccountRowDto) => {
+    const email = window.prompt('Email nhận liên kết kích hoạt (sửa nếu sai):', row.currentEmail ?? row.email ?? '');
     if (email === null) return;
     try {
-      const res = await accountRequestApi.resendActivation(itemId, email.trim() || undefined);
+      const res = await accountRequestApi.resendActivation(row.itemId, email.trim() || undefined);
       toast.success(res.message || SYSTEM_MESSAGES.MSG08.content);
-      if (detail) await openDetail(detail.id);
+      void loadCreated(createdSearch, createdPage);
     } catch (err) {
       showError(err);
     }
   };
+
+  const passingCount = pending ? pending.rows.filter((r) => r.passed).length : 0;
+  const failingRows = pending ? pending.rows.filter((r) => !r.passed) : [];
 
   return (
     <div className="container pop-in" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <header>
-        <h1 style={{ margin: '0 0 4px' }}>Yêu cầu cấp tài khoản phụ huynh</h1>
+        <h1 style={{ margin: '0 0 4px' }}>Tài khoản phụ huynh</h1>
         <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
-          Tài khoản phụ huynh chỉ được tạo từ hồ sơ người giám hộ có email, sau khi Quản trị viên duyệt yêu cầu.
+          Tạo tài khoản phụ huynh từ hồ sơ người giám hộ có email. Hãy đối chiếu email với phiếu nhập học trước khi tạo;
+          phụ huynh kích hoạt tài khoản qua liên kết gửi tới email.
         </p>
       </header>
 
@@ -275,19 +251,72 @@ export default function AccountRequestsPage() {
           onClick={() => { setTab('guardians'); void loadGuardians(search); }}>
           <UserCheck size={15} /> Phụ huynh chưa có tài khoản
         </button>
-        <button role="tab" aria-selected={tab === 'form'} className={`btn btn--sm ${tab === 'form' ? 'btn--primary' : 'btn--secondary'}`}
-          onClick={() => setTab('form')}>
-          <FilePlus2 size={15} /> Soạn yêu cầu
-        </button>
-        <button role="tab" aria-selected={tab === 'mine'} className={`btn btn--sm ${tab === 'mine' ? 'btn--primary' : 'btn--secondary'}`}
-          onClick={() => { setTab('mine'); setDetail(null); void loadMine(); }}>
-          <Send size={15} /> Yêu cầu của tôi
+        <button role="tab" aria-selected={tab === 'created'} className={`btn btn--sm ${tab === 'created' ? 'btn--primary' : 'btn--secondary'}`}
+          onClick={() => { setTab('created'); void loadCreated(createdSearch, 1); setCreatedPage(1); }}>
+          <ListChecks size={15} /> Tài khoản đã tạo
         </button>
         <button role="tab" aria-selected={tab === 'email-change'} className={`btn btn--sm ${tab === 'email-change' ? 'btn--primary' : 'btn--secondary'}`}
           onClick={() => { setTab('email-change'); void loadEmailChangeData(ecSearch, 1, 1); }}>
           <Mail size={15} /> Yêu cầu đổi email Phụ huynh
         </button>
       </div>
+
+      <ConfirmDialog
+        open={pending !== null}
+        title="Tạo tài khoản phụ huynh"
+        confirmText="Tạo tài khoản"
+        busy={busy}
+        onConfirm={() => void create()}
+        onCancel={() => setPending(null)}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <p style={{ margin: 0 }}>{SYSTEM_MESSAGES.MSG325.content.replace(COUNT_PLACEHOLDER, String(passingCount))}</p>
+          <ul aria-label="Người giám hộ sẽ được tạo tài khoản" style={{ margin: 0, paddingLeft: 20 }}>
+            {pending?.rows.filter((r) => r.passed).map((r) => (
+              <li key={r.guardianId} style={{ wordBreak: 'break-word' }}>{r.fullName} – {r.email}</li>
+            ))}
+          </ul>
+          {failingRows.length > 0 && (
+            <div aria-label="Người giám hộ không được tạo tài khoản" style={{ color: 'var(--text-warning)', fontSize: 'var(--type-helper)' }}>
+              {failingRows.map((r) => (
+                <div key={r.guardianId}>{notCreatedMessage(r.fullName, r.message)}</div>
+              ))}
+            </div>
+          )}
+        </div>
+      </ConfirmDialog>
+
+      {tab === 'guardians' && lastResult && (
+        <section className="card" aria-label="Kết quả tạo tài khoản" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <h2 style={{ margin: 0, fontSize: 'var(--type-heading-2)' }}>Kết quả tạo tài khoản</h2>
+            <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+              {lastResult.created} đã tạo, {lastResult.emailFailed} lỗi gửi email, {lastResult.notCreated} không tạo
+            </span>
+          </div>
+          <div className="data-table-wrapper">
+            <table className="data-table">
+              <thead><tr><th>Người giám hộ</th><th>Email</th><th>Kết quả</th><th>Lý do</th></tr></thead>
+              <tbody>
+                {lastResult.rows.map((row) => (
+                  <tr key={row.itemId}>
+                    <td>{row.guardianName}</td>
+                    <td style={{ wordBreak: 'break-all' }}>{row.email || '-'}</td>
+                    <td><span className={PARENT_ACCOUNT_STATUS[row.status].badge}>{PARENT_ACCOUNT_STATUS[row.status].label}</span></td>
+                    <td>{stripSpecCodes(row.reason ?? '')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn btn--secondary btn--sm" onClick={() => setLastResult(null)}>Đóng</button>
+            <button className="btn btn--primary btn--sm" onClick={() => { setTab('created'); void loadCreated(createdSearch, 1); }}>
+              Xem tài khoản đã tạo
+            </button>
+          </div>
+        </section>
+      )}
 
       {tab === 'guardians' && (
         <section className="card" aria-label="Phụ huynh chưa có tài khoản">
@@ -303,9 +332,9 @@ export default function AccountRequestsPage() {
               setGuardiansPage(1);
               void loadGuardians(search, 1);
             }}><Search size={15} /> Tìm</button>
-            <button id="btn-new-request" className="btn btn--primary btn--sm" disabled={selected.length === 0}
-              onClick={() => startForm(selected)}>
-              Tạo yêu cầu ({selected.length})
+            <button id="btn-create-accounts" className="btn btn--primary btn--sm" disabled={selected.length === 0 || busy}
+              onClick={() => prepare(selected, 'Manual')}>
+              <UserPlus size={15} /> Tạo tài khoản ({selected.length})
             </button>
           </div>
           <div className="data-table-wrapper desktop-table-wrap">
@@ -315,14 +344,14 @@ export default function AccountRequestsPage() {
                 {guardians.map((g) => (
                   <tr key={g.guardianId}>
                     <td>
-                      <input type="checkbox" aria-label={`Chọn ${g.fullName}`} disabled={!g.canRequest} checked={selected.includes(g.guardianId)}
+                      <input type="checkbox" aria-label={`Chọn ${g.fullName}`} disabled={!g.canCreate} checked={selected.includes(g.guardianId)}
                         onChange={(e) => setSelected(e.target.checked ? [...selected, g.guardianId] : selected.filter((x) => x !== g.guardianId))} />
                     </td>
                     <td>{g.fullName}</td>
                     <td style={{ wordBreak: 'break-all' }}>{g.email || '-'}</td>
                     <td>{g.students.join(', ')}</td>
                     <td>
-                      {g.canRequest ? (
+                      {g.canCreate ? (
                         <span className="badge badge--mint">Đủ điều kiện</span>
                       ) : (
                         // Long check messages are clamped to two lines here; the full text is in the tooltip
@@ -348,23 +377,23 @@ export default function AccountRequestsPage() {
             {guardians.map((g) => (
               <div key={g.guardianId} className="mobile-item-card">
                 <div className="mobile-item-card__head">
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: g.canRequest ? 'pointer' : 'default', minWidth: 0 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: g.canCreate ? 'pointer' : 'default', minWidth: 0 }}>
                     <input
                       type="checkbox"
                       aria-label={`Chọn ${g.fullName}`}
-                      disabled={!g.canRequest}
+                      disabled={!g.canCreate}
                       checked={selected.includes(g.guardianId)}
                       onChange={(e) => setSelected(e.target.checked ? [...selected, g.guardianId] : selected.filter((x) => x !== g.guardianId))}
                       style={{ flexShrink: 0 }}
                     />
                     <strong style={{ fontSize: 'var(--type-body)', wordBreak: 'break-word' }}>{g.fullName}</strong>
                   </label>
-                  {g.canRequest && <span className="badge badge--mint" style={{ flexShrink: 0 }}>Đủ điều kiện</span>}
+                  {g.canCreate && <span className="badge badge--mint" style={{ flexShrink: 0 }}>Đủ điều kiện</span>}
                 </div>
                 <div style={{ fontSize: 'var(--type-helper)', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <div style={{ wordBreak: 'break-all' }}><strong>Email:</strong> {g.email || '—'}</div>
                   <div><strong>Học sinh:</strong> {g.students.join(', ') || '—'}</div>
-                  {!g.canRequest && g.checkMessage && (
+                  {!g.canCreate && g.checkMessage && (
                     <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)' }}><strong>Kiểm tra:</strong> {stripSpecCodes(g.checkMessage)}</div>
                   )}
                 </div>
@@ -389,158 +418,37 @@ export default function AccountRequestsPage() {
         </section>
       )}
 
-      {tab === 'form' && (
-        <section className="card" aria-label="Soạn yêu cầu" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div className="field">
-            <label className="label" htmlFor="request-title">Tiêu đề</label>
-            <input id="request-title" className="input" value={form.title} maxLength={200} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-          </div>
-          <div className="responsive-1-2">
-            <div className="field">
-              <label className="label" htmlFor="request-reason">Lý do</label>
-              <CustomSelect id="request-reason" className="select" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value as AccountRequestReason })}>
-                {(Object.keys(REASON_LABEL) as AccountRequestReason[]).map((r) => <option key={r} value={r}>{REASON_LABEL[r]}</option>)}
-              </CustomSelect>
-            </div>
-            <div className="field">
-              <label className="label" htmlFor="request-note">Ghi chú</label>
-              <input id="request-note" className="input" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-            </div>
-          </div>
-          <div className="data-table-wrapper">
-            <table className="data-table" aria-label="Các dòng của yêu cầu">
-              <thead><tr><th>Người giám hộ</th><th>Email</th><th>Kiểm tra</th><th /></tr></thead>
-              <tbody>
-                {form.rows.map((r) => (
-                  <tr key={r.guardianId}>
-                    <td>{r.fullName}</td>
-                    <td style={{ wordBreak: 'break-all' }}>{r.email || '-'}</td>
-                    <td style={{ minWidth: 220 }}>
-                      {r.passed ? <span className="badge badge--mint">Hợp lệ</span> : (
-                        // A short status pill; the rule text wraps under it instead of stretching the cell.
-                        <div style={{ maxWidth: 300 }}>
-                          <span className="badge badge--pink">Cần sửa</span>
-                          <div title={stripSpecCodes(r.message)} style={{ marginTop: 4, fontSize: 'var(--type-helper)', lineHeight: 1.4, whiteSpace: 'normal' }}>
-                            {stripSpecCodes(r.message)}
-                          </div>
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <button className="btn btn--secondary btn--sm" aria-label={`Bỏ ${r.fullName}`}
-                        onClick={() => setForm({ ...form, rows: form.rows.filter((x) => x.guardianId !== r.guardianId) })}>
-                        <Trash2 size={14} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {form.rows.length === 0 && <tr><td colSpan={4}>Chọn người giám hộ ở thẻ "Phụ huynh chưa có tài khoản".</td></tr>}
-              </tbody>
-            </table>
-          </div>
-          <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-            Khi gửi, các dòng không hợp lệ sẽ không được đưa vào yêu cầu.
-          </p>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button id="btn-save-draft" className="btn btn--secondary btn--sm" disabled={busy} onClick={() => save(false)}>Lưu nháp</button>
-            <button id="btn-submit-request" className="btn btn--primary btn--sm" disabled={busy} onClick={() => save(true)}>
-              <Send size={15} /> Gửi yêu cầu
-            </button>
-          </div>
-        </section>
-      )}
-
-      {tab === 'mine' && !detail && (
-        <section className="card" aria-label="Yêu cầu của tôi">
-          <div className="data-table-wrapper desktop-table-wrap">
-            <table className="data-table">
-              <thead><tr><th>#</th><th>Tiêu đề</th><th>Lý do</th><th>Ngày</th><th>Trạng thái</th><th>Số dòng</th></tr></thead>
-              <tbody>
-                {mine.map((r) => (
-                  <tr key={r.id} style={{ cursor: 'pointer' }} onClick={() => openDetail(r.id)}>
-                    <td>{r.id}</td>
-                    <td>{r.title}</td>
-                    <td>{REASON_LABEL[r.reason]}</td>
-                    <td>{formatViDateTime(r.submittedAt ?? r.createdAt)}</td>
-                    <td><span className={REQUEST_STATUS[r.status].badge}>{REQUEST_STATUS[r.status].label}</span></td>
-                    <td>{r.totalRows} ({r.createdRows} đã tạo, {r.rejectedRows + r.failedRows} từ chối/lỗi)</td>
-                  </tr>
-                ))}
-                {mine.length === 0 && <tr><td colSpan={6}>Chưa có yêu cầu nào.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-          <div className="mobile-card-list">
-            {mine.map((r) => (
-              <div key={r.id} className="mobile-item-card" style={{ cursor: 'pointer' }} onClick={() => openDetail(r.id)}>
-                <div className="mobile-item-card__head">
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 700 }}>#{r.id}</div>
-                    <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', wordBreak: 'break-word' }}>{r.title}</div>
-                  </div>
-                  <span className={REQUEST_STATUS[r.status].badge} style={{ flexShrink: 0 }}>{REQUEST_STATUS[r.status].label}</span>
-                </div>
-                <div className="mobile-item-card__meta">
-                  <span>{REASON_LABEL[r.reason]}</span>
-                  <span>•</span>
-                  <span>{formatViDateTime(r.submittedAt ?? r.createdAt)}</span>
-                </div>
-                <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-                  Số dòng: <strong>{r.totalRows}</strong> ({r.createdRows} đã tạo, {r.rejectedRows + r.failedRows} từ chối/lỗi)
-                </div>
-              </div>
-            ))}
-            {mine.length === 0 && (
-              <div className="mobile-item-card" style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
-                Chưa có yêu cầu nào.
-              </div>
-            )}
-          </div>
-          <PaginationBar
-            pageIndex={minePage}
-            pageSize={15}
-            totalCount={mineTotal}
-            onPageChange={(p) => {
-              setMinePage(p);
-              void loadMine(p);
+      {tab === 'created' && (
+        <section className="card" aria-label="Tài khoản đã tạo" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <form
+            style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              setCreatedPage(1);
+              void loadCreated(createdSearch, 1);
             }}
-            itemLabel="yêu cầu"
-          />
-        </section>
-      )}
-
-      {tab === 'mine' && detail && (
-        <section className="card" aria-label="Chi tiết yêu cầu" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-            <div>
-              <h2 style={{ margin: 0 }}>#{detail.id} {detail.title}</h2>
-              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-                {REASON_LABEL[detail.reason]}{detail.followsUpRequestId ? ` • Gửi lại từ yêu cầu #${detail.followsUpRequestId}` : ''}
-              </div>
-            </div>
-            <span className={REQUEST_STATUS[detail.status].badge}>{REQUEST_STATUS[detail.status].label}</span>
-          </div>
+          >
+            <input className="input" style={{ flex: '1 1 240px' }} placeholder="Tìm theo tên người giám hộ hoặc email"
+              aria-label="Tìm tài khoản đã tạo" value={createdSearch} onChange={(e) => setCreatedSearch(e.target.value)} />
+            <button type="submit" className="btn btn--secondary btn--sm"><Search size={15} /> Tìm</button>
+          </form>
           <div className="data-table-wrapper">
             <table className="data-table">
-              <thead><tr><th /><th>Người giám hộ</th><th>Email</th><th>Trạng thái</th><th>Lý do</th><th /></tr></thead>
+              <thead><tr><th>Ngày tạo</th><th>Người giám hộ</th><th>Email</th><th>Học sinh</th><th>Trạng thái</th><th>Lý do</th><th /></tr></thead>
               <tbody>
-                {(detail.items ?? []).map((i) => {
-                  const canFollowUp = i.status === 'Rejected' || i.status === 'Failed';
+                {createdRows.map((row) => {
+                  const canResend = row.status === 'AccountCreated' || row.status === 'EmailFailed';
                   return (
-                    <tr key={i.id}>
+                    <tr key={row.itemId}>
+                      <td>{formatViDateTime(row.createdAt)}</td>
+                      <td>{row.guardianName}</td>
+                      <td style={{ wordBreak: 'break-all' }}>{row.currentEmail || row.email || '-'}</td>
+                      <td>{row.students.join(', ')}</td>
+                      <td><span className={PARENT_ACCOUNT_STATUS[row.status].badge}>{PARENT_ACCOUNT_STATUS[row.status].label}</span></td>
+                      <td>{stripSpecCodes(row.reason ?? '')}</td>
                       <td>
-                        {canFollowUp && (
-                          <input type="checkbox" aria-label={`Chọn dòng ${i.guardianName}`} checked={rowSel.includes(i.id)}
-                            onChange={(e) => setRowSel(e.target.checked ? [...rowSel, i.id] : rowSel.filter((x) => x !== i.id))} />
-                        )}
-                      </td>
-                      <td>{i.guardianName}</td>
-                      <td>{i.currentEmail || i.email}</td>
-                      <td><span className={ITEM_STATUS[i.status].badge}>{ITEM_STATUS[i.status].label}</span></td>
-                      <td>{stripSpecCodes(i.reason ?? i.checkMessage ?? '')}</td>
-                      <td>
-                        {(i.status === 'AccountCreated' || i.status === 'EmailFailed') && (
-                          <button className="btn btn--secondary btn--sm" onClick={() => resend(i.id, i.currentEmail)}>
+                        {canResend && (
+                          <button className="btn btn--secondary btn--sm" onClick={() => resend(row)}>
                             <RefreshCw size={14} /> Gửi lại liên kết kích hoạt
                           </button>
                         )}
@@ -548,21 +456,20 @@ export default function AccountRequestsPage() {
                     </tr>
                   );
                 })}
+                {createdRows.length === 0 && <tr><td colSpan={7}>Chưa có tài khoản nào được tạo.</td></tr>}
               </tbody>
             </table>
           </div>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-            <button className="btn btn--secondary btn--sm" onClick={() => setDetail(null)}>Quay lại danh sách</button>
-            {detail.status === 'Draft' && (
-              <button className="btn btn--primary btn--sm" onClick={() => continueDraft(detail)}>Tiếp tục soạn</button>
-            )}
-            {followUpRows.length > 0 && (
-              <>
-                <button id="btn-close-rows" className="btn btn--secondary btn--sm" onClick={closeRows}>Đóng các dòng đã chọn</button>
-                <button id="btn-resubmit-rows" className="btn btn--primary btn--sm" disabled={busy} onClick={resubmit}>Gửi lại các dòng đã chọn</button>
-              </>
-            )}
-          </div>
+          <PaginationBar
+            pageIndex={createdPage}
+            pageSize={20}
+            totalCount={createdTotal}
+            onPageChange={(p) => {
+              setCreatedPage(p);
+              void loadCreated(createdSearch, p);
+            }}
+            itemLabel="tài khoản"
+          />
         </section>
       )}
 

@@ -1,8 +1,8 @@
-// UC-67 Request Parent Accounts / UC-68 Review Account Requests (SSAWP-153)
+// UC-67 Create Parent Accounts (OVR-25): Office Staff create the accounts directly; the System Administrator reads the
+// list of created accounts. Also the Parent email change requests (BR-69).
 
-export type AccountRequestReason = 'NewSchoolYearIntake' | 'AdditionalGuardian' | 'Correction';
-export type AccountRequestStatus = 'Draft' | 'Submitted' | 'InReview' | 'Completed' | 'PartlyCompleted' | 'Rejected' | 'Closed';
-export type AccountRequestItemStatus = 'Waiting' | 'AccountCreated' | 'Active' | 'EmailFailed' | 'Rejected' | 'Failed' | 'Closed';
+/** Outcome of one guardian row; Active is shown once the holder has set the password. */
+export type ParentAccountRowStatus = 'AccountCreated' | 'Active' | 'NotCreated' | 'EmailFailed';
 
 export interface GuardianWithoutAccountDto {
   guardianId: number;
@@ -12,7 +12,8 @@ export interface GuardianWithoutAccountDto {
   students: string[];
   checkResult: string;
   checkMessage?: string;
-  canRequest: boolean;
+  /** True when every check passed, so Office Staff can select the guardian. */
+  canCreate: boolean;
 }
 
 export interface AccountRequestRowCheckDto {
@@ -24,101 +25,53 @@ export interface AccountRequestRowCheckDto {
   passed: boolean;
 }
 
-export interface SaveAccountRequestDto {
-  title: string;
-  reason: AccountRequestReason;
-  note?: string;
+/** UC-67 step 4: the guardians Office Staff confirmed, and where they were selected. */
+export interface CreateParentAccountsDto {
   guardianIds: number[];
   source: 'Manual' | 'Import';
   sourceReference?: string;
-  submit: boolean;
 }
 
-export interface AccountRequestItemDto {
-  id: number;
+/** One guardian row of a creation: the step 6 result and a row of the created accounts list. */
+export interface ParentAccountRowDto {
+  itemId: number;
+  creationId: number;
   guardianId: number;
   guardianName: string;
+  /** The guardian record's email at creation time. */
   email?: string;
+  /** The guardian record's email now (it may have been corrected, UC-11 A1). */
   currentEmail?: string;
   students: string[];
-  status: AccountRequestItemStatus;
+  status: ParentAccountRowStatus;
   checkResult?: string;
-  checkMessage?: string;
   reason?: string;
   createdUserId?: number;
-  decidedByName?: string;
-  decidedAt?: string;
-}
-
-export interface AccountRequestDto {
-  id: number;
-  title: string;
-  reason: AccountRequestReason;
-  note?: string;
-  source: string;
-  sourceReference?: string;
-  status: AccountRequestStatus;
-  requestedByUserId: number;
-  requestedByName: string;
-  followsUpRequestId?: number;
+  createdByName: string;
   createdAt: string;
-  submittedAt?: string;
-  completedAt?: string;
-  totalRows: number;
-  waitingRows: number;
-  createdRows: number;
-  rejectedRows: number;
-  failedRows: number;
-  closedRows: number;
-  items?: AccountRequestItemDto[];
+  source: 'Manual' | 'Import';
+  sourceReference?: string;
 }
 
-export interface SaveAccountRequestResultDto {
-  request: AccountRequestDto;
-  excludedRows: AccountRequestRowCheckDto[];
-}
-
-export interface AccountRequestDecisionDto {
-  approveItemIds: number[];
-  rejectItemIds: number[];
-  rejectReason?: string;
-  approveAllValid: boolean;
-  rejectAll: boolean;
-}
-
-export interface AccountRequestDecisionResultDto {
-  request: AccountRequestDto;
-  accountsCreated: number;
+export interface CreateParentAccountsResultDto {
+  creationId: number;
+  /** Accounts created, those whose activation email failed included. */
+  created: number;
   emailFailed: number;
-  failed: number;
-  rejected: number;
-  notApproved: AccountRequestRowCheckDto[];
+  notCreated: number;
+  rows: ParentAccountRowDto[];
 }
 
-export const REASON_LABEL: Record<AccountRequestReason, string> = {
-  NewSchoolYearIntake: 'Tiếp nhận đầu năm học',
-  AdditionalGuardian: 'Bổ sung người giám hộ',
-  Correction: 'Điều chỉnh, sửa sai',
-};
-
-export const REQUEST_STATUS: Record<AccountRequestStatus, { label: string; badge: string }> = {
-  Draft: { label: 'Nháp', badge: 'badge' },
-  Submitted: { label: 'Đã gửi', badge: 'badge badge--violet' },
-  InReview: { label: 'Đang xét duyệt', badge: 'badge badge--amber' },
-  Completed: { label: 'Hoàn tất', badge: 'badge badge--mint' },
-  PartlyCompleted: { label: 'Hoàn tất một phần', badge: 'badge badge--amber' },
-  Rejected: { label: 'Bị từ chối', badge: 'badge badge--pink' },
-  Closed: { label: 'Đã đóng', badge: 'badge' },
-};
-
-export const ITEM_STATUS: Record<AccountRequestItemStatus, { label: string; badge: string }> = {
-  Waiting: { label: 'Chờ duyệt', badge: 'badge badge--violet' },
-  AccountCreated: { label: 'Đã tạo tài khoản, chờ kích hoạt', badge: 'badge badge--amber' },
+export const PARENT_ACCOUNT_STATUS: Record<ParentAccountRowStatus, { label: string; badge: string }> = {
+  AccountCreated: { label: 'Đã tạo, chờ kích hoạt', badge: 'badge badge--amber' },
   Active: { label: 'Đã kích hoạt', badge: 'badge badge--mint' },
+  NotCreated: { label: 'Không tạo', badge: 'badge badge--pink' },
   EmailFailed: { label: 'Lỗi gửi email kích hoạt', badge: 'badge badge--pink' },
-  Rejected: { label: 'Bị từ chối', badge: 'badge badge--pink' },
-  Failed: { label: 'Lỗi', badge: 'badge badge--pink' },
-  Closed: { label: 'Đã đóng', badge: 'badge' },
+};
+
+export const SOURCE_LABEL: Record<ParentAccountRowDto['source'], string> = {
+  Manual: 'Chọn trên danh sách',
+  Import: 'Từ kết quả nhập Excel',
 };
 
 export interface GuardianWithAccountDto {

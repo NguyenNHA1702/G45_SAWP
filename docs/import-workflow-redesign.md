@@ -160,8 +160,8 @@ once. New flow, following the single-account rules of UC-53 and OVR-07:
 
 Row rules: full name and email required, checked as typed (same rules as the account form); phone
 optional; email unique in the system and in the file; **role exactly one of the labels the app shows** –
-"Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu"; Parent accounts come only from
-account requests (OVR-04) and System Administrator accounts are created one by one, so neither is accepted; staff
+"Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu"; Parent accounts are created only by
+Office Staff from guardian records (UC-67, OVR-25) and System Administrator accounts are created one by one, so neither is accepted; staff
 code, position and department optional (≤ 50 / 100 / 100 characters, no HTML), staff code unique.
 
 The old `POST /api/admin/staff/import` is removed with its silent path.

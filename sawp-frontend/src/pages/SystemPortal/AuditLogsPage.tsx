@@ -33,7 +33,7 @@ const ENTITY_LABELS: Record<string, string> = {
   LunchRegistration: 'Đăng ký ăn trưa',
   PostComment: 'Bình luận sổ liên lạc',
   LeaveRequest: 'Đơn xin nghỉ học',
-  AccountRequest: 'Yêu cầu cấp tài khoản',
+  AccountRequest: 'Tạo tài khoản phụ huynh',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -104,12 +104,14 @@ const ACTION_LABELS: Record<string, string> = {
   STUDENTGUARDIANUPDATE: 'Cập nhật thông tin phụ huynh',
   STUDENTGUARDIANUNLINK: 'Hủy liên kết phụ huynh',
   GUARDIANCONTACTUPDATE: 'Cập nhật liên hệ phụ huynh',
+  // Entries written before OVR-25 removed the account request keep their labels
   ACCOUNTREQUESTSAVEDRAFT: 'Lưu nháp yêu cầu cấp tài khoản',
   ACCOUNTREQUESTSUBMIT: 'Gửi yêu cầu cấp tài khoản',
   ACCOUNTREQUESTDECIDE: 'Duyệt yêu cầu cấp tài khoản',
   ACCOUNTREQUESTCLOSEROWS: 'Đóng dòng yêu cầu tài khoản',
   ACCOUNTREQUESTRESUBMIT: 'Gửi lại yêu cầu tài khoản',
   ACCOUNTREQUESTRESENDACTIVATION: 'Gửi lại email kích hoạt',
+  PARENTACCOUNTCREATE: 'Tạo tài khoản phụ huynh',
   ATTENDANCESUBMIT: 'Lưu bảng điểm danh',
   ATTENDANCEUPDATE: 'Cập nhật điểm danh',
   ATTENDANCECORRECT: 'Điều chỉnh điểm danh',

@@ -1,55 +1,49 @@
 namespace Core.Enums;
 
-/// <summary>Why Office Staff ask for Parent accounts (BR-67).</summary>
-public enum AccountRequestReason
-{
-    NewSchoolYearIntake = 1,
-    AdditionalGuardian = 2,
-    Correction = 3
-}
+// The numbers of these enums are stored in the database. Numbers of removed values are never reused.
 
-/// <summary>Where the guardian rows of an account request came from (ERD row 28).</summary>
+/// <summary>Where the guardian rows of a creation of Parent accounts came from (UC-67 step 1).</summary>
 public enum AccountRequestSource
 {
     Manual = 1,
     Import = 2
 }
 
-/// <summary>State of a whole account request (UC-67, UC-68).</summary>
-public enum AccountRequestStatus
-{
-    Draft = 1,
-    Submitted = 2,
-    InReview = 3,
-    Completed = 4,
-    PartlyCompleted = 5,
-    Rejected = 6,
-    Closed = 7
-}
-
-/// <summary>State of one guardian row of an account request (ERD row 29, BR-67).</summary>
+/// <summary>
+/// Outcome of one guardian row of a creation of Parent accounts (UC-67, BR-67).
+/// Numbers 1 (Waiting), 4 (Rejected) and 6 (Closed) belonged to the removed approval step (OVR-25).
+/// </summary>
 public enum AccountRequestItemStatus
 {
-    Waiting = 1,
+    /// <summary>The account exists and is waiting for its holder to set a password.</summary>
     AccountCreated = 2,
+
+    /// <summary>The holder has set the password. Shown from the account's status; never stored.</summary>
     Active = 3,
-    Rejected = 4,
-    Failed = 5,
-    Closed = 6,
-    /// <summary>The account was created but its activation email could not be sent (UC-68 E3).</summary>
+
+    /// <summary>No account was created for this row; <see cref="Entities.AccountRequestItem.Reason"/> says why.</summary>
+    NotCreated = 5,
+
+    /// <summary>The account was created but its activation email could not be sent (UC-67 E3).</summary>
     EmailFailed = 7
 }
 
-/// <summary>Result of the automatic checks on one guardian row (UC-67 E1, BR-64, BR-68).</summary>
+/// <summary>
+/// Result of the automatic checks on one guardian row (UC-67 step 3, E1, BR-64, BR-68, BR-76).
+/// Number 3 (in an unprocessed request) belonged to the removed approval step (OVR-25).
+/// </summary>
 public enum AccountRequestCheckResult
 {
     Passed = 1,
     AlreadyHasAccount = 2,
-    InOpenRequest = 3,
     MissingEmail = 4,
     InvalidEmail = 5,
     EmailOfStaffAccount = 6,
     EmailInUse = 7,
-    /// <summary>The same email address appears twice in the request (UC-68 step 2).</summary>
-    DuplicateInRequest = 8
+
+    /// <summary>The same email address is selected twice.</summary>
+    DuplicateInRequest = 8,
+
+    /// <summary>The guardian does not manage any student in the app (BR-76).</summary>
+    NoManagedStudent = 9
 }

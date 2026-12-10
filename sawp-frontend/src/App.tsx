@@ -30,7 +30,7 @@ import TeacherContactBookPage from './pages/TeacherPortal/TeacherContactBookPage
 import AuditLogsPage from './pages/SystemPortal/AuditLogsPage';
 import UsersManagementPage from './pages/AdminPortal/UsersManagementPage';
 import StaffListPage from './pages/AdminPortal/StaffListPage';
-import AccountRequestReviewPage from './pages/AdminPortal/AccountRequestReviewPage';
+import ParentAccountsAdminPage from './pages/AdminPortal/ParentAccountsAdminPage';
 import AccountRequestsPage from './pages/OfficeStaffPortal/AccountRequestsPage';
 import BroadcastNotificationsPage from './pages/Shared/BroadcastNotificationsPage';
 import SystemConfigPage from './pages/AdminPortal/SystemConfigPage';
@@ -347,7 +347,7 @@ export default function App() {
             path="/admin/account-requests"
             element={
               <RequireRole roles={['Admin']}>
-                <AccountRequestReviewPage />
+                <ParentAccountsAdminPage />
               </RequireRole>
             }
           />

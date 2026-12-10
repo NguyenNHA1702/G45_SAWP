@@ -83,23 +83,10 @@ namespace Infrastructure.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime?>("CompletedAt")
-                        .HasColumnType("datetime2");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("FollowsUpRequestId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Note")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<int>("Reason")
-                        .HasColumnType("int");
-
-                    b.Property<int>("RequestedByUserId")
+                    b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
                     b.Property<int>("Source")
@@ -109,24 +96,9 @@ namespace Infrastructure.Data.Migrations
                         .HasMaxLength(260)
                         .HasColumnType("nvarchar(260)");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("SubmittedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("FollowsUpRequestId");
-
-                    b.HasIndex("RequestedByUserId");
-
-                    b.HasIndex("Status");
+                    b.HasIndex("CreatedByUserId");
 
                     b.ToTable("AccountRequests");
                 });
@@ -148,12 +120,6 @@ namespace Infrastructure.Data.Migrations
                     b.Property<int?>("CreatedUserId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime?>("DecidedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("DecidedByUserId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
@@ -171,8 +137,6 @@ namespace Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedUserId");
-
-                    b.HasIndex("DecidedByUserId");
 
                     b.HasIndex("GuardianId");
 
@@ -1957,20 +1921,13 @@ namespace Infrastructure.Data.Migrations
 
             modelBuilder.Entity("Core.Entities.AccountRequest", b =>
                 {
-                    b.HasOne("Core.Entities.AccountRequest", "FollowsUpRequest")
+                    b.HasOne("Core.Entities.User", "CreatedByUser")
                         .WithMany()
-                        .HasForeignKey("FollowsUpRequestId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Core.Entities.User", "RequestedByUser")
-                        .WithMany()
-                        .HasForeignKey("RequestedByUserId")
+                        .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("FollowsUpRequest");
-
-                    b.Navigation("RequestedByUser");
+                    b.Navigation("CreatedByUser");
                 });
 
             modelBuilder.Entity("Core.Entities.AccountRequestItem", b =>
@@ -1986,11 +1943,6 @@ namespace Infrastructure.Data.Migrations
                         .HasForeignKey("CreatedUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Core.Entities.User", "DecidedByUser")
-                        .WithMany()
-                        .HasForeignKey("DecidedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Core.Entities.Guardian", "Guardian")
                         .WithMany()
                         .HasForeignKey("GuardianId")
@@ -2000,8 +1952,6 @@ namespace Infrastructure.Data.Migrations
                     b.Navigation("AccountRequest");
 
                     b.Navigation("CreatedUser");
-
-                    b.Navigation("DecidedByUser");
 
                     b.Navigation("Guardian");
                 });

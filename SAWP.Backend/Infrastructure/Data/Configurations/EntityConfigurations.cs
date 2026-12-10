@@ -110,19 +110,11 @@ public class AccountRequestConfiguration : IEntityTypeConfiguration<AccountReque
     public void Configure(EntityTypeBuilder<AccountRequest> builder)
     {
         builder.HasKey(r => r.Id);
-        builder.Property(r => r.Title).HasMaxLength(200).IsRequired();
-        builder.Property(r => r.Note).HasMaxLength(1000);
         builder.Property(r => r.SourceReference).HasMaxLength(260);
-        builder.HasIndex(r => r.Status);
 
-        builder.HasOne(r => r.RequestedByUser)
+        builder.HasOne(r => r.CreatedByUser)
                .WithMany()
-               .HasForeignKey(r => r.RequestedByUserId)
-               .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne(r => r.FollowsUpRequest)
-               .WithMany()
-               .HasForeignKey(r => r.FollowsUpRequestId)
+               .HasForeignKey(r => r.CreatedByUserId)
                .OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -182,11 +174,6 @@ public class AccountRequestItemConfiguration : IEntityTypeConfiguration<AccountR
         builder.HasOne(i => i.CreatedUser)
                .WithMany()
                .HasForeignKey(i => i.CreatedUserId)
-               .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne(i => i.DecidedByUser)
-               .WithMany()
-               .HasForeignKey(i => i.DecidedByUserId)
                .OnDelete(DeleteBehavior.Restrict);
     }
 }

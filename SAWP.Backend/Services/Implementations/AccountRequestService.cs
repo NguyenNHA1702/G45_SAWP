@@ -12,30 +12,23 @@ using Services.Interfaces;
 namespace Services.Implementations;
 
 /// <summary>
-/// UC-67 Request Parent Accounts (Office Staff) and UC-68 Review Account Requests (System Administrator).
-/// Parent accounts are created only from guardian records through an approved request (BR-66); each row is decided
-/// and processed on its own (BR-67); a staff account is never a Parent account (BR-68).
+/// UC-67 Create Parent Accounts (OVR-25): Office Staff create Parent accounts directly from guardian records; there is
+/// no request and no approval. Each row is checked and created on its own (BR-67), every account is linked to its
+/// guardian record at creation (BR-66), and a staff account is never a Parent account (BR-68). The System
+/// Administrator reads the list of created accounts.
+/// Also: Parent email change requests (BR-69), in the last region.
 /// </summary>
 public class AccountRequestService : IAccountRequestService
 {
-    // Column lengths (EntityConfigurations): request note 1000, row reason 500. The close note is shorter, so that
-    // appending it to an existing reason still fits.
-    private const int MaxRequestNoteLength = 1000;
-    private const int MaxRowReasonLength = 500;
-    private const int MaxCloseNoteLength = 200;
+    /// <summary>The placeholder for a number in MSG60.</summary>
+    private const string CountPlaceholder = "{số lượng}";
 
-    /// <summary>Appends a follow-up text to a row reason; the earlier text is shortened if the whole would not fit.</summary>
-    private static string AppendReason(string? existing, string addition)
-    {
-        const string separator = " | ";
-        var earlier = existing?.Trim() ?? string.Empty;
-        if (earlier.Length == 0) return addition.Length <= MaxRowReasonLength ? addition : addition[..MaxRowReasonLength];
+    /// <summary>The placeholders for the guardian's name and the reason in MSG139.</summary>
+    private const string NamePlaceholder = "{họ tên}";
+    private const string ReasonPlaceholder = "{lý do}";
 
-        var room = MaxRowReasonLength - separator.Length - addition.Length;
-        if (room <= 1) return addition.Length <= MaxRowReasonLength ? addition : addition[..MaxRowReasonLength];
-        if (earlier.Length > room) earlier = earlier[..(room - 1)] + "…";
-        return earlier + separator + addition;
-    }
+    /// <summary>Reason of a row whose guardian is not in the database any more (deleted between selection and save).</summary>
+    private const string GuardianNotFoundReason = "Không tìm thấy hồ sơ người giám hộ.";
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IAuditService _auditService;
@@ -57,38 +50,7 @@ public class AccountRequestService : IAccountRequestService
         _logger = logger;
     }
 
-    #region Office Staff (UC-67)
-
-    public async Task<ApiResponse<List<GuardianWithoutAccountDto>>> GetGuardiansWithoutAccountAsync(string? search, CancellationToken ct = default)
-    {
-        var q = search?.Trim().ToLower() ?? string.Empty;
-        var query = GuardianQuery().AsNoTracking().AsSplitQuery().Where(g => g.UserId == null);
-        if (q.Length > 0)
-        {
-            query = query.Where(g => g.FullName.ToLower().Contains(q)
-                                     || (g.Email != null && g.Email.ToLower().Contains(q))
-                                     || g.StudentGuardians.Any(sg => sg.Student.StudentCode.ToLower().Contains(q) || sg.Student.FullName.ToLower().Contains(q)));
-        }
-
-        var guardians = await query.OrderBy(g => g.FullName).Take(200).ToListAsync(ct);
-        var checks = await CheckAsync(guardians, null, ct);
-        var items = guardians.Select(g =>
-        {
-            var check = checks[g.Id];
-            return new GuardianWithoutAccountDto
-            {
-                GuardianId = g.Id,
-                FullName = g.FullName,
-                Email = g.Email,
-                PhoneNumber = g.PhoneNumber,
-                Students = StudentLabels(g),
-                CheckResult = check.Result.ToString(),
-                CheckMessage = check.Message,
-                CanRequest = check.Result == AccountRequestCheckResult.Passed
-            };
-        }).ToList();
-        return ApiResponse<List<GuardianWithoutAccountDto>>.Ok(items);
-    }
+    #region Office Staff: guardians without an account and the checks (UC-67 steps 1-3)
 
     public async Task<ApiResponse<PaginatedResult<GuardianWithoutAccountDto>>> GetGuardiansWithoutAccountPagedAsync(
         string? search,
@@ -130,537 +92,180 @@ public class AccountRequestService : IAccountRequestService
             .ToListAsync(ct);
 
         guardians = OrderLike(guardians, pageIds);
-        var checks = await CheckAsync(guardians, null, ct);
-        var items = guardians.Select(g =>
+        var checks = await CheckAsync(guardians, ct);
+        var items = new List<GuardianWithoutAccountDto>();
+        foreach (var guardian in guardians)
         {
-            var check = checks[g.Id];
-            return new GuardianWithoutAccountDto
+            var check = checks[guardian.Id];
+            items.Add(new GuardianWithoutAccountDto
             {
-                GuardianId = g.Id,
-                FullName = g.FullName,
-                Email = g.Email,
-                PhoneNumber = g.PhoneNumber,
-                Students = StudentLabels(g),
+                GuardianId = guardian.Id,
+                FullName = guardian.FullName,
+                Email = guardian.Email,
+                PhoneNumber = guardian.PhoneNumber,
+                Students = StudentLabels(guardian),
                 CheckResult = check.Result.ToString(),
                 CheckMessage = check.Message,
-                CanRequest = check.Result == AccountRequestCheckResult.Passed
-            };
-        }).ToList();
+                CanCreate = check.Result == AccountRequestCheckResult.Passed
+            });
+        }
 
         return ApiResponse<PaginatedResult<GuardianWithoutAccountDto>>.Ok(
             new PaginatedResult<GuardianWithoutAccountDto>(items, totalCount, pageIndex, pageSize));
     }
 
+    /// <summary>UC-67 step 3: the result of the checks for the selected guardians, before Office Staff confirm.</summary>
     public async Task<ApiResponse<List<AccountRequestRowCheckDto>>> CheckRowsAsync(List<int> guardianIds, CancellationToken ct = default)
     {
         var ids = guardianIds.Distinct().ToList();
-        var guardians = await GuardianQuery().Where(g => ids.Contains(g.Id)).ToListAsync(ct);
-        var checks = await CheckAsync(OrderLike(guardians, ids), null, ct);
-        return ApiResponse<List<AccountRequestRowCheckDto>>.Ok(OrderLike(guardians, ids).Select(g => ToCheckDto(g, checks[g.Id])).ToList());
-    }
-
-    public Task<ApiResponse<SaveAccountRequestResultDto>> CreateRequestAsync(int userId, SaveAccountRequestDto request, CancellationToken ct = default)
-        => SaveAsync(userId, null, request, null, ct);
-
-    public async Task<ApiResponse<SaveAccountRequestResultDto>> UpdateDraftAsync(int userId, int requestId, SaveAccountRequestDto request, CancellationToken ct = default)
-    {
-        var existing = await RequestQuery().FirstOrDefaultAsync(r => r.Id == requestId, ct);
-        if (existing == null || existing.RequestedByUserId != userId)
-        {
-            return ApiResponse<SaveAccountRequestResultDto>.Fail(SystemMessages.MSG11);
-        }
-        if (existing.Status != AccountRequestStatus.Draft)
-        {
-            return ApiResponse<SaveAccountRequestResultDto>.Fail(SystemMessages.MSG09, new List<string> { "Chỉ sửa được yêu cầu đang ở trạng thái nháp." });
-        }
-        return await SaveAsync(userId, existing, request, null, ct);
-    }
-
-    public async Task<ApiResponse<List<AccountRequestDto>>> GetMyRequestsAsync(int userId, CancellationToken ct = default)
-    {
-        var query = _unitOfWork.Repository<AccountRequest>()
-            .Query()
-            .AsNoTracking()
-            .Where(r => r.RequestedByUserId == userId)
-            .OrderByDescending(r => r.CreatedAt);
-
-        var items = await ProjectAccountRequestSummariesAsync(query, null, null, ct);
-        return ApiResponse<List<AccountRequestDto>>.Ok(items);
-    }
-
-    public async Task<ApiResponse<PaginatedResult<AccountRequestDto>>> GetMyRequestsPagedAsync(
-        int userId,
-        int pageIndex = 1,
-        int pageSize = 20,
-        CancellationToken ct = default)
-    {
-        pageIndex = Math.Max(1, pageIndex);
-        pageSize = Math.Clamp(pageSize, 1, 100);
-
-        var baseQuery = _unitOfWork.Repository<AccountRequest>()
-            .Query()
-            .AsNoTracking()
-            .Where(r => r.RequestedByUserId == userId);
-
-        var totalCount = await baseQuery.CountAsync(ct);
-        var items = totalCount == 0 || (pageIndex - 1) * pageSize >= totalCount
-            ? new List<AccountRequestDto>()
-            : await ProjectAccountRequestSummariesAsync(baseQuery.OrderByDescending(r => r.CreatedAt), pageIndex, pageSize, ct);
-
-        return ApiResponse<PaginatedResult<AccountRequestDto>>.Ok(
-            new PaginatedResult<AccountRequestDto>(items, totalCount, pageIndex, pageSize));
-    }
-
-    public async Task<ApiResponse<AccountRequestDto>> GetRequestAsync(int userId, bool isAdministrator, int requestId, CancellationToken ct = default)
-    {
-        var request = await RequestQuery().FirstOrDefaultAsync(r => r.Id == requestId, ct);
-        if (request == null || (!isAdministrator && request.RequestedByUserId != userId)
-                            || (isAdministrator && request.Status == AccountRequestStatus.Draft && request.RequestedByUserId != userId))
-        {
-            return ApiResponse<AccountRequestDto>.Fail(SystemMessages.MSG11);
-        }
-        return ApiResponse<AccountRequestDto>.Ok(await ToDetailDtoAsync(request, ct));
-    }
-
-    public async Task<ApiResponse<AccountRequestDto>> CloseRowsAsync(int userId, int requestId, AccountRequestRowsDto request, CancellationToken ct = default)
-    {
-        var note = request.Note?.Trim();
-        if (string.IsNullOrWhiteSpace(note))
-        {
-            return ApiResponse<AccountRequestDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng nhập ghi chú khi đóng dòng." });
-        }
-        var closeNoteErr = TextValidationHelper.ValidateOptionalText(note, "ghi chú đóng dòng", MaxCloseNoteLength);
-        if (closeNoteErr != null)
-        {
-            return ApiResponse<AccountRequestDto>.Fail(SystemMessages.MSG01, new List<string> { closeNoteErr });
-        }
-
-        var entity = await RequestQuery().FirstOrDefaultAsync(r => r.Id == requestId, ct);
-        if (entity == null || entity.RequestedByUserId != userId)
-        {
-            return ApiResponse<AccountRequestDto>.Fail(SystemMessages.MSG11);
-        }
-
-        var rows = entity.Items.Where(i => request.ItemIds.Contains(i.Id)).ToList();
-        if (rows.Count == 0 || rows.Any(i => i.Status is not (AccountRequestItemStatus.Rejected or AccountRequestItemStatus.Failed)))
-        {
-            return ApiResponse<AccountRequestDto>.Fail(SystemMessages.MSG09, new List<string> { "Chỉ đóng được các dòng bị từ chối hoặc lỗi." });
-        }
-
-        foreach (var row in rows)
-        {
-            row.Status = AccountRequestItemStatus.Closed;
-            row.Reason = AppendReason(row.Reason, $"Đóng: {note}");
-        }
-
-        await _auditService.LogActionAsync(userId, AuditActions.AccountRequestCloseRows, nameof(AccountRequest), entity.Id.ToString(),
-            null, new { ItemIds = rows.Select(r => r.Id), Note = note }, null, ct);
-        await _unitOfWork.SaveChangesAsync(ct);
-        return ApiResponse<AccountRequestDto>.Ok(await ToDetailDtoAsync(entity, ct), SystemMessages.MSG08);
-    }
-
-    public async Task<ApiResponse<SaveAccountRequestResultDto>> ResubmitRowsAsync(int userId, int requestId, AccountRequestRowsDto request, CancellationToken ct = default)
-    {
-        var original = await RequestQuery().FirstOrDefaultAsync(r => r.Id == requestId, ct);
-        if (original == null || original.RequestedByUserId != userId)
-        {
-            return ApiResponse<SaveAccountRequestResultDto>.Fail(SystemMessages.MSG11);
-        }
-
-        var rows = original.Items.Where(i => request.ItemIds.Contains(i.Id)).ToList();
-        if (rows.Count == 0 || rows.Any(i => i.Status is not (AccountRequestItemStatus.Rejected or AccountRequestItemStatus.Failed)))
-        {
-            return ApiResponse<SaveAccountRequestResultDto>.Fail(SystemMessages.MSG09, new List<string> { "Chỉ gửi lại được các dòng bị từ chối hoặc lỗi." });
-        }
-
-        // A2: the rows go into a new request linked to the original one (checked again, e.g. after an email fix)
-        var title = $"Gửi lại: {original.Title}";
-        var result = await SaveAsync(userId, null, new SaveAccountRequestDto
-        {
-            Title = title.Length > 200 ? title[..200] : title,
-            Reason = original.Reason.ToString(),
-            Note = request.Note,
-            GuardianIds = rows.Select(r => r.GuardianId).ToList(),
-            Source = AccountRequestSource.Manual.ToString(),
-            Submit = true
-        }, original.Id, ct);
-
-        if (result.Success)
-        {
-            var resubmitted = result.Data!.Request.Items?.Select(i => i.GuardianId).ToHashSet() ?? new HashSet<int>();
-            foreach (var row in rows.Where(r => resubmitted.Contains(r.GuardianId)))
-            {
-                row.Status = AccountRequestItemStatus.Closed;
-                row.Reason = AppendReason(row.Reason, $"Đã gửi lại trong yêu cầu #{result.Data.Request.Id}");
-            }
-            await _auditService.LogActionAsync(userId, AuditActions.AccountRequestResubmit, nameof(AccountRequest), original.Id.ToString(),
-                null, new { NewRequestId = result.Data.Request.Id, GuardianIds = resubmitted }, null, ct);
-            await _unitOfWork.SaveChangesAsync(ct);
-        }
-        return result;
-    }
-
-    public async Task<ApiResponse<AccountRequestItemDto>> ResendActivationAsync(int userId, int itemId, ResendActivationDto request, CancellationToken ct = default)
-    {
-        var item = await _unitOfWork.Repository<AccountRequestItem>().Query()
-            .Include(i => i.AccountRequest)
-            .Include(i => i.Guardian).ThenInclude(g => g.StudentGuardians).ThenInclude(sg => sg.Student)
-            .Include(i => i.CreatedUser).ThenInclude(u => u!.UserRoles).ThenInclude(ur => ur.Role)
-            .FirstOrDefaultAsync(i => i.Id == itemId, ct);
-        if (item == null)
-        {
-            return ApiResponse<AccountRequestItemDto>.Fail(SystemMessages.MSG11);
-        }
-        var user = item.CreatedUser;
-        if (user == null || item.Status is not (AccountRequestItemStatus.AccountCreated or AccountRequestItemStatus.EmailFailed)
-                         || user.Status != AccountStatus.PendingActivation)
-        {
-            return ApiResponse<AccountRequestItemDto>.Fail(SystemMessages.MSG09, new List<string> { "Chỉ gửi lại liên kết cho tài khoản đang chờ kích hoạt." });
-        }
-
-        // UC-11 A2: Office Staff may correct the email of an account that is still waiting for activation
-        var newEmail = request.Email?.Trim();
-        if (!string.IsNullOrEmpty(newEmail) && !string.Equals(newEmail, user.Email, StringComparison.OrdinalIgnoreCase))
-        {
-            if (!EmailAddressRules.IsValid(newEmail))
-            {
-                return ApiResponse<AccountRequestItemDto>.Fail(SystemMessages.MSG01, new List<string> { "Email không hợp lệ." });
-            }
-            var lower = newEmail.ToLowerInvariant();
-            var taken = await _unitOfWork.Users.Query()
-                .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
-                .Where(u => u.Id != user.Id
-                            && u.Status != AccountStatus.Deactivated
-                            && u.Email.ToLower() == lower)
-                .ToListAsync(ct);
-            if (taken.Count > 0)
-            {
-                var message = taken.Any(IsStaff)
-                    ? "Email thuộc một tài khoản nhân sự; tài khoản phụ huynh cần một email khác (BR-68)."
-                    : "Email đã được dùng cho một tài khoản khác.";
-                return ApiResponse<AccountRequestItemDto>.Fail(SystemMessages.MSG01, new List<string> { message });
-            }
-
-            var oldEmail = user.Email;
-            user.Email = newEmail; // the email address is the sign-in name (OVR-09)
-            user.UpdatedAt = DateTime.UtcNow;
-            item.Guardian.Email = newEmail;
-            await _auditService.LogActionAsync(userId, AuditActions.AccountRequestResendActivation, nameof(User), user.Id.ToString(),
-                new { Email = oldEmail }, new { Email = newEmail }, null, ct);
-        }
-        else
-        {
-            await _auditService.LogActionAsync(userId, AuditActions.AccountRequestResendActivation, nameof(User), user.Id.ToString(),
-                null, new { user.Email }, null, ct);
-        }
-        await _unitOfWork.SaveChangesAsync(ct);
-
-        var sent = await _accountLinks.SendActivationLinkAsync(user, ct);
-        item.Status = sent ? AccountRequestItemStatus.AccountCreated : AccountRequestItemStatus.EmailFailed;
-        item.Reason = sent ? null : "Không gửi được email kích hoạt.";
-        await _unitOfWork.SaveChangesAsync(ct);
-
-        var dto = ToItemDto(item, null);
-        return sent
-            ? ApiResponse<AccountRequestItemDto>.Ok(dto, SystemMessages.MSG08)
-            : ApiResponse<AccountRequestItemDto>.Fail(SystemMessages.MSG59);
-    }
-
-    private async Task<ApiResponse<SaveAccountRequestResultDto>> SaveAsync(
-        int userId, AccountRequest? draft, SaveAccountRequestDto request, int? followsUpRequestId, CancellationToken ct)
-    {
-        var title = request.Title?.Trim() ?? string.Empty;
-        if (title.Length == 0 || title.Length > 200)
-        {
-            return ApiResponse<SaveAccountRequestResultDto>.Fail(SystemMessages.MSG01, new List<string> { "Tiêu đề yêu cầu là bắt buộc (tối đa 200 ký tự)." });
-        }
-        if (!Enum.TryParse<AccountRequestReason>(request.Reason, true, out var reason) || !Enum.IsDefined(reason))
-        {
-            return ApiResponse<SaveAccountRequestResultDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng chọn lý do của yêu cầu." });
-        }
-        var noteErr = TextValidationHelper.ValidateOptionalText(request.Note, "ghi chú", MaxRequestNoteLength);
-        if (noteErr != null)
-        {
-            return ApiResponse<SaveAccountRequestResultDto>.Fail(SystemMessages.MSG01, new List<string> { noteErr });
-        }
-        var ids = request.GuardianIds.Distinct().ToList();
-        if (ids.Count == 0)
-        {
-            return ApiResponse<SaveAccountRequestResultDto>.Fail(SystemMessages.MSG01, new List<string> { "Yêu cầu cần ít nhất một người giám hộ." });
-        }
-        _ = Enum.TryParse<AccountRequestSource>(request.Source, true, out var source);
-
         var guardians = OrderLike(await GuardianQuery().Where(g => ids.Contains(g.Id)).ToListAsync(ct), ids);
-        if (guardians.Count != ids.Count)
+        var checks = await CheckAsync(guardians, ct);
+
+        var rows = new List<AccountRequestRowCheckDto>();
+        foreach (var guardian in guardians)
         {
-            return ApiResponse<SaveAccountRequestResultDto>.Fail(SystemMessages.MSG11);
+            rows.Add(ToCheckDto(guardian, checks[guardian.Id]));
         }
-        var checks = await CheckAsync(guardians, draft?.Id, ct);
-
-        var entity = draft ?? new AccountRequest { RequestedByUserId = userId, CreatedAt = DateTime.UtcNow, FollowsUpRequestId = followsUpRequestId };
-        entity.Title = title;
-        entity.Reason = reason;
-        entity.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
-        entity.Source = source == 0 ? AccountRequestSource.Manual : source;
-        entity.SourceReference = string.IsNullOrWhiteSpace(request.SourceReference) ? null : request.SourceReference.Trim();
-
-        var excluded = new List<AccountRequestRowCheckDto>();
-        var rowGuardians = guardians;
-        if (request.Submit)
-        {
-            // E1: rows that fail a check are left out of the submitted request
-            excluded = guardians.Where(g => checks[g.Id].Result != AccountRequestCheckResult.Passed)
-                .Select(g => ToCheckDto(g, checks[g.Id])).ToList();
-            rowGuardians = guardians.Where(g => checks[g.Id].Result == AccountRequestCheckResult.Passed).ToList();
-            if (rowGuardians.Count == 0)
-            {
-                return ApiResponse<SaveAccountRequestResultDto>.Fail(SystemMessages.MSG01, excluded.Select(e => $"{e.FullName}: {e.Message}").ToList());
-            }
-        }
-
-        // Rows are rebuilt from the current selection (a draft may have changed)
-        foreach (var old in entity.Items.ToList())
-        {
-            await _unitOfWork.Repository<AccountRequestItem>().DeleteAsync(old, ct);
-        }
-        entity.Items = rowGuardians.Select(g => new AccountRequestItem
-        {
-            AccountRequest = entity,
-            GuardianId = g.Id,
-            Guardian = g,
-            Email = g.Email?.Trim(),
-            CheckResult = checks[g.Id].Result,
-            Status = AccountRequestItemStatus.Waiting
-        }).ToList();
-
-        if (request.Submit)
-        {
-            entity.Status = AccountRequestStatus.Submitted;
-            entity.SubmittedAt = DateTime.UtcNow;
-        }
-        else
-        {
-            entity.Status = AccountRequestStatus.Draft;
-        }
-
-        if (draft == null)
-        {
-            await _unitOfWork.Repository<AccountRequest>().AddAsync(entity, ct);
-        }
-        await _unitOfWork.SaveChangesAsync(ct);
-
-        await _auditService.LogActionAsync(userId, request.Submit ? AuditActions.AccountRequestSubmit : AuditActions.AccountRequestSaveDraft,
-            nameof(AccountRequest), entity.Id.ToString(), null,
-            new { entity.Title, Reason = entity.Reason.ToString(), GuardianIds = rowGuardians.Select(g => g.Id), Excluded = excluded.Select(e => e.GuardianId), entity.FollowsUpRequestId },
-            null, ct);
-
-        if (request.Submit)
-        {
-            // Step 6: every active System Administrator is notified
-            var requester = await _unitOfWork.Users.GetByIdAsync(userId, ct);
-            foreach (var adminId in await ActiveAdministratorIdsAsync(ct))
-            {
-                await _unitOfWork.Repository<Notification>().AddAsync(new Notification
-                {
-                    UserId = adminId,
-                    Type = "ACCOUNT_REQUEST",
-                    Title = "Yêu cầu cấp tài khoản phụ huynh mới",
-                    Content = $"{requester?.FullName ?? "Giáo vụ"} đã gửi yêu cầu \"{entity.Title}\" ({entity.Items.Count} người giám hộ).",
-                    LinkUrl = $"/admin/account-requests?id={entity.Id}",
-                    ReferenceKey = $"ACCOUNT_REQUEST:{entity.Id}",
-                    CreatedAt = DateTime.UtcNow
-                }, ct);
-            }
-        }
-        await _unitOfWork.SaveChangesAsync(ct);
-
-        var dto = await ToDetailDtoAsync(entity, ct);
-        return ApiResponse<SaveAccountRequestResultDto>.Ok(new SaveAccountRequestResultDto { Request = dto, ExcludedRows = excluded },
-            request.Submit ? SystemMessages.MSG60 : SystemMessages.MSG08);
+        return ApiResponse<List<AccountRequestRowCheckDto>>.Ok(rows);
     }
 
     #endregion
 
-    #region System Administrator (UC-68)
+    #region Office Staff: create the accounts (UC-67 steps 4-6, E1-E3)
 
-    public async Task<ApiResponse<List<AccountRequestDto>>> GetRequestsForReviewAsync(string? status, CancellationToken ct = default)
+    public async Task<ApiResponse<CreateParentAccountsResultDto>> CreateParentAccountsAsync(
+        int officeStaffUserId, CreateParentAccountsDto request, CancellationToken ct = default)
     {
-        var query = _unitOfWork.Repository<AccountRequest>()
-            .Query()
-            .AsNoTracking()
-            .Where(r => r.Status != AccountRequestStatus.Draft);
-
-        if (Enum.TryParse<AccountRequestStatus>(status, true, out var filter))
+        var ids = request.GuardianIds.Distinct().ToList();
+        if (ids.Count == 0)
         {
-            query = query.Where(r => r.Status == filter);
+            return ApiResponse<CreateParentAccountsResultDto>.Fail(SystemMessages.MSG131);
         }
 
-        var items = await ProjectAccountRequestSummariesAsync(query.OrderByDescending(r => r.SubmittedAt), null, null, ct);
-        return ApiResponse<List<AccountRequestDto>>.Ok(items);
-    }
-
-    public async Task<ApiResponse<PaginatedResult<AccountRequestDto>>> GetRequestsForReviewPagedAsync(
-        string? status,
-        string? search = null,
-        int pageIndex = 1,
-        int pageSize = 20,
-        CancellationToken ct = default)
-    {
-        pageIndex = Math.Max(1, pageIndex);
-        pageSize = Math.Clamp(pageSize, 1, 100);
-
-        var query = _unitOfWork.Repository<AccountRequest>()
-            .Query()
-            .AsNoTracking()
-            .Where(r => r.Status != AccountRequestStatus.Draft);
-
-        if (Enum.TryParse<AccountRequestStatus>(status, true, out var filter))
+        var guardians = OrderLike(await GuardianQuery().Where(g => ids.Contains(g.Id)).ToListAsync(ct), ids);
+        if (guardians.Count != ids.Count)
         {
-            query = query.Where(r => r.Status == filter);
+            return ApiResponse<CreateParentAccountsResultDto>.Fail(SystemMessages.MSG11,
+                new List<string> { GuardianNotFoundReason });
         }
 
-        if (!string.IsNullOrWhiteSpace(search))
+        // Step 3 again on the server: the data may have changed since Office Staff looked at the list
+        var checks = await CheckAsync(guardians, ct);
+        var rowsThatPass = new List<Guardian>();
+        var rowsThatFail = new List<Guardian>();
+        foreach (var guardian in guardians)
         {
-            var term = search.Trim().ToLower();
-            query = query.Where(r =>
-                r.Title.ToLower().Contains(term) ||
-                (r.RequestedByUser != null && r.RequestedByUser.FullName.ToLower().Contains(term)));
-        }
-
-        var totalCount = await query.CountAsync(ct);
-        var items = totalCount == 0 || (pageIndex - 1) * pageSize >= totalCount
-            ? new List<AccountRequestDto>()
-            : await ProjectAccountRequestSummariesAsync(query.OrderByDescending(r => r.SubmittedAt), pageIndex, pageSize, ct);
-
-        return ApiResponse<PaginatedResult<AccountRequestDto>>.Ok(
-            new PaginatedResult<AccountRequestDto>(items, totalCount, pageIndex, pageSize));
-    }
-
-    public async Task<ApiResponse<AccountRequestDecisionResultDto>> DecideAsync(int adminUserId, int requestId, AccountRequestDecisionDto decision, CancellationToken ct = default)
-    {
-        var request = await RequestQuery().FirstOrDefaultAsync(r => r.Id == requestId, ct);
-        if (request == null || request.Status == AccountRequestStatus.Draft)
-        {
-            return ApiResponse<AccountRequestDecisionResultDto>.Fail(SystemMessages.MSG11);
-        }
-        if (request.Status is not (AccountRequestStatus.Submitted or AccountRequestStatus.InReview))
-        {
-            return ApiResponse<AccountRequestDecisionResultDto>.Fail(SystemMessages.MSG09, new List<string> { "Yêu cầu này đã được xử lý xong." });
-        }
-
-        var waiting = request.Items.Where(i => i.Status == AccountRequestItemStatus.Waiting).ToList();
-        var checks = await CheckAsync(waiting.Select(i => i.Guardian).ToList(), request.Id, ct);
-
-        var toReject = decision.RejectAll ? waiting : waiting.Where(i => decision.RejectItemIds.Contains(i.Id)).ToList();
-        var toApprove = decision.RejectAll
-            ? new List<AccountRequestItem>()
-            : decision.ApproveAllValid
-                ? waiting.Where(i => checks[i.GuardianId].Result == AccountRequestCheckResult.Passed && !toReject.Contains(i)).ToList()
-                : waiting.Where(i => decision.ApproveItemIds.Contains(i.Id) && !toReject.Contains(i)).ToList();
-
-        var reason = decision.RejectReason?.Trim();
-        if (toReject.Count > 0 && string.IsNullOrWhiteSpace(reason))
-        {
-            return ApiResponse<AccountRequestDecisionResultDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng nhập lý do từ chối." });
-        }
-        var rejectErr = TextValidationHelper.ValidateOptionalText(reason, "lý do từ chối", MaxRowReasonLength);
-        if (rejectErr != null)
-        {
-            return ApiResponse<AccountRequestDecisionResultDto>.Fail(SystemMessages.MSG01, new List<string> { rejectErr });
-        }
-        if (toReject.Count == 0 && toApprove.Count == 0
-            && !decision.ApproveAllValid && decision.ApproveItemIds.Count == 0)
-        {
-            return ApiResponse<AccountRequestDecisionResultDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng chọn các dòng cần duyệt hoặc từ chối." });
-        }
-
-        var now = DateTime.UtcNow;
-        var result = new AccountRequestDecisionResultDto();
-        request.Status = AccountRequestStatus.InReview;
-
-        foreach (var row in toReject)
-        {
-            row.Status = AccountRequestItemStatus.Rejected;
-            row.Reason = reason;
-            row.DecidedByUserId = adminUserId;
-            row.DecidedAt = now;
-            result.Rejected++;
-        }
-        await _unitOfWork.SaveChangesAsync(ct);
-
-        // E1: a row that fails a check cannot be approved; it stays Waiting and is reported
-        var approvable = new List<AccountRequestItem>();
-        foreach (var row in toApprove)
-        {
-            var check = checks[row.GuardianId];
-            if (check.Result == AccountRequestCheckResult.Passed)
+            if (checks[guardian.Id].Result == AccountRequestCheckResult.Passed)
             {
-                approvable.Add(row);
+                rowsThatPass.Add(guardian);
             }
             else
             {
-                result.NotApproved.Add(ToCheckDto(row.Guardian, check));
+                rowsThatFail.Add(guardian);
             }
         }
 
-        // E3: when the Email Service is down the accounts are still created and the rows marked Email failed
-        var emailAvailable = approvable.Count == 0 || await _emailService.IsAvailableAsync(ct);
-        var parentRoleId = approvable.Count == 0 ? 0 : await _unitOfWork.Repository<Role>().Query()
-            .Where(r => r.Name == UserRoles.Parent.ToString()).Select(r => r.Id).FirstOrDefaultAsync(ct);
-
-        foreach (var row in approvable)
+        // E1: when no row can be created nothing is saved; every row says why (MSG139)
+        if (rowsThatPass.Count == 0)
         {
-            await ApproveRowAsync(row, adminUserId, parentRoleId, emailAvailable, result, ct);
-        }
-
-        var finished = request.Items.All(i => i.Status != AccountRequestItemStatus.Waiting);
-        if (finished)
-        {
-            request.Status = FinalStatus(request.Items);
-            request.CompletedAt = now;
-        }
-
-        await _auditService.LogActionAsync(adminUserId, AuditActions.AccountRequestDecide, nameof(AccountRequest), request.Id.ToString(),
-            null, new
+            var errors = new List<string>();
+            foreach (var guardian in rowsThatFail)
             {
-                Approved = approvable.Select(r => new { r.Id, r.GuardianId, Status = r.Status.ToString(), r.CreatedUserId }),
-                Rejected = toReject.Select(r => r.Id),
-                Reason = reason,
-                NotApproved = result.NotApproved.Select(n => n.GuardianId),
-                Status = request.Status.ToString()
-            }, null, ct);
-
-        if (finished)
-        {
-            // Step 5: the requesting Office Staff member gets the counts
-            await _unitOfWork.Repository<Notification>().AddAsync(new Notification
-            {
-                UserId = request.RequestedByUserId,
-                Type = "ACCOUNT_REQUEST",
-                Title = "Yêu cầu cấp tài khoản đã được xử lý",
-                Content = $"Yêu cầu \"{request.Title}\": {Count(request, AccountRequestItemStatus.AccountCreated, AccountRequestItemStatus.EmailFailed, AccountRequestItemStatus.Active)} tài khoản đã tạo, "
-                          + $"{Count(request, AccountRequestItemStatus.Rejected)} bị từ chối, {Count(request, AccountRequestItemStatus.Failed)} lỗi.",
-                LinkUrl = $"/office/account-requests?id={request.Id}",
-                ReferenceKey = $"ACCOUNT_REQUEST_DONE:{request.Id}",
-                CreatedAt = now
-            }, ct);
+                errors.Add(NotCreatedMessage(guardian.FullName, checks[guardian.Id].Message));
+            }
+            return ApiResponse<CreateParentAccountsResultDto>.Fail(SystemMessages.MSG139, errors);
         }
+
+        var source = AccountRequestSource.Manual;
+        if (string.Equals(request.Source, AccountRequestSource.Import.ToString(), StringComparison.OrdinalIgnoreCase))
+        {
+            source = AccountRequestSource.Import;
+        }
+
+        // One record of this creation, with one row per selected guardian (who, when, source, email, check, outcome)
+        var creation = new AccountRequest
+        {
+            CreatedByUserId = officeStaffUserId,
+            CreatedAt = DateTime.UtcNow,
+            Source = source,
+            SourceReference = string.IsNullOrWhiteSpace(request.SourceReference) ? null : request.SourceReference.Trim()
+        };
+        foreach (var guardian in guardians)
+        {
+            var check = checks[guardian.Id];
+            var row = new AccountRequestItem
+            {
+                AccountRequest = creation,
+                GuardianId = guardian.Id,
+                Guardian = guardian,
+                Email = guardian.Email?.Trim(),
+                CheckResult = check.Result,
+                Status = AccountRequestItemStatus.NotCreated,
+                Reason = check.Result == AccountRequestCheckResult.Passed ? null : check.Message
+            };
+            creation.Items.Add(row);
+        }
+        await _unitOfWork.Repository<AccountRequest>().AddAsync(creation, ct);
         await _unitOfWork.SaveChangesAsync(ct);
 
-        result.Request = await ToDetailDtoAsync(request, ct);
-        return ApiResponse<AccountRequestDecisionResultDto>.Ok(result,
-            result.EmailFailed > 0 && !emailAvailable ? SystemMessages.MSG59 : SystemMessages.MSG61);
+        // E3: when the Email Service is down the accounts are still created and the rows marked Email failed
+        var emailAvailable = await _emailService.IsAvailableAsync(ct);
+        var parentRoleId = await _unitOfWork.Repository<Role>().Query()
+            .Where(r => r.Name == UserRoles.Parent.ToString())
+            .Select(r => r.Id)
+            .FirstOrDefaultAsync(ct);
+
+        // Step 5: each row that passed is created on its own (BR-67)
+        foreach (var row in creation.Items)
+        {
+            if (row.CheckResult == AccountRequestCheckResult.Passed)
+            {
+                await CreateAccountForRowAsync(row, officeStaffUserId, parentRoleId, emailAvailable, ct);
+            }
+        }
+
+        // Step 6: the result of every row, and MSG60 with the number of accounts created
+        var result = new CreateParentAccountsResultDto { CreationId = creation.Id };
+        foreach (var row in creation.Items)
+        {
+            result.Rows.Add(ToRowDto(row, creation, null));
+            if (row.Status == AccountRequestItemStatus.AccountCreated)
+            {
+                result.Created++;
+            }
+            else if (row.Status == AccountRequestItemStatus.EmailFailed)
+            {
+                result.Created++;
+                result.EmailFailed++;
+            }
+            else
+            {
+                result.NotCreated++;
+            }
+        }
+
+        if (result.Created == 0)
+        {
+            // E2 for every row: other accounts took the emails in the meantime
+            return ApiResponse<CreateParentAccountsResultDto>.Fail(SystemMessages.MSG291);
+        }
+
+        var message = SystemMessages.MSG60.Content.Replace(CountPlaceholder, result.Created.ToString());
+        return ApiResponse<CreateParentAccountsResultDto>.Ok(result, message, SystemMessages.MSG60.Code);
     }
 
-    /// <summary>Step 4 for one row (BR-67): its own account, saved on its own; a failure only marks this row (E2).</summary>
-    private async Task ApproveRowAsync(AccountRequestItem row, int adminUserId, int parentRoleId, bool emailAvailable,
-        AccountRequestDecisionResultDto result, CancellationToken ct)
+    /// <summary>
+    /// Step 5 for one row (BR-67): an enabled Parent account in Pending Activation linked to the guardian record, saved
+    /// on its own, its activation link and an audit entry. A failure only marks this row (E2, E3).
+    /// </summary>
+    private async Task CreateAccountForRowAsync(AccountRequestItem row, int officeStaffUserId, int parentRoleId,
+        bool emailAvailable, CancellationToken ct)
     {
         var guardian = row.Guardian;
         var email = guardian.Email!.Trim();
         var user = new User
         {
-            Email = email,          // the guardian's email address is the sign-in name (UC-68 step 4, OVR-09)
+            Email = email,          // the guardian's email address is the sign-in name (OVR-09)
             FullName = guardian.FullName,
             PhoneNumber = guardian.PhoneNumber,
             PasswordHash = string.Empty,
@@ -679,13 +284,12 @@ public class AccountRequestService : IAccountRequestService
             row.CreatedUser = user;
             row.Status = AccountRequestItemStatus.AccountCreated;
             row.Reason = null;
-            row.DecidedByUserId = adminUserId;
-            row.DecidedAt = DateTime.UtcNow;
             await _unitOfWork.SaveChangesAsync(ct);
         }
         catch (DbUpdateException ex)
         {
-            _logger.LogWarning(ex, "Account request row {ItemId}: account could not be created", row.Id);
+            // E2: another account took the email in the meantime
+            _logger.LogWarning(ex, "Parent account row {ItemId}: account could not be created", row.Id);
             // Discard the unsaved account and its role so that the next rows can still be saved
             foreach (var role in user.UserRoles.ToList())
             {
@@ -696,75 +300,220 @@ public class AccountRequestService : IAccountRequestService
             guardian.UserId = null;
             row.CreatedUser = null;
             row.CreatedUserId = null;
-            row.Status = AccountRequestItemStatus.Failed;
-            row.Reason = "Không tạo được tài khoản (có thể email vừa được dùng cho tài khoản khác).";
-            row.DecidedByUserId = adminUserId;
-            row.DecidedAt = DateTime.UtcNow;
+            row.Status = AccountRequestItemStatus.NotCreated;
+            row.Reason = SystemMessages.MSG291.Content;
             await _unitOfWork.SaveChangesAsync(ct);
-            result.Failed++;
             return;
         }
 
-        result.AccountsCreated++;
-        var sent = emailAvailable && await _accountLinks.SendActivationLinkAsync(user, ct);
+        await _auditService.LogActionAsync(officeStaffUserId, AuditActions.ParentAccountCreate, nameof(User), user.Id.ToString(),
+            null, new { GuardianId = guardian.Id, user.Email, CreationId = row.AccountRequestId }, null, ct);
+
+        var sent = false;
+        if (emailAvailable)
+        {
+            sent = await _accountLinks.SendActivationLinkAsync(user, ct);
+        }
         if (!sent)
         {
             row.Status = AccountRequestItemStatus.EmailFailed;
-            row.Reason = "Không gửi được email kích hoạt; Giáo vụ có thể gửi lại liên kết.";
-            await _unitOfWork.SaveChangesAsync(ct);
-            result.EmailFailed++;
+            row.Reason = SystemMessages.MSG292.Content;
         }
+        await _unitOfWork.SaveChangesAsync(ct);
     }
 
-    private static AccountRequestStatus FinalStatus(ICollection<AccountRequestItem> items)
+    /// <summary>
+    /// MSG139: "{họ tên}: {lý do} – không tạo tài khoản." The reason is a check message, which ends with a full stop;
+    /// the stop is left out because MSG139 goes on after the reason.
+    /// </summary>
+    private static string NotCreatedMessage(string fullName, string? reason)
     {
-        var decided = items.Where(i => i.Status != AccountRequestItemStatus.Closed).ToList();
-        if (decided.Count > 0 && decided.All(i => i.Status == AccountRequestItemStatus.Rejected))
+        var reasonText = (reason ?? string.Empty).Trim();
+        if (reasonText.EndsWith('.'))
         {
-            return AccountRequestStatus.Rejected;
+            reasonText = reasonText.Substring(0, reasonText.Length - 1);
         }
-        return decided.Any(i => i.Status is AccountRequestItemStatus.Rejected or AccountRequestItemStatus.Failed)
-            ? AccountRequestStatus.PartlyCompleted
-            : AccountRequestStatus.Completed;
+        return SystemMessages.MSG139.Content
+            .Replace(NamePlaceholder, fullName)
+            .Replace(ReasonPlaceholder, reasonText);
     }
-
-    private static int Count(AccountRequest request, params AccountRequestItemStatus[] statuses) =>
-        request.Items.Count(i => statuses.Contains(i.Status));
 
     #endregion
 
-    #region Checks (UC-67 E1, UC-68 step 2, BR-64, BR-68)
+    #region Office Staff and System Administrator: created accounts (UC-67 A1, A2; OVR-25 oversight)
+
+    /// <summary>
+    /// The Parent accounts created through UC-67, newest first. Office Staff see the rows they created
+    /// (<paramref name="createdByUserId"/>); the System Administrator sees every row (null), read only.
+    /// </summary>
+    public async Task<ApiResponse<PaginatedResult<ParentAccountRowDto>>> GetCreatedAccountsPagedAsync(
+        int? createdByUserId,
+        string? search,
+        int pageIndex = 1,
+        int pageSize = 20,
+        CancellationToken ct = default)
+    {
+        pageIndex = Math.Max(1, pageIndex);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var query = _unitOfWork.Repository<AccountRequestItem>().Query().AsNoTracking();
+        if (createdByUserId != null)
+        {
+            query = query.Where(i => i.AccountRequest.CreatedByUserId == createdByUserId);
+        }
+
+        var q = search?.Trim().ToLower() ?? string.Empty;
+        if (q.Length > 0)
+        {
+            query = query.Where(i => i.Guardian.FullName.ToLower().Contains(q)
+                                     || (i.Email != null && i.Email.ToLower().Contains(q))
+                                     || i.AccountRequest.CreatedByUser.FullName.ToLower().Contains(q));
+        }
+
+        var totalCount = await query.CountAsync(ct);
+        if (totalCount == 0 || (pageIndex - 1) * pageSize >= totalCount)
+        {
+            return ApiResponse<PaginatedResult<ParentAccountRowDto>>.Ok(
+                new PaginatedResult<ParentAccountRowDto>(new List<ParentAccountRowDto>(), totalCount, pageIndex, pageSize));
+        }
+
+        var pageRows = await query
+            .Include(i => i.AccountRequest).ThenInclude(r => r.CreatedByUser)
+            .Include(i => i.CreatedUser)
+            .Include(i => i.Guardian).ThenInclude(g => g.StudentGuardians).ThenInclude(sg => sg.Student)
+                .ThenInclude(s => s.ClassAssignments).ThenInclude(ca => ca.Class)
+            .AsSplitQuery()
+            .OrderByDescending(i => i.AccountRequest.CreatedAt)
+            .ThenBy(i => i.Id)
+            .Skip((pageIndex - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        var items = new List<ParentAccountRowDto>();
+        foreach (var row in pageRows)
+        {
+            items.Add(ToRowDto(row, row.AccountRequest, row.CreatedUser));
+        }
+        return ApiResponse<PaginatedResult<ParentAccountRowDto>>.Ok(
+            new PaginatedResult<ParentAccountRowDto>(items, totalCount, pageIndex, pageSize));
+    }
+
+    /// <summary>UC-67 A2: resends the activation link, optionally to a corrected email (UC-11 A1).</summary>
+    public async Task<ApiResponse<ParentAccountRowDto>> ResendActivationAsync(int userId, int itemId, ResendActivationDto request, CancellationToken ct = default)
+    {
+        var item = await _unitOfWork.Repository<AccountRequestItem>().Query()
+            .Include(i => i.AccountRequest).ThenInclude(r => r.CreatedByUser)
+            .Include(i => i.Guardian).ThenInclude(g => g.StudentGuardians).ThenInclude(sg => sg.Student)
+            .Include(i => i.CreatedUser).ThenInclude(u => u!.UserRoles).ThenInclude(ur => ur.Role)
+            .FirstOrDefaultAsync(i => i.Id == itemId, ct);
+        if (item == null)
+        {
+            return ApiResponse<ParentAccountRowDto>.Fail(SystemMessages.MSG11);
+        }
+        var user = item.CreatedUser;
+        var rowHasAccount = item.Status == AccountRequestItemStatus.AccountCreated || item.Status == AccountRequestItemStatus.EmailFailed;
+        if (user == null || !rowHasAccount || user.Status != AccountStatus.PendingActivation)
+        {
+            return ApiResponse<ParentAccountRowDto>.Fail(SystemMessages.MSG127);
+        }
+
+        // UC-11 A1: Office Staff may correct the email of an account that is still waiting for activation
+        var newEmail = request.Email?.Trim();
+        var emailChanged = !string.IsNullOrEmpty(newEmail)
+                           && !string.Equals(newEmail, user.Email, StringComparison.OrdinalIgnoreCase);
+        if (emailChanged)
+        {
+            if (!EmailAddressRules.IsValid(newEmail))
+            {
+                return ApiResponse<ParentAccountRowDto>.Fail(SystemMessages.MSG01, new List<string> { SystemMessages.MSG134.Content });
+            }
+            var lower = newEmail!.ToLowerInvariant();
+            var taken = await _unitOfWork.Users.Query()
+                .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+                .Where(u => u.Id != user.Id
+                            && u.Status != AccountStatus.Deactivated
+                            && u.Email.ToLower() == lower)
+                .ToListAsync(ct);
+            if (taken.Count > 0)
+            {
+                var message = taken.Any(IsStaff) ? SystemMessages.MSG135.Content : SystemMessages.MSG136.Content;
+                return ApiResponse<ParentAccountRowDto>.Fail(SystemMessages.MSG01, new List<string> { message });
+            }
+
+            var oldEmail = user.Email;
+            user.Email = newEmail; // the email address is the sign-in name (OVR-09)
+            user.UpdatedAt = DateTime.UtcNow;
+            item.Guardian.Email = newEmail;
+            await _auditService.LogActionAsync(userId, AuditActions.AccountRequestResendActivation, nameof(User), user.Id.ToString(),
+                new { Email = oldEmail }, new { Email = newEmail }, null, ct);
+        }
+        else
+        {
+            await _auditService.LogActionAsync(userId, AuditActions.AccountRequestResendActivation, nameof(User), user.Id.ToString(),
+                null, new { user.Email }, null, ct);
+        }
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        var sent = await _accountLinks.SendActivationLinkAsync(user, ct);
+        if (sent)
+        {
+            item.Status = AccountRequestItemStatus.AccountCreated;
+            item.Reason = null;
+        }
+        else
+        {
+            item.Status = AccountRequestItemStatus.EmailFailed;
+            item.Reason = SystemMessages.MSG292.Content;
+        }
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        var dto = ToRowDto(item, item.AccountRequest, user);
+        if (sent)
+        {
+            return ApiResponse<ParentAccountRowDto>.Ok(dto, SystemMessages.MSG08);
+        }
+        return ApiResponse<ParentAccountRowDto>.Fail(SystemMessages.MSG59);
+    }
+
+    #endregion
+
+    #region Checks (UC-67 step 3, E1; BR-64, BR-68, BR-76)
 
     private sealed record RowCheck(AccountRequestCheckResult Result, string? Message);
 
-    /// <summary>Checks each guardian; <paramref name="ownRequestId"/>'s own rows do not count as "in an open request".</summary>
-    private async Task<Dictionary<int, RowCheck>> CheckAsync(IReadOnlyCollection<Guardian> guardians, int? ownRequestId, CancellationToken ct)
+    /// <summary>
+    /// Checks each guardian in order: an account already linked, the email (missing, invalid, used by an account that
+    /// is not deactivated, a staff account under BR-68), a managed student (BR-76), and the same email selected twice.
+    /// </summary>
+    private async Task<Dictionary<int, RowCheck>> CheckAsync(IReadOnlyCollection<Guardian> guardians, CancellationToken ct)
     {
-        var ids = guardians.Select(g => g.Id).ToList();
-        var emails = guardians.Select(g => GuardianMatcher.NormalizeEmail(g.Email)).Where(e => e.Length > 0).Distinct().ToList();
+        var emails = new List<string>();
+        foreach (var guardian in guardians)
+        {
+            var normalized = GuardianMatcher.NormalizeEmail(guardian.Email);
+            if (normalized.Length > 0 && !emails.Contains(normalized))
+            {
+                emails.Add(normalized);
+            }
+        }
 
-        var inOpenRequest = (await _unitOfWork.Repository<AccountRequestItem>().Query()
-                .Where(i => ids.Contains(i.GuardianId) && i.Status == AccountRequestItemStatus.Waiting
-                            && (i.AccountRequest.Status == AccountRequestStatus.Submitted || i.AccountRequest.Status == AccountRequestStatus.InReview)
-                            && (ownRequestId == null || i.AccountRequestId != ownRequestId))
-                .Select(i => i.GuardianId)
-                .ToListAsync(ct))
-            .ToHashSet();
-
-        var accounts = emails.Count == 0
-            ? new List<User>()
-            : await _unitOfWork.Users.Query()
+        var accounts = new List<User>();
+        if (emails.Count > 0)
+        {
+            accounts = await _unitOfWork.Users.Query()
                 .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
                 .Where(u => u.Status != AccountStatus.Deactivated
                             && emails.Contains(u.Email.ToLower()))
                 .ToListAsync(ct);
+        }
 
-        var seen = new HashSet<string>();
+        var emailsSeen = new HashSet<string>();
         var result = new Dictionary<int, RowCheck>();
-        foreach (var g in guardians)
+        foreach (var guardian in guardians)
         {
-            var email = GuardianMatcher.NormalizeEmail(g.Email);
-            // Accounts (not deactivated) that already sign in with this email address.
+            var email = GuardianMatcher.NormalizeEmail(guardian.Email);
+
+            // Accounts (not deactivated) that already sign in with this email address
             var accountsWithThisEmail = new List<User>();
             foreach (var account in accounts)
             {
@@ -774,128 +523,66 @@ public class AccountRequestService : IAccountRequestService
                 }
             }
 
-            RowCheck check;
-            if (g.UserId != null)
+            var managesAStudent = false;
+            foreach (var link in guardian.StudentGuardians)
             {
-                check = new(AccountRequestCheckResult.AlreadyHasAccount, "Người giám hộ đã có tài khoản.");
+                if (link.ManagesInApp)
+                {
+                    managesAStudent = true;
+                }
+            }
+
+            RowCheck check;
+            if (guardian.UserId != null)
+            {
+                check = new(AccountRequestCheckResult.AlreadyHasAccount, SystemMessages.MSG132.Content);
             }
             else if (email.Length == 0)
             {
-                check = new(AccountRequestCheckResult.MissingEmail, "Hồ sơ người giám hộ chưa có email (BR-64).");
+                check = new(AccountRequestCheckResult.MissingEmail, SystemMessages.MSG133.Content);
             }
-            else if (!EmailAddressRules.IsValid(g.Email))
+            else if (!EmailAddressRules.IsValid(guardian.Email))
             {
-                check = new(AccountRequestCheckResult.InvalidEmail, "Email không hợp lệ.");
+                check = new(AccountRequestCheckResult.InvalidEmail, SystemMessages.MSG134.Content);
+            }
+            else if (accountsWithThisEmail.Count > 0 && accountsWithThisEmail.Any(IsStaff))
+            {
+                check = new(AccountRequestCheckResult.EmailOfStaffAccount, SystemMessages.MSG135.Content);
             }
             else if (accountsWithThisEmail.Count > 0)
             {
-                check = accountsWithThisEmail.Any(IsStaff)
-                    ? new(AccountRequestCheckResult.EmailOfStaffAccount,
-                        "Email thuộc một tài khoản nhân sự; tài khoản phụ huynh cần một email khác. Hãy sửa email trong hồ sơ người giám hộ rồi gửi lại (BR-68).")
-                    : new(AccountRequestCheckResult.EmailInUse, "Email đã được dùng cho một tài khoản khác.");
+                check = new(AccountRequestCheckResult.EmailInUse, SystemMessages.MSG136.Content);
             }
-            else if (inOpenRequest.Contains(g.Id))
+            else if (!managesAStudent)
             {
-                check = new(AccountRequestCheckResult.InOpenRequest, "Người giám hộ đang nằm trong một yêu cầu chưa xử lý xong.");
+                check = new(AccountRequestCheckResult.NoManagedStudent, NoManagedStudentReason);
             }
-            else if (!seen.Add(email))
+            else if (!emailsSeen.Add(email))
             {
-                check = new(AccountRequestCheckResult.DuplicateInRequest, "Email này xuất hiện hai lần trong yêu cầu.");
+                check = new(AccountRequestCheckResult.DuplicateInRequest, SystemMessages.MSG138.Content);
             }
             else
             {
                 check = new(AccountRequestCheckResult.Passed, null);
             }
-            result[g.Id] = check;
+            result[guardian.Id] = check;
         }
         return result;
     }
+
+    /// <summary>The reason shown (in MSG139) for a guardian who manages no student in the app (BR-76).</summary>
+    private const string NoManagedStudentReason = "Người giám hộ không quản lý học sinh nào trên ứng dụng (BR-76).";
 
     /// <summary>A staff account is an account with any role other than Parent (BR-68).</summary>
     private static bool IsStaff(User user) =>
         user.UserRoles.Any(ur => ur.Role != null && !ur.Role.Name.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase));
 
-    private async Task<List<int>> ActiveAdministratorIdsAsync(CancellationToken ct) =>
-        await _unitOfWork.Users.Query()
-            .Where(u => u.Status == AccountStatus.Active && u.UserRoles.Any(ur => ur.Role.Name == UserRoles.Admin.ToString()))
-            .Select(u => u.Id)
-            .ToListAsync(ct);
-
     #endregion
 
     #region Queries and mapping
 
-    private static async Task<List<AccountRequestDto>> ProjectAccountRequestSummariesAsync(
-        IQueryable<AccountRequest> orderedQuery,
-        int? pageIndex,
-        int? pageSize,
-        CancellationToken ct)
-    {
-        var sliced = (pageIndex.HasValue && pageSize.HasValue)
-            ? orderedQuery.Skip((pageIndex.Value - 1) * pageSize.Value).Take(pageSize.Value)
-            : orderedQuery;
-
-        var rows = await sliced
-            .Select(r => new
-            {
-                r.Id,
-                r.Title,
-                Reason = r.Reason.ToString(),
-                r.Note,
-                Source = r.Source.ToString(),
-                r.SourceReference,
-                Status = r.Status.ToString(),
-                r.RequestedByUserId,
-                RequestedByName = r.RequestedByUser != null ? r.RequestedByUser.FullName : string.Empty,
-                r.FollowsUpRequestId,
-                r.CreatedAt,
-                r.SubmittedAt,
-                r.CompletedAt,
-                TotalRows = r.Items.Count(),
-                WaitingRows = r.Items.Count(i => i.Status == AccountRequestItemStatus.Waiting),
-                CreatedRows = r.Items.Count(i => i.Status == AccountRequestItemStatus.AccountCreated
-                                              || i.Status == AccountRequestItemStatus.Active
-                                              || i.Status == AccountRequestItemStatus.EmailFailed),
-                RejectedRows = r.Items.Count(i => i.Status == AccountRequestItemStatus.Rejected),
-                FailedRows = r.Items.Count(i => i.Status == AccountRequestItemStatus.Failed),
-                ClosedRows = r.Items.Count(i => i.Status == AccountRequestItemStatus.Closed)
-            })
-            .ToListAsync(ct);
-
-        return rows.Select(r => new AccountRequestDto
-        {
-            Id = r.Id,
-            Title = r.Title,
-            Reason = r.Reason,
-            Note = r.Note,
-            Source = r.Source,
-            SourceReference = r.SourceReference,
-            Status = r.Status,
-            RequestedByUserId = r.RequestedByUserId,
-            RequestedByName = r.RequestedByName,
-            FollowsUpRequestId = r.FollowsUpRequestId,
-            CreatedAt = r.CreatedAt,
-            SubmittedAt = r.SubmittedAt,
-            CompletedAt = r.CompletedAt,
-            TotalRows = r.TotalRows,
-            WaitingRows = r.WaitingRows,
-            CreatedRows = r.CreatedRows,
-            RejectedRows = r.RejectedRows,
-            FailedRows = r.FailedRows,
-            ClosedRows = r.ClosedRows,
-            Items = null
-        }).ToList();
-    }
-
     private IQueryable<Guardian> GuardianQuery() => _unitOfWork.Repository<Guardian>().Query()
         .Include(g => g.StudentGuardians).ThenInclude(sg => sg.Student).ThenInclude(s => s.ClassAssignments).ThenInclude(ca => ca.Class);
-
-    private IQueryable<AccountRequest> RequestQuery() => _unitOfWork.Repository<AccountRequest>().Query()
-        .Include(r => r.RequestedByUser)
-        .Include(r => r.Items).ThenInclude(i => i.Guardian).ThenInclude(g => g.StudentGuardians).ThenInclude(sg => sg.Student)
-            .ThenInclude(s => s.ClassAssignments).ThenInclude(ca => ca.Class)
-        .Include(r => r.Items).ThenInclude(i => i.CreatedUser)
-        .Include(r => r.Items).ThenInclude(i => i.DecidedByUser);
 
     private static List<Guardian> OrderLike(List<Guardian> guardians, List<int> ids) =>
         ids.Select(id => guardians.FirstOrDefault(g => g.Id == id)).Where(g => g != null).Select(g => g!).ToList();
@@ -918,71 +605,47 @@ public class AccountRequestService : IAccountRequestService
         Message = check.Message
     };
 
-    private async Task<AccountRequestDto> ToDetailDtoAsync(AccountRequest request, CancellationToken ct)
+    private static ParentAccountRowDto ToRowDto(AccountRequestItem row, AccountRequest creation, User? createdUser)
     {
-        var open = request.Items.Where(i => i.Status == AccountRequestItemStatus.Waiting || request.Status == AccountRequestStatus.Draft).ToList();
-        var checks = open.Count == 0 ? new Dictionary<int, RowCheck>() : await CheckAsync(open.Select(i => i.Guardian).ToList(), request.Id, ct);
-        return ToDto(request, checks);
-    }
-
-    private static AccountRequestDto ToDto(AccountRequest r, Dictionary<int, RowCheck>? checks)
-    {
-        var statuses = r.Items.Select(EffectiveStatus).ToList();
-        return new AccountRequestDto
+        var students = new List<string>();
+        if (row.Guardian != null)
         {
-            Id = r.Id,
-            Title = r.Title,
-            Reason = r.Reason.ToString(),
-            Note = r.Note,
-            Source = r.Source.ToString(),
-            SourceReference = r.SourceReference,
-            Status = r.Status.ToString(),
-            RequestedByUserId = r.RequestedByUserId,
-            RequestedByName = r.RequestedByUser?.FullName ?? string.Empty,
-            FollowsUpRequestId = r.FollowsUpRequestId,
-            CreatedAt = r.CreatedAt,
-            SubmittedAt = r.SubmittedAt,
-            CompletedAt = r.CompletedAt,
-            TotalRows = statuses.Count,
-            WaitingRows = statuses.Count(s => s == AccountRequestItemStatus.Waiting),
-            CreatedRows = statuses.Count(s => s is AccountRequestItemStatus.AccountCreated or AccountRequestItemStatus.Active or AccountRequestItemStatus.EmailFailed),
-            RejectedRows = statuses.Count(s => s == AccountRequestItemStatus.Rejected),
-            FailedRows = statuses.Count(s => s == AccountRequestItemStatus.Failed),
-            ClosedRows = statuses.Count(s => s == AccountRequestItemStatus.Closed),
-            Items = checks == null ? null : r.Items.OrderBy(i => i.Id).Select(i => ToItemDto(i, checks)).ToList()
-        };
-    }
+            students = StudentLabels(row.Guardian);
+        }
 
-    private static AccountRequestItemDto ToItemDto(AccountRequestItem i, Dictionary<int, RowCheck>? checks)
-    {
-        RowCheck? check = null;
-        checks?.TryGetValue(i.GuardianId, out check);
-        return new AccountRequestItemDto
+        return new ParentAccountRowDto
         {
-            Id = i.Id,
-            GuardianId = i.GuardianId,
-            GuardianName = i.Guardian?.FullName ?? string.Empty,
-            Email = i.Email,
-            CurrentEmail = i.Guardian?.Email,
-            Students = i.Guardian == null ? new List<string>() : StudentLabels(i.Guardian),
-            Status = EffectiveStatus(i).ToString(),
-            CheckResult = check?.Result.ToString(),
-            CheckMessage = check?.Message,
-            Reason = i.Reason,
-            CreatedUserId = i.CreatedUserId,
-            DecidedByName = i.DecidedByUser?.FullName,
-            DecidedAt = i.DecidedAt
+            ItemId = row.Id,
+            CreationId = creation.Id,
+            GuardianId = row.GuardianId,
+            GuardianName = row.Guardian?.FullName ?? string.Empty,
+            Email = row.Email,
+            CurrentEmail = row.Guardian?.Email,
+            Students = students,
+            Status = ShownStatus(row, createdUser ?? row.CreatedUser).ToString(),
+            CheckResult = row.CheckResult?.ToString(),
+            Reason = row.Reason,
+            CreatedUserId = row.CreatedUserId,
+            CreatedByName = creation.CreatedByUser?.FullName ?? string.Empty,
+            CreatedAt = creation.CreatedAt,
+            Source = creation.Source.ToString(),
+            SourceReference = creation.SourceReference
         };
     }
 
     /// <summary>A created account shows as Active once its holder has set the password (UC-67 A1).</summary>
-    private static AccountRequestItemStatus EffectiveStatus(AccountRequestItem i) =>
-        i.Status is AccountRequestItemStatus.AccountCreated or AccountRequestItemStatus.EmailFailed
-        && i.CreatedUser?.Status == AccountStatus.Active
-            ? AccountRequestItemStatus.Active
-            : i.Status;
+    private static AccountRequestItemStatus ShownStatus(AccountRequestItem row, User? createdUser)
+    {
+        var rowHasAccount = row.Status == AccountRequestItemStatus.AccountCreated || row.Status == AccountRequestItemStatus.EmailFailed;
+        if (rowHasAccount && createdUser != null && createdUser.Status == AccountStatus.Active)
+        {
+            return AccountRequestItemStatus.Active;
+        }
+        return row.Status;
+    }
 
     #endregion
+
 
     #region Parent Email Change Requests (Office Staff -> Admin review, BR-69)
 

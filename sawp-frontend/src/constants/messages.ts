@@ -1,4 +1,4 @@
-// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319)
+// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, and MSG325)
 
 export interface SystemMessage {
   code: string;
@@ -365,15 +365,10 @@ export const SYSTEM_MESSAGES = {
   MSG60: {
     code: "MSG60",
     messageType: "Toast (Success)",
-    context: "Account request submitted",
-    content: "Đã gửi yêu cầu tạo tài khoản đến quản trị viên.",
+    context: "Parent accounts created",
+    content: "Đã tạo {số lượng} tài khoản phụ huynh; liên kết kích hoạt đã được gửi qua email.",
   },
-  MSG61: {
-    code: "MSG61",
-    messageType: "Toast (Success)",
-    context: "Account request reviewed",
-    content: "Đã xử lý yêu cầu tạo tài khoản.",
-  },
+  // MSG61 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
   MSG62: {
     code: "MSG62",
     messageType: "Toast / Summary (Error)",
@@ -724,47 +719,22 @@ export const SYSTEM_MESSAGES = {
     context: "Guardian email invalid",
     content: "Email người giám hộ không hợp lệ.",
   },
-  MSG125: {
-    code: "MSG125",
-    messageType: "Notification (In-app)",
-    context: "New account request sent to the reviewer",
-    content: "Tiêu đề: Yêu cầu cấp tài khoản phụ huynh mới / Nội dung: {người gửi} đã gửi yêu cầu \"{tiêu đề}\" ({số lượng} người giám hộ).",
-  },
-  MSG126: {
-    code: "MSG126",
-    messageType: "Inline / Toast (Error)",
-    context: "Close rows: closing note missing",
-    content: "Vui lòng nhập ghi chú khi đóng dòng.",
-  },
+  // MSG125 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
+  // MSG126 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
   MSG127: {
     code: "MSG127",
     messageType: "Toast (Error)",
     context: "Resend activation: account is not pending activation",
     content: "Chỉ gửi lại liên kết cho tài khoản đang chờ kích hoạt.",
   },
-  MSG128: {
-    code: "MSG128",
-    messageType: "Inline / Toast (Error)",
-    context: "Account request: only drafts can be edited",
-    content: "Chỉ sửa được yêu cầu đang ở trạng thái nháp.",
-  },
-  MSG129: {
-    code: "MSG129",
-    messageType: "Inline / Toast (Error)",
-    context: "Account request: title missing or too long",
-    content: "Tiêu đề yêu cầu là bắt buộc (tối đa 200 ký tự).",
-  },
-  MSG130: {
-    code: "MSG130",
-    messageType: "Inline / Toast (Error)",
-    context: "Account request: reason not selected",
-    content: "Vui lòng chọn lý do của yêu cầu.",
-  },
+  // MSG128 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
+  // MSG129 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
+  // MSG130 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
   MSG131: {
     code: "MSG131",
     messageType: "Inline / Toast (Error)",
-    context: "Account request has no guardian",
-    content: "Yêu cầu cần ít nhất một người giám hộ.",
+    context: "No guardian selected",
+    content: "Vui lòng chọn ít nhất một người giám hộ.",
   },
   MSG132: {
     code: "MSG132",
@@ -796,23 +766,18 @@ export const SYSTEM_MESSAGES = {
     context: "Guardian email already used by another account",
     content: "Email đã được dùng cho một tài khoản khác.",
   },
-  MSG137: {
-    code: "MSG137",
-    messageType: "Toast (Error)",
-    context: "Guardian is already in an unprocessed request",
-    content: "Người giám hộ đang nằm trong một yêu cầu chưa xử lý xong.",
-  },
+  // MSG137 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
   MSG138: {
     code: "MSG138",
     messageType: "Toast (Error)",
-    context: "Same email appears twice in one request",
-    content: "Email này xuất hiện hai lần trong yêu cầu.",
+    context: "Same email selected twice",
+    content: "Email này xuất hiện hai lần trong danh sách đã chọn.",
   },
   MSG139: {
     code: "MSG139",
     messageType: "Toast (Error)",
-    context: "Row excluded from request because of a validation error",
-    content: "{họ tên}: {lý do} – không đưa vào yêu cầu.",
+    context: "Row not created because of a check",
+    content: "{họ tên}: {lý do} – không tạo tài khoản.",
   },
   MSG140: {
     code: "MSG140",
@@ -1686,30 +1651,10 @@ export const SYSTEM_MESSAGES = {
     context: "Admin password reset does not meet password policy",
     content: "Mật khẩu mới chưa đáp ứng yêu cầu bảo mật (tối thiểu 8 ký tự, gồm hoa, thường, số, ký tự đặc biệt).",
   },
-  MSG287: {
-    code: "MSG287",
-    messageType: "Notification (In-app)",
-    context: "Account request has been processed",
-    content: "Tiêu đề: Yêu cầu cấp tài khoản đã được xử lý / Nội dung: Yêu cầu \"{tiêu đề}\": {số lượng} tài khoản đã tạo, {số lượng} bị từ chối, {số lượng} lỗi.",
-  },
-  MSG288: {
-    code: "MSG288",
-    messageType: "Inline / Toast (Error)",
-    context: "Account request review: no row selected",
-    content: "Vui lòng chọn các dòng cần duyệt hoặc từ chối.",
-  },
-  MSG289: {
-    code: "MSG289",
-    messageType: "Inline / Toast (Error)",
-    context: "Account request rejection: reason missing",
-    content: "Vui lòng nhập lý do từ chối.",
-  },
-  MSG290: {
-    code: "MSG290",
-    messageType: "Toast (Error)",
-    context: "Row could not be approved",
-    content: "{họ tên}: {lý do} – chưa được duyệt.",
-  },
+  // MSG287 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
+  // MSG288 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
+  // MSG289 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
+  // MSG290 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
   MSG291: {
     code: "MSG291",
     messageType: "Toast (Error)",
@@ -1883,6 +1828,12 @@ export const SYSTEM_MESSAGES = {
     messageType: "Toast (Success)",
     context: "Contact note marked superseded",
     content: "Đã đánh dấu ghi chú liên hệ không còn hiệu lực.",
+  },
+  MSG325: {
+    code: "MSG325",
+    messageType: "Confirmation Dialog",
+    context: "Confirm creating Parent accounts",
+    content: "Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.",
   },
 } as const;
 

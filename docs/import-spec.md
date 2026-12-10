@@ -127,7 +127,7 @@ proposes to replace it with two imports; the column rules below carry over.
 | IMP-S13 | The import has no guardian ID number; guardian records are matched by email only, never by phone, name or user-account fields. | OVR-11; BR-66 | Built |
 | IMP-S14 | Guardian matching per row: no record with the email → Create; one record → Reuse; the same email on more than one record → Error MSG112. Rows earlier in the same file count as records (siblings share one record). | OVR-11; UC-09 A2 | Built |
 | IMP-S15 | A reused guardian record whose name differs from the file is a Warning (MSG111); the record keeps its name. | UC-09 A2 | Built |
-| IMP-S16 | The import creates student and guardian records only, never user accounts. Guardians with an email and no account are offered for an account request after the import. | OVR-04; BR-66; UC-09 A4 | Built; the offer skips the account request's own checks (e.g. an email of a staff account), so some offered guardians are refused there |
+| IMP-S16 | The import creates student and guardian records only, never user accounts. Guardians with an email and no account are offered for Create Parent Accounts (UC-67) after the import. | OVR-04; OVR-25; BR-66; UC-09 A4 | Built; the offer skips the creation's own checks (e.g. an email of a staff account), so some offered guardians are refused there |
 | IMP-S17 | Each imported student is linked to the row's guardian as the primary guardian. | BR-13; UC-09 step 5 | Built |
 | IMP-S18 | The import places no student in a class; placement is UC-69. | BR-70 | Built |
 | IMP-S19 | *Withdrawn* – students are not tied to a school year; the check only applies to a year id the dialog never sends. | – | Withdrawn |
@@ -236,7 +236,7 @@ import becomes slow (D12).
 | IMP-P10 | A row without an email in update only, or whose email matches no record, never changes another guardian's email: a different email means a different guardian. When the student already has a guardian with the same Quan hệ and Họ tên but another email, the row is a Warning ("có thể là cùng một người"). | OVR-11 | Proposed |
 | IMP-P11 | The import never unlinks a guardian and never deletes a guardian record. | BR-52 | Proposed |
 | IMP-P12 | Every changed guardian field is written to the audit log with the old and the new value, per record, as the form does (`GuardianContactUpdate`), plus the import's own entry (section 12). | BR-11 | Proposed |
-| IMP-P13 | The import creates no user account. After it, guardians with an email and no account are offered for an account request (as IMP-S16). | OVR-04; BR-66; UC-09 A4 | Proposed |
+| IMP-P13 | The import creates no user account. After it, guardians with an email and no account are offered for Create Parent Accounts (as IMP-S16). | OVR-04; BR-66; UC-09 A4 | Proposed |
 
 ## 8. Removing a student created by mistake (proposed)
 
@@ -292,7 +292,7 @@ Template columns: Họ và tên, Email, SĐT, Vai trò, Mã nhân viên, Chức 
 | IMP-A01 | *Withdrawn* (OVR-09, D9): there is no username column; a file that still has one is refused with the reason. | OVR-09 | Withdrawn (removed 08/12) |
 | IMP-A02 | Họ và tên follows IMP-S04. Email is required, valid and unique among enabled accounts (a Disabled account does not reserve it) and in the file. SĐT is optional; when given it follows IMP-S10. | UC-53; BR-64 | Partly built: Disabled accounts also block the email |
 | IMP-A03 | Vai trò is exactly one of the labels the app shows: "Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu". Any other value is an error; there is no default role. | UC-53 | Built |
-| IMP-A04 | Parent accounts are never imported (they come from account requests); System Administrator accounts are created one at a time. | OVR-04; BR-66; BR-68 | Built |
+| IMP-A04 | Parent accounts are never imported (Office Staff create them from guardian records, UC-67); System Administrator accounts are created one at a time. | OVR-04; BR-66; BR-68 | Built |
 | IMP-A05 | Mã nhân viên (≤ 50), Chức vụ (≤ 100) and Tổ / Bộ phận (≤ 100) are optional, without HTML; Mã nhân viên is unique. | UC-53 | Built, no test (length and HTML errors) |
 | IMP-A06 | Imported accounts are Disabled and send no email. With "Bật tài khoản ngay" ticked they are Pending Activation and each gets an activation link; a link that could not be sent is listed. Ticking it asks for the same confirmation naming the roles as enabling one account (MSG65). | OVR-07; BR-73; BR-63 | Built 08/12 (MSG65 confirmation names the roles; a failed link adds MSG59 to its row, unit-tested) |
 | IMP-A07 | No password is ever read from or written to an import file. | BR-63 | Built |
