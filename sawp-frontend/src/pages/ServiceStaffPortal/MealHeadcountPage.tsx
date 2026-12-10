@@ -161,8 +161,12 @@ export default function MealHeadcountPage() {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'CANCELLED'>('ACTIVE');
 
   // Phân trang (Pagination) chuẩn theo phong cách Hồ sơ học sinh
+  const [summaryPageIndex, setSummaryPageIndex] = useState<number>(1);
+  const [summaryPageSize, setSummaryPageSize] = useState<number>(10);
   const [pageIndex, setPageIndex] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
+  const [reportPageIndex, setReportPageIndex] = useState<number>(1);
+  const [reportPageSize, setReportPageSize] = useState<number>(10);
 
   // Bộ lọc cho tab Nhật ký biến động
   const [logSearchQuery, setLogSearchQuery] = useState<string>('');
@@ -495,7 +499,6 @@ export default function MealHeadcountPage() {
 
   // Phân trang dữ liệu học sinh
   const totalCount = filteredStudentMeals.length;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const pagedStudents = useMemo(() => {
     const start = (pageIndex - 1) * pageSize;
     return filteredStudentMeals.slice(start, start + pageSize);
@@ -523,11 +526,34 @@ export default function MealHeadcountPage() {
   }, [logFilter, logSearchQuery, selectedDate, logPageSize]);
 
   const totalLogCount = filteredLogs.length;
-  const totalLogPages = Math.max(1, Math.ceil(totalLogCount / logPageSize));
   const pagedLogs = useMemo(() => {
     const start = (logPageIndex - 1) * logPageSize;
     return filteredLogs.slice(start, start + logPageSize);
   }, [filteredLogs, logPageIndex, logPageSize]);
+
+  // Phân trang bảng Tổng hợp theo lớp (Tab 1)
+  useEffect(() => {
+    setSummaryPageIndex(1);
+  }, [selectedDate, summaryPageSize]);
+
+  const classBreakdowns = board?.classBreakdowns ?? [];
+  const totalSummaryCount = classBreakdowns.length;
+  const pagedClassBreakdowns = useMemo(() => {
+    const start = (summaryPageIndex - 1) * summaryPageSize;
+    return classBreakdowns.slice(start, start + summaryPageSize);
+  }, [classBreakdowns, summaryPageIndex, summaryPageSize]);
+
+  // Phân trang bảng Báo cáo thống kê theo kỳ (Tab 4)
+  useEffect(() => {
+    setReportPageIndex(1);
+  }, [reportFrom, reportTo, reportPageSize, periodReport]);
+
+  const reportClassSummaries = periodReport?.classSummaries ?? [];
+  const totalReportCount = reportClassSummaries.length;
+  const pagedReportSummaries = useMemo(() => {
+    const start = (reportPageIndex - 1) * reportPageSize;
+    return reportClassSummaries.slice(start, start + reportPageSize);
+  }, [reportClassSummaries, reportPageIndex, reportPageSize]);
 
   const handleTabChange = (tab: 'summary' | 'students' | 'logs' | 'report') => {
     setSearchParams({ tab });
@@ -698,25 +724,16 @@ export default function MealHeadcountPage() {
 
             <button
               type="button"
-              className="btn"
+              className="btn btn--secondary"
               onClick={() => fetchBoard(selectedDate)}
               title="Làm mới dữ liệu"
               disabled={loading}
               style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
                 borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '3px 3px 0 0 var(--color-fg)',
-                background: '#FFFFFF',
-                color: 'var(--text-primary)',
-                fontWeight: 800,
+                fontWeight: 700,
                 fontSize: 'var(--type-helper)',
                 padding: '0 18px',
                 height: 42,
-                boxSizing: 'border-box',
-                cursor: loading ? 'not-allowed' : 'pointer',
               }}
             >
               <RefreshCw size={15} className={loading ? 'spin' : ''} />
@@ -727,24 +744,19 @@ export default function MealHeadcountPage() {
               <>
                 <button
                   type="button"
-                  className="btn"
+                  className="btn btn--secondary"
                   onClick={() => setShowNotifyWindowModal(true)}
                   title="Gửi thông báo kỳ đăng ký bán trú 25–28 cuối tháng tới toàn bộ Phụ huynh"
                   style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
                     borderRadius: 'var(--radius-full)',
-                    border: '2px solid var(--color-fg)',
-                    boxShadow: '3px 3px 0 0 var(--color-fg)',
+                    border: '1.5px solid #FCD34D',
+                    boxShadow: 'var(--shadow-soft)',
                     background: '#FEF3C7',
                     color: 'var(--text-primary)',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     fontSize: 'var(--type-helper)',
                     padding: '0 16px',
                     height: 42,
-                    boxSizing: 'border-box',
-                    cursor: 'pointer',
                   }}
                 >
                   <Bell size={15} />
@@ -752,24 +764,15 @@ export default function MealHeadcountPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn"
+                  className="btn btn--secondary"
                   onClick={() => setShowDishLibrary(true)}
                   title="Quản lý Thư viện món ăn"
                   style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
                     borderRadius: 'var(--radius-full)',
-                    border: '2px solid var(--color-fg)',
-                    boxShadow: '3px 3px 0 0 var(--color-fg)',
-                    background: '#FFFFFF',
-                    color: 'var(--text-primary)',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     fontSize: 'var(--type-helper)',
                     padding: '0 16px',
                     height: 42,
-                    boxSizing: 'border-box',
-                    cursor: 'pointer',
                   }}
                 >
                   <BookOpen size={15} />
@@ -777,24 +780,19 @@ export default function MealHeadcountPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn"
+                  className="btn btn--secondary"
                   onClick={() => setShowTemplateModal(true)}
                   title="Thiết kế & Áp dụng Thực đơn tuần"
                   style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
                     borderRadius: 'var(--radius-full)',
-                    border: '2px solid var(--color-fg)',
-                    boxShadow: '3px 3px 0 0 var(--color-fg)',
+                    border: '1.5px solid #C4B5FD',
+                    boxShadow: 'var(--shadow-soft)',
                     background: '#EDE9FE',
                     color: 'var(--text-primary)',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     fontSize: 'var(--type-helper)',
                     padding: '0 16px',
                     height: 42,
-                    boxSizing: 'border-box',
-                    cursor: 'pointer',
                   }}
                 >
                   <Sparkles size={15} />
@@ -802,24 +800,19 @@ export default function MealHeadcountPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn"
+                  className="btn btn--secondary"
                   onClick={() => setShowConfigModal(true)}
                   title="Cấu hình mở/đóng phục vụ & thực đơn ngày"
                   style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
                     borderRadius: 'var(--radius-full)',
-                    border: '2px solid var(--color-fg)',
-                    boxShadow: '3px 3px 0 0 var(--color-fg)',
+                    border: '1.5px solid #FCD34D',
+                    boxShadow: 'var(--shadow-soft)',
                     background: '#FEF9C3',
                     color: 'var(--text-primary)',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     fontSize: 'var(--type-helper)',
                     padding: '0 18px',
                     height: 42,
-                    boxSizing: 'border-box',
-                    cursor: 'pointer',
                   }}
                 >
                   <Settings size={15} />
@@ -831,25 +824,16 @@ export default function MealHeadcountPage() {
             {board?.canManage && board.isServing && !board.isLocked ? (
               <button
                 type="button"
-                className="btn"
+                className={isFutureSelectedDate ? 'btn btn--secondary' : 'btn btn--primary'}
                 disabled={isFutureSelectedDate}
                 title={isFutureSelectedDate ? 'Chỉ được chốt suất cho ngày hôm nay hoặc ngày đã qua' : undefined}
                 onClick={() => setShowLockModal(true)}
                 style={{
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: isFutureSelectedDate ? 'none' : '3px 3px 0 0 var(--color-fg)',
                   fontWeight: 800,
                   fontSize: 'var(--type-helper)',
                   padding: '0 22px',
                   height: 42,
-                  boxSizing: 'border-box',
-                  background: isFutureSelectedDate ? 'var(--color-muted)' : 'var(--color-accent)',
-                  color: isFutureSelectedDate ? 'var(--text-secondary)' : 'var(--text-inverse)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  cursor: isFutureSelectedDate ? 'not-allowed' : 'pointer',
                 }}
               >
                 <Lock size={15} />
@@ -859,9 +843,9 @@ export default function MealHeadcountPage() {
               <div
                 style={{
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: '3px 3px 0 0 var(--color-fg)',
-                  fontWeight: 800,
+                  border: '1.5px solid #6EE7B7',
+                  boxShadow: 'var(--shadow-soft)',
+                  fontWeight: 700,
                   fontSize: 'var(--type-helper)',
                   padding: '0 20px',
                   height: 42,
@@ -888,9 +872,9 @@ export default function MealHeadcountPage() {
                 }}
                 style={{
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: '3px 3px 0 0 var(--color-fg)',
-                  fontWeight: 800,
+                  border: '1.5px solid #FCD34D',
+                  boxShadow: 'var(--shadow-soft)',
+                  fontWeight: 700,
                   fontSize: 'var(--type-helper)',
                   padding: '0 16px',
                   height: 42,
@@ -912,9 +896,9 @@ export default function MealHeadcountPage() {
           style={{
             marginBottom: 20,
             background: message.type === 'success' ? '#ECFDF5' : '#FFF1F2',
-            border: `2px solid ${message.type === 'success' ? 'var(--color-quaternary)' : 'var(--color-secondary)'}`,
+            border: `1.5px solid ${message.type === 'success' ? '#6EE7B7' : '#FCA5A5'}`,
             borderRadius: 'var(--radius-md)',
-            boxShadow: '3px 3px 0 0 var(--color-fg)',
+            boxShadow: 'var(--shadow-soft)',
             padding: '12px 18px',
             display: 'flex',
             alignItems: 'center',
@@ -951,8 +935,8 @@ export default function MealHeadcountPage() {
               background: 'var(--color-muted)',
               padding: '4px',
               borderRadius: 'var(--radius-md)',
-              border: '2px solid var(--color-fg)',
-              boxShadow: '3px 3px 0 0 var(--color-fg)',
+              border: 'var(--border-subtle)',
+              boxShadow: 'var(--shadow-soft)',
               flexWrap: 'wrap',
             }}
           >
@@ -965,7 +949,7 @@ export default function MealHeadcountPage() {
                 gap: 8,
                 padding: '8px 18px',
                 borderRadius: 'var(--radius-full)',
-                border: activeTab === 'summary' ? '2px solid var(--color-fg)' : '2px solid transparent',
+                border: activeTab === 'summary' ? '1.5px solid var(--color-fg)' : '1.5px solid transparent',
                 background: activeTab === 'summary' ? 'var(--color-accent)' : 'transparent',
                 color: activeTab === 'summary' ? 'var(--text-inverse)' : 'var(--text-primary)',
                 fontWeight: 800,
@@ -990,7 +974,7 @@ export default function MealHeadcountPage() {
                 gap: 8,
                 padding: '8px 18px',
                 borderRadius: 'var(--radius-full)',
-                border: activeTab === 'students' ? '2px solid var(--color-fg)' : '2px solid transparent',
+                border: activeTab === 'students' ? '1.5px solid var(--color-fg)' : '1.5px solid transparent',
                 background: activeTab === 'students' ? 'var(--color-accent)' : 'transparent',
                 color: activeTab === 'students' ? 'var(--text-inverse)' : 'var(--text-primary)',
                 fontWeight: 800,
@@ -1015,7 +999,7 @@ export default function MealHeadcountPage() {
                 gap: 8,
                 padding: '8px 18px',
                 borderRadius: 'var(--radius-full)',
-                border: activeTab === 'logs' ? '2px solid var(--color-fg)' : '2px solid transparent',
+                border: activeTab === 'logs' ? '1.5px solid var(--color-fg)' : '1.5px solid transparent',
                 background: activeTab === 'logs' ? 'var(--color-accent)' : 'transparent',
                 color: activeTab === 'logs' ? 'var(--text-inverse)' : 'var(--text-primary)',
                 fontWeight: 800,
@@ -1040,7 +1024,7 @@ export default function MealHeadcountPage() {
                 gap: 8,
                 padding: '8px 18px',
                 borderRadius: 'var(--radius-full)',
-                border: activeTab === 'report' ? '2px solid var(--color-fg)' : '2px solid transparent',
+                border: activeTab === 'report' ? '1.5px solid var(--color-fg)' : '1.5px solid transparent',
                 background: activeTab === 'report' ? 'var(--color-accent)' : 'transparent',
                 color: activeTab === 'report' ? 'var(--text-inverse)' : 'var(--text-primary)',
                 fontWeight: 800,
@@ -1075,9 +1059,9 @@ export default function MealHeadcountPage() {
                 flexWrap: 'wrap',
                 gap: 16,
                 background: '#FFFDF5',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '3px 3px 0 0 var(--color-fg)',
-                borderRadius: 'var(--radius-lg)',
+                border: 'var(--border-subtle)',
+                boxShadow: 'var(--shadow-soft)',
+                borderRadius: 'var(--radius-md)',
                 padding: '16px 20px',
               }}
             >
@@ -1092,8 +1076,7 @@ export default function MealHeadcountPage() {
                       : board.isLocked
                         ? 'var(--color-quaternary)'
                         : 'var(--color-tertiary)',
-                    border: '2px solid var(--color-fg)',
-                    boxShadow: '2px 2px 0 0 var(--color-fg)',
+                    border: '1.5px solid var(--color-fg)',
                     display: 'grid',
                     placeItems: 'center',
                     flexShrink: 0,
@@ -1163,9 +1146,9 @@ export default function MealHeadcountPage() {
                 className="card"
                 style={{
                   background: 'var(--color-card)',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: '4px 4px 0 0 var(--color-fg)',
-                  borderRadius: 'var(--radius-lg)',
+                  border: 'var(--border-subtle)',
+                  boxShadow: 'var(--shadow-soft)',
+                  borderRadius: 'var(--radius-md)',
                   padding: '20px 22px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -1206,9 +1189,9 @@ export default function MealHeadcountPage() {
                 className="card"
                 style={{
                   background: 'var(--color-card)',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: '4px 4px 0 0 var(--color-fg)',
-                  borderRadius: 'var(--radius-lg)',
+                  border: 'var(--border-subtle)',
+                  boxShadow: 'var(--shadow-soft)',
+                  borderRadius: 'var(--radius-md)',
                   padding: '20px 22px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -1225,7 +1208,7 @@ export default function MealHeadcountPage() {
                       height: 34,
                       borderRadius: '50%',
                       background: '#FFE4E6',
-                      border: '1.5px solid var(--color-fg)',
+                      border: '1.5px solid #F9A8D4',
                       display: 'grid',
                       placeItems: 'center',
                     }}
@@ -1249,9 +1232,9 @@ export default function MealHeadcountPage() {
                 className="card"
                 style={{
                   background: '#ECFDF5',
-                  border: '2.5px solid #059669',
-                  boxShadow: '4px 4px 0 0 var(--color-fg)',
-                  borderRadius: 'var(--radius-lg)',
+                  border: '1.5px solid #6EE7B7',
+                  boxShadow: 'var(--shadow-soft)',
+                  borderRadius: 'var(--radius-md)',
                   padding: '20px 22px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -1292,9 +1275,9 @@ export default function MealHeadcountPage() {
                 className="card"
                 style={{
                   background: 'var(--color-card)',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: '4px 4px 0 0 var(--color-fg)',
-                  borderRadius: 'var(--radius-lg)',
+                  border: 'var(--border-subtle)',
+                  boxShadow: 'var(--shadow-soft)',
+                  borderRadius: 'var(--radius-md)',
                   padding: '20px 22px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -1311,7 +1294,7 @@ export default function MealHeadcountPage() {
                       height: 34,
                       borderRadius: '50%',
                       background: '#EDE9FE',
-                      border: '1.5px solid var(--color-fg)',
+                      border: '1.5px solid #C4B5FD',
                       display: 'grid',
                       placeItems: 'center',
                     }}
@@ -1344,9 +1327,9 @@ export default function MealHeadcountPage() {
             className="card"
             style={{
               marginBottom: 28,
-              border: '2px solid var(--color-fg)',
-              boxShadow: '4px 4px 0 0 var(--color-fg)',
-              borderRadius: 'var(--radius-lg)',
+              border: 'var(--border-subtle)',
+              boxShadow: 'var(--shadow-soft)',
+              borderRadius: 'var(--radius-md)',
               padding: '24px',
             }}
           >
@@ -1361,7 +1344,7 @@ export default function MealHeadcountPage() {
                 </p>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', padding: '5px 12px', fontWeight: 700 }}>
+                <span className="badge badge--mint" style={{ padding: '5px 12px', fontWeight: 700 }}>
                   {board?.classBreakdowns?.length || 0} lớp học • {board?.totalActiveToCook || 0} suất
                 </span>
                 <button
@@ -1377,10 +1360,10 @@ export default function MealHeadcountPage() {
             </div>
 
             <span className="mobile-only-hint">← Vuốt ngang bảng để xem đủ các cột →</span>
-            <div className="table-scroll-cue" style={{ border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
+            <div className="table-scroll-cue" style={{ border: 'var(--border-subtle)', borderRadius: 'var(--radius-md)' }}>
               <table className="meal-data-table">
                 <thead>
-                  <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
+                  <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
                     <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Lớp</th>
                     <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Khối</th>
                     <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Đăng ký</th>
@@ -1391,8 +1374,8 @@ export default function MealHeadcountPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {board?.classBreakdowns && board.classBreakdowns.length > 0 ? (
-                    board.classBreakdowns.map((cls) => {
+                  {pagedClassBreakdowns.length > 0 ? (
+                    pagedClassBreakdowns.map((cls) => {
                       const percentage = cls.initialRegistered > 0
                         ? Math.round((cls.actualCount / cls.initialRegistered) * 100)
                         : 0;
@@ -1429,7 +1412,7 @@ export default function MealHeadcountPage() {
                           </td>
                           <td style={{ padding: '12px 14px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                              <div style={{ flex: 1, height: 10, background: 'var(--color-border)', borderRadius: 5, overflow: 'hidden', border: '1px solid var(--color-fg)' }}>
+                              <div style={{ flex: 1, height: 10, background: 'var(--color-border)', borderRadius: 5, overflow: 'hidden', border: '1px solid var(--color-input-border)' }}>
                                 <div
                                   style={{
                                     width: `${percentage}%`,
@@ -1451,8 +1434,6 @@ export default function MealHeadcountPage() {
                                 onClick={() => setDetailClass(cls)}
                                 style={{
                                   borderRadius: 'var(--radius-full)',
-                                  border: '1.5px solid var(--color-fg)',
-                                  boxShadow: '2px 2px 0 0 var(--color-fg)',
                                   fontWeight: 800,
                                   fontSize: 'var(--type-helper)',
                                   padding: '4px 12px',
@@ -1470,8 +1451,6 @@ export default function MealHeadcountPage() {
                                 title={`Lọc danh sách học sinh lớp ${cls.className}`}
                                 style={{
                                   borderRadius: 'var(--radius-full)',
-                                  border: '1.5px solid var(--color-fg)',
-                                  boxShadow: '2px 2px 0 0 var(--color-fg)',
                                   fontWeight: 700,
                                   fontSize: 'var(--type-helper)',
                                   padding: '4px 10px',
@@ -1493,6 +1472,18 @@ export default function MealHeadcountPage() {
                   )}
                 </tbody>
               </table>
+              {totalSummaryCount > 0 && (
+                <MealTablePagination
+                  pageIndex={summaryPageIndex}
+                  pageSize={summaryPageSize}
+                  totalCount={totalSummaryCount}
+                  pageItemCount={pagedClassBreakdowns.length}
+                  itemLabel="lớp học"
+                  pageSizeOptions={[10, 20, 50]}
+                  onPageChange={setSummaryPageIndex}
+                  onPageSizeChange={setSummaryPageSize}
+                />
+              )}
             </div>
           </div>
         </div>
@@ -1505,9 +1496,9 @@ export default function MealHeadcountPage() {
         <div
           className="card pop-in"
           style={{
-            border: '2px solid var(--color-fg)',
-            boxShadow: '4px 4px 0 0 var(--color-fg)',
-            borderRadius: 'var(--radius-lg)',
+            border: 'var(--border-subtle)',
+            boxShadow: 'var(--shadow-soft)',
+            borderRadius: 'var(--radius-md)',
             padding: '24px',
           }}
         >
@@ -1524,13 +1515,13 @@ export default function MealHeadcountPage() {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span className="badge badge--violet" style={{ border: '1.5px solid var(--color-fg)', padding: '5px 12px', fontWeight: 700 }}>
+              <span className="badge badge--violet" style={{ padding: '5px 12px', fontWeight: 700 }}>
                 Tổng: <strong>{totalCount}</strong> HS
               </span>
-              <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', padding: '5px 12px', fontWeight: 700 }}>
+              <span className="badge badge--mint" style={{ padding: '5px 12px', fontWeight: 700 }}>
                 Thực ăn: <strong>{filteredStudentMeals.filter((s) => s.isActive).length}</strong>
               </span>
-              <span className="badge badge--pink" style={{ border: '1.5px solid var(--color-fg)', padding: '5px 12px', fontWeight: 700 }}>
+              <span className="badge badge--pink" style={{ padding: '5px 12px', fontWeight: 700 }}>
                 Đã hủy: <strong>{filteredStudentMeals.filter((s) => !s.isActive).length}</strong>
               </span>
               <button
@@ -1613,11 +1604,11 @@ export default function MealHeadcountPage() {
           </div>
 
           {/* Student Table (Desktop) & Cards (Mobile) */}
-          <div style={{ border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)', overflow: 'hidden', background: '#FFFFFF' }}>
+          <div style={{ border: 'var(--border-subtle)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-soft)', overflow: 'hidden', background: '#FFFFFF' }}>
             <div className="desktop-only-table" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
             <table className="meal-data-table">
               <thead>
-                <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
+                <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
                   <th style={{ padding: '12px 14px', textAlign: 'center', width: 56, fontWeight: 800 }}>STT</th>
                   <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Mã HS</th>
                   <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Họ và tên học sinh</th>
@@ -1649,32 +1640,14 @@ export default function MealHeadcountPage() {
                         {item.isActive ? (
                           <button
                             type="button"
+                            className="btn btn--secondary btn--sm"
                             onClick={() => setSelectedStudentTray(item)}
                             style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 5,
-                              padding: '5px 12px',
                               borderRadius: 'var(--radius-full)',
-                              border: '1.5px solid var(--color-fg)',
-                              background: '#FFFDF5',
-                              boxShadow: '2px 2px 0 0 var(--color-fg)',
-                              fontWeight: 800,
+                              fontWeight: 700,
                               fontSize: 'var(--type-min)',
-                              color: 'var(--text-primary)',
-                              cursor: 'pointer',
+                              padding: '4px 12px',
                               whiteSpace: 'nowrap',
-                              transition: 'all 0.15s cubic-bezier(0.34,1.56,0.64,1)',
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.background = 'var(--color-tertiary)';
-                              e.currentTarget.style.transform = 'translate(-1px, -1px)';
-                              e.currentTarget.style.boxShadow = '3px 3px 0 0 var(--color-fg)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.background = '#FFFDF5';
-                              e.currentTarget.style.transform = 'none';
-                              e.currentTarget.style.boxShadow = '2px 2px 0 0 var(--color-fg)';
                             }}
                           >
                             <UtensilsCrossed size={12} color="var(--color-accent)" strokeWidth={2.5} />
@@ -1690,7 +1663,7 @@ export default function MealHeadcountPage() {
                             }}
                             style={{
                               borderRadius: 'var(--radius-full)',
-                              border: '1.5px solid #059669',
+                              border: '1.5px solid #6EE7B7',
                               color: 'var(--text-success)',
                               background: '#ECFDF5',
                               fontWeight: 800,
@@ -1709,9 +1682,9 @@ export default function MealHeadcountPage() {
                       </td>
                       <td style={{ padding: '10px 14px', textAlign: 'center' }}>
                         {item.isActive ? (
-                          <span className="badge badge--mint" style={{ border: '1px solid var(--color-fg)' }}>Thực ăn</span>
+                          <span className="badge badge--mint">Thực ăn</span>
                         ) : (
-                          <span className="badge badge--pink" style={{ border: '1px solid var(--color-fg)' }}>Đã hủy</span>
+                          <span className="badge badge--pink">Đã hủy</span>
                         )}
                       </td>
                       <td style={{ padding: '10px 14px', color: 'var(--text-secondary)', fontSize: 'var(--type-helper)' }}>
@@ -1738,9 +1711,9 @@ export default function MealHeadcountPage() {
                   <div
                     key={item.registrationId}
                     style={{
-                      border: '2px solid var(--color-fg)',
+                      border: 'var(--border-subtle)',
                       borderRadius: 'var(--radius-md)',
-                      boxShadow: '2px 2px 0 0 var(--color-fg)',
+                      boxShadow: 'var(--shadow-soft)',
                       background: '#FFFDF5',
                       padding: 12,
                       display: 'flex',
@@ -1759,7 +1732,7 @@ export default function MealHeadcountPage() {
                       </div>
                       <span
                         className={`badge ${item.isActive ? 'badge--mint' : 'badge--pink'}`}
-                        style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800, fontSize: 'var(--type-helper)', flexShrink: 0 }}
+                        style={{ fontWeight: 800, fontSize: 'var(--type-helper)', flexShrink: 0 }}
                       >
                         {item.isActive ? 'Thực ăn' : 'Đã hủy'}
                       </span>
@@ -1774,21 +1747,12 @@ export default function MealHeadcountPage() {
                     {item.isActive && (
                       <button
                         type="button"
+                        className="btn btn--secondary btn--sm"
                         onClick={() => setSelectedStudentTray(item)}
                         style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: 6,
-                          padding: '8px 14px',
                           borderRadius: 'var(--radius-full)',
-                          border: '2px solid var(--color-fg)',
-                          background: '#FFFFFF',
-                          boxShadow: '2px 2px 0 0 var(--color-fg)',
-                          fontWeight: 800,
+                          fontWeight: 700,
                           fontSize: 'var(--type-helper)',
-                          color: 'var(--text-primary)',
-                          cursor: 'pointer',
                           width: '100%',
                         }}
                       >
@@ -1806,82 +1770,16 @@ export default function MealHeadcountPage() {
             </div>
 
             {/* PAGINATION BAR */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '12px 18px',
-                borderTop: '2px solid var(--color-fg)',
-                background: '#F8FAFC',
-                fontSize: 'var(--type-helper)',
-                flexWrap: 'wrap',
-                gap: 12,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                <span>
-                  Hiển thị <strong>{pagedStudents.length}</strong> / <strong>{totalCount}</strong> học sinh
-                  {totalCount > 0 && (
-                    <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>
-                      (Bản ghi {(pageIndex - 1) * pageSize + 1} – {Math.min(pageIndex * pageSize, totalCount)})
-                    </span>
-                  )}
-                </span>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', fontWeight: 600 }}>
-                  <span>Hiển thị:</span>
-                  <CustomSelect
-                    className="select select--sm"
-                    value={pageSize}
-                    onChange={(e) => setPageSize(Number(e.target.value))}
-                    style={{
-                      width: 'auto',
-                      padding: '4px 10px',
-                      fontSize: 'var(--type-helper)',
-                      borderRadius: 'var(--radius-full)',
-                      border: '1.5px solid var(--color-fg)',
-                    }}
-                  >
-                    <option value={10}>10 dòng</option>
-                    <option value={20}>20 dòng</option>
-                    <option value={50}>50 dòng</option>
-                  </CustomSelect>
-                </label>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn--secondary btn--sm"
-                  disabled={pageIndex <= 1}
-                  onClick={() => setPageIndex((p) => Math.max(1, p - 1))}
-                  style={{
-                    borderRadius: 'var(--radius-full)',
-                    border: '1.5px solid var(--color-fg)',
-                    boxShadow: pageIndex > 1 ? '2px 2px 0 0 var(--color-fg)' : 'none',
-                    fontWeight: 700,
-                  }}
-                >
-                  <ChevronLeft size={14} /> Trang trước
-                </button>
-                <span className="badge badge--violet" style={{ alignSelf: 'center', padding: '4px 12px', border: '1.5px solid var(--color-fg)', fontWeight: 700 }}>
-                  Trang {pageIndex} / {totalPages}
-                </span>
-                <button
-                  type="button"
-                  className="btn btn--secondary btn--sm"
-                  disabled={pageIndex >= totalPages}
-                  onClick={() => setPageIndex((p) => Math.min(totalPages, p + 1))}
-                  style={{
-                    borderRadius: 'var(--radius-full)',
-                    border: '1.5px solid var(--color-fg)',
-                    boxShadow: pageIndex < totalPages ? '2px 2px 0 0 var(--color-fg)' : 'none',
-                    fontWeight: 700,
-                  }}
-                >
-                  Trang sau <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
+            <MealTablePagination
+              pageIndex={pageIndex}
+              pageSize={pageSize}
+              totalCount={totalCount}
+              pageItemCount={pagedStudents.length}
+              itemLabel="học sinh"
+              pageSizeOptions={[10, 20, 50]}
+              onPageChange={setPageIndex}
+              onPageSizeChange={setPageSize}
+            />
           </div>
         </div>
       )}
@@ -1893,9 +1791,9 @@ export default function MealHeadcountPage() {
         <div
           className="card pop-in"
           style={{
-            border: '2px solid var(--color-fg)',
-            boxShadow: '4px 4px 0 0 var(--color-fg)',
-            borderRadius: 'var(--radius-lg)',
+            border: 'var(--border-subtle)',
+            boxShadow: 'var(--shadow-soft)',
+            borderRadius: 'var(--radius-md)',
             padding: '24px',
           }}
         >
@@ -1913,13 +1811,13 @@ export default function MealHeadcountPage() {
 
             {/* Quick Status Chips */}
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <span className="badge badge--violet" style={{ border: '1.5px solid var(--color-fg)' }}>
+              <span className="badge badge--violet">
                 Tổng biến động: <strong>{board?.mealChangeLogs?.length || 0}</strong>
               </span>
-              <span className="badge badge--pink" style={{ border: '1.5px solid var(--color-fg)' }}>
+              <span className="badge badge--pink">
                 Hủy suất: <strong>{(board?.mealChangeLogs ?? []).filter((l) => l.changeType !== 'Restored').length}</strong>
               </span>
-              <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)' }}>
+              <span className="badge badge--mint">
                 Khôi phục: <strong>{(board?.mealChangeLogs ?? []).filter((l) => l.changeType === 'Restored').length}</strong>
               </span>
             </div>
@@ -1975,11 +1873,11 @@ export default function MealHeadcountPage() {
           </div>
 
           {/* Audit Logs Table */}
-          <div style={{ border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+          <div style={{ border: 'var(--border-subtle)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-soft)', overflow: 'hidden', background: '#FFFFFF' }}>
             <div className="desktop-table-wrap" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
               <table className="meal-data-table">
               <thead>
-                <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
+                <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
                   <th style={{ padding: '12px 14px', textAlign: 'center', width: 50, fontWeight: 800 }}>STT</th>
                   <th style={{ padding: '12px 14px', textAlign: 'center', width: 90, fontWeight: 800 }}>Thời gian</th>
                   <th style={{ padding: '12px 14px', textAlign: 'left', width: 100, fontWeight: 800 }}>Mã HS</th>
@@ -2019,15 +1917,15 @@ export default function MealHeadcountPage() {
                         </td>
                         <td style={{ padding: '11px 14px', textAlign: 'center' }}>
                           {isParent ? (
-                            <span className="badge badge--pink" style={{ border: '1px solid var(--color-fg)', fontWeight: 700 }}>
+                            <span className="badge badge--pink" style={{ fontWeight: 700 }}>
                               Phụ huynh báo hủy
                             </span>
                           ) : isAuto ? (
-                            <span className="badge badge--amber" style={{ border: '1px solid var(--color-fg)', fontWeight: 700 }}>
+                            <span className="badge badge--amber" style={{ fontWeight: 700 }}>
                               Tự hủy từ đơn xin nghỉ
                             </span>
                           ) : (
-                            <span className="badge badge--mint" style={{ border: '1px solid var(--color-fg)', fontWeight: 700 }}>
+                            <span className="badge badge--mint" style={{ fontWeight: 700 }}>
                               Khôi phục suất
                             </span>
                           )}
@@ -2085,15 +1983,15 @@ export default function MealHeadcountPage() {
                           </div>
                         </div>
                         {isParent ? (
-                          <span className="badge badge--pink" style={{ border: '1px solid var(--color-fg)', fontWeight: 700 }}>
+                          <span className="badge badge--pink" style={{ fontWeight: 700 }}>
                             PH báo hủy
                           </span>
                         ) : isAuto ? (
-                          <span className="badge badge--amber" style={{ border: '1px solid var(--color-fg)', fontWeight: 700 }}>
+                          <span className="badge badge--amber" style={{ fontWeight: 700 }}>
                             Tự hủy
                           </span>
                         ) : (
-                          <span className="badge badge--mint" style={{ border: '1px solid var(--color-fg)', fontWeight: 700 }}>
+                          <span className="badge badge--mint" style={{ fontWeight: 700 }}>
                             Khôi phục
                           </span>
                         )}
@@ -2129,80 +2027,16 @@ export default function MealHeadcountPage() {
 
             {/* Pagination Controls */}
             {totalLogCount > 0 && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '12px 18px',
-                  borderTop: '2px solid var(--color-fg)',
-                  background: '#F8FAFC',
-                  fontSize: 'var(--type-helper)',
-                  flexWrap: 'wrap',
-                  gap: 12,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                  <span>
-                    Hiển thị <strong>{pagedLogs.length}</strong> / <strong>{totalLogCount}</strong> biến động
-                    <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>
-                      (Bản ghi {(logPageIndex - 1) * logPageSize + 1} – {Math.min(logPageIndex * logPageSize, totalLogCount)})
-                    </span>
-                  </span>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', fontWeight: 600 }}>
-                    <span>Hiển thị:</span>
-                    <CustomSelect
-                      className="select select--sm"
-                      value={logPageSize}
-                      onChange={(e) => setLogPageSize(Number(e.target.value))}
-                      style={{
-                        width: 'auto',
-                        padding: '4px 10px',
-                        fontSize: 'var(--type-helper)',
-                        borderRadius: 'var(--radius-full)',
-                        border: '1.5px solid var(--color-fg)',
-                      }}
-                    >
-                      <option value={5}>5 dòng</option>
-                      <option value={10}>10 dòng</option>
-                      <option value={20}>20 dòng</option>
-                    </CustomSelect>
-                  </label>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <button
-                    type="button"
-                    className="btn btn--secondary btn--sm"
-                    disabled={logPageIndex <= 1}
-                    onClick={() => setLogPageIndex((p) => Math.max(1, p - 1))}
-                    style={{
-                      borderRadius: 'var(--radius-full)',
-                      border: '1.5px solid var(--color-fg)',
-                      boxShadow: logPageIndex > 1 ? '2px 2px 0 0 var(--color-fg)' : 'none',
-                      fontWeight: 700,
-                    }}
-                  >
-                    <ChevronLeft size={14} /> Trang trước
-                  </button>
-                  <span className="badge badge--violet" style={{ alignSelf: 'center', padding: '4px 12px', border: '1.5px solid var(--color-fg)', fontWeight: 700 }}>
-                    Trang {logPageIndex} / {totalLogPages}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn--secondary btn--sm"
-                    disabled={logPageIndex >= totalLogPages}
-                    onClick={() => setLogPageIndex((p) => Math.min(totalLogPages, p + 1))}
-                    style={{
-                      borderRadius: 'var(--radius-full)',
-                      border: '1.5px solid var(--color-fg)',
-                      boxShadow: logPageIndex < totalLogPages ? '2px 2px 0 0 var(--color-fg)' : 'none',
-                      fontWeight: 700,
-                    }}
-                  >
-                    Trang sau <ChevronRight size={14} />
-                  </button>
-                </div>
-              </div>
+              <MealTablePagination
+                pageIndex={logPageIndex}
+                pageSize={logPageSize}
+                totalCount={totalLogCount}
+                pageItemCount={pagedLogs.length}
+                itemLabel="biến động"
+                pageSizeOptions={[5, 10, 20]}
+                onPageChange={setLogPageIndex}
+                onPageSizeChange={setLogPageSize}
+              />
             )}
           </div>
         </div>
@@ -2215,9 +2049,9 @@ export default function MealHeadcountPage() {
         <div
           className="card pop-in"
           style={{
-            border: '2px solid var(--color-fg)',
-            boxShadow: '4px 4px 0 0 var(--color-fg)',
-            borderRadius: 'var(--radius-lg)',
+            border: 'var(--border-subtle)',
+            boxShadow: 'var(--shadow-soft)',
+            borderRadius: 'var(--radius-md)',
             padding: '24px',
           }}
         >
@@ -2266,7 +2100,7 @@ export default function MealHeadcountPage() {
                 className="btn btn--secondary btn--sm"
                 onClick={() => fetchPeriodReport(reportFrom, reportTo)}
                 disabled={loadingReport}
-                style={{ borderRadius: 'var(--radius-full)', border: '2px solid var(--color-fg)', boxShadow: '2px 2px 0 0 var(--color-fg)', fontWeight: 700 }}
+                style={{ borderRadius: 'var(--radius-full)', fontWeight: 700 }}
               >
                 <RefreshCw size={14} className={loadingReport ? 'spin' : ''} /> Tải báo cáo
               </button>
@@ -2278,12 +2112,7 @@ export default function MealHeadcountPage() {
                 disabled={loadingReport || !periodReport}
                 style={{
                   borderRadius: 'var(--radius-full)',
-                  border: '2px solid var(--color-fg)',
-                  boxShadow: '2px 2px 0 0 var(--color-fg)',
                   fontWeight: 800,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
                 }}
               >
                 <Download size={14} /> Xuất CSV
@@ -2295,15 +2124,15 @@ export default function MealHeadcountPage() {
           {periodReport && (
             <>
               <div className="mobile-stat-grid" style={{ marginBottom: 20 }}>
-                <div className="card" style={{ background: '#FFFDF5', border: '2px solid var(--color-fg)', padding: '14px 16px' }}>
+                <div className="card" style={{ background: '#FFFDF5', border: 'var(--border-subtle)', boxShadow: 'var(--shadow-soft)', padding: '14px 16px' }}>
                   <div className="label">NGÀY PHỤC VỤ</div>
                   <div style={{ fontSize: 'var(--type-heading-1)', fontWeight: 900, fontFamily: 'var(--font-heading)' }}>{periodReport.totalServiceDays} ngày</div>
                 </div>
-                <div className="card" style={{ background: '#ECFDF5', border: '2px solid var(--color-fg)', padding: '14px 16px' }}>
+                <div className="card" style={{ background: '#ECFDF5', border: '1.5px solid #6EE7B7', boxShadow: 'var(--shadow-soft)', padding: '14px 16px' }}>
                   <div className="label" style={{ color: 'var(--text-success)' }}>TỔNG SUẤT THỰC NẤU</div>
                   <div style={{ fontSize: 'var(--type-heading-1)', fontWeight: 900, color: 'var(--text-success)', fontFamily: 'var(--font-heading)' }}>{periodReport.totalActualMeals} suất</div>
                 </div>
-                <div className="card" style={{ background: '#FFF1F2', border: '2px solid var(--color-fg)', padding: '14px 16px' }}>
+                <div className="card" style={{ background: '#FFF1F2', border: '1.5px solid #FCA5A5', boxShadow: 'var(--shadow-soft)', padding: '14px 16px' }}>
                   <div className="label" style={{ color: 'var(--text-error)' }}>TỔNG ĐÃ HỦY HỢP LỆ</div>
                   <div style={{ fontSize: 'var(--type-heading-1)', fontWeight: 900, color: 'var(--text-error)', fontFamily: 'var(--font-heading)' }}>
                     {periodReport.totalCancelled} suất
@@ -2312,10 +2141,10 @@ export default function MealHeadcountPage() {
               </div>
 
               <span className="mobile-only-hint">← Vuốt ngang bảng để xem đủ các cột →</span>
-              <div className="table-scroll-cue" style={{ border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
+              <div className="table-scroll-cue" style={{ border: 'var(--border-subtle)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-soft)' }}>
                 <table className="meal-data-table">
                   <thead>
-                    <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
+                    <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
                       <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800 }}>Lớp</th>
                       <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Khối</th>
                       <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800 }}>Tổng Đăng Ký</th>
@@ -2324,19 +2153,39 @@ export default function MealHeadcountPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {periodReport.classSummaries.map((c) => (
-                      <tr key={c.classId} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                        <td style={{ padding: '10px 14px', fontWeight: 800, color: 'var(--text-link)' }}>{formatClassLabel(c.className, c.classId)}</td>
-                        <td style={{ padding: '10px 14px', textAlign: 'center' }}>{c.grade > 0 ? `Khối ${c.grade}` : '—'}</td>
-                        <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700 }}>{c.initialRegistered}</td>
-                        <td style={{ padding: '10px 14px', textAlign: 'center', color: 'var(--text-error)', fontWeight: 700 }}>
-                          {c.cancelledCount}
+                    {pagedReportSummaries.length > 0 ? (
+                      pagedReportSummaries.map((c) => (
+                        <tr key={c.classId} style={{ borderBottom: '1px solid var(--color-border)' }}>
+                          <td style={{ padding: '10px 14px', fontWeight: 800, color: 'var(--text-link)' }}>{formatClassLabel(c.className, c.classId)}</td>
+                          <td style={{ padding: '10px 14px', textAlign: 'center' }}>{c.grade > 0 ? `Khối ${c.grade}` : '—'}</td>
+                          <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 700 }}>{c.initialRegistered}</td>
+                          <td style={{ padding: '10px 14px', textAlign: 'center', color: 'var(--text-error)', fontWeight: 700 }}>
+                            {c.cancelledCount}
+                          </td>
+                          <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 900, color: 'var(--text-success)' }}>{c.actualCount}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={5} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-secondary)' }}>
+                          Chưa có dữ liệu thống kê cho khoảng thời gian này.
                         </td>
-                        <td style={{ padding: '10px 14px', textAlign: 'center', fontWeight: 900, color: 'var(--text-success)' }}>{c.actualCount}</td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
+                {totalReportCount > 0 && (
+                  <MealTablePagination
+                    pageIndex={reportPageIndex}
+                    pageSize={reportPageSize}
+                    totalCount={totalReportCount}
+                    pageItemCount={pagedReportSummaries.length}
+                    itemLabel="lớp học"
+                    pageSizeOptions={[10, 20, 50]}
+                    onPageChange={setReportPageIndex}
+                    onPageSizeChange={setReportPageSize}
+                  />
+                )}
               </div>
             </>
           )}
@@ -2421,16 +2270,15 @@ export default function MealHeadcountPage() {
                 style={{
                   padding: '12px 14px',
                   borderRadius: 'var(--radius-md)',
-                  border: '2px solid var(--color-fg)',
+                  border: cfgIsServing ? '1.5px solid #6EE7B7' : 'var(--border-subtle)',
                   background: cfgIsServing ? '#ECFDF5' : 'var(--color-card)',
-                  boxShadow: cfgIsServing ? '4px 4px 0 0 var(--color-fg)' : 'none',
+                  boxShadow: 'var(--shadow-soft)',
                   textAlign: 'left',
                   cursor: 'pointer',
-                  transition: 'all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  transition: 'all 0.15s ease',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 4,
-                  transform: cfgIsServing ? 'translate(-1px, -1px)' : 'none',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
@@ -2454,16 +2302,15 @@ export default function MealHeadcountPage() {
                 style={{
                   padding: '12px 14px',
                   borderRadius: 'var(--radius-md)',
-                  border: '2px solid var(--color-fg)',
+                  border: !cfgIsServing ? '1.5px solid #FCA5A5' : 'var(--border-subtle)',
                   background: !cfgIsServing ? '#FFF1F2' : 'var(--color-card)',
-                  boxShadow: !cfgIsServing ? '4px 4px 0 0 var(--color-fg)' : 'none',
+                  boxShadow: 'var(--shadow-soft)',
                   textAlign: 'left',
                   cursor: 'pointer',
-                  transition: 'all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  transition: 'all 0.15s ease',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 4,
-                  transform: !cfgIsServing ? 'translate(-1px, -1px)' : 'none',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
@@ -2508,7 +2355,6 @@ export default function MealHeadcountPage() {
                   fontSize: 'var(--type-body)',
                   letterSpacing: '0.05em',
                   paddingLeft: 40,
-                  border: '2px solid var(--color-fg)',
                 }}
               />
               <Clock
@@ -2534,11 +2380,12 @@ export default function MealHeadcountPage() {
                   style={{
                     padding: '4px 12px',
                     borderRadius: 'var(--radius-full)',
-                    border: '2px solid var(--color-fg)',
+                    border: cfgCutoffTime === preset.time ? '1.5px solid #F59E0B' : 'var(--border-subtle)',
                     background: cfgCutoffTime === preset.time ? 'var(--color-tertiary)' : 'var(--color-card)',
-                    boxShadow: cfgCutoffTime === preset.time ? '2px 2px 0 0 var(--color-fg)' : 'none',
-                    fontWeight: 800,
+                    boxShadow: 'var(--shadow-soft)',
+                    fontWeight: 700,
                     fontSize: 'var(--type-helper)',
+                    color: 'var(--text-primary)',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
                   }}
@@ -2573,7 +2420,7 @@ export default function MealHeadcountPage() {
                 className="select"
                 value={cfgSelectedTemplateId}
                 onChange={(e) => setCfgSelectedTemplateId(e.target.value ? Number(e.target.value) : '')}
-                style={{ fontWeight: 700, marginBottom: 10, border: '2px solid var(--color-fg)' }}
+                style={{ fontWeight: 700, marginBottom: 10 }}
               >
                 <option value="">-- Giữ nguyên thực đơn hiện tại --</option>
                 {menuTemplates.map((tpl) => (
@@ -2586,9 +2433,9 @@ export default function MealHeadcountPage() {
               {/* Khung xem trước trực quan */}
               <div
                 style={{
-                  border: '2px solid var(--color-fg)',
+                  border: 'var(--border-subtle)',
                   borderRadius: 'var(--radius-md)',
-                  boxShadow: '3px 3px 0 0 var(--color-fg)',
+                  boxShadow: 'var(--shadow-soft)',
                   padding: '12px 14px',
                   background: '#FFFDF5',
                   fontSize: 'var(--type-helper)',
@@ -2650,7 +2497,7 @@ export default function MealHeadcountPage() {
                 placeholder="VD: Nhà trường tổ chức hoạt động ngoại khóa cả ngày..."
                 value={cfgRemarks}
                 onChange={(e) => setCfgRemarks(e.target.value)}
-                style={{ resize: 'vertical', minHeight: 68, width: '100%', boxSizing: 'border-box', border: '2px solid var(--color-fg)', fontWeight: 600 }}
+                style={{ resize: 'vertical', minHeight: 68, width: '100%', boxSizing: 'border-box', fontWeight: 600 }}
               />
             </div>
           )}
@@ -2665,10 +2512,10 @@ export default function MealHeadcountPage() {
               padding: '12px 16px',
               background: cfgApplyFullWeek ? '#FEF3C7' : '#FFFDF5',
               borderRadius: 'var(--radius-md)',
-              border: '2px solid var(--color-fg)',
-              boxShadow: cfgApplyFullWeek ? '4px 4px 0 0 var(--color-fg)' : '2px 2px 0 0 var(--color-fg)',
+              border: cfgApplyFullWeek ? '1.5px solid #FCD34D' : 'var(--border-subtle)',
+              boxShadow: 'var(--shadow-soft)',
               cursor: 'pointer',
-              transition: 'all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1)',
+              transition: 'all 0.15s ease',
               userSelect: 'none',
             }}
           >
@@ -2678,7 +2525,7 @@ export default function MealHeadcountPage() {
                 height: 40,
                 borderRadius: '50%',
                 background: cfgApplyFullWeek ? 'var(--color-tertiary)' : 'var(--color-muted)',
-                border: '2px solid var(--color-fg)',
+                border: cfgApplyFullWeek ? '1.5px solid var(--color-fg)' : 'var(--border-subtle)',
                 display: 'grid',
                 placeItems: 'center',
                 flexShrink: 0,
@@ -2702,13 +2549,12 @@ export default function MealHeadcountPage() {
                 width: 24,
                 height: 24,
                 borderRadius: 6,
-                border: '2px solid var(--color-fg)',
+                border: cfgApplyFullWeek ? '1.5px solid var(--color-fg)' : '1.5px solid var(--color-input-border)',
                 background: cfgApplyFullWeek ? 'var(--color-accent)' : '#FFFFFF',
                 color: 'var(--text-inverse)',
                 display: 'grid',
                 placeItems: 'center',
                 flexShrink: 0,
-                boxShadow: cfgApplyFullWeek ? '2px 2px 0 0 var(--color-fg)' : 'none',
               }}
             >
               {cfgApplyFullWeek && <CheckCircle2 size={15} />}
@@ -2724,8 +2570,6 @@ export default function MealHeadcountPage() {
               disabled={actionLoading}
               style={{
                 borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '2px 2px 0 0 var(--color-fg)',
                 fontWeight: 700,
                 padding: '10px 20px',
               }}
@@ -2739,15 +2583,8 @@ export default function MealHeadcountPage() {
               disabled={actionLoading}
               style={{
                 borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '4px 4px 0 0 var(--color-fg)',
                 fontWeight: 800,
                 padding: '10px 24px',
-                background: 'var(--color-accent)',
-                color: 'var(--text-inverse)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
               }}
             >
               <CheckCircle2 size={18} />
@@ -2775,8 +2612,8 @@ export default function MealHeadcountPage() {
             className="card"
             style={{
               background: '#FFFDF5',
-              border: '2px solid var(--color-fg)',
-              boxShadow: '3px 3px 0 0 var(--color-fg)',
+              border: 'var(--border-subtle)',
+              boxShadow: 'var(--shadow-soft)',
               borderRadius: 'var(--radius-md)',
               padding: '16px 20px',
               marginBottom: 16,
@@ -2822,8 +2659,6 @@ export default function MealHeadcountPage() {
               disabled={actionLoading}
               style={{
                 borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '2px 2px 0 0 var(--color-fg)',
                 fontWeight: 700,
                 padding: '10px 20px',
               }}
@@ -2837,15 +2672,8 @@ export default function MealHeadcountPage() {
               disabled={actionLoading}
               style={{
                 borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '4px 4px 0 0 var(--color-fg)',
                 fontWeight: 800,
                 padding: '10px 24px',
-                background: 'var(--color-accent)',
-                color: 'var(--text-inverse)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
               }}
             >
               <Lock size={16} />
@@ -2945,7 +2773,7 @@ export default function MealHeadcountPage() {
               className="input"
               value={notifyTargetMonth}
               onChange={(e) => setNotifyTargetMonth(e.target.value)}
-              style={{ border: '2px solid var(--color-fg)', fontWeight: 700 }}
+              style={{ fontWeight: 700 }}
             />
           </div>
 
@@ -2953,7 +2781,8 @@ export default function MealHeadcountPage() {
             style={{
               padding: '12px 14px',
               borderRadius: 'var(--radius-md)',
-              border: '2px solid var(--color-fg)',
+              border: '1.5px solid #FCD34D',
+              boxShadow: 'var(--shadow-soft)',
               background: '#FFFBEB',
               fontSize: 'var(--type-helper)',
               lineHeight: 1.55,
@@ -2989,7 +2818,7 @@ export default function MealHeadcountPage() {
               placeholder="VD: Đề nghị phụ huynh hoàn tất đăng ký trước 17h00 ngày 28 để nhà trường chốt danh sách..."
               value={notifyCustomMessage}
               onChange={(e) => setNotifyCustomMessage(e.target.value)}
-              style={{ width: '100%', border: '2px solid var(--color-fg)' }}
+              style={{ width: '100%' }}
             />
           </div>
 
@@ -3040,7 +2869,7 @@ export default function MealHeadcountPage() {
             placeholder="VD: Phụ huynh báo học sinh đi học lại, bếp còn suất dự phòng..."
             value={restoreReason}
             onChange={(e) => setRestoreReason(e.target.value)}
-            style={{ width: '100%', border: '2px solid var(--color-fg)' }}
+            style={{ width: '100%' }}
           />
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
             <button type="button" className="btn btn--secondary" onClick={() => setRestoreTarget(null)} disabled={restoringMeal}>
@@ -3083,19 +2912,19 @@ function ClassMealDetail({
   return (
     <div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-        <span className="badge badge--mint" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
+        <span className="badge badge--mint" style={{ fontWeight: 800 }}>
           Thực ăn: {activeCount}
         </span>
-        <span className="badge badge--muted" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 700 }}>
+        <span className="badge badge--muted" style={{ fontWeight: 700 }}>
           Đã hủy: {cancelledCount}
         </span>
       </div>
 
       <span className="mobile-only-hint">← Vuốt ngang bảng để xem đủ các cột →</span>
-      <div className="table-scroll-cue" style={{ maxHeight: 360, overflowY: 'auto', border: '2px solid var(--color-fg)', borderRadius: 'var(--radius-md)' }}>
+      <div className="table-scroll-cue" style={{ maxHeight: 360, overflowY: 'auto', border: 'var(--border-subtle)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-soft)' }}>
         <table className="meal-data-table" style={{ minWidth: 560 }}>
           <thead>
-            <tr style={{ borderBottom: '2px solid var(--color-fg)', background: '#F8FAFC' }}>
+            <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
               <th style={{ ...headerCellStyle, textAlign: 'left' }}>Mã HS</th>
               <th style={{ ...headerCellStyle, textAlign: 'left' }}>Họ và tên</th>
               <th style={{ ...headerCellStyle, textAlign: 'center' }}>Khay ăn</th>
@@ -3131,9 +2960,9 @@ function ClassMealDetail({
                   </td>
                   <td style={{ ...cellStyle, textAlign: 'center' }}>
                     {meal.isActive ? (
-                      <span className="badge badge--mint" style={{ border: '1px solid var(--color-fg)' }}>Thực ăn</span>
+                      <span className="badge badge--mint">Thực ăn</span>
                     ) : (
-                      <span className="badge badge--pink" style={{ border: '1px solid var(--color-fg)' }}>Đã hủy</span>
+                      <span className="badge badge--pink">Đã hủy</span>
                     )}
                   </td>
                   <td style={{ ...cellStyle, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
@@ -3169,9 +2998,9 @@ function StudentTrayMenu({ dishNames, onClose }: StudentTrayMenuProps) {
           gap: 10,
           padding: '10px 12px',
           background: '#FFFFFF',
-          border: '2px solid var(--color-fg)',
+          border: 'var(--border-subtle)',
           borderRadius: 'var(--radius-md)',
-          boxShadow: '3px 3px 0 0 var(--color-fg)',
+          boxShadow: 'var(--shadow-soft)',
         }}
       >
         <div
@@ -3181,7 +3010,7 @@ function StudentTrayMenu({ dishNames, onClose }: StudentTrayMenuProps) {
             height: 38,
             borderRadius: '50%',
             background: slot.bg,
-            border: '2px solid var(--color-fg)',
+            border: '1.5px solid var(--color-input-border)',
             display: 'grid',
             placeItems: 'center',
             fontSize: 'var(--type-heading-2)',
@@ -3207,8 +3036,9 @@ function StudentTrayMenu({ dishNames, onClose }: StudentTrayMenuProps) {
       <div
         style={{
           background: '#FFFDF5',
-          border: '2.5px solid var(--color-fg)',
-          borderRadius: 'var(--radius-lg)',
+          border: 'var(--border-subtle)',
+          boxShadow: 'var(--shadow-soft)',
+          borderRadius: 'var(--radius-md)',
           padding: '16px',
         }}
       >
@@ -3240,6 +3070,107 @@ function StudentTrayMenu({ dishNames, onClose }: StudentTrayMenuProps) {
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <button type="button" className="btn btn--primary" onClick={onClose}>
           Đóng khay ăn
+        </button>
+      </div>
+    </div>
+  );
+}
+
+type MealTablePaginationProps = {
+  pageIndex: number;
+  pageSize: number;
+  totalCount: number;
+  pageItemCount: number;
+  itemLabel: string;
+  pageSizeOptions: number[];
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+};
+
+/** Shared pagination bar for tables in MealHeadcountPage. */
+function MealTablePagination({
+  pageIndex,
+  pageSize,
+  totalCount,
+  pageItemCount,
+  itemLabel,
+  pageSizeOptions,
+  onPageChange,
+  onPageSizeChange,
+}: MealTablePaginationProps) {
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '12px 18px',
+        borderTop: 'var(--border-subtle)',
+        background: '#F8FAFC',
+        fontSize: 'var(--type-helper)',
+        flexWrap: 'wrap',
+        gap: 12,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <span>
+          Hiển thị <strong>{pageItemCount}</strong> / <strong>{totalCount}</strong> {itemLabel}
+          {totalCount > 0 && (
+            <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>
+              (Bản ghi {(pageIndex - 1) * pageSize + 1} – {Math.min(pageIndex * pageSize, totalCount)})
+            </span>
+          )}
+        </span>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)', fontWeight: 600 }}>
+          <span>Hiển thị:</span>
+          <CustomSelect
+            className="select select--sm"
+            value={pageSize}
+            onChange={(e) => onPageSizeChange(Number(e.target.value))}
+            style={{
+              width: 'auto',
+              padding: '4px 10px',
+              fontSize: 'var(--type-helper)',
+              borderRadius: 'var(--radius-full)',
+            }}
+          >
+            {pageSizeOptions.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt} dòng
+              </option>
+            ))}
+          </CustomSelect>
+        </label>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <button
+          type="button"
+          className="btn btn--secondary btn--sm"
+          disabled={pageIndex <= 1}
+          onClick={() => onPageChange(Math.max(1, pageIndex - 1))}
+          style={{
+            borderRadius: 'var(--radius-full)',
+            fontWeight: 700,
+          }}
+        >
+          <ChevronLeft size={14} /> Trang trước
+        </button>
+        <span className="badge badge--violet" style={{ alignSelf: 'center', padding: '4px 12px', fontWeight: 700 }}>
+          Trang {pageIndex} / {totalPages}
+        </span>
+        <button
+          type="button"
+          className="btn btn--secondary btn--sm"
+          disabled={pageIndex >= totalPages}
+          onClick={() => onPageChange(Math.min(totalPages, pageIndex + 1))}
+          style={{
+            borderRadius: 'var(--radius-full)',
+            fontWeight: 700,
+          }}
+        >
+          Trang sau <ChevronRight size={14} />
         </button>
       </div>
     </div>
