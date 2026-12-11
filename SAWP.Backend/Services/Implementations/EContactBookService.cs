@@ -268,6 +268,26 @@ public class EContactBookService : IEContactBookService
 
     #region 1. Bảng tin lớp học (UC-61 & UC-62)
 
+    /// <summary>
+    /// True when the user is the homeroom Teacher of the class, i.e. their staff profile is the class's homeroom
+    /// teacher. OVR-42 (BR-58): the homeroom Teacher may remove any comment on the class feed.
+    /// </summary>
+    private async Task<bool> IsHomeroomTeacherAsync(int userId, int? homeroomTeacherId, CancellationToken cancellationToken)
+    {
+        if (homeroomTeacherId == null)
+        {
+            return false;
+        }
+
+        var staffProfileIdOfUser = await _context.StaffProfiles
+            .AsNoTracking()
+            .Where(staffProfile => staffProfile.UserId == userId)
+            .Select(staffProfile => (int?)staffProfile.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return staffProfileIdOfUser == homeroomTeacherId;
+    }
+
     private async Task<bool> HasClassAccessAsync(
         int currentUserId,
         int classId,
@@ -380,6 +400,9 @@ public class EContactBookService : IEContactBookService
             .ThenByDescending(cp => cp.CreatedAt)
             .ToListAsync(cancellationToken);
 
+        // OVR-42 (BR-58): the homeroom Teacher may remove any comment of the class feed, everyone else only their own
+        var userIsHomeroomTeacher = await IsHomeroomTeacherAsync(currentUserId, targetClass.HomeroomTeacherId, cancellationToken);
+
         var result = posts.Select(p =>
         {
             var userReaction = p.Reactions.FirstOrDefault(r => r.UserId == currentUserId);
@@ -429,8 +452,7 @@ public class EContactBookService : IEContactBookService
                         AuthorRoleLabel = roleLabel,
                         Content = c.Content,
                         CreatedAt = UtcDateTimeHelper.Normalize(c.CreatedAt),
-                        // Only the comment author may delete their own comment (teachers cannot delete parent comments)
-                        CanDelete = c.UserId == currentUserId
+                        CanDelete = userIsHomeroomTeacher || c.UserId == currentUserId
                     };
                 }).ToList()
             };
@@ -856,8 +878,11 @@ public class EContactBookService : IEContactBookService
             return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Không thể xóa bình luận trong năm học không còn hoạt động." });
         }
 
-        // Only the author of the comment may delete it (teachers cannot delete parent comments)
-        if (comment.UserId != currentUserId)
+        // OVR-42 (BR-58, UC-62 A1): the author may delete their own comment, and the homeroom Teacher of the class may
+        // remove any comment (moderation). Nobody else may delete it.
+        var userIsAuthor = comment.UserId == currentUserId;
+        var userIsHomeroomTeacher = await IsHomeroomTeacherAsync(currentUserId, comment.Post.Class.HomeroomTeacherId, cancellationToken);
+        if (!userIsAuthor && !userIsHomeroomTeacher)
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG10, new List<string> { "Bạn chỉ có thể xóa bình luận do chính mình viết." });
         }
@@ -866,7 +891,7 @@ public class EContactBookService : IEContactBookService
         _context.PostComments.Remove(comment);
         await _context.SaveChangesAsync(cancellationToken);
 
-        // BR-58: Ghi nhật ký hệ thống khi xóa bình luận
+        // BR-58: record every comment deletion in the audit log (the Teacher's moderation included)
         await _auditService.LogActionAsync(
             currentUserId,
             AuditActions.PostCommentDelete,

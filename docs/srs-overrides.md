@@ -55,7 +55,7 @@ Rules for code changes:
 | [OVR-39](#ovr-39) | Student import in two dialogs: new students, and updates of students with their primary guardian | 09/12/2026 | Partly built |
 | [OVR-40](#ovr-40) | No temporary passwords; Reset User Password (UC-60) is removed | 09/12/2026 | Built |
 | [OVR-41](#ovr-41) | No boarding incident records | 09/12/2026 | Built |
-| [OVR-42](#ovr-42) | Contact book: an acknowledged weekly evaluation is final; the homeroom Teacher can remove comments | 09/12/2026 | Not built (comment removal) |
+| [OVR-42](#ovr-42) | Contact book: an acknowledged weekly evaluation is final; the homeroom Teacher can remove comments | 09/12/2026 | Built |
 | [OVR-43](#ovr-43) | Weekly evaluations: finalize, end-of-week lock and unlock, as built | 09/12/2026 | Built |
 | [OVR-44](#ovr-44) | Office Staff and the School Board read the contact book of every class | 09/12/2026 | Not built |
 | [OVR-45](#ovr-45) | Only Service Staff restore a cancelled meal | 10/12/2026 | Built |
@@ -835,8 +835,10 @@ comments** (decided 09/12/2026).
 - Why: one evaluation per week and a signature that means "read and agreed" leave no room for a second version, and
   the app already works this way. A class feed shared by many families needs someone who can remove an inappropriate
   comment, and the homeroom Teacher answers for the class.
-- Code: not built for comments. `EContactBookService` must let the homeroom Teacher of the class delete a Parent's
-  comment, not only the comment's author, and write the deletion to the audit log with the Teacher as the actor.
+- Code: `EContactBookService.DeleteCommentAsync` lets the comment's author or the homeroom Teacher of the class delete
+  a comment (anyone else gets MSG10), and writes the deletion to the audit log with the person who deleted it as the
+  actor. The class feed (`GetClassPostsAsync`) shows the delete action on every comment to the homeroom Teacher.
+  Unit test `TC_CTB_14_OVR42_…`; system test TC_CTB_14.
 
 ## OVR-43
 

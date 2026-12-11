@@ -448,8 +448,9 @@ export default function AdministrativeRequestsPage() {
           {totalCount > 0 && (
             <span
               style={{
-                backgroundColor: '#6366F1',
-                color: 'var(--text-inverse)',
+                // The theme accent keeps white text readable (5.7:1); the former #6366F1 gave only 4.46:1 (WCAG 1.4.3 needs 4.5:1)
+                backgroundColor: 'var(--color-accent)',
+                color: 'var(--color-accent-fg)',
                 borderRadius: 20,
                 padding: '2px 8px',
                 fontSize: 'var(--type-helper)',
