@@ -389,9 +389,23 @@ public class AdminService : IAdminService
 
     public async Task<ApiResponse<AdminUserDto>> UpdateUserRolesAsync(int adminUserId, int targetUserId, UpdateUserRolesRequestDto request, CancellationToken ct = default)
     {
-        if (request.Roles == null || request.Roles.Count == 0)
+        // OVR-50 (BR-73): an account has exactly one role, as when it is created
+        var requestedNames = new List<string>();
+        foreach (var roleName in request.Roles ?? new List<string>())
         {
-            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Người dùng phải có ít nhất một vai trò." });
+            if (string.IsNullOrWhiteSpace(roleName))
+            {
+                continue;
+            }
+            var normalizedName = roleName.Trim().ToLower();
+            if (!requestedNames.Contains(normalizedName))
+            {
+                requestedNames.Add(normalizedName);
+            }
+        }
+        if (requestedNames.Count != 1)
+        {
+            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng chọn đúng một vai trò." });
         }
 
         var user = await _unitOfWork.Repository<User>()
@@ -416,7 +430,6 @@ public class AdminService : IAdminService
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG64);
         }
 
-        var requestedNames = request.Roles.Select(r => r.Trim().ToLower()).Distinct().ToList();
         var dbRoles = await _unitOfWork.Repository<Role>()
             .Query()
             .Where(r => requestedNames.Contains(r.Name.ToLower()))
@@ -440,12 +453,6 @@ public class AdminService : IAdminService
         if (IsSystemAdministratorRole(dbRoles) || targetIsSystemAdministrator)
         {
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { SystemAdministratorRoleRefused });
-        }
-
-        // OVR-04 / BR-68: a staff account is never a Parent account, so Parent is never combined with another role
-        if (dbRoles.Count > 1 && dbRoles.Any(r => r.Name.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase)))
-        {
-            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Không thể kết hợp vai trò Phụ huynh với vai trò khác." });
         }
 
         var oldRoles = user.UserRoles.Select(ur => ur.Role.Name).ToList();

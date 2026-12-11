@@ -37,6 +37,9 @@ public class UserRoleConfiguration : IEntityTypeConfiguration<UserRole>
     {
         builder.HasKey(ur => new { ur.UserId, ur.RoleId });
 
+        // OVR-50 (BR-73): an account has one role, so a user id appears in at most one row
+        builder.HasIndex(ur => ur.UserId).IsUnique();
+
         builder.HasOne(ur => ur.User)
                .WithMany(u => u.UserRoles)
                .HasForeignKey(ur => ur.UserId)
