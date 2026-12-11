@@ -775,6 +775,7 @@ public class ClassServiceTests : TestBase
 
         var staff = new StaffProfile { Id = 10, StaffCode = "GV001", UserId = 30, User = new User { FullName = "Co Mai" } };
         SetupRepository(new List<StaffProfile> { staff });
+        SetupRepository(new List<User> { TeacherAccount(30, AccountStatus.Active) });
         ClassRepoMock.Setup(r => r.IsTeacherAssignedToActiveHomeroomAsync(10, 1, 1, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
@@ -816,8 +817,9 @@ public class ClassServiceTests : TestBase
         ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(1, It.IsAny<CancellationToken>()))
             .ReturnsAsync(cls);
 
-        var staff = new StaffProfile { Id = 10, StaffCode = "GV001" };
+        var staff = new StaffProfile { Id = 10, StaffCode = "GV001", UserId = 30 };
         SetupRepository(new List<StaffProfile> { staff });
+        SetupRepository(new List<User> { TeacherAccount(30, AccountStatus.Active) });
         ClassRepoMock.Setup(r => r.IsTeacherAssignedToActiveHomeroomAsync(10, 1, 1, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
@@ -850,6 +852,54 @@ public class ClassServiceTests : TestBase
         result.Should().NotBeNull();
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG01.Code);
+    }
+
+    [Fact]
+    public async Task BR16_01_AssignHomeroomTeacher_NotATeacherAccount_Refused()
+    {
+        // Arrange: the staff profile belongs to a Service Staff account
+        var cls = new Class { Id = 1, ClassName = "1A", SchoolYearId = 1 };
+        ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(cls);
+        SetupRepository(new List<StaffProfile> { new() { Id = 10, UserId = 30 } });
+        var serviceStaff = new User { Id = 30, FullName = "Đỗ Văn Bảo", Status = AccountStatus.Active };
+        serviceStaff.UserRoles.Add(new UserRole { UserId = 30, Role = new Role { Name = UserRoles.ServiceStaff.ToString() } });
+        SetupRepository(new List<User> { serviceStaff });
+
+        // Act
+        var result = await _service.AssignHomeroomTeacherAsync(1, new AssignTeacherDto { StaffProfileId = 10 }, 10);
+
+        // Assert
+        result.Success.Should().BeFalse();
+        result.Errors.Should().Contain("Hồ sơ được chọn không phải tài khoản Giáo viên.");
+        cls.HomeroomTeacherId.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(AccountStatus.PendingActivation)]
+    [InlineData(AccountStatus.Deactivated)]
+    public async Task BR16_02_AssignHomeroomTeacher_TeacherNotEnabled_Refused(AccountStatus status)
+    {
+        // Arrange: a Teacher account that has not been activated, or is disabled
+        var cls = new Class { Id = 1, ClassName = "1A", SchoolYearId = 1 };
+        ClassRepoMock.Setup(r => r.GetClassWithDetailsAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(cls);
+        SetupRepository(new List<StaffProfile> { new() { Id = 10, UserId = 30 } });
+        SetupRepository(new List<User> { TeacherAccount(30, status) });
+
+        // Act
+        var result = await _service.AssignHomeroomTeacherAsync(1, new AssignTeacherDto { StaffProfileId = 10 }, 10);
+
+        // Assert
+        result.Success.Should().BeFalse();
+        result.Errors.Should().Contain("Tài khoản của giáo viên chưa được kích hoạt hoặc đã bị khóa.");
+        cls.HomeroomTeacherId.Should().BeNull();
+    }
+
+    /// <summary>A Teacher account with the given id and status, for the homeroom assignment tests.</summary>
+    private static User TeacherAccount(int userId, AccountStatus status)
+    {
+        var user = new User { Id = userId, FullName = "Lê Thị Hoa", Status = status };
+        user.UserRoles.Add(new UserRole { UserId = userId, Role = new Role { Name = UserRoles.Teacher.ToString() } });
+        return user;
     }
 
     #endregion
@@ -1613,6 +1663,7 @@ public class ClassServiceTests : TestBase
         ClassRepoMock.Setup(r => r.IsTeacherAssignedToActiveHomeroomAsync(6, 1, 2, It.IsAny<CancellationToken>())).ReturnsAsync(false);
         SetupRepository(new List<Class> { clsWithTeacher });
         SetupRepository(new List<StaffProfile> { oldStaff, newStaff });
+        SetupRepository(new List<User> { TeacherAccount(25, AccountStatus.Active), TeacherAccount(26, AccountStatus.Active) });
 
         var assignRes = await _service.AssignHomeroomTeacherAsync(2, new AssignTeacherDto { StaffProfileId = 6 }, 10);
         assignRes.Success.Should().BeTrue();

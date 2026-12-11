@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Core.Common;
 using Core.Constants;
 using Core.DTOs;
 using Core.Entities;
@@ -21,21 +22,26 @@ public class AdminServiceTests : TestBase
     private readonly Mock<IAccountLinkService> _linksMock = new();
     private readonly AdminService _service;
     private readonly List<User> _users = new();
+    private readonly List<StaffProfile> _staffProfiles = new();
 
     public AdminServiceTests()
     {
         _linksMock.Setup(l => l.SendActivationLinkAsync(It.IsAny<User>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         SetupRepository(_users);
+        SetupRepository(_staffProfiles);
         SetupRepository(new List<Role>
         {
-            new() { Id = 1, Name = "Admin" }, new() { Id = 4, Name = "Teacher" }, new() { Id = 6, Name = "Parent" }
+            new() { Id = 1, Name = "Admin" }, new() { Id = 3, Name = "OfficeStaff" }, new() { Id = 4, Name = "Teacher" },
+            new() { Id = 6, Name = "Parent" }
         });
         _service = new AdminService(UnitOfWorkMock.Object, AuditServiceMock.Object, _linksMock.Object);
     }
 
     private static CreateUserRequestDto NewTeacher(string role = "Teacher", bool enableNow = true) => new()
     {
-        Email = "gv01@school.vn", FullName = "Nguyễn Thị Lan", Roles = new List<string> { role }, EnableNow = enableNow
+        Email = "gv01@school.vn", FullName = "Nguyễn Thị Lan", Roles = new List<string> { role }, EnableNow = enableNow,
+        // OVR-66 (BR-83): a Teacher account needs a staff code
+        StaffCode = role == "Teacher" ? "GV101" : null
     };
 
     private static User Account(int id, string role, AccountStatus status, string hash = "hash") => new()
@@ -300,22 +306,233 @@ public class AdminServiceTests : TestBase
         _users.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task NEW01_CreateUser_RejectsTheEmailOfADeactivatedAccount()
+    // BR-64, UC-53 A5: a Disabled account does not reserve its email, so an account disabled for a wrong role can be
+    // created again with the same address
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BR64_01_CreateUser_EmailOfADisabledAccount_IsAccepted(bool enableNow)
     {
         var oldUser = Account(90, "Teacher", AccountStatus.Deactivated, hash: "hash");
         oldUser.Email = "reused@school.vn";
         _users.Add(oldUser);
+        var request = NewTeacher(enableNow: enableNow);
+        request.Email = "reused@school.vn";
 
-        var dupEmailReq = NewTeacher(enableNow: true);
-        dupEmailReq.Email = "reused@school.vn";
+        var result = await _service.CreateUserAsync(1, request);
 
-        var dupEmailResult = await _service.CreateUserAsync(1, dupEmailReq);
-        dupEmailResult.Success.Should().BeFalse();
-        dupEmailResult.Code.Should().Be(SystemMessages.MSG01.Code);
-        dupEmailResult.Errors.Should().ContainSingle().Which.Should().Be("Email đã tồn tại trong hệ thống.");
+        result.Success.Should().BeTrue();
+        result.Code.Should().Be(SystemMessages.MSG38.Code);
+        _users.Should().HaveCount(2);
+    }
 
+    // BR-64: an enabled account keeps its email; enabling the new account at once is refused with MSG66 (UC-53 E2)
+    [Theory]
+    [InlineData(AccountStatus.Active, true)]
+    [InlineData(AccountStatus.PendingActivation, true)]
+    [InlineData(AccountStatus.Active, false)]
+    public async Task BR64_02_CreateUser_EmailOfAnEnabledAccount_IsRefused(AccountStatus oldStatus, bool enableNow)
+    {
+        var oldUser = Account(90, "Teacher", oldStatus);
+        oldUser.Email = "Reused@school.vn";
+        _users.Add(oldUser);
+        var request = NewTeacher(enableNow: enableNow);
+        request.Email = "reused@school.vn";
+
+        var result = await _service.CreateUserAsync(1, request);
+
+        result.Success.Should().BeFalse();
+        if (enableNow)
+        {
+            result.Code.Should().Be(SystemMessages.MSG66.Code);
+        }
+        else
+        {
+            result.Code.Should().Be(SystemMessages.MSG01.Code);
+            result.Errors.Should().ContainSingle().Which.Should().Be("Email đã được một tài khoản đang hoạt động khác sử dụng.");
+        }
         _users.Should().HaveCount(1);
+    }
+
+    // OVR-54: the account form keeps the staff code, position and department it is given, invents none, and a new
+    // Teacher is not a homeroom Teacher until a class is assigned
+    [Fact]
+    public async Task OVR54_02_CreateUser_StaffFieldsSavedAsGiven_NotAHomeroomTeacherYet()
+    {
+        var request = NewTeacher(enableNow: false);
+        request.StaffCode = " GV101 ";
+        request.Position = "Giáo viên";
+
+        var result = await _service.CreateUserAsync(1, request);
+
+        result.Success.Should().BeTrue();
+        var profile = _users.Should().ContainSingle().Subject.StaffProfile!;
+        profile.StaffCode.Should().Be("GV101");
+        profile.Position.Should().Be("Giáo viên");
+        profile.Department.Should().BeNull();
+        profile.IsHomeroomTeacher.Should().BeFalse();
+    }
+
+    // OVR-54: the staff code is unique (letter case ignored, e.g. against an older code in lower case), as in the import
+    [Fact]
+    public async Task OVR54_03_CreateUser_StaffCodeOfAnotherStaffMember_IsRefused()
+    {
+        _staffProfiles.Add(new StaffProfile { Id = 3, UserId = 40, StaffCode = "gv101" });
+        var request = NewTeacher(enableNow: false);
+        request.StaffCode = "GV101";
+
+        var result = await _service.CreateUserAsync(1, request);
+
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().ContainSingle().Which.Should().Be("Mã nhân viên 'GV101' đã có trong hệ thống.");
+        _users.Should().BeEmpty();
+    }
+
+    // OVR-54: a value longer than its column gets a message instead of a database error
+    [Theory]
+    [InlineData("Position", 101, "Chức vụ không được vượt quá 100 ký tự.")]
+    [InlineData("Department", 101, "Tổ / bộ phận không được vượt quá 100 ký tự.")]
+    public async Task OVR54_04_CreateUser_StaffFieldTooLong_IsRefused(string field, int length, string expected)
+    {
+        var request = NewTeacher(enableNow: false);
+        var value = new string('A', length);
+        if (field == "StaffCode") request.StaffCode = value;
+        if (field == "Position") request.Position = value;
+        if (field == "Department") request.Department = value;
+
+        var result = await _service.CreateUserAsync(1, request);
+
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().ContainSingle().Which.Should().Be(expected);
+        _users.Should().BeEmpty();
+    }
+
+    // ---- OVR-66 (BR-83): a Teacher account has a staff code in a fixed format; the Administrator can correct it ----
+
+    [Fact]
+    public async Task OVR66_01_CreateUser_TeacherWithoutStaffCode_RefusedWithMSG343()
+    {
+        var request = NewTeacher(enableNow: false);
+        request.StaffCode = "  ";
+
+        var result = await _service.CreateUserAsync(1, request);
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().ContainSingle().Which.Should().Be(SystemMessages.MSG343.Content);
+        _users.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task OVR66_02_CreateUser_OtherRoleWithoutStaffCode_IsAccepted()
+    {
+        var request = NewTeacher("OfficeStaff", enableNow: false);
+
+        var result = await _service.CreateUserAsync(1, request);
+
+        result.Success.Should().BeTrue();
+        _users.Should().ContainSingle().Which.StaffProfile!.StaffCode.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("gv101")]      // lower case
+    [InlineData("GV 101")]     // space
+    [InlineData("101GV")]      // starts with a digit
+    [InlineData("GV")]         // too short
+    [InlineData("GVĐ01")]      // accented letter
+    [InlineData("GV<b>1")]     // markup
+    [InlineData("GV01234567890123456789012345678")] // 31 characters
+    public async Task OVR66_03_CreateUser_StaffCodeFormatInvalid_RefusedWithMSG342(string code)
+    {
+        var request = NewTeacher(enableNow: false);
+        request.StaffCode = code;
+
+        var result = await _service.CreateUserAsync(1, request);
+
+        result.Errors.Should().ContainSingle().Which.Should().Be(SystemMessages.MSG342.Content);
+        _users.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("GV001")]
+    [InlineData("NV-12")]
+    [InlineData("GV_TOAN_01")]
+    [InlineData("GV012345678901234567890123456")] // 29 characters
+    public void OVR66_04_StaffCodeFormat_AcceptsTheFixedFormat(string code)
+    {
+        StaffCodeValidation.HasValidFormat(code).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task OVR66_05_ChangeRole_ToTeacherWithoutStaffCode_RefusedWithMSG343()
+    {
+        var office = Account(78, "OfficeStaff", AccountStatus.PendingActivation, hash: "");
+        office.StaffProfile = new StaffProfile { Id = 8, UserId = 78 };
+        _users.Add(office);
+
+        var result = await _service.UpdateUserRolesAsync(1, 78, new UpdateUserRolesRequestDto { Roles = new List<string> { "Teacher" } });
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG343.Code);
+    }
+
+    [Fact]
+    public async Task OVR66_06_EditStaffProfile_SavesTheFields_AuditsOldAndNewValues_MSG47()
+    {
+        var teacher = Account(79, "Teacher", AccountStatus.Active);
+        teacher.StaffProfile = new StaffProfile { Id = 9, UserId = 79, StaffCode = "GV009", Position = "Giáo viên" };
+        _users.Add(teacher);
+        _staffProfiles.Add(teacher.StaffProfile);
+
+        var result = await _service.UpdateStaffProfileAsync(1, 79,
+            new UpdateStaffProfileRequestDto { StaffCode = " GV009 ", Position = "Tổ trưởng", Department = "" });
+
+        result.Success.Should().BeTrue("the account's own code is not a duplicate");
+        result.Code.Should().Be(SystemMessages.MSG47.Code);
+        teacher.StaffProfile.StaffCode.Should().Be("GV009");
+        teacher.StaffProfile.Position.Should().Be("Tổ trưởng");
+        teacher.StaffProfile.Department.Should().BeNull();
+        AuditServiceMock.Verify(a => a.LogActionAsync(1, AuditActions.StaffProfileUpdate, nameof(StaffProfile), "79",
+            It.IsAny<object>(), It.IsAny<object>(), null, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task OVR66_07_EditStaffProfile_RemovingATeachersCode_RefusedWithMSG343()
+    {
+        var teacher = Account(79, "Teacher", AccountStatus.Active);
+        teacher.StaffProfile = new StaffProfile { Id = 9, UserId = 79, StaffCode = "GV009" };
+        _users.Add(teacher);
+
+        var result = await _service.UpdateStaffProfileAsync(1, 79, new UpdateStaffProfileRequestDto { StaffCode = "" });
+
+        result.Errors.Should().ContainSingle().Which.Should().Be(SystemMessages.MSG343.Content);
+        teacher.StaffProfile.StaffCode.Should().Be("GV009");
+    }
+
+    [Fact]
+    public async Task OVR66_08_EditStaffProfile_CodeOfAnotherStaffMember_Refused()
+    {
+        var teacher = Account(79, "Teacher", AccountStatus.Active);
+        teacher.StaffProfile = new StaffProfile { Id = 9, UserId = 79, StaffCode = "GV009" };
+        _users.Add(teacher);
+        _staffProfiles.Add(teacher.StaffProfile);
+        _staffProfiles.Add(new StaffProfile { Id = 10, UserId = 80, StaffCode = "GV010" });
+
+        var result = await _service.UpdateStaffProfileAsync(1, 79, new UpdateStaffProfileRequestDto { StaffCode = "GV010" });
+
+        result.Errors.Should().ContainSingle().Which.Should().Be("Mã nhân viên 'GV010' đã có trong hệ thống.");
+        teacher.StaffProfile.StaffCode.Should().Be("GV009");
+    }
+
+    [Theory]
+    [InlineData("Parent")]
+    [InlineData("Admin")]
+    public async Task OVR66_09_EditStaffProfile_NotAStaffAccount_Refused(string role)
+    {
+        _users.Add(Account(81, role, AccountStatus.Active));
+
+        var result = await _service.UpdateStaffProfileAsync(1, 81, new UpdateStaffProfileRequestDto { StaffCode = "GV081" });
+
+        result.Errors.Should().ContainSingle().Which.Should().Be("Chỉ sửa được hồ sơ nhân sự của tài khoản nhân sự.");
     }
 
     [Fact]
@@ -522,7 +739,7 @@ public class AdminServiceTests : TestBase
         var result = await _service.CreateUserAsync(1, NewTeacher(role: "Admin"));
 
         result.Code.Should().Be(SystemMessages.MSG01.Code);
-        result.Errors.Should().ContainSingle().Which.Should().Contain("BR-80");
+        result.Errors.Should().ContainSingle().Which.Should().Be("Vai trò Quản trị hệ thống chỉ do đơn vị vận hành SAWP cấp hoặc thu hồi, ngoài giao diện SAWP.");
         _users.Should().BeEmpty();
     }
 
@@ -535,7 +752,7 @@ public class AdminServiceTests : TestBase
         var result = await _service.UpdateUserRolesAsync(1, 60, new UpdateUserRolesRequestDto { Roles = new List<string> { "Admin" } });
 
         result.Code.Should().Be(SystemMessages.MSG01.Code);
-        result.Errors.Should().ContainSingle().Which.Should().Contain("BR-80");
+        result.Errors.Should().ContainSingle().Which.Should().Be("Vai trò Quản trị hệ thống chỉ do đơn vị vận hành SAWP cấp hoặc thu hồi, ngoài giao diện SAWP.");
         teacher.UserRoles.Should().ContainSingle(ur => ur.Role.Name == "Teacher");
     }
 

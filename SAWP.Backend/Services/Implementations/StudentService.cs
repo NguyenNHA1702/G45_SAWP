@@ -740,6 +740,134 @@ public class StudentService : IStudentService
         return ApiResponse<StudentProfileDto>.Ok(MapToStudentProfileDto(reloaded ?? existing), SystemMessages.MSG08);
     }
 
+    /// <summary>The placeholders of MSG326–MSG328.</summary>
+    private const string StudentCodePlaceholder = "{mã học sinh}";
+    private const string HistoryPlaceholder = "{dữ liệu}";
+
+    /// <summary>
+    /// UC-08 A2 (OVR-30, BR-81): deletes a student created by mistake. Only while the student has no history: no class
+    /// assignment (Draft school years included), attendance record, lunch registration, administrative request or
+    /// evaluation, and no Parent account linked to this student only. The guardian links go with the student; guardian
+    /// records linked to no other student are deleted too, unless a Parent account creation record refers to them. The
+    /// database refuses the delete as well when history exists (Restrict links).
+    /// </summary>
+    public async Task<ApiResponse<bool>> DeleteStudentAsync(int studentId, int? actorUserId = null, CancellationToken cancellationToken = default)
+    {
+        var student = await _unitOfWork.Repository<Student>().Query()
+            .Include(s => s.StudentGuardians).ThenInclude(sg => sg.Guardian).ThenInclude(g => g.StudentGuardians)
+            .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+        if (student == null)
+        {
+            return ApiResponse<bool>.Fail(SystemMessages.MSG11);
+        }
+
+        // BR-81: what the student already has, in the words of MSG328
+        var history = new List<string>();
+        if (await _unitOfWork.Repository<ClassAssignment>().Query().AnyAsync(ca => ca.StudentId == studentId, cancellationToken))
+        {
+            history.Add("xếp lớp");
+        }
+        if (await _unitOfWork.Repository<AttendanceRecord>().Query().AnyAsync(ar => ar.StudentId == studentId, cancellationToken))
+        {
+            history.Add("điểm danh");
+        }
+        if (await _unitOfWork.Repository<LunchRegistration>().Query().AnyAsync(lr => lr.StudentId == studentId, cancellationToken))
+        {
+            history.Add("đăng ký bán trú");
+        }
+        if (await _unitOfWork.Repository<AdministrativeRequest>().Query().AnyAsync(r => r.StudentId == studentId, cancellationToken))
+        {
+            history.Add("đơn từ");
+        }
+        if (await _unitOfWork.Repository<StudentEvaluation>().Query().AnyAsync(se => se.StudentId == studentId, cancellationToken))
+        {
+            history.Add("phiếu nhận xét");
+        }
+
+        // A guardian record linked to this student only goes with it; one with a Parent account is history
+        var guardiansOfThisStudentOnly = new List<Guardian>();
+        foreach (var link in student.StudentGuardians)
+        {
+            var guardian = link.Guardian;
+            var linkedToOtherStudents = false;
+            foreach (var otherLink in guardian.StudentGuardians)
+            {
+                if (otherLink.StudentId != studentId)
+                {
+                    linkedToOtherStudents = true;
+                }
+            }
+            if (!linkedToOtherStudents)
+            {
+                guardiansOfThisStudentOnly.Add(guardian);
+            }
+        }
+        var hasParentAccountOfThisStudentOnly = false;
+        foreach (var guardian in guardiansOfThisStudentOnly)
+        {
+            if (guardian.UserId != null)
+            {
+                hasParentAccountOfThisStudentOnly = true;
+            }
+        }
+        if (hasParentAccountOfThisStudentOnly)
+        {
+            history.Add("tài khoản phụ huynh");
+        }
+
+        if (history.Count > 0)
+        {
+            // E2: nothing is deleted (MSG328)
+            var refused = SystemMessages.MSG328.Content
+                .Replace(StudentCodePlaceholder, student.StudentCode)
+                .Replace(HistoryPlaceholder, string.Join(", ", history));
+            return ApiResponse<bool>.Fail(refused, new List<string> { refused }, SystemMessages.MSG328.Code);
+        }
+
+        // A guardian record that a Parent account creation record refers to is kept (the record must stay readable)
+        var guardianIds = new List<int>();
+        foreach (var guardian in guardiansOfThisStudentOnly)
+        {
+            guardianIds.Add(guardian.Id);
+        }
+        var guardiansInCreationRecords = (await _unitOfWork.Repository<AccountRequestItem>().Query()
+                .Where(i => guardianIds.Contains(i.GuardianId))
+                .Select(i => i.GuardianId)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
+
+        var deletedGuardians = new List<object>();
+        var keptGuardianIds = new List<int>();
+        foreach (var guardian in guardiansOfThisStudentOnly)
+        {
+            if (guardiansInCreationRecords.Contains(guardian.Id))
+            {
+                keptGuardianIds.Add(guardian.Id);
+                continue;
+            }
+            deletedGuardians.Add(new { guardian.Id, guardian.FullName });
+            await _unitOfWork.Repository<Guardian>().DeleteAsync(guardian, cancellationToken);
+        }
+
+        var oldValues = new
+        {
+            student.Id,
+            student.StudentCode,
+            student.FullName,
+            DateOfBirth = student.DateOfBirth.ToString("yyyy-MM-dd"),
+            DeletedGuardians = deletedGuardians,
+            KeptGuardianIds = keptGuardianIds
+        };
+        // The guardian links go with the student (Cascade)
+        await _unitOfWork.Repository<Student>().DeleteAsync(student, cancellationToken);
+        await _auditService.LogActionAsync(actorUserId, AuditActions.StudentDelete, nameof(Student), studentId.ToString(),
+            oldValues, null, null, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var deleted = SystemMessages.MSG327.Content.Replace(StudentCodePlaceholder, student.StudentCode);
+        return ApiResponse<bool>.Ok(true, deleted, SystemMessages.MSG327.Code);
+    }
+
     public async Task<ApiResponse<bool>> ActivateStudentAsync(
         int studentId,
         int? actorUserId = null,
@@ -956,7 +1084,7 @@ public class StudentService : IStudentService
             var currentMail = GuardianMatcher.NormalizeEmail(guardian.Email);
             if (!string.IsNullOrWhiteSpace(request.Email) && !string.Equals(normalizedMail, currentMail, StringComparison.OrdinalIgnoreCase))
             {
-                errors.Add((null, "Người giám hộ đã có tài khoản đăng nhập. Vui lòng gửi Yêu cầu đổi Email (BR-69)."));
+                errors.Add((null, "Người giám hộ đã có tài khoản đăng nhập: đổi email ở mục Đổi email phụ huynh của trang Tài khoản phụ huynh."));
             }
         }
         else if (!string.IsNullOrWhiteSpace(request.Email) && !EmailAddressRules.IsValid(request.Email))

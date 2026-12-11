@@ -1238,7 +1238,6 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Department")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -1246,12 +1245,10 @@ namespace Infrastructure.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("Position")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("StaffCode")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -1261,7 +1258,8 @@ namespace Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("StaffCode")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[StaffCode] IS NOT NULL");
 
                     b.HasIndex("UserId")
                         .IsUnique();
@@ -1732,7 +1730,7 @@ namespace Infrastructure.Data.Migrations
                     b.HasOne("Core.Entities.Student", "Student")
                         .WithMany("AdministrativeRequests")
                         .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("RequesterUser");
 
@@ -1788,7 +1786,7 @@ namespace Infrastructure.Data.Migrations
                     b.HasOne("Core.Entities.Student", "Student")
                         .WithMany("AttendanceRecords")
                         .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Core.Entities.User", "UpdatedByUser")
@@ -1846,7 +1844,7 @@ namespace Infrastructure.Data.Migrations
                     b.HasOne("Core.Entities.Student", "Student")
                         .WithMany("ClassAssignments")
                         .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Class");
@@ -1952,7 +1950,7 @@ namespace Infrastructure.Data.Migrations
                     b.HasOne("Core.Entities.Student", "Student")
                         .WithMany("LunchRegistrations")
                         .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("CancelledByUser");
@@ -2101,7 +2099,7 @@ namespace Infrastructure.Data.Migrations
                     b.HasOne("Core.Entities.Student", "Student")
                         .WithMany()
                         .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Core.Entities.User", "TeacherUser")

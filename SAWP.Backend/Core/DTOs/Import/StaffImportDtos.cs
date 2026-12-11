@@ -32,6 +32,12 @@ public class StaffImportConfirmDto
 
     /// <summary>"Bật tài khoản ngay": Pending Activation with an activation link instead of Disabled (UC-53, OVR-07).</summary>
     public bool EnableNow { get; set; }
+
+    /// <summary>
+    /// The Administrator has read the warnings of the file (for example MSG338) and still imports it (BR-77: warnings do
+    /// not refuse a row but are acknowledged before confirming).
+    /// </summary>
+    public bool WarningsAcknowledged { get; set; }
 }
 
 public class StaffImportResultDto

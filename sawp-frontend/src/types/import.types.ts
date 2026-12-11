@@ -46,6 +46,8 @@ export interface StaffImportConfirmDto {
   rows: StaffImportRowDto[];
   /** "Bật tài khoản ngay": Pending Activation with an activation link instead of Disabled. */
   enableNow: boolean;
+  /** BR-77: the Administrator has read the warnings of the file (for example MSG338) and imports it anyway. */
+  warningsAcknowledged: boolean;
 }
 
 export interface StaffImportResultDto {

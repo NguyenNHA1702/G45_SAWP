@@ -11,12 +11,28 @@ import { ContactActions } from '../common/ContactActions';
 import { guardianFieldErrors } from '../../utils/validation';
 import { toastErrors } from '../../utils/errorToast';
 import NameCaseHint from '../common/NameCaseHint';
+import { useConfirm } from '../../contexts/ConfirmContext';
+import { formatRelationship } from '../../utils/formatters';
 
 const RELATIONSHIPS: { value: number; label: string }[] = [
   { value: 1, label: 'Bố' },
   { value: 2, label: 'Mẹ' },
   { value: 3, label: 'Người giám hộ' },
 ];
+
+/**
+ * The Vietnamese label of a relationship, as the relationship list above shows it. The API sends the
+ * relationship's English code name, which must not reach the screen; a value the list does not offer
+ * (Other) uses the shared label.
+ */
+function relationshipLabel(relationshipValue: number): string {
+  for (const option of RELATIONSHIPS) {
+    if (option.value === relationshipValue) {
+      return option.label;
+    }
+  }
+  return formatRelationship(relationshipValue);
+}
 
 interface Props {
   student: StudentProfileDto;
@@ -30,6 +46,7 @@ interface Props {
  * an existing one only by identity card number or the record's email, never by phone (BR-66).
  */
 export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, onChanged }) => {
+  const confirm = useConfirm();
   const guardians = student.guardians ?? [];
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -187,8 +204,26 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
   const handleChangeRelationship = (g: StudentGuardianItemDto, value: number) =>
     run(() => studentApi.updateGuardianLink(student.id, g.guardianId, { relationship: value, isPrimaryContact: g.isPrimaryContact }));
 
-  const handleUnlink = (g: StudentGuardianItemDto) => {
-    if (!window.confirm(`${SYSTEM_MESSAGES.MSG45.content}\n(Gỡ liên kết ${g.fullName} khỏi học sinh ${student.fullName})`)) return;
+  /**
+   * UC-10 A2: confirm the unlink (MSG118). When the guardian has a Parent account, the confirmation also warns that the
+   * account will no longer see this student (MSG341, OVR-65); Office Staff may still go on.
+   */
+  const handleUnlink = async (g: StudentGuardianItemDto) => {
+    const confirmText = SYSTEM_MESSAGES.MSG118.content
+      .replace('{nội dung MSG45}', SYSTEM_MESSAGES.MSG45.content)
+      .replace(' / ', '\n')
+      .replace('{họ tên người giám hộ}', g.fullName)
+      .replace('{họ tên học sinh}', student.fullName);
+    let body = confirmText;
+    const hasParentAccount = g.userId !== null;
+    if (hasParentAccount) {
+      const warning = SYSTEM_MESSAGES.MSG341.content
+        .replace('{họ tên người giám hộ}', g.fullName)
+        .replace('{họ tên học sinh}', student.fullName);
+      body = `${confirmText}\n\n${warning}`;
+    }
+    const confirmed = await confirm({ title: 'Gỡ liên kết người giám hộ', body, confirmText: 'Gỡ liên kết' });
+    if (!confirmed) return;
     void run(() => studentApi.unlinkGuardian(student.id, g.guardianId));
   };
 
@@ -270,14 +305,14 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                     type="button"
                     className="btn btn--secondary btn--sm"
                     disabled={busy}
-                    onClick={() => handleUnlink(g)}
+                    onClick={() => void handleUnlink(g)}
                     aria-label={`Gỡ liên kết ${g.fullName}`}
                   >
                     <Unlink size={14} /> Gỡ liên kết
                   </button>
                 </div>
               ) : (
-                <span style={{ fontSize: 'var(--type-helper)' }}>{g.relationshipName}</span>
+                <span style={{ fontSize: 'var(--type-helper)' }}>{relationshipLabel(g.relationship)}</span>
               )}
             </div>
             {canManage && editingGuardian?.guardianId === g.guardianId && (
@@ -318,7 +353,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                     type="email"
                     placeholder="Email"
                     disabled={!!g.userId}
-                    title={g.userId ? 'Người giám hộ đã có tài khoản — dùng luồng Yêu cầu đổi Email.' : undefined}
+                    title={g.userId ? 'Người giám hộ đã có tài khoản — đổi email ở mục Đổi email phụ huynh của trang Tài khoản phụ huynh.' : undefined}
                     value={editContact.email}
                     onChange={(e) => setEditContact({ ...editContact, email: e.target.value })}
                   />

@@ -172,7 +172,7 @@ public class AccountRequestServiceTests : TestBase
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG139.Code);
         result.Errors.Should().HaveCount(2);
-        result.Errors![0].Should().Be("Phụ Huynh 12: Hồ sơ người giám hộ chưa có email (BR-64) – không tạo tài khoản.");
+        result.Errors![0].Should().Be("Phụ Huynh 12: Hồ sơ người giám hộ chưa có email – không tạo tài khoản.");
         _creations.Should().BeEmpty();
     }
 

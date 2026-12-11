@@ -9,6 +9,7 @@ import {
   Phone,
   Save,
   ShieldCheck,
+  Trash2,
   User,
   Users,
   X,
@@ -24,6 +25,9 @@ import { validatePersonFullName } from '../../utils/validation';
 import type { StudentHistoryDto, StudentProfileDto } from '../../types/student.types';
 import { CustomSelect } from '../common/CustomSelect';
 import NameCaseHint from '../common/NameCaseHint';
+import { ConfirmDialog } from '../common/ConfirmDialog';
+import { SYSTEM_MESSAGES } from '../../constants/messages';
+import { asApiError } from '../../utils/apiError';
 
 export interface StudentDetailModalProps {
   open: boolean;
@@ -43,6 +47,9 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   onUpdated,
 }) => {
   const [activating, setActivating] = useState(false);
+  // UC-08 A2: deleting a student created by mistake (BR-81)
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [loadedStudent, setLoadedStudent] = useState<StudentProfileDto | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -260,6 +267,24 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
       toast.error(err?.response?.data?.errors?.[0] || err?.response?.data?.message || 'Lỗi khi cập nhật hồ sơ học sinh.');
     } finally {
       setSavingEdit(false);
+    }
+  };
+
+  /** UC-08 A2, E2 (BR-81): the server deletes only a student without history (MSG327) and says what it has (MSG328). */
+  const handleDelete = async () => {
+    if (!activeStudent) return;
+    setDeleting(true);
+    try {
+      const res = await studentApi.deleteStudent(activeStudent.id);
+      toast.success(res.message || SYSTEM_MESSAGES.MSG327.content);
+      setConfirmDeleteOpen(false);
+      onClose();
+    } catch (err) {
+      const apiErr = asApiError(err);
+      toast.error(apiErr.errors?.[0] || apiErr.message);
+      setConfirmDeleteOpen(false);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -665,11 +690,30 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
             )}
           </div>
 
-          <button type="button" className="btn btn--secondary" onClick={onClose}>
-            Đóng
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {canManageGuardians && (
+              <button type="button" className="btn btn--danger btn--sm" disabled={deleting} onClick={() => setConfirmDeleteOpen(true)}>
+                <Trash2 size={15} /> Xóa học sinh
+              </button>
+            )}
+            <button type="button" className="btn btn--secondary" onClick={onClose}>
+              Đóng
+            </button>
+          </div>
         </div>
       </div>
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        title="Xóa hồ sơ học sinh"
+        confirmText="Xóa học sinh"
+        busy={deleting}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      >
+        {SYSTEM_MESSAGES.MSG326.content
+          .replace('{mã học sinh}', activeStudent.studentCode)
+          .replace('{họ tên}', activeStudent.fullName)}
+      </ConfirmDialog>
     </GeometricModal>
   );
 };

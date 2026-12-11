@@ -69,6 +69,17 @@ public class AdminController : BaseApiController
         return ToActionResult(result);
     }
 
+    /// <summary>UC-53 A8 (OVR-66): the System Administrator adds or corrects the staff code, position and department.</summary>
+    [HttpPut("users/{id}/staff-profile")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateStaffProfile(int id, [FromBody] UpdateStaffProfileRequestDto request, CancellationToken ct = default)
+    {
+        var userId = User.GetUserId();
+        if (!userId.HasValue) return Unauthorized();
+        var result = await _adminService.UpdateStaffProfileAsync(userId.Value, id, request, ct);
+        return ToActionResult(result);
+    }
+
     [HttpPut("users/{id}/roles")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateUserRoles(int id, [FromBody] UpdateUserRolesRequestDto request, CancellationToken ct = default)
@@ -122,6 +133,9 @@ public class AdminController : BaseApiController
     // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
     // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
     /// <summary>Staff import template (design C): 7 columns (no username, OVR-09) and a sheet listing the accepted role labels.</summary>
+    /// <summary>The largest staff file: 5 MB, as for the other imports (OVR-54).</summary>
+    private const long MaxStaffImportFileBytes = 5 * 1024 * 1024;
+
     [HttpGet("staff/import/template")]
     [Authorize(Roles = "Admin")]
     public IActionResult DownloadStaffImportTemplate()
@@ -130,7 +144,7 @@ public class AdminController : BaseApiController
     /// <summary>Reads and checks every row of the staff file; writes nothing.</summary>
     [HttpPost("staff/import/preview")]
     [Authorize(Roles = "Admin")]
-    [RequestSizeLimit(10 * 1024 * 1024)]
+    [RequestSizeLimit(MaxStaffImportFileBytes)]
     public async Task<IActionResult> PreviewStaffImport(IFormFile file, CancellationToken ct = default)
     {
         if (file == null || file.Length == 0 || !file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))

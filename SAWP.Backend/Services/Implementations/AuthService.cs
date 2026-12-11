@@ -718,9 +718,10 @@ public class AuthService : IAuthService
             var homeroomClass = user.StaffProfile.HomeroomClasses.FirstOrDefault(c => c.Status == "Active");
             dto.StaffProfile = new StaffProfileDetailDto
             {
-                StaffCode = user.StaffProfile.StaffCode,
-                Department = user.StaffProfile.Department,
-                Position = user.StaffProfile.Position,
+                // Empty when the school gave none (OVR-54)
+                StaffCode = user.StaffProfile.StaffCode ?? string.Empty,
+                Department = user.StaffProfile.Department ?? string.Empty,
+                Position = user.StaffProfile.Position ?? string.Empty,
                 IsHomeroomTeacher = user.StaffProfile.IsHomeroomTeacher,
                 HomeroomClassName = homeroomClass?.ClassName
             };

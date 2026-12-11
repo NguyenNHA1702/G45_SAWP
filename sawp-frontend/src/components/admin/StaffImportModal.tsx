@@ -33,6 +33,8 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
   const [rows, setRows] = useState<StaffImportRowDto[]>([]);
   const [filter, setFilter] = useState<OutcomeFilter>('All');
   const [enableNow, setEnableNow] = useState(false);
+  // BR-77: warnings do not refuse a row, but they are acknowledged before the file is confirmed
+  const [warningsAcknowledged, setWarningsAcknowledged] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<StaffImportResultDto | null>(null);
   // File-level errors (wrong template header, empty sheet, unreadable file): listed on the page, not only in a toast
@@ -42,12 +44,22 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
   const refusedRows = rows.filter((r) => isRefused(r.outcome));
   const shownRows = filter === 'All' ? rows : rows.filter((r) => r.outcome === filter);
   const rowsWithMessages = shownRows.filter((r) => r.messages.length > 0);
+  const rowsWithWarnings = rows.filter((r) => r.messages.some((m) => m.severity === 'Warning'));
+  const hasWarnings = rowsWithWarnings.length > 0;
+  // The list under the table holds errors, warnings or both: its heading says which
+  let messagesHeading = 'Cảnh báo theo dòng';
+  if (refusedRows.length > 0 && hasWarnings) {
+    messagesHeading = 'Lỗi và cảnh báo theo dòng';
+  } else if (refusedRows.length > 0) {
+    messagesHeading = 'Chi tiết lỗi theo dòng';
+  }
 
   const reset = () => {
     setFile(null);
     setRows([]);
     setFilter('All');
     setEnableNow(false);
+    setWarningsAcknowledged(false);
     setResult(null);
     setFileErrors([]);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -78,6 +90,7 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
     setFile(chosen);
     setResult(null);
     setRows([]);
+    setWarningsAcknowledged(false);
     setFileErrors([]);
     setBusy(true);
     try {
@@ -142,6 +155,10 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
       );
       return;
     }
+    if (hasWarnings && !warningsAcknowledged) {
+      toast.error('Vui lòng đọc các cảnh báo và đánh dấu đã đọc trước khi nhập.');
+      return;
+    }
     // MSG65 (as for one account): enabling the accounts at once gives their roles access now, so the roles are named
     if (enableNow) {
       const roles = [...new Set(validRows.map((r) => r.role))].join(', ');
@@ -154,7 +171,7 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
     }
     setBusy(true);
     try {
-      const res = await adminApi.confirmStaffImport({ rows, enableNow });
+      const res = await adminApi.confirmStaffImport({ rows, enableNow, warningsAcknowledged });
       if (res.success && res.data) {
         setResult(res.data);
         setRows(res.data.rows);
@@ -271,11 +288,12 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
 
         {rowsWithMessages.length > 0 && (
           <div
-            className="card"
-            style={{ padding: '10px 14px', backgroundColor: '#FFFBEB', borderColor: '#F59E0B', maxHeight: 180, overflowY: 'auto' }}
+            className="banner banner--warning"
+            data-testid="staff-import-messages"
+            style={{ display: 'block', padding: '10px 14px', maxHeight: 180, overflowY: 'auto' }}
           >
             <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)' }}>
-              Chi tiết lỗi theo dòng ({rowsWithMessages.length} dòng):
+              {messagesHeading} ({rowsWithMessages.length} dòng):
             </strong>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 'var(--type-helper)', color: 'var(--text-warning)' }}>
               {rowsWithMessages.map((r) => (
@@ -289,6 +307,19 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
               ))}
             </ul>
           </div>
+        )}
+
+        {hasWarnings && refusedRows.length === 0 && result === null && (
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--type-helper)', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={warningsAcknowledged}
+              onChange={(e) => setWarningsAcknowledged(e.target.checked)}
+            />
+            <span>
+              <strong>Tôi đã đọc {rowsWithWarnings.length} dòng có cảnh báo</strong> và vẫn nhập tệp này.
+            </span>
+          </label>
         )}
 
         {validRows.length > 0 && result === null && (
@@ -329,7 +360,9 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
             type="button"
             className="btn btn--primary"
             onClick={handleConfirm}
-            disabled={busy || validRows.length === 0 || refusedRows.length > 0 || result !== null}
+            disabled={
+              busy || validRows.length === 0 || refusedRows.length > 0 || (hasWarnings && !warningsAcknowledged) || result !== null
+            }
           >
             {busy ? 'Đang xử lý...' : `Xác nhận nhập ${rows.length} tài khoản`}
           </button>

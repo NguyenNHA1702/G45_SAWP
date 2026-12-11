@@ -26,6 +26,7 @@ public class StaffImporterTests : TestBase
     private readonly Mock<IAccountLinkService> _links = new();
     private readonly StaffImporter _importer;
     private readonly List<User> _users;
+    private readonly List<Guardian> _guardians = new();
 
     private static readonly string[] Header =
         { "Họ và tên (*)", "Email (*)", "SĐT (10 số)", "Vai trò (*)", "Mã nhân viên", "Chức vụ", "Tổ / Bộ phận" };
@@ -40,6 +41,7 @@ public class StaffImporterTests : TestBase
             new() { Id = 4, Name = "Teacher" }, new() { Id = 5, Name = "ServiceStaff" }, new() { Id = 6, Name = "Parent" }
         });
         SetupRepository(new List<StaffProfile> { new() { Id = 1, UserId = 1, StaffCode = "GV001" } });
+        SetupRepository(_guardians);
         _links.Setup(l => l.SendActivationLinkAsync(It.IsAny<User>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         _importer = new StaffImporter(UnitOfWorkMock.Object, _links.Object, AuditServiceMock.Object);
     }
@@ -57,10 +59,23 @@ public class StaffImporterTests : TestBase
         return ms;
     }
 
-    // One row of the file. The email address is "<mailbox>@truong.edu.vn" unless an email is given.
+    // The last staff code given to a Teacher row without its own code (each row gets its own: codes are unique)
+    private static int _lastTeacherCode;
+
+    // One row of the file. The email address is "<mailbox>@truong.edu.vn" unless an email is given. A Teacher row
+    // gets a valid staff code of its own unless a code is given (OVR-66: a Teacher needs one); pass "" for none.
     private static string[] Row(string mailbox, string role = "Giáo viên", string email = "", string name = "Nguyễn Văn An",
-        string phone = "", string code = "")
+        string phone = "", string? code = null)
     {
+        if (code == null)
+        {
+            code = "";
+            if (role == "Giáo viên")
+            {
+                _lastTeacherCode++;
+                code = "GVT" + _lastTeacherCode.ToString("D4");
+            }
+        }
         var address = email;
         if (address.Length == 0)
         {
@@ -118,8 +133,8 @@ public class StaffImporterTests : TestBase
             Row("nguyenvana"),                                    // valid
             Row("x", email: "x@"),                                // invalid email
             Row("tranb", role: "Teacher"),                        // system name, not the label shown in the app
-            Row("lec", role: "Phụ huynh"),                        // Parent accounts come from account requests
-            Row("adminx", role: "Quản trị hệ thống"),             // System Administrator accounts are created one by one
+            Row("lec", role: "Phụ huynh"),                        // Office Staff create Parent accounts (OVR-25)
+            Row("adminx", role: "Quản trị hệ thống"),             // only the deployment operator (OVR-24)
             Row("phamd", email: "giaovu@sawp.edu.vn"),            // email already in the system
             Row("nguyenvana", name: "Trần Văn Bình"),             // email earlier in the file
             Row("hoange", name: "Hoàng  E", phone: "12345", role: "")); // several errors: all listed
@@ -133,7 +148,7 @@ public class StaffImporterTests : TestBase
         rows[1].Messages.Should().ContainSingle(m => m.Column == "Email" && m.Value == "x@");
         rows[2].Outcome.Should().Be(ImportRowOutcomes.Error);
         rows[2].Messages.Single().Text.Should().Contain("Vai trò 'Teacher' không hợp lệ").And.Contain("Giáo viên");
-        rows[3].Messages.Single().Text.Should().Contain("yêu cầu cấp tài khoản");
+        rows[3].Messages.Single().Text.Should().Contain("do Giáo vụ tạo từ hồ sơ người giám hộ");
         rows[4].Outcome.Should().Be(ImportRowOutcomes.Error);
         rows[5].Outcome.Should().Be(ImportRowOutcomes.Duplicate);
         rows[5].Messages.Single().Text.Should().Contain("đã có trong hệ thống");
@@ -170,7 +185,7 @@ public class StaffImporterTests : TestBase
         created.Status.Should().Be(AccountStatus.Deactivated, "accounts stay Disabled until the Administrator enables them (OVR-07)");
         created.PasswordHash.Should().BeEmpty();
         created.StaffProfile!.StaffCode.Should().Be("GV101");
-        created.StaffProfile.IsHomeroomTeacher.Should().BeTrue();
+        created.StaffProfile.IsHomeroomTeacher.Should().BeFalse("a new Teacher has no class until one is assigned");
         _links.Verify(l => l.SendActivationLinkAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
         AuditServiceMock.Verify(a => a.LogActionAsync(9, AuditActions.StaffBulkImport, nameof(User), null, null,
             It.IsAny<object>(), null, It.IsAny<CancellationToken>()), Times.Once);
@@ -282,5 +297,109 @@ public class StaffImporterTests : TestBase
             rows[index].Outcome.Should().Be(ImportRowOutcomes.Error);
             rows[index].Messages.Should().ContainSingle(m => m.Column == "Họ và tên");
         }
+    }
+
+    // ---- OVR-54: the email rules, and no invented default values ----
+
+    [Fact]
+    public async Task OVR54_Preview_EmailOfADisabledAccount_IsFree_BR64()
+    {
+        _users.Add(new User { Id = 2, Email = "cu@truong.edu.vn", FullName = "Nhân Viên Cũ", Status = AccountStatus.Deactivated });
+
+        var rows = (await _importer.PreviewAsync(Workbook(Row("cu")))).Data!;
+
+        rows.Single().IsValid.Should().BeTrue("a Disabled account does not reserve its email address");
+    }
+
+    [Fact]
+    public async Task OVR54_Preview_EmailOfAnEnabledAccount_IsTaken()
+    {
+        _users.Add(new User { Id = 2, Email = "dang@truong.edu.vn", FullName = "Nhân Viên Đang", Status = AccountStatus.Active });
+
+        var rows = (await _importer.PreviewAsync(Workbook(Row("dang")))).Data!;
+
+        rows.Single().IsValid.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task OVR54_Preview_EmailOfAGuardianRecord_WarningMSG338_RowStillValid()
+    {
+        _guardians.Add(new Guardian { Id = 7, FullName = "Trần Thị Mai", Email = "mai@truong.edu.vn" });
+
+        var row = (await _importer.PreviewAsync(Workbook(Row("mai")))).Data!.Single();
+
+        row.IsValid.Should().BeTrue();
+        row.Messages.Should().ContainSingle(m => m.Code == SystemMessages.MSG338.Code && m.Severity == ImportSeverities.Warning)
+            .Which.Text.Should().Contain("Trần Thị Mai");
+    }
+
+    [Fact]
+    public async Task OVR54_Confirm_EmptyOptionalColumns_StayEmpty()
+    {
+        var rows = (await _importer.PreviewAsync(Workbook(Row("moi", role: "Giáo vụ / Văn phòng")))).Data!;
+
+        await _importer.ImportAsync(new StaffImportConfirmDto { Rows = rows, EnableNow = false }, actorUserId: 9);
+
+        var profile = _users.Single(u => u.Email == "moi@truong.edu.vn").StaffProfile!;
+        profile.StaffCode.Should().BeNull("SAWP invents no staff code");
+        profile.Position.Should().BeNull();
+        profile.Department.Should().BeNull();
+    }
+
+    // ---- OVR-66 (BR-83): a Teacher row needs a staff code in the fixed format ----
+
+    [Fact]
+    public async Task OVR66_Preview_TeacherWithoutStaffCode_ErrorMSG343()
+    {
+        var row = (await _importer.PreviewAsync(Workbook(Row("gvmoi", code: "")))).Data!.Single();
+
+        row.IsValid.Should().BeFalse();
+        row.Messages.Should().ContainSingle(m => m.Code == SystemMessages.MSG343.Code && m.Column == "Mã nhân viên");
+    }
+
+    [Fact]
+    public async Task OVR66_Preview_StaffCodeFormatInvalid_ErrorMSG342()
+    {
+        var row = (await _importer.PreviewAsync(Workbook(Row("gvsai", code: "gv 01")))).Data!.Single();
+
+        row.IsValid.Should().BeFalse();
+        row.Messages.Should().ContainSingle(m => m.Code == SystemMessages.MSG342.Code && m.Value == "gv 01");
+    }
+
+    [Fact]
+    public async Task OVR66_Preview_OtherRoleWithoutStaffCode_IsValid()
+    {
+        var row = (await _importer.PreviewAsync(Workbook(Row("giaovumoi", role: "Giáo vụ / Văn phòng")))).Data!.Single();
+
+        row.IsValid.Should().BeTrue();
+    }
+
+    // BR-77: warnings do not refuse a row, but they are acknowledged before the file is imported
+    [Fact]
+    public async Task OVR54_Confirm_WarningNotAcknowledged_NothingImported()
+    {
+        _guardians.Add(new Guardian { Id = 7, FullName = "Trần Thị Mai", Email = "mai@truong.edu.vn" });
+        var rows = (await _importer.PreviewAsync(Workbook(Row("mai")))).Data!;
+
+        var result = await _importer.ImportAsync(new StaffImportConfirmDto { Rows = rows, EnableNow = false }, actorUserId: 9);
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().ContainSingle()
+            .Which.Should().Be("Tệp có cảnh báo chưa được xác nhận: đọc các cảnh báo và đánh dấu đã đọc trước khi nhập.");
+        _users.Should().NotContain(u => u.Email == "mai@truong.edu.vn");
+    }
+
+    [Fact]
+    public async Task OVR54_Confirm_WarningAcknowledged_Imported()
+    {
+        _guardians.Add(new Guardian { Id = 7, FullName = "Trần Thị Mai", Email = "mai@truong.edu.vn" });
+        var rows = (await _importer.PreviewAsync(Workbook(Row("mai")))).Data!;
+
+        var result = await _importer.ImportAsync(
+            new StaffImportConfirmDto { Rows = rows, EnableNow = false, WarningsAcknowledged = true }, actorUserId: 9);
+
+        result.Success.Should().BeTrue();
+        result.Data!.CreatedCount.Should().Be(1);
+        _users.Should().Contain(u => u.Email == "mai@truong.edu.vn");
     }
 }

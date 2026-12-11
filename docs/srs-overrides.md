@@ -43,7 +43,7 @@ Rules for code changes:
 | [OVR-27](#ovr-27) | Student history and school notices as built; no announcement acknowledgement use case | 09/12/2026 | Built |
 | [OVR-28](#ovr-28) | No class timetables; the timetable is a pinned class feed post | 09/12/2026 | Built |
 | [OVR-29](#ovr-29) | No reference data or notification template use cases | 09/12/2026 | Built |
-| [OVR-30](#ovr-30) | Office Staff may delete a student created by mistake, only while it has no history | 09/12/2026 | Not built |
+| [OVR-30](#ovr-30) | Office Staff may delete a student created by mistake, only while it has no history | 09/12/2026 | Built |
 | [OVR-31](#ovr-31) | No room field on a class | 09/12/2026 | Built |
 | [OVR-32](#ovr-32) | Attendance as the team built it: the Teacher re-saves the same day; Office Staff unlock a past day | 09/12/2026 | Built |
 | [OVR-33](#ovr-33) | Failed sign-ins are limited per email address; link requests are also limited per client | 09/12/2026 | Not built |
@@ -67,7 +67,7 @@ Rules for code changes:
 | [OVR-51](#ovr-51) | A whole-school notice goes to the five school roles, never to the sender | 10/12/2026 | Built |
 | [OVR-52](#ovr-52) | Student update import: three warnings | 10/12/2026 | Not built |
 | [OVR-53](#ovr-53) | Class import: Vietnamese sheet names, values checked as typed, age warnings | 10/12/2026 | Not built |
-| [OVR-54](#ovr-54) | Staff import: email rules and no invented default values | 10/12/2026 | Not built |
+| [OVR-54](#ovr-54) | Staff import: email rules and no invented default values | 10/12/2026 | Built |
 | [OVR-55](#ovr-55) | The "other request" is a fourth parent request type | 10/12/2026 | Built (one text fix) |
 | [OVR-56](#ovr-56) | Class import: one mode, the file replaces the Draft school year | 10/12/2026 | Not built (Merge to remove) |
 | [OVR-57](#ovr-57) | Saving an unlocked attendance sheet is an exception to the past-day rules (settles the conflict of OVR-32) | 10/12/2026 | Built |
@@ -78,6 +78,8 @@ Rules for code changes:
 | [OVR-62](#ovr-62) | Use case ids are never renumbered or reused | 10/12/2026 | Documents only |
 | [OVR-63](#ovr-63) | The old email address is told when the school changes an account's email (MSG340) | 10/12/2026 | Built |
 | [OVR-64](#ovr-64) | Known limitation: no identity check when an emailed link is opened | 10/12/2026 | Documents only |
+| [OVR-65](#ovr-65) | Unlinking a guardian who has a Parent account shows a warning (MSG341) | 10/12/2026 | Built |
+| [OVR-66](#ovr-66) | A Teacher account has a staff code in a fixed format; the System Administrator can correct it (MSG342, MSG343) | 11/12/2026 | Built |
 
 ---
 
@@ -596,8 +598,12 @@ student already has).
   student code and writes an audit entry. A student with history is archived instead (BR-52).
 - Why: a student created with a wrong code cannot be fixed any other way (an update import never changes the code);
   allowing it only without history means no record of a real student is lost.
-- Code: not built. Most foreign keys to `Students` are Cascade today: change them to Restrict so that the database
-  refuses any delete that would wipe history, even if a check is missed.
+- Code: built (10/12/2026). [Xóa học sinh] on the student record (Office Staff) asks MSG326 and calls
+  `DELETE /api/students/{id}`; `StudentService.DeleteStudentAsync` checks the history and answers MSG327 or MSG328
+  (naming what the student has), deletes guardian records linked to no other student (one that a Parent account
+  creation record refers to is kept) and writes `STUDENT_DELETE`. The links from attendance records, class
+  assignments, lunch registrations, evaluations and administrative requests are Restrict (migration
+  `StudentHistoryRestrictAndOptionalStaffFields`); the guardian links stay Cascade.
 
 ## OVR-31
 
@@ -1041,13 +1047,21 @@ code defect** (decided 10/12/2026).
   - A Disabled account must not block re-creating a staff member (OVR-50).
   - A staff member who is also a parent needs a second email address, and the school should know before confirming.
   - SAWP should not invent data: an English word in a Vietnamese list, or a made-up code, looks real but is not.
-- Code: not built.
-  - `StaffImporter.CheckRowsAsync` reads every `User.Email`; check enabled accounts only, and add the guardian check.
-  - Remove the defaults.
-  - `StaffProfile.StaffCode`, `Position` and `Department` are non-null strings: make them nullable (migration), and
-    filter the unique index on `StaffCode` so that it holds only for a given code.
-  - Set `RequestSizeLimit` to 5 MB.
-  - Update the tests.
+- Code: built (10/12/2026). The import checks the email against enabled accounts only and warns with MSG338 when a
+  guardian record uses it; empty optional columns stay empty (also in the account form and when a role change adds a
+  staff profile); `StaffProfile.StaffCode`, `Position` and `Department` are nullable with a filtered unique index on
+  the code (migration `StudentHistoryRestrictAndOptionalStaffFields`); the file limit is 5 MB. Values invented before
+  are kept.
+  - The account form follows the same rules (11/12/2026): it has the optional staff code, position and department
+    fields, checked as in the import (unique code, column lengths, `StaffProfileRules`), and it refuses an email only
+    when an enabled account uses it (MSG66 when "enable now" is ticked), so a Disabled account no longer blocks
+    re-creating a staff member. Without a code field, a Teacher created in the form could never be named in the class
+    import.
+  - Import warnings (MSG338) are acknowledged before confirming (BR-77): a "Tôi đã đọc … dòng có cảnh báo" checkbox,
+    and the server refuses a file with unacknowledged warnings (`WarningsAcknowledged`).
+  - A new Teacher is not marked as a homeroom Teacher until a class is assigned (`IsHomeroomTeacher`).
+  - Assigning a homeroom Teacher checks on the server that the profile belongs to an enabled Teacher account (BR-16),
+    as the class import does.
 
 ## OVR-55
 
@@ -1238,3 +1252,43 @@ belongs to someone else, that person could set a password and see the student's 
   notice to the old address on an email change (OVR-63) and by the audit log; a wrong account is disabled and created
   again from the right guardian record. The SRS lists it as a known limitation (section 4.3).
 - Code: none in this release.
+
+## OVR-65
+
+**Unlinking a guardian who has a Parent account shows a warning** (decided 10/12/2026). In UC-10 A2 the confirmation
+(MSG118) also shows MSG341 when the guardian has a Parent account: "Người giám hộ {họ tên người giám hộ} có tài khoản
+phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}." Office
+Staff can still go on.
+
+- Why: the account holder is a real parent who loses access to the student without being told. Unlinking first was
+  also the way around BR-81's check when deleting a student created by mistake, which then leaves an account with no
+  child. A warning keeps legitimate cases possible (a guardian who no longer looks after the child).
+- To correct a student created twice: link the guardian to the right student first, then delete the wrong record.
+- Code: built (10/12/2026). `StudentGuardiansSection` asks through the shared confirmation dialog (it used the
+  browser's `window.confirm`), with MSG118 and, when the guardian has an account, MSG341.
+
+## OVR-66
+
+**A Teacher account has a staff code in a fixed format; the System Administrator can correct it** (decided
+11/12/2026, revises OVR-54 for Teachers).
+
+- Context: OVR-54 made the staff code optional. The class import (UC-69) names a homeroom Teacher only by staff code,
+  and nothing let anyone add a code later. A Teacher created without one could only be assigned by hand, and every
+  re-import of the class file cleared that assignment again. Staff codes had no format check.
+- Decision:
+  - A Teacher account needs a staff code: in the account form (UC-53 step 3), the staff import (A6), and when a role
+    change makes an account a Teacher (A5). Otherwise MSG343: "Tài khoản Giáo viên cần có mã nhân viên." For the other
+    staff roles the code stays optional, and SAWP never makes one up.
+  - The code is checked as typed, like the student code: 3 to 30 characters, an upper-case letter A–Z first, then
+    upper-case letters A–Z, digits, "-" or "_" (MSG342). It stays unique.
+  - UC-53 A8: the System Administrator adds or corrects the staff code, position and department of a staff account
+    ([Sửa hồ sơ nhân sự]), with the same checks; the audit entry `STAFF_PROFILE_UPDATE` holds the old and new values.
+  - BR-83 states the rule. Known limitation (SRS 4.3): the student and staff code formats are fixed; a school cannot
+    configure its own. Out of scope for this release because of the project schedule.
+- Why: the class import needs a code for every Teacher, and a code the school gives is not invented data. The edit
+  fixes typing mistakes and lets existing accounts get a code.
+- Code: built (11/12/2026). `StaffCodeValidation` (format and the Teacher rule) is used by `AdminService` (account
+  form, role change, new `UpdateStaffProfileAsync` behind `PUT api/admin/users/{id}/staff-profile`) and
+  `StaffImporter`; the import template's help sheet states the rule. Frontend: `validateStaffCode`, the code field of
+  the account form (required for a Teacher) and the [Sửa hồ sơ nhân sự] dialog on User Account Management. Codes stored
+  before are not checked again until edited.
