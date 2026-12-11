@@ -474,8 +474,8 @@ export const SYSTEM_MESSAGES = {
   MSG79: {
     code: "MSG79",
     messageType: "Toast (Error)",
-    context: "Past-day correction to excused absence not allowed",
-    content: "Điều chỉnh điểm danh ngày quá khứ chỉ dùng để sửa lỗi nhập liệu, không cho phép chuyển sang Vắng có phép.",
+    context: "Past-day correction to excused absence without a contact note",
+    content: "Chỉ được chuyển buổi vắng của ngày đã qua sang Vắng có phép khi buổi vắng đó có ghi chú liên hệ gia đình còn hiệu lực.",
   },
   MSG80: {
     code: "MSG80",

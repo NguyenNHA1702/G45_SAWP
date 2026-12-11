@@ -1,0 +1,60 @@
+# Change notes
+
+One note per change to the app (a feature, a fix, a decision that was built), written in the same change as the code.
+A note gives the context that the commit message and the code cannot hold: what was wrong or missing, explained with
+an example; the decision or requirement behind the change; what was changed and why that way; how it was tested; and
+what was found but left open.
+
+- **File name:** `yyyy-MM-dd_HH-mm_<short-topic>.md`, the time the note was written **in UTC**, e.g.
+  `2026-12-11_14-20_past-absence-excused.md`. The names sort by date. Compare the computer's clock with the internet
+  first and use the internet time when the clock is more than a minute off ("Change notes" in
+  [AGENTS.md](../../AGENTS.md)); the commands are below.
+- **Notes can go out of date.** Each one describes the app on the day it was written. When a note and the code, or a
+  note and [srs-overrides.md](../srs-overrides.md) or another document in `docs/`, disagree, the code and those
+  documents win.
+- **Do not rewrite an old note to describe later work.** Write a new note for the new change. A one-line "Later:" link
+  from the old note to the new one is fine.
+- English. No passwords, keys or connection strings.
+
+The rule is in [AGENTS.md](../../AGENTS.md) ("Change notes").
+
+## Time for the file name (UTC, checked against the internet)
+
+Bash (Linux; prints the time part of the name, and a warning when the computer's clock is more than a minute off):
+
+```bash
+# The internet time: the Date header of a large site, always in UTC (GMT)
+internet_date=$(curl -sI --max-time 10 https://www.google.com | grep -i '^date:' | cut -d' ' -f2- | tr -d '\r')
+# How far the computer's clock is from it, in seconds
+drift_seconds=$(( $(date -u +%s) - $(date -u -d "$internet_date" +%s) ))
+if [ "$drift_seconds" -gt 60 ] || [ "$drift_seconds" -lt -60 ]; then
+  echo "The computer's clock is off by $drift_seconds seconds; using the internet time"
+  date -u -d "$internet_date" +%Y-%m-%d_%H-%M
+else
+  date -u +%Y-%m-%d_%H-%M
+fi
+```
+
+PowerShell (Windows):
+
+```powershell
+# The internet time: the Date header of a large site, always in UTC (GMT)
+$internetDate = [DateTimeOffset]::Parse([string](Invoke-WebRequest -UseBasicParsing -Method Head -Uri https://www.google.com).Headers['Date'])
+# How far the computer's clock is from it, in seconds
+$driftSeconds = ([DateTimeOffset]::UtcNow - $internetDate).TotalSeconds
+if ([Math]::Abs($driftSeconds) -gt 60) {
+  Write-Output "The computer's clock is off by $driftSeconds seconds; using the internet time"
+  $internetDate.UtcDateTime.ToString('yyyy-MM-dd_HH-mm')
+} else {
+  [DateTime]::UtcNow.ToString('yyyy-MM-dd_HH-mm')
+}
+```
+
+Without internet, use the computer's clock only when it is synchronised (`timedatectl show -p NTPSynchronized --value`
+says `yes`); otherwise ask the user for the time.
+
+## Notes
+
+| Date | Note | Change |
+| --- | --- | --- |
+| 11/12/2026 | [2026-12-11_14-20_past-absence-excused.md](2026-12-11_14-20_past-absence-excused.md) | Office Staff excuse a past absence the family reported (OVR-20); the contact note dialog closes on Esc after a save; MSG09 text of the contact note (UC-23 E2) |

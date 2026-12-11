@@ -22,6 +22,13 @@ interface GeometricModalProps {
   children: React.ReactNode;
   /** 'full' fills the window (large forms and tables that belong to a page's workflow). */
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
+  /**
+   * Optional: whether the form inside holds input that is not saved yet. Pass it from a form that stays open after
+   * saving (e.g. the contact notes, which list the saved note and empty the form for the next one), so Esc and X stop
+   * asking once the input is saved or cleared. Without it, any typing or change inside the modal counts as unsaved
+   * input until the modal is closed.
+   */
+  hasUnsavedInput?: boolean;
 }
 
 /**
@@ -29,6 +36,7 @@ interface GeometricModalProps {
  * - A click outside the modal never closes it: a stray click must not throw away what the user typed.
  * - Esc and the X button close it, but once the user has typed or changed a field inside, they first ask
  *   whether to discard the changes. The modal's own buttons (Hủy, Lưu …) are explicit and close it directly.
+ * - A form that stays open after saving passes `hasUnsavedInput` itself, so the question stops after the save.
  */
 export const GeometricModal: React.FC<GeometricModalProps> = ({
   open,
@@ -41,26 +49,40 @@ export const GeometricModal: React.FC<GeometricModalProps> = ({
   iconBg = 'var(--color-tertiary)',
   children,
   maxWidth = 'md',
+  hasUnsavedInput: unsavedInputFromForm,
 }) => {
   const presentation = useContext(ModalPresentation);
   const isPage = presentation === 'page';
   const boxRef = useRef<HTMLElement | null>(null);
-  const [hasUnsavedInput, setHasUnsavedInput] = useState(false);
+  const [typedSinceOpened, setTypedSinceOpened] = useState(false);
   const [askingToDiscard, setAskingToDiscard] = useState(false);
+
+  // The form's own answer wins when it gives one; otherwise any typing since the modal opened counts
+  let hasUnsavedInput = typedSinceOpened;
+  if (unsavedInputFromForm !== undefined) {
+    hasUnsavedInput = unsavedInputFromForm;
+  }
 
   // A newly opened modal starts with nothing typed.
   useEffect(() => {
     if (open) {
-      setHasUnsavedInput(false);
+      setTypedSinceOpened(false);
       setAskingToDiscard(false);
     }
   }, [open]);
+
+  // Once the form says its input is saved or cleared, a pending "discard?" question no longer applies
+  useEffect(() => {
+    if (unsavedInputFromForm === false) {
+      setAskingToDiscard(false);
+    }
+  }, [unsavedInputFromForm]);
 
   // Any typing or change of a field inside the modal counts as unsaved input.
   useEffect(() => {
     const box = boxRef.current;
     if (!open || !box) return;
-    const markAsChanged = () => setHasUnsavedInput(true);
+    const markAsChanged = () => setTypedSinceOpened(true);
     box.addEventListener('input', markAsChanged);
     box.addEventListener('change', markAsChanged);
     return () => {

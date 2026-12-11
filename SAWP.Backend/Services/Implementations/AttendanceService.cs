@@ -767,7 +767,7 @@ public class AttendanceService : IAttendanceService
     }
     #endregion
 
-    #region API-4: CorrectAttendanceAsync (Giáo vụ sửa điểm danh kèm lý do)
+    #region API-4: CorrectAttendanceAsync (Office Staff correct an attendance record with a reason)
     public async Task<ApiResponse<AttendanceSheetEntryDto>> CorrectAttendanceAsync(
         int recordId, 
         CorrectAttendanceDto dto, 
@@ -793,11 +793,25 @@ public class AttendanceService : IAttendanceService
 
         if (dto.Status == AttendanceStatus.ExcusedAbsence)
         {
-            if (rec.Date.Date < _clock.Today && rec.Status != AttendanceStatus.ExcusedAbsence)
+            // OVR-20 (UC-22 A3 and E2, BR-23): on a past day only an Unexcused absence with a contact note in effect
+            // may become an Excused absence; the correction reason cites that contact. Anything else that would turn a
+            // past record into an Excused absence (no note, only superseded notes, or a Present / Late record) is
+            // refused with MSG79. The Teacher's save of an unlocked sheet does not come here (OVR-57).
+            bool isPastDay = rec.Date.Date < _clock.Today;
+            bool becomesExcused = rec.Status != AttendanceStatus.ExcusedAbsence;
+            if (isPastDay && becomesExcused)
             {
-                return ApiResponse<AttendanceSheetEntryDto>.Fail(
-                    SystemMessages.MSG01,
-                    new List<string> { "Điều chỉnh điểm danh ngày quá khứ chỉ dùng để sửa lỗi nhập liệu, không cho phép chuyển sang Vắng có phép." });
+                bool wasUnexcused = rec.Status == AttendanceStatus.UnexcusedAbsence;
+                bool hasContactNoteInEffect = false;
+                if (wasUnexcused)
+                {
+                    hasContactNoteInEffect = await HasContactNoteInEffectAsync(rec.Id, ct);
+                }
+
+                if (!hasContactNoteInEffect)
+                {
+                    return ApiResponse<AttendanceSheetEntryDto>.Fail(SystemMessages.MSG79);
+                }
             }
 
             var leaves = await _unitOfWork.Attendance.GetActiveLeavesCoveringDateAsync(new[] { rec.StudentId }, rec.Date, rec.Session, ct);
@@ -963,12 +977,11 @@ public class AttendanceService : IAttendanceService
             return ApiResponse<AbsenceContactNoteDto>.Fail(SystemMessages.MSG10);
         }
 
-        // UC-23 E2: only a record of status Unexcused absence takes a contact note
+        // UC-23 E2: only a record of status Unexcused absence takes a contact note; any other record gets MSG09 with
+        // its SRS text, nothing is saved
         if (rec.Status != AttendanceStatus.UnexcusedAbsence)
         {
-            return ApiResponse<AbsenceContactNoteDto>.Fail(
-                SystemMessages.MSG09,
-                new List<string> { "Chỉ có thể thêm ghi chú liên hệ khi bản ghi điểm danh đang ở trạng thái Vắng không phép." });
+            return ApiResponse<AbsenceContactNoteDto>.Fail(SystemMessages.MSG09);
         }
 
         var errors = new List<string>();
@@ -1649,6 +1662,24 @@ public class AttendanceService : IAttendanceService
         if (staff == null) return false;
         var cls = await _unitOfWork.Repository<Class>().GetByIdAsync(classId, ct);
         return cls != null && cls.HomeroomTeacherId == staff.Id;
+    }
+
+    /// <summary>
+    /// OVR-20 (BR-23): true when the attendance record has at least one contact note that is not marked superseded
+    /// (OVR-10: a superseded note no longer counts as a contact with the family).
+    /// </summary>
+    private async Task<bool> HasContactNoteInEffectAsync(int recordId, CancellationToken ct)
+    {
+        var noteRepository = _unitOfWork.Repository<AbsenceContactNote>();
+        if (noteRepository == null)
+        {
+            return false;
+        }
+
+        bool hasNoteInEffect = await noteRepository.Query()
+            .AsNoTracking()
+            .AnyAsync(note => note.AttendanceRecordId == recordId && note.SupersededAt == null, ct);
+        return hasNoteInEffect;
     }
 
     private async Task<Dictionary<int, List<AbsenceContactNoteDto>>> LoadContactNotesAsync(

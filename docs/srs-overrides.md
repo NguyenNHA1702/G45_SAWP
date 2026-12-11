@@ -33,7 +33,7 @@ Rules for code changes:
 | [OVR-17](#ovr-17) | Person names: each word starts with a capital letter; the fix is offered, never applied silently | 08/12/2026 | Built |
 | [OVR-18](#ovr-18) | A student is created without a class; placement only by the class tools | 08/12/2026 | Built |
 | [OVR-19](#ovr-19) | The System Administrator runs the system, not school operations | 08/12/2026 | Built |
-| [OVR-20](#ovr-20) | A past unexcused absence may become excused when a contact note exists | 08/12/2026 | Not built |
+| [OVR-20](#ovr-20) | A past unexcused absence may become excused when a contact note exists | 08/12/2026 | Built |
 | [OVR-21](#ovr-21) | No System Administrator review of an email change | 08/12/2026 | Built |
 | [OVR-22](#ovr-22) | The staff Excel import is part of Manage User Accounts | 08/12/2026 | Built |
 | [OVR-23](#ovr-23) | A student's age is a warning, never a refusal | 08/12/2026 | Not built |
@@ -431,8 +431,16 @@ buổi vắng đó có ghi chú liên hệ gia đình còn hiệu lực."). The 
 - Why: a family that told the school about an absence (by phone, before or on the day) otherwise stayed "unexcused"
   for good, because the Teacher had forgotten to record it and a past day could not be excused.
 - Changes UC-22 (E2, new A3), BR-23, MSG79.
-- Code: not built. `AttendanceService.CorrectAttendanceAsync` refuses every past-day change to Excused absence; allow it
-  when a contact note in effect exists, and add unit tests and a browser check.
+- Code: built (11/12/2026).
+  - `AttendanceService.CorrectAttendanceAsync` lets Office Staff change a past day's Unexcused absence to Excused
+    absence when the record has a contact note that is not superseded (`HasContactNoteInEffectAsync`). Any other past
+    change to Excused absence (no note, only superseded notes, a Present or Late record) is refused with MSG79 in the
+    new text. The reason (5 to 500 characters) and the remark of an excused absence without an approved leave are
+    checked as before; the audit entry is the usual `ATTENDANCE_CORRECT`; a past day's lunch is not touched (BR-74).
+  - The Teacher's save of an unlocked sheet does not go through this check (OVR-57).
+  - The contact note dialog stays open after a save; it now tells the modal whether anything typed is still unsaved,
+    so Esc closes it after a save without the "discard changes?" question (`GeometricModal` prop `hasUnsavedInput`).
+  - Unit tests `OVR20_*` in `AttendanceServiceTests`.
 
 ## OVR-21
 
