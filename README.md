@@ -155,6 +155,46 @@ If no Admin exists and `Seed:Admin` is not set, the log warns `No admin account 
 
 Full procedure, security checklist and lockout recovery: [docs/FIRST_ADMIN_SETUP.md](docs/FIRST_ADMIN_SETUP.md).
 
+### If the start stops at OneRolePerAccount
+
+An account has exactly one role (OVR-50 in [docs/srs-overrides.md](docs/srs-overrides.md)). The migration
+`OneRolePerAccount` makes the database enforce it. On a database where an account still has several roles (given with
+the old role editor), the API does not start and the log shows:
+
+```text
+OneRolePerAccount: an account may have one role only, but these accounts have several: teacher@example.com (OfficeStaff, Teacher). ...
+```
+
+The migration never picks a role and never deletes a database. Fix it yourself in one of two ways, then start the API
+again; the migration runs and creates the index.
+
+**1. Keep your data.** For each account listed, delete the roles it should not keep. The API, and so the role editor,
+cannot start until the migration has run, so use SQL (SSMS, Azure Data Studio or `sqlcmd`) on the SAWP database:
+
+```sql
+-- See every account with several roles
+SELECT u.Email, r.Name AS Role
+FROM UserRoles ur
+JOIN Users u ON u.Id = ur.UserId
+JOIN Roles r ON r.Id = ur.RoleId
+WHERE ur.UserId IN (SELECT UserId FROM UserRoles GROUP BY UserId HAVING COUNT(*) > 1)
+ORDER BY u.Email, r.Name;
+
+-- Remove one role from one account (repeat until each account has one role)
+DELETE FROM UserRoles
+WHERE UserId = (SELECT Id FROM Users WHERE Email = 'teacher@example.com')
+  AND RoleId = (SELECT Id FROM Roles WHERE Name = 'OfficeStaff');
+```
+
+**2. A development database you can lose** (only demo data, or test data you can enter again): drop it and start the
+API, which migrates the new database and seeds the demo data again. Any of:
+
+- `docs/demo/reset-db.sh` (Linux, macOS, Git Bash; it stops the API on port 5299 first);
+- `dotnet ef database drop --project Infrastructure --startup-project API` (in `SAWP.Backend`);
+- in SSMS: right-click the database, Delete, tick "Close existing connections".
+
+Never drop a database that holds real school data: use way 1 there.
+
 ### Demo Seed Data (`DbInitializerDemo.cs`)
 
 In `Development` (or when `Seed:DemoData` is `true`), `DbInitializer.SeedFullDemoAsync` invokes `DbInitializerDemo.SeedExtendedDemoDataAsync` (`SAWP.Backend/Infrastructure/Data/DbInitializerDemo.cs`) to populate a deterministic (`new Random(45)`), relative-date **8-week operational dataset** anchored to `DateTime.Today`:

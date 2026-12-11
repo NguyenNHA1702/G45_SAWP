@@ -17,6 +17,11 @@ export interface IAdminApi {
   getStaff(query: AdminUserQuery): Promise<ApiResponse<PaginatedResult<AdminUserDto>>>;
   getRoles(): Promise<ApiResponse<RoleOptionDto[]>>;
   createUser(payload: CreateUserPayload): Promise<ApiResponse<AdminUserDto>>;
+  /** Add or correct the staff code, position and department of a staff account. */
+  updateStaffProfile(
+    userId: number,
+    fields: { staffCode?: string; position?: string; department?: string },
+  ): Promise<ApiResponse<AdminUserDto>>;
   updateUserRoles(userId: number, roles: string[]): Promise<ApiResponse<AdminUserDto>>;
   updateUserStatus(userId: number, isActive: boolean): Promise<ApiResponse<boolean>>;
   deleteUser(userId: number): Promise<ApiResponse<boolean>>;

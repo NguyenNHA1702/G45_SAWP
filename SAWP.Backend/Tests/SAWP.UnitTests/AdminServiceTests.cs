@@ -553,7 +553,7 @@ public class AdminServiceTests : TestBase
         var admin = Account(1, "Admin", AccountStatus.Active, hash: "hash");
         _users.Add(admin);
 
-        var result = await _service.UpdateUserRolesAsync(1, 1, new UpdateUserRolesRequestDto { Roles = new List<string> { "Admin", "Teacher" } });
+        var result = await _service.UpdateUserRolesAsync(1, 1, new UpdateUserRolesRequestDto { Roles = new List<string> { "Teacher" } });
 
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG10.Code);
@@ -766,6 +766,47 @@ public class AdminServiceTests : TestBase
 
         result.Code.Should().Be(SystemMessages.MSG01.Code);
         otherAdministrator.UserRoles.Should().ContainSingle(ur => ur.Role.Name == "Admin");
+    }
+
+    // ---- OVR-50 (BR-73): an account has exactly one role ----
+
+    [Fact]
+    public async Task OVR50_CreateUser_WithTwoRoles_RefusedWithoutAnAccount()
+    {
+        var request = NewTeacher();
+        request.Roles = new List<string> { "Teacher", "OfficeStaff" };
+
+        var result = await _service.CreateUserAsync(1, request);
+
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().Contain("Vui lòng chọn đúng một vai trò.");
+        _users.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task OVR50_ChangeRole_WithTwoRoles_RefusedAndTheRoleStays()
+    {
+        var account = Account(70, "Teacher", AccountStatus.PendingActivation, hash: "");
+        _users.Add(account);
+
+        var result = await _service.UpdateUserRolesAsync(1, 70, new UpdateUserRolesRequestDto { Roles = new List<string> { "Teacher", "OfficeStaff" } });
+
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().Contain("Vui lòng chọn đúng một vai trò.");
+        account.UserRoles.Should().ContainSingle(ur => ur.Role.Name == "Teacher");
+    }
+
+    [Fact]
+    public async Task OVR50_ChangeRole_WithOneRole_ReplacesTheRole()
+    {
+        var account = Account(71, "Teacher", AccountStatus.PendingActivation, hash: "");
+        _users.Add(account);
+        SetupRepository(new List<UserRole>(account.UserRoles));
+
+        var result = await _service.UpdateUserRolesAsync(1, 71, new UpdateUserRolesRequestDto { Roles = new List<string> { "OfficeStaff" } });
+
+        result.Success.Should().BeTrue();
+        account.UserRoles.Should().ContainSingle(ur => ur.Role.Name == "OfficeStaff");
     }
 
     // ---- OVR-51: a school notice reaches the five school roles, never the System Administrator or the sender ----

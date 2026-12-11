@@ -63,7 +63,7 @@ Rules for code changes:
 | [OVR-47](#ovr-47) | The role is called "Parent"; "guardian record" is the contact record | 10/12/2026 | Documents only |
 | [OVR-48](#ovr-48) | Student profile: one shared detail view for every role | 10/12/2026 | Built |
 | [OVR-49](#ovr-49) | The requirements decide which actions are audit logged; a missing entry is a code gap | 10/12/2026 | Partly built |
-| [OVR-50](#ovr-50) | One role per account; the role changes only before the account is first activated | 10/12/2026 | Partly built |
+| [OVR-50](#ovr-50) | One role per account; the role changes only before the account is first activated | 10/12/2026 | Built |
 | [OVR-51](#ovr-51) | A whole-school notice goes to the five school roles, never to the sender | 10/12/2026 | Built |
 | [OVR-52](#ovr-52) | Student update import: three warnings | 10/12/2026 | Not built |
 | [OVR-53](#ovr-53) | Class import: Vietnamese sheet names, values checked as typed, age warnings | 10/12/2026 | Not built |
@@ -962,12 +962,17 @@ code defect** (decided 10/12/2026).
   - A person who needs two roles has two accounts (BR-47, BR-68).
 - Why: every past record stays with the account and role that created it. The rule needs no long per-role list of
   "associated data", and it is what the app already checks.
-- Code: partly built.
-  - Make the role editor in `UsersManagementPage.tsx` a single choice. Today it shows checkboxes (`selectedRoles`,
-    `toggleRoleInList`).
-  - Make `UpdateUserRolesAsync` accept exactly one role.
-  - List existing accounts that have several roles, and agree with the school which role each keeps.
-  - Keep `HasAssociatedOperationalDataAsync` as it is. The create form and the staff import already use one role.
+- Code: built (11/12/2026).
+  - The role editor in `UsersManagementPage.tsx` offers the roles as radio buttons, one choice.
+  - `UpdateUserRolesAsync` accepts exactly one role ("Vui lòng chọn đúng một vai trò.", MSG01), as the create form
+    already did; the separate "Parent with another role" check went, since one role covers it.
+  - The database refuses a second role: a unique index on `UserRoles.UserId` (migration `OneRolePerAccount`). The
+    table and its composite key stay, so every read of `User.UserRoles` is unchanged.
+  - The migration never picks a role and never drops a database. While an account has several roles it stops the
+    start with the list "email (roles)" and the two ways out, which the README explains ("If the start stops at
+    OneRolePerAccount"): delete the extra rows from UserRoles with SQL, as the school decides, or drop a development
+    database and let the next start seed it again.
+  - `HasAssociatedOperationalDataAsync` stays as it is. The staff import and the seed give one role per account.
 
 ## OVR-51
 

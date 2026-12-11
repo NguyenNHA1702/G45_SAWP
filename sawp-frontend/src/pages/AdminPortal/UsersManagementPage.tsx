@@ -329,14 +329,6 @@ export default function UsersManagementPage() {
     }
   };
 
-  const toggleRoleInList = (list: string[], roleName: string, setter: (v: string[]) => void) => {
-    if (list.includes(roleName)) {
-      setter(list.filter((r) => r !== roleName));
-    } else {
-      setter([...list, roleName]);
-    }
-  };
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* Header */}
@@ -767,10 +759,12 @@ export default function UsersManagementPage() {
                   .filter((r) => r.name !== UserRole.Parent && r.name !== UserRole.Admin)
                   .map((r) => (
                     <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                      {/* BR-73: an account has one role, so the editor offers one choice */}
                       <input
-                        type="checkbox"
+                        type="radio"
+                        name="account-role"
                         checked={selectedRoles.includes(r.name)}
-                        onChange={() => toggleRoleInList(selectedRoles, r.name, setSelectedRoles)}
+                        onChange={() => setSelectedRoles([r.name])}
                       />
                       <strong>{r.name}</strong>
                       {r.description && <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>— {r.description}</span>}

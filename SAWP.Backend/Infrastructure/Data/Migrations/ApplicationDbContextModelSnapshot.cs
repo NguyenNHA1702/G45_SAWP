@@ -1537,6 +1537,9 @@ namespace Infrastructure.Data.Migrations
 
                     b.HasIndex("RoleId");
 
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
                     b.ToTable("UserRoles");
                 });
 
