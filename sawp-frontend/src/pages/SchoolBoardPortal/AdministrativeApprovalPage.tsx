@@ -347,8 +347,10 @@ export default function AdministrativeApprovalPage() {
                   fontSize: 'var(--type-helper)',
                   padding: '2px 7px',
                   borderRadius: 10,
-                  backgroundColor: isActive ? 'rgba(255,255,255,0.3)' : 'var(--color-muted, #E2E8F0)',
-                  color: isActive ? 'var(--text-inverse)' : 'var(--text-primary)',
+                  // On the active (accent) tab the count is accent text on a white chip (5.7:1); white text on a 30 % white
+                  // chip gave only 3.28:1 (WCAG 1.4.3 needs 4.5:1)
+                  backgroundColor: isActive ? 'var(--color-accent-fg)' : 'var(--color-muted, #E2E8F0)',
+                  color: isActive ? 'var(--color-accent)' : 'var(--text-primary)',
                   fontWeight: 800,
                 }}
               >

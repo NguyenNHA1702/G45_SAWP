@@ -58,3 +58,4 @@ says `yes`); otherwise ask the user for the time.
 | Date | Note | Change |
 | --- | --- | --- |
 | 11/12/2026 | [2026-12-11_14-20_past-absence-excused.md](2026-12-11_14-20_past-absence-excused.md) | Office Staff excuse a past absence the family reported (OVR-20); the contact note dialog closes on Esc after a save; MSG09 text of the contact note (UC-23 E2) |
+| 11/12/2026 | [2026-12-11_15-24_comment-moderation-and-ui.md](2026-12-11_15-24_comment-moderation-and-ui.md) | The homeroom Teacher removes any comment of the class feed (OVR-42); MSG198 after the lunch export; two count badges with enough contrast |

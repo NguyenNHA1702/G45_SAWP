@@ -346,7 +346,8 @@ export default function MealHeadcountPage() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast.success('Đã xuất file CSV danh sách học sinh!');
+    // UC-31 A1: the operation list export confirms with the SRS text MSG198
+    toast.success(SYSTEM_MESSAGES.MSG198.content);
   };
 
   const handleConfirmRestoreMeal = async () => {

@@ -846,7 +846,9 @@ export default function TeacherContactBookPage() {
                           padding: 4,
                           flexShrink: 0,
                         }}
-                        title="Xóa bình luận của bạn"
+                        // OVR-42: the homeroom Teacher may also remove a Parent's comment, so the label is not "your comment"
+                        title="Xóa bình luận"
+                        aria-label="Xóa bình luận"
                       >
                         <Trash2 size={14} />
                       </button>

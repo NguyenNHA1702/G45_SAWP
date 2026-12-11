@@ -131,42 +131,51 @@ public class EContactBookServiceTests
     }
 
     [Fact]
-    public async Task TC_CTB_14_DeleteComment_ShouldAllowOnlyAuthor_AndLogAuditAction()
+    public async Task TC_CTB_14_OVR42_DeleteComment_AllowsAuthorAndHomeroomTeacher_AndLogsAuditAction()
     {
-        // Arrange
+        // Arrange: a homeroom Teacher, two Parents and a Teacher of another class
         var teacherUserId = 10;
         var parentUserId = 20;
+        var otherParentUserId = 21;
+        var otherTeacherUserId = 30;
         var staff = new StaffProfile { Id = 1, UserId = teacherUserId, StaffCode = "GV001" };
+        var otherStaff = new StaffProfile { Id = 2, UserId = otherTeacherUserId, StaffCode = "GV002" };
         var homeroomClass = new Class { Id = 1, ClassName = "1A", HomeroomTeacherId = staff.Id };
         var post = new ClassPost { Id = 1, ClassId = 1, AuthorUserId = teacherUserId, Title = "Bài viết", Content = "Chi tiết", AllowComments = true };
         var parentComment = new PostComment { Id = 100, PostId = 1, UserId = parentUserId, Content = "Bình luận phụ huynh" };
         var teacherComment = new PostComment { Id = 101, PostId = 1, UserId = teacherUserId, Content = "Phản hồi của giáo viên" };
+        var secondParentComment = new PostComment { Id = 102, PostId = 1, UserId = parentUserId, Content = "Bình luận thứ hai" };
 
         _context.Users.AddRange(
             new User { Id = teacherUserId, Email = "gv01@s.vn", FullName = "GV 1" },
-            new User { Id = parentUserId, Email = "ph01@s.vn", FullName = "PH 1" });
-        _context.StaffProfiles.Add(staff);
+            new User { Id = parentUserId, Email = "ph01@s.vn", FullName = "PH 1" },
+            new User { Id = otherParentUserId, Email = "ph02@s.vn", FullName = "PH 2" },
+            new User { Id = otherTeacherUserId, Email = "gv02@s.vn", FullName = "GV 2" });
+        _context.StaffProfiles.AddRange(staff, otherStaff);
         _context.Classes.Add(homeroomClass);
         _context.ClassPosts.Add(post);
-        _context.PostComments.AddRange(parentComment, teacherComment);
+        _context.PostComments.AddRange(parentComment, teacherComment, secondParentComment);
         await _context.SaveChangesAsync();
 
-        // Teacher view: CanDelete is false on parent comment, true on own comment
+        // The homeroom Teacher sees the delete action on every comment, the Parent's included
         var postsAsTeacher = await _service.GetClassPostsAsync(teacherUserId, 1);
         postsAsTeacher.Success.Should().BeTrue();
-        postsAsTeacher.Data![0].Comments.Single(c => c.Id == 100).CanDelete.Should().BeFalse();
+        postsAsTeacher.Data![0].Comments.Single(c => c.Id == 100).CanDelete.Should().BeTrue();
         postsAsTeacher.Data![0].Comments.Single(c => c.Id == 101).CanDelete.Should().BeTrue();
 
-        // Teacher cannot delete parent's comment
-        var teacherAttempt = await _service.DeleteCommentAsync(teacherUserId, 100);
-        teacherAttempt.Success.Should().BeFalse();
-        teacherAttempt.Code.Should().Be(SystemMessages.MSG10.Code);
+        // Another Parent and a Teacher of another class may not delete the Parent's comment
+        var otherParentAttempt = await _service.DeleteCommentAsync(otherParentUserId, 100);
+        otherParentAttempt.Success.Should().BeFalse();
+        otherParentAttempt.Code.Should().Be(SystemMessages.MSG10.Code);
+        var otherTeacherAttempt = await _service.DeleteCommentAsync(otherTeacherUserId, 100);
+        otherTeacherAttempt.Success.Should().BeFalse();
+        otherTeacherAttempt.Code.Should().Be(SystemMessages.MSG10.Code);
 
-        // Author (Parent) can delete their own comment and audit log is written
-        var result = await _service.DeleteCommentAsync(parentUserId, 100);
-        result.Success.Should().BeTrue();
+        // The homeroom Teacher removes the Parent's comment, and the removal is audit logged
+        var moderation = await _service.DeleteCommentAsync(teacherUserId, 100);
+        moderation.Success.Should().BeTrue();
         _auditServiceMock.Verify(a => a.LogActionAsync(
-            parentUserId,
+            teacherUserId,
             AuditActions.PostCommentDelete,
             nameof(PostComment),
             "100",
@@ -175,6 +184,10 @@ public class EContactBookServiceTests
             null,
             It.IsAny<CancellationToken>()
         ), Times.Once);
+
+        // The author (Parent) still deletes their own comment
+        var ownDeletion = await _service.DeleteCommentAsync(parentUserId, 102);
+        ownDeletion.Success.Should().BeTrue();
     }
 
     [Fact]
