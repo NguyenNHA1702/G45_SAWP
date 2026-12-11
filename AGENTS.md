@@ -8,6 +8,28 @@ named there first.
 **Code:** read [docs/srs-overrides.md](docs/srs-overrides.md) before changing sign-in, accounts, guardians,
 attendance or imports, and [docs/import-spec.md](docs/import-spec.md) before changing an import.
 
+**Change notes:** every change to the app (a feature, a fix, a decision that gets built) adds a dated note to
+[docs/change_notes/](docs/change_notes/README.md) in the same change: `yyyy-MM-dd_HH-mm_<short-topic>.md` (UTC), plus a
+row in that folder's README. Write it for a reader who was not there: the problem, with an example; the decision or
+requirement behind it (OVR-xx, use case, rule, message); what changed and why that way (files, behaviour, message
+texts); how it was tested; and what was found but left open. The app is built largely with AI agents, so this context
+is lost unless it is written down. A note records the day it was written and can go out of date: the code and the other
+documents in `docs/` win, and later work gets a new note instead of a rewritten old one.
+The time in the file name is **UTC** and must be right. A computer's clock can be far off (time sync turned off, a
+hardware clock set to local time), so compare it with the internet every time before naming the file:
+
+1. Read the internet time: the `Date:` header of a large site, e.g. `curl -sI https://www.google.com` (always UTC). If
+   in doubt, check a second site (https://www.cloudflare.com).
+2. Compare it with the computer's clock, `date -u`.
+3. **Within a minute:** take the name from the computer's clock, `date -u +%Y-%m-%d_%H-%M`.
+4. **More than a minute apart:** the computer's clock has drifted. Use the internet time for the name, and tell the
+   user how far off the clock is (they can turn time sync on: `sudo timedatectl set-ntp true`, Windows
+   `w32tm /resync`).
+5. **No internet:** use the computer's clock only when `timedatectl show -p NTPSynchronized --value` says `yes`;
+   otherwise ask the user for the time. Never take the name from local time.
+
+[docs/change_notes/README.md](docs/change_notes/README.md) has the commands (bash and PowerShell).
+
 **No requirement or message ids in user-facing text:** never put a use case, rule, decision or message id (`UC-53`,
 `BR-80`, `OVR-24`, `MSG65`, …) in text the user sees: UI labels, toasts, dialogs, API error messages, import result
 texts and generated files. Code comments, test names and docs may cite them. When you change code whose user-facing

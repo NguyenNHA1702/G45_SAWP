@@ -300,8 +300,8 @@ public static class SystemMessages
     /// <summary>[Inline / Toast (Error)] Correction reason required: Lý do điều chỉnh bắt buộc từ 5 đến 500 ký tự.</summary>
     public static readonly SystemMessage MSG78 = new("MSG78", "Inline / Toast (Error)", "Correction reason required", "Lý do điều chỉnh bắt buộc từ 5 đến 500 ký tự.");
 
-    /// <summary>[Toast (Error)] Past-day correction to excused absence not allowed: Điều chỉnh điểm danh ngày quá khứ chỉ dùng để sửa lỗi nhập liệu, không cho phép chuyển sang Vắng có phép.</summary>
-    public static readonly SystemMessage MSG79 = new("MSG79", "Toast (Error)", "Past-day correction to excused absence not allowed", "Điều chỉnh điểm danh ngày quá khứ chỉ dùng để sửa lỗi nhập liệu, không cho phép chuyển sang Vắng có phép.");
+    /// <summary>[Toast (Error)] Past-day correction to excused absence without a contact note (OVR-20): Chỉ được chuyển buổi vắng của ngày đã qua sang Vắng có phép khi buổi vắng đó có ghi chú liên hệ gia đình còn hiệu lực.</summary>
+    public static readonly SystemMessage MSG79 = new("MSG79", "Toast (Error)", "Past-day correction to excused absence without a contact note", "Chỉ được chuyển buổi vắng của ngày đã qua sang Vắng có phép khi buổi vắng đó có ghi chú liên hệ gia đình còn hiệu lực.");
 
     /// <summary>[Toast (Error)] Correction: unexcused absence conflicts with approved leave: Học sinh đã có đơn xin nghỉ được duyệt, không thể đánh dấu Vắng không phép.</summary>
     public static readonly SystemMessage MSG80 = new("MSG80", "Toast (Error)", "Correction: unexcused absence conflicts with approved leave", "Học sinh đã có đơn xin nghỉ được duyệt, không thể đánh dấu Vắng không phép.");

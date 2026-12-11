@@ -1036,11 +1036,141 @@ public class AttendanceServiceTests : TestBase
             CorrectionReason = "Giáo viên chấm nhầm dòng học sinh"
         }, 10);
 
-        // Assert
+        // Assert: no contact note, so the past absence stays unexcused (OVR-20: MSG79)
         blockedExcused.Success.Should().BeFalse();
-        blockedExcused.Code.Should().Be(SystemMessages.MSG01.Code);
+        blockedExcused.Code.Should().Be(SystemMessages.MSG79.Code);
+        blockedExcused.Message.Should().Be(SystemMessages.MSG79.Content);
         allowedPresent.Success.Should().BeTrue();
         pastRec.Status.Should().Be(AttendanceStatus.Present);
+    }
+
+    // ==================== OVR-20: a past unexcused absence with a contact note may become excused (UC-22 A3, E2; BR-23) ====================
+
+    private static readonly DateTime Ovr20Today = new(2026, 11, 24);
+    private static readonly DateTime Ovr20PastDay = new(2026, 11, 23);
+    private const int Ovr20RecordId = 600;
+    private const int Ovr20OfficeStaffUserId = 40;
+
+    private AttendanceRecord Ovr20PastRecord(AttendanceStatus status) => new()
+    {
+        Id = Ovr20RecordId,
+        StudentId = 1,
+        ClassId = 1,
+        Date = Ovr20PastDay,
+        Session = AttendanceSession.Morning,
+        Status = status,
+        Student = new Student { Id = 1, StudentCode = "HS001", FullName = "Nguyễn Văn A" },
+        Class = new Class { Id = 1, ClassName = "1A" }
+    };
+
+    private static AbsenceContactNote Ovr20Note(bool superseded)
+    {
+        var note = new AbsenceContactNote
+        {
+            Id = 70,
+            AttendanceRecordId = Ovr20RecordId,
+            ContactedAt = Ovr20PastDay.AddHours(1),
+            Channel = ContactChannel.Phone,
+            Outcome = ContactOutcome.Reached,
+            Note = "Mẹ báo em bị sốt, nghỉ ở nhà.",
+            CreatedByUserId = 30
+        };
+        if (superseded)
+        {
+            note.SupersededAt = Ovr20Today;
+            note.SupersededByUserId = 30;
+            note.SupersedeReason = "Ghi nhầm học sinh";
+        }
+        return note;
+    }
+
+    /// <summary>Clock on 24/11/2026, the record of 23/11 with its notes, no leave, an active lunch registration that day.</summary>
+    private LunchRegistration SetupOvr20Correction(AttendanceRecord record, List<AbsenceContactNote> notes)
+    {
+        _clockMock.Setup(c => c.Today).Returns(Ovr20Today);
+        _clockMock.Setup(c => c.Now).Returns(Ovr20Today.AddHours(9));
+        AttendanceRepoMock.Setup(a => a.GetByIdWithStudentClassAsync(Ovr20RecordId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(record);
+        AttendanceRepoMock.Setup(a => a.GetActiveLeavesCoveringDateAsync(It.IsAny<IEnumerable<int>>(), Ovr20PastDay, AttendanceSession.Morning, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, LeaveIndicatorDto>());
+        var lunch = new LunchRegistration { Id = 80, StudentId = 1, Date = Ovr20PastDay, IsActive = true };
+        LunchRepoMock.Setup(l => l.GetRegistrationsForStudentsAsync(It.IsAny<IEnumerable<int>>(), Ovr20PastDay, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, LunchRegistration> { [1] = lunch });
+        SetupRepository(new List<LunchServiceDay>());
+        SetupRepository(notes);
+        return lunch;
+    }
+
+    private static CorrectAttendanceDto Ovr20ExcuseDto(string? remarks) => new()
+    {
+        Status = AttendanceStatus.ExcusedAbsence,
+        Remarks = remarks,
+        CorrectionReason = "Theo ghi chú liên hệ: mẹ đã báo em bị sốt trong ngày"
+    };
+
+    [Fact]
+    public async Task OVR20_01_CorrectAttendance_PastUnexcusedWithContactNoteInEffect_BecomesExcused()
+    {
+        var record = Ovr20PastRecord(AttendanceStatus.UnexcusedAbsence);
+        var lunch = SetupOvr20Correction(record, new List<AbsenceContactNote> { Ovr20Note(superseded: false) });
+
+        var result = await _service.CorrectAttendanceAsync(Ovr20RecordId, Ovr20ExcuseDto("Gia đình báo qua điện thoại"), Ovr20OfficeStaffUserId);
+
+        result.Success.Should().BeTrue();
+        record.Status.Should().Be(AttendanceStatus.ExcusedAbsence);
+        record.CorrectionReason.Should().Be("Theo ghi chú liên hệ: mẹ đã báo em bị sốt trong ngày");
+        record.UpdatedByUserId.Should().Be(Ovr20OfficeStaffUserId);
+        // BR-74: a past day's lunch is never changed by a correction
+        lunch.IsActive.Should().BeTrue();
+        AuditServiceMock.Verify(a => a.LogActionAsync(Ovr20OfficeStaffUserId, AuditActions.AttendanceCorrect, nameof(AttendanceRecord), Ovr20RecordId.ToString(),
+            It.IsAny<object?>(), It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task OVR20_02_CorrectAttendance_PastUnexcusedWithOnlyASupersededNote_RefusedWithMSG79()
+    {
+        var record = Ovr20PastRecord(AttendanceStatus.UnexcusedAbsence);
+        SetupOvr20Correction(record, new List<AbsenceContactNote> { Ovr20Note(superseded: true) });
+
+        var result = await _service.CorrectAttendanceAsync(Ovr20RecordId, Ovr20ExcuseDto("Gia đình báo qua điện thoại"), Ovr20OfficeStaffUserId);
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG79.Code);
+        result.Message.Should().Be(SystemMessages.MSG79.Content);
+        record.Status.Should().Be(AttendanceStatus.UnexcusedAbsence);
+        AuditServiceMock.Verify(a => a.LogActionAsync(It.IsAny<int?>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(),
+            It.IsAny<object?>(), It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(AttendanceStatus.Present)]
+    [InlineData(AttendanceStatus.Late)]
+    public async Task OVR20_03_CorrectAttendance_PastPresentOrLateToExcused_RefusedWithMSG79EvenWithANote(AttendanceStatus pastStatus)
+    {
+        // Only an unexcused absence can be excused afterwards; a note left from an earlier status does not count
+        var record = Ovr20PastRecord(pastStatus);
+        SetupOvr20Correction(record, new List<AbsenceContactNote> { Ovr20Note(superseded: false) });
+
+        var result = await _service.CorrectAttendanceAsync(Ovr20RecordId, Ovr20ExcuseDto("Gia đình báo qua điện thoại"), Ovr20OfficeStaffUserId);
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG79.Code);
+        record.Status.Should().Be(pastStatus);
+    }
+
+    [Fact]
+    public async Task OVR20_04_CorrectAttendance_PastUnexcusedWithNoteButNoRemark_StillNeedsTheRemark()
+    {
+        // BR-23: an excused absence without an approved leave request needs a remark of at least 5 characters
+        var record = Ovr20PastRecord(AttendanceStatus.UnexcusedAbsence);
+        SetupOvr20Correction(record, new List<AbsenceContactNote> { Ovr20Note(superseded: false) });
+
+        var result = await _service.CorrectAttendanceAsync(Ovr20RecordId, Ovr20ExcuseDto(remarks: null), Ovr20OfficeStaffUserId);
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().ContainSingle().Which.Should().Contain("tối thiểu 5 ký tự");
+        record.Status.Should().Be(AttendanceStatus.UnexcusedAbsence);
     }
 
     // ==================== 58. Contact notes (OVR-10, UC-23 A1 / A2, BR-62) [SSAWP-155] ====================
@@ -1139,6 +1269,9 @@ public class AttendanceServiceTests : TestBase
 
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG09.Code);
+        // UC-23 E2 shows the SRS text of MSG09, not a text of its own
+        result.Message.Should().Be(SystemMessages.MSG09.Content);
+        result.Errors.Should().BeNullOrEmpty();
         notes.Should().BeEmpty();
     }
 
@@ -2589,7 +2722,7 @@ public class AttendanceServiceTests : TestBase
     }
 
     [Fact]
-    public async Task N04_AddContactNote_NonUnexcusedRecord_ReturnsClearDomainMessage()
+    public async Task N04_AddContactNote_NonUnexcusedRecord_ReturnsTheMSG09Text()
     {
         var rec = UnexcusedRecord();
         rec.Status = AttendanceStatus.Present;
@@ -2598,9 +2731,11 @@ public class AttendanceServiceTests : TestBase
 
         var result = await _service.AddContactNoteAsync(10, ValidNote(), 30, new[] { UserRoles.Teacher });
 
+        // UC-23 E2: the SRS text of MSG09, not a text of the app's own (it used to say the record must be "Vắng không phép")
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG09.Code);
-        result.Errors.Should().ContainSingle(e => e.Contains("Vắng không phép"));
+        result.Message.Should().Be(SystemMessages.MSG09.Content);
+        result.Errors.Should().BeNullOrEmpty();
     }
 
     [Fact]

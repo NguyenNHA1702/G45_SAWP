@@ -51,6 +51,8 @@ export function ContactNotesModal({ open, recordId, studentName, absenceLabel, c
   const [notes, setNotes] = useState<AbsenceContactNote[]>([]);
   const [loading, setLoading] = useState(false);
   const [contactedAt, setContactedAt] = useState(nowLocalInput);
+  // The time the form was filled in with; a different contactedAt means the user changed it
+  const [contactedAtDefault, setContactedAtDefault] = useState(nowLocalInput);
   const [channel, setChannel] = useState<ContactChannel | ''>('');
   const [outcome, setOutcome] = useState<ContactOutcome | ''>('');
   const [noteText, setNoteText] = useState('');
@@ -73,7 +75,9 @@ export function ContactNotesModal({ open, recordId, studentName, absenceLabel, c
 
   useEffect(() => {
     if (!open || recordId === null) return;
-    setContactedAt(nowLocalInput());
+    const now = nowLocalInput();
+    setContactedAt(now);
+    setContactedAtDefault(now);
     setChannel('');
     setOutcome('');
     setNoteText('');
@@ -106,7 +110,9 @@ export function ContactNotesModal({ open, recordId, studentName, absenceLabel, c
       setChannel('');
       setOutcome('');
       setNoteText('');
-      setContactedAt(nowLocalInput());
+      const now = nowLocalInput();
+      setContactedAt(now);
+      setContactedAtDefault(now);
       await load(recordId);
       onChanged();
     } catch (e) {
@@ -138,9 +144,16 @@ export function ContactNotesModal({ open, recordId, studentName, absenceLabel, c
     }
   };
 
+  // The dialog stays open after a save (the saved note joins the list and the form is emptied for the next one), so it
+  // tells the modal itself whether anything typed is still unsaved: Esc then closes without asking after a save.
+  const newNoteHasInput = contactedAt !== contactedAtDefault || channel !== '' || outcome !== '' || noteText !== '';
+  const supersedeHasInput = supersedingId !== null && supersedeReason !== '';
+  const hasUnsavedInput = newNoteHasInput || supersedeHasInput;
+
   return (
     <GeometricModal
       open={open}
+      hasUnsavedInput={hasUnsavedInput}
       onClose={() => !saving && !superseding && onClose()}
       title="Ghi chú liên hệ gia đình"
       subtitle={`${studentName} · Vắng không phép · ${absenceLabel}`}
