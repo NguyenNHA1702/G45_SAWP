@@ -98,7 +98,8 @@ dotnet ef database update --project Infrastructure --startup-project API
 # Run Web API
 dotnet run --project API
 ```
-- Swagger UI will be available at: `https://localhost:7001/swagger` (or configured HTTP port).
+- Swagger UI will be available at: `http://localhost:5299/swagger` (or the configured port). It is published only in
+  Development, or where `Swagger:Enabled` is `true` (e.g. a demo server), so a production server does not show its API list.
 
 ### Email (MailHog)
 
@@ -138,8 +139,12 @@ On every start the API applies pending migrations and seeds the roles. What else
 |---|---|---|
 | `Jwt:Key` (signs login tokens) | Taken from `appsettings.Development.json` | **Required**, at least 32 bytes, e.g. `Jwt__Key=$(openssl rand -base64 48)`. The app stops if it is missing. |
 | `AccountLinks:FrontendOrigins` (addresses of the web client that emailed links may use; the first is the default) | `["http://localhost:5173"]` | **Required**, e.g. `AccountLinks__FrontendOrigins__0=https://sawp.example.edu.vn`, `AccountLinks__FrontendOrigins__1=https://sawp.truong.vn`. The app stops if the list is empty or an entry is not `http(s)://host[:port]`. Set `AllowedHosts` to the same host names (e.g. `AllowedHosts=sawp.example.edu.vn;sawp.truong.vn`) so other `Host` headers are rejected. |
-| `Seed:DemoData` | Always seeded (demo accounts use `Password@123`) | `false` by default. Set `true` only on a demo server, never in production. |
+| `Seed:DemoData` | Always seeded (demo accounts use `Password@123`) | `false` by default. Set `true` only on a demo server, never in production. A Release build has no demo data (see "Demo data and Release builds"). |
 | `Seed:Admin:Email`, `Seed:Admin:Password` | Not needed (the demo `admin@sawp.edu.vn` exists) | Creates the first Admin account while none exists. The password must meet the password policy. |
+| `SignInLimit:MaxFailures`, `WindowMinutes`, `LockMinutes` | 5, 15, 15 | Same. After `MaxFailures` failed sign-ins for one email address within `WindowMinutes`, the address is refused for `LockMinutes`, also with the right password (MSG332, OVR-33). |
+| `AccountLinks:MaxRequestsPerClientPerWindow` | 200 (`appsettings.Development.json`: all system tests run from one machine) | 10: password and activation link requests from one client address within `AccountLinks:RequestWindowMinutes` (MSG58). |
+| `ReverseProxy:TrustCloudflare`, `ReverseProxy:CloudflareNetworks`, `ReverseProxy:TrustedNetworks` | Not needed | `TrustCloudflare` is `true` behind the Cloudflare proxy; Cloudflare's address ranges ship in `appsettings.json`; see "Running behind Cloudflare". The app stops if a range is wrong. |
+| `Swagger:Enabled` | On | `false` by default: no API list on a production server. |
 
 First production start:
 
@@ -154,6 +159,48 @@ First production start:
 If no Admin exists and `Seed:Admin` is not set, the log warns `No admin account exists ...`.
 
 Full procedure, security checklist and lockout recovery: [docs/FIRST_ADMIN_SETUP.md](docs/FIRST_ADMIN_SETUP.md).
+
+### Serving the web client
+
+In production the API also serves the web client, from the same address: `/` opens the app, `/api/...` is the API.
+
+1. Build the client: `cd sawp-frontend && npm run build` (output in `sawp-frontend/dist`).
+2. Publish the API: `cd SAWP.Backend && dotnet publish API/API.csproj -c Release -o <publish folder>`.
+3. Copy the content of `sawp-frontend/dist` into `<publish folder>/wwwroot`.
+
+Every address that is not a file and not `/api/...` returns the app's `index.html`, so a reload on a page such as
+`/parent/leave` opens that page. An unknown `/api/...` address stays a 404. The client calls the relative `/api`, so it
+needs no setting. `SAWP.Backend/API/wwwroot/` is git-ignored. Without a bundle in `wwwroot` (a developer machine, where
+the app runs on Vite), `/` opens Swagger.
+
+### Running behind Cloudflare
+
+Behind the Cloudflare proxy every request reaches the API from a Cloudflare address. Set `ReverseProxy__TrustCloudflare=true`:
+the API then trusts the forwarded headers only from Cloudflare's address ranges and reads the visitor's address from
+`CF-Connecting-IP`. The audit log and the per-client limit of link requests then see the visitor, and HTTPS
+redirection sees the `https` scheme the visitor used.
+
+Cloudflare's ranges are the list `ReverseProxy:CloudflareNetworks` in `API/appsettings.json`, copied from
+<https://www.cloudflare.com/ips/> (`CloudflareNetworksSource` notes when; it is a note, not a setting). Compare them
+with that page before going live and when Cloudflare announces a change:
+
+- **To change the list,** edit it in `appsettings.json` (in the published folder too) and restart the API; no rebuild.
+  Change it there, not with environment variables: settings from several sources are merged entry by entry
+  (`CloudflareNetworks__0`, `__1`, ...), so another source can replace or add entries but cannot make the list shorter.
+- **The start stops** with a message naming the setting when a range is wrong or when `TrustCloudflare` is `true` and
+  the list is empty. Each range is written as its first address and a prefix length (`104.16.0.0/13`); `104.16.0.5/13`
+  is refused.
+
+A header sent from any other address is ignored, so a visitor cannot pretend to come from somewhere else. Another
+proxy in front of the API (e.g. on the same network) is added as an address range:
+`ReverseProxy__TrustedNetworks__0=10.0.0.5/32`. A proxy on the same machine (loopback) is trusted by default.
+
+### Demo data and Release builds
+
+The demo data (`Infrastructure/Data/SeedData/demo-data.yaml`, with the demo accounts and their shared password) is built
+into the API only in Debug builds. `dotnet publish -c Release` leaves it out, so a production server never carries it.
+A demo server builds with `-p:IncludeDemoData=true` and sets `Seed:DemoData` to `true`. A Release build started with
+`Seed:DemoData` `true` stops with "The embedded resource demo-data.yaml is missing ..." before anything is seeded.
 
 ### If the start stops at OneRolePerAccount
 

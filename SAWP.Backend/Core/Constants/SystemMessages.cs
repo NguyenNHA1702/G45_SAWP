@@ -1,7 +1,7 @@
 namespace Core.Constants;
 
 /// <summary>
-/// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG325 to MSG328, MSG338 and MSG340 to MSG343).
+/// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG325 to MSG328, MSG332, MSG338 and MSG340 to MSG343).
 /// </summary>
 public static class SystemMessages
 {
@@ -1015,6 +1015,9 @@ public static class SystemMessages
     /// <summary>[Toast (Error)] Student has history and cannot be deleted (BR-81): Không thể xóa học sinh {mã học sinh} vì đã có dữ liệu liên quan ({dữ liệu}). Hãy chuyển học sinh sang trạng thái ngừng theo học.</summary>
     public static readonly SystemMessage MSG328 = new("MSG328", "Toast (Error)", "Student has history and cannot be deleted (BR-81)", "Không thể xóa học sinh {mã học sinh} vì đã có dữ liệu liên quan ({dữ liệu}). Hãy chuyển học sinh sang trạng thái ngừng theo học.");
 
+    /// <summary>[Toast (Error)] Too many failed sign-ins (BR-82): Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.</summary>
+    public static readonly SystemMessage MSG332 = new("MSG332", "Toast (Error)", "Too many failed sign-ins (BR-82)", "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.");
+
     /// <summary>[Inline (Warning)] Staff email used by a guardian record (UC-53 A6, BR-68): Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.</summary>
     public static readonly SystemMessage MSG338 = new("MSG338", "Inline (Warning)", "Staff email used by a guardian record (UC-53 A6, BR-68)", "Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.");
 
@@ -1337,6 +1340,7 @@ public static class SystemMessages
         { "MSG326", MSG326 },
         { "MSG327", MSG327 },
         { "MSG328", MSG328 },
+        { "MSG332", MSG332 },
         { "MSG338", MSG338 },
         { "MSG340", MSG340 },
         { "MSG341", MSG341 },

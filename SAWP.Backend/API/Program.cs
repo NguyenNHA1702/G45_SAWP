@@ -11,6 +11,7 @@ using Infrastructure.Data;
 using Infrastructure.ExternalServices;
 using Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
@@ -65,6 +66,19 @@ builder.Services.Configure<AccountLinkOptions>(builder.Configuration.GetSection(
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IRequestOriginSource, HttpRequestOriginSource>();
 builder.Services.AddScoped<IClientIpSource, HttpClientIpSource>();
+
+// OVR-33 (BR-82, BR-04): failed sign-ins per email address and link requests per client, counted in memory
+builder.Services.Configure<SignInLimitOptions>(builder.Configuration.GetSection(SignInLimitOptions.SectionName));
+builder.Services.AddSingleton<ISignInAttemptStore, MemorySignInAttemptStore>();
+
+// Only the proxies named in ReverseProxy (e.g. Cloudflare) may pass on the visitor's address and the scheme.
+// Without that, every visitor behind the proxy would share the proxy's address, and a visitor could send a made-up
+// X-Forwarded-For header. See "Running behind Cloudflare" in README.md.
+var reverseProxy = builder.Configuration.GetSection(ReverseProxyOptions.SectionName).Get<ReverseProxyOptions>() ?? new ReverseProxyOptions();
+// Checked here, so a wrong address range (or Cloudflare trusted with an empty list) stops the start at once
+var trustedProxyRanges = reverseProxy.GetTrustedRanges();
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    ForwardedHeadersSetup.Apply(options, reverseProxy.TrustCloudflare, trustedProxyRanges));
 
 // Emailed activation / recovery links point to the web client. Its addresses must be listed
 // (AccountLinks:FrontendOrigins, e.g. environment variables AccountLinks__FrontendOrigins__0, __1, ...);
@@ -215,18 +229,24 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// First, so every later step (HTTPS redirection, the audit log, the request limits) sees the visitor's address and
+// the scheme the visitor used, not the proxy's
+app.UseForwardedHeaders();
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-// Enable Swagger documentation & UI for local testing and development
-app.UseSwagger();
-app.UseSwaggerUI(c =>
+// The API list (Swagger) is published only in Development, or where Swagger:Enabled is true (e.g. a demo server).
+// A production server does not show its endpoints to everyone.
+bool swaggerEnabled = app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled");
+if (swaggerEnabled)
 {
-    c.SwaggerEndpoint("/swagger/v1/swagger.json", "SAWP API v1");
-    c.RoutePrefix = "swagger";
-});
-
-// Redirect root to swagger UI
-app.MapGet("/", () => Results.Redirect("/swagger"));
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "SAWP API v1");
+        c.RoutePrefix = "swagger";
+    });
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -234,6 +254,11 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseResponseCompression();
 app.UseCors("AllowAll");
+
+// The web client: the built React bundle (sawp-frontend/dist) copied into wwwroot beside the API is served from the
+// same address, so "/" opens the app. See "Serving the web client" in README.md.
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 // Auto apply pending migrations and seed reference data.
 // Demo accounts (shared default password), the school year and the bootstrap classes are seeded only in
@@ -286,5 +311,20 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+// An /api address that no controller handles stays a 404, never the web client's page
+app.Map("/api/{**rest}", () => Results.NotFound());
+
+// Every other address is a page of the React app (e.g. /parent/leave after a reload), so the app's index.html answers
+string? webRootPath = app.Environment.WebRootPath;
+bool hasWebClient = webRootPath != null && File.Exists(Path.Combine(webRootPath, "index.html"));
+if (hasWebClient)
+{
+    app.MapFallbackToFile("index.html");
+}
+else if (swaggerEnabled)
+{
+    // A developer machine has no bundle in wwwroot (the app runs on Vite): "/" opens the API list instead
+    app.MapGet("/", () => Results.Redirect("/swagger"));
+}
 
 app.Run();

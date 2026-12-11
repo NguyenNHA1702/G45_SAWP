@@ -23,6 +23,7 @@ public class AuthController : BaseApiController
     [ProducesResponseType(typeof(ApiResponse<LoginResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<LoginResponseDto>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<LoginResponseDto>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<LoginResponseDto>), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request, CancellationToken cancellationToken)
     {
         var result = await _authService.LoginAsync(request, cancellationToken);
@@ -31,6 +32,11 @@ public class AuthController : BaseApiController
             if (result.Code == SystemMessages.MSG02.Code || result.Code == SystemMessages.MSG03.Code)
             {
                 return Unauthorized(result);
+            }
+            // OVR-33 (BR-82): too many failed sign-ins for this address, as the link-request limit (MSG58)
+            if (result.Code == SystemMessages.MSG332.Code)
+            {
+                return StatusCode(StatusCodes.Status429TooManyRequests, result);
             }
             return BadRequest(result);
         }

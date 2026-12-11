@@ -65,6 +65,18 @@ Decided 08/12/2026.
   (BR-63) proves that.
 - Never write another email regex; call these two functions.
 
+### Address ranges of trusted proxies
+
+Decided 11/12/2026 (`Core/Configuration/ReverseProxyOptions.cs`, README "Running behind Cloudflare").
+
+- The ranges in `ReverseProxy:CloudflareNetworks` and `ReverseProxy:TrustedNetworks` (CIDR form, `104.16.0.0/13`,
+  `2400:cb00::/32`) are read with the built-in `System.Net.IPNetwork.TryParse` (.NET 8). No library is needed.
+- **SAWP check on top of it:** the address before the slash must be the first address of its range. .NET 8 refuses
+  `10.0.0.5/8`, but newer .NET versions round it down to `10.0.0.0/8` without a word, which would trust far more
+  proxies than meant; the plain check keeps the same answer on every version.
+- **Rejected:** our own parser (the platform already reads the format); downloading Cloudflare's list at start-up
+  (the API would need internet access to start and would trust whatever it downloaded).
+
 ### Vietnamese text: composed and decomposed forms
 
 Decided 08/12/2026 (OVR-16, details in [name-format.md](name-format.md) and `Core/Common/UnicodeText.cs`).

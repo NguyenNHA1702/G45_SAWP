@@ -21,7 +21,20 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <ItemGroup>
+  <!--
+    The demo data (demo accounts with their shared password, students, attendance, lunch) is built into the DLL only
+    when IncludeDemoData is true: by default in Debug builds, not in Release builds, so a production publish
+    ("dotnet publish -c Release") never carries it. A demo server builds with -p:IncludeDemoData=true and sets
+    Seed:DemoData to true. Without the file, a start with Seed:DemoData true stops before anything is seeded.
+  -->
+  <PropertyGroup Condition="'$(IncludeDemoData)' == '' And '$(Configuration)' == 'Release'">
+    <IncludeDemoData>false</IncludeDemoData>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(IncludeDemoData)' == ''">
+    <IncludeDemoData>true</IncludeDemoData>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IncludeDemoData)' == 'true'">
     <EmbeddedResource Include="Data\SeedData\demo-data.yaml" LogicalName="demo-data.yaml" />
   </ItemGroup>
 

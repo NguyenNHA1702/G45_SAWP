@@ -95,7 +95,9 @@ public sealed class DemoSeedData
     public static DemoSeedData Load()
     {
         using var stream = typeof(DemoSeedData).Assembly.GetManifestResourceStream("demo-data.yaml")
-            ?? throw new InvalidOperationException("The embedded resource demo-data.yaml is missing.");
+            ?? throw new InvalidOperationException(
+                "The embedded resource demo-data.yaml is missing: this build has no demo data (a Release build leaves it out). " +
+                "Set Seed:DemoData to false, or build with -p:IncludeDemoData=true for a demo server.");
         using var reader = new StreamReader(stream);
         var deserializer = new DeserializerBuilder()
             .WithNamingConvention(UnderscoredNamingConvention.Instance)

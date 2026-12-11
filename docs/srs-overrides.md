@@ -46,7 +46,7 @@ Rules for code changes:
 | [OVR-30](#ovr-30) | Office Staff may delete a student created by mistake, only while it has no history | 09/12/2026 | Built |
 | [OVR-31](#ovr-31) | No room field on a class | 09/12/2026 | Built |
 | [OVR-32](#ovr-32) | Attendance as the team built it: the Teacher re-saves the same day; Office Staff unlock a past day | 09/12/2026 | Built |
-| [OVR-33](#ovr-33) | Failed sign-ins are limited per email address; link requests are also limited per client | 09/12/2026 | Not built |
+| [OVR-33](#ovr-33) | Failed sign-ins are limited per email address; link requests are also limited per client | 09/12/2026 | Built |
 | [OVR-34](#ovr-34) | Sign-ins and refused account actions are written to the audit log | 09/12/2026 | Built |
 | [OVR-35](#ovr-35) | The School Board reads the staff list | 09/12/2026 | Built |
 | [OVR-36](#ovr-36) | Feature group 3 is called "School Year & Class Management" | 09/12/2026 | Documents only |
@@ -650,7 +650,7 @@ unlock the sheet of a past day** (decided 09/12/2026).
 - Decision:
   - After 5 failed sign-ins for one email address within 15 minutes, every sign-in with that address is refused for
     15 minutes, even with the correct password, with message MSG332 (new in the next SRS version: "Bạn đã đăng nhập
-    sai quá nhiều lần. Vui lòng thử lại sau {số phút} phút.").
+    sai quá nhiều lần. Vui lòng thử lại sau ít phút."; amended 11/12/2026: no waiting time, as MSG58).
   - An email address that belongs to no account is counted the same way, so the answer never shows whether an account
     exists.
   - A successful sign-in clears the count. The number of failures and the waiting time are settings.
@@ -660,7 +660,17 @@ unlock the sheet of a past day** (decided 09/12/2026).
 - Why: a limit stops password guessing. Counting per typed address, whether or not an account has it, gives no hint
   about which accounts exist. The wait is short, so someone who locks out another user on purpose cannot do it for
   long.
-- Code: not built (SSAWP-179, SSAWP-346).
+- Code: built (11/12/2026, SSAWP-179, SSAWP-346).
+  - `AuthService.LoginAsync` checks the lock before the account lookup and counts every MSG02 failure for the address
+    as typed (trimmed, any letter case); the correct password clears the count. A locked address gets MSG332, HTTP 429, audit reason `TooManyFailedSignIns`. MSG332 names no
+    waiting time (amended 11/12/2026), so it says nothing about when the lock started or ends.
+  - `RequestPasswordLinkAsync` also limits requests per client address (`AccountLinks:MaxRequestsPerClientPerWindow`,
+    10; 200 in `appsettings.Development.json`, where every system test runs from one machine).
+  - The counts live in memory behind `ISignInAttemptStore` (`MemorySignInAttemptStore`, entries expire with their
+    window, size-limited). Settings: `SignInLimit:MaxFailures`, `WindowMinutes`, `LockMinutes`.
+  - The client address is the connection's; only trusted proxies may forward the visitor's address
+    (`ReverseProxy:TrustCloudflare` with Cloudflare's ranges in `ReverseProxy:CloudflareNetworks` of `appsettings.json`,
+    `ReverseProxy:TrustedNetworks`; README, "Running behind Cloudflare").
 
 ## OVR-34
 

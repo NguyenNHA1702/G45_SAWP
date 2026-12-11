@@ -20,4 +20,10 @@ public class AccountLinkOptions
     /// <summary>Link requests allowed per email address entered within <see cref="RequestWindowMinutes"/> (UC-66 E5).</summary>
     public int MaxRequestsPerWindow { get; set; } = 3;
     public int RequestWindowMinutes { get; set; } = 15;
+
+    /// <summary>
+    /// OVR-33 (BR-04): link requests allowed from one client address within <see cref="RequestWindowMinutes"/>, whatever
+    /// email addresses they name, so one client cannot ask for links for many addresses.
+    /// </summary>
+    public int MaxRequestsPerClientPerWindow { get; set; } = 10;
 }
