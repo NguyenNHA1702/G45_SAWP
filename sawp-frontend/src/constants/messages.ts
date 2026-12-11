@@ -1,4 +1,4 @@
-// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG325 to MSG328, MSG338 and MSG340 to MSG343)
+// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG325 to MSG328, MSG332, MSG338 and MSG340 to MSG343)
 
 export interface SystemMessage {
   code: string;
@@ -1852,6 +1852,12 @@ export const SYSTEM_MESSAGES = {
     messageType: "Toast (Error)",
     context: "Student has history and cannot be deleted (BR-81)",
     content: "Không thể xóa học sinh {mã học sinh} vì đã có dữ liệu liên quan ({dữ liệu}). Hãy chuyển học sinh sang trạng thái ngừng theo học.",
+  },
+  MSG332: {
+    code: "MSG332",
+    messageType: "Toast (Error)",
+    context: "Too many failed sign-ins (BR-82)",
+    content: "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.",
   },
   MSG338: {
     code: "MSG338",

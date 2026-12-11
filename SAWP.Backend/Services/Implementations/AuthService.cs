@@ -36,6 +36,8 @@ public class AuthService : IAuthService
     private readonly IAuditService _auditService;
     private readonly IMemoryCache _cache;
     private readonly AccountLinkOptions _linkOptions;
+    private readonly ISignInAttemptStore _signInAttempts;
+    private readonly IClientIpSource _clientIpSource;
 
     public AuthService(
         IUnitOfWork unitOfWork,
@@ -46,7 +48,9 @@ public class AuthService : IAuthService
         IEmailService emailService,
         IAuditService auditService,
         IMemoryCache cache,
-        IOptions<AccountLinkOptions> linkOptions)
+        IOptions<AccountLinkOptions> linkOptions,
+        ISignInAttemptStore signInAttempts,
+        IClientIpSource clientIpSource)
     {
         _unitOfWork = unitOfWork;
         _configuration = configuration;
@@ -57,6 +61,8 @@ public class AuthService : IAuthService
         _auditService = auditService;
         _cache = cache;
         _linkOptions = linkOptions.Value;
+        _signInAttempts = signInAttempts;
+        _clientIpSource = clientIpSource;
     }
 
     // Reasons stored in the audit log for a refused sign-in (AuditActions.UserLoginFailed). They are kept in the log
@@ -65,6 +71,7 @@ public class AuthService : IAuthService
     private const string LoginFailedWrongPassword = "WrongPassword";
     private const string LoginFailedNoPasswordYet = "NoPasswordYet"; // Pending Activation, no password set (BR-63)
     private const string LoginFailedAccountNotActive = "AccountNotActive"; // correct password, account not Active (MSG03)
+    private const string LoginFailedTooManyFailures = "TooManyFailedSignIns"; // the address is refused for a while (MSG332)
 
     public async Task<ApiResponse<LoginResponseDto>> LoginAsync(LoginRequestDto request, CancellationToken cancellationToken = default)
     {
@@ -73,12 +80,24 @@ public class AuthService : IAuthService
             return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG01);
         }
 
+        // OVR-33 (BR-82): after too many failed sign-ins the email address entered is refused for a while, also with the
+        // correct password. The check comes before the account lookup and counts the address as typed, whether or not
+        // an account uses it, so the answer never shows whether an account exists. MSG332 gives no time either, so it
+        // says nothing about when the lock started or ends.
+        bool addressIsLocked = _signInAttempts.IsLocked(request.Email);
+        if (addressIsLocked)
+        {
+            await LogFailedLoginAsync(null, request.Email, LoginFailedTooManyFailures, cancellationToken);
+            return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG332);
+        }
+
         var user = await _unitOfWork.Users.GetByEmailWithRolesAsync(request.Email, cancellationToken);
         if (user == null)
         {
             // An unknown email costs the same time as a known one: without this check the quicker answer
             // would tell a caller that no account uses this email.
             VerifyAgainstPlaceholderHash(request.Password);
+            _signInAttempts.RecordFailedSignIn(request.Email);
             await LogFailedLoginAsync(null, request.Email, LoginFailedUnknownEmail, cancellationToken);
             return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG02);
         }
@@ -94,9 +113,13 @@ public class AuthService : IAuthService
             {
                 reason = LoginFailedNoPasswordYet;
             }
+            _signInAttempts.RecordFailedSignIn(request.Email);
             await LogFailedLoginAsync(user, request.Email, reason, cancellationToken);
             return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG02);
         }
+
+        // The password is correct, so the failures counted for this address are forgotten (BR-82)
+        _signInAttempts.ClearFailedSignIns(request.Email);
 
         // BR-01, BR-63: only with the correct password is the holder told that the account is not active (MSG03).
         if (user.Status != AccountStatus.Active)
@@ -221,7 +244,8 @@ public class AuthService : IAuthService
     private const string LinkRequestLinkSent = "LinkSent"; // a link is being emailed in the background
     private const string LinkRequestNoAccount = "NoAccount"; // no account that is not disabled uses the email
     private const string LinkRequestNoLinkForAccount = "NoLinkForAccount"; // System Administrator account (BR-04)
-    private const string LinkRequestTooManyRequests = "TooManyRequests"; // MSG58
+    private const string LinkRequestTooManyRequests = "TooManyRequests"; // MSG58, limit per email address
+    private const string LinkRequestTooManyFromClient = "TooManyRequestsFromClient"; // MSG58, limit per client address
     private const string LinkRequestEmailServiceDown = "EmailServiceDown"; // MSG59
 
     // Writes the "forgot password" request to the audit log. Nobody is signed in, so the entry has no user. Every
@@ -245,6 +269,21 @@ public class AuthService : IAuthService
         if (!EmailAddressRules.IsValid(email))
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG01); // E1
+        }
+
+        // OVR-33 (BR-04): limit per client address, whatever email addresses it names. Without a known address
+        // (no request, e.g. a test) only the limit per email address below applies.
+        string? clientAddress = _clientIpSource.GetClientIp();
+        if (clientAddress != null)
+        {
+            var window = TimeSpan.FromMinutes(_linkOptions.RequestWindowMinutes);
+            bool clientWithinLimit = _signInAttempts.TryCountLinkRequestFromClient(
+                clientAddress, _linkOptions.MaxRequestsPerClientPerWindow, window);
+            if (!clientWithinLimit)
+            {
+                await LogPasswordLinkRequestAsync(email, null, LinkRequestTooManyFromClient, cancellationToken);
+                return ApiResponse<bool>.Fail(SystemMessages.MSG58);
+            }
         }
 
         // E5: limit per email address entered, whether or not it is registered

@@ -30,7 +30,19 @@ public class AuthServiceTests : TestBase
     private readonly Mock<IAccountLinkService> _linksMock = new();
     private readonly Mock<IEmailService> _emailMock = new();
     private readonly RecordingWorkQueue _queue = new();
+    private readonly FixedClientIpSource _clientIp = new();
     private readonly AuthService _authService;
+
+    /// <summary>The client address of the request under test; null means "no request" (no per-client limit).</summary>
+    private sealed class FixedClientIpSource : Core.Interfaces.IClientIpSource
+    {
+        public string? Address;
+
+        public string? GetClientIp()
+        {
+            return Address;
+        }
+    }
 
     /// <summary>Keeps queued work so a test can check that the response did not wait for it, then run it.</summary>
     private sealed class RecordingWorkQueue : IBackgroundWorkQueue
@@ -68,7 +80,8 @@ public class AuthServiceTests : TestBase
 
         _authService = new AuthService(UnitOfWorkMock.Object, _configurationMock.Object, NullLogger<AuthService>.Instance,
             _linksMock.Object, _queue, _emailMock.Object, AuditServiceMock.Object,
-            new MemoryCache(new MemoryCacheOptions()), Options.Create(new AccountLinkOptions()));
+            new MemoryCache(new MemoryCacheOptions()), Options.Create(new AccountLinkOptions()),
+            new MemorySignInAttemptStore(Options.Create(new SignInLimitOptions())), _clientIp);
     }
 
     [Fact]
@@ -1190,5 +1203,138 @@ public class AuthServiceTests : TestBase
         result.Errors.Should().ContainSingle().Which.Should().StartWith("Trường họ và tên");
         user.FullName.Should().Be("Nguyễn Mai Hương");
         UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    // OVR-33 (BR-82): failed sign-ins are limited per email address entered
+
+    private const string LimitedEmail = "teacher1@sawp.edu.vn";
+    private const string CorrectPassword = "Password@123";
+    private const string WrongPassword = "Wrong@1234";
+
+    private async Task<ApiResponse<LoginResponseDto>> SignInAsync(string email, string password)
+    {
+        return await _authService.LoginAsync(new LoginRequestDto { Email = email, Password = password });
+    }
+
+    [Fact]
+    public async Task OVR33_Login_AfterFiveFailures_RefusedWithMSG332_EvenWithTheCorrectPassword()
+    {
+        var user = CreateUser(BCrypt.Net.BCrypt.HashPassword(CorrectPassword, 4));
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync(LimitedEmail, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        for (int attempt = 1; attempt <= 5; attempt++)
+        {
+            var failed = await SignInAsync(LimitedEmail, WrongPassword);
+            failed.Code.Should().Be(SystemMessages.MSG02.Code, $"attempt {attempt} is still a normal failure");
+        }
+
+        var refused = await SignInAsync(LimitedEmail, CorrectPassword);
+
+        refused.Success.Should().BeFalse();
+        refused.Code.Should().Be(SystemMessages.MSG332.Code);
+        // OVR-33 amended 11/12/2026: no waiting time in the message
+        refused.Message.Should().Be("Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.");
+    }
+
+    [Fact]
+    public async Task OVR33_Login_UnknownEmail_IsLimitedTheSameWay()
+    {
+        // No account uses this address: the answer must not differ from a known address
+        for (int attempt = 1; attempt <= 5; attempt++)
+        {
+            var failed = await SignInAsync("nobody@school.vn", WrongPassword);
+            failed.Code.Should().Be(SystemMessages.MSG02.Code);
+        }
+
+        var refused = await SignInAsync("nobody@school.vn", WrongPassword);
+
+        refused.Code.Should().Be(SystemMessages.MSG332.Code);
+    }
+
+    [Fact]
+    public async Task OVR33_Login_TheAddressCountsWhateverItsLetterCaseAndSpaces()
+    {
+        string[] typedForms = { "Nobody@School.vn", " nobody@school.vn", "NOBODY@SCHOOL.VN ", "nobody@school.vn", "Nobody@school.VN" };
+        foreach (var typed in typedForms)
+        {
+            await SignInAsync(typed, WrongPassword);
+        }
+
+        var refused = await SignInAsync("nobody@school.vn", WrongPassword);
+
+        refused.Code.Should().Be(SystemMessages.MSG332.Code);
+    }
+
+    [Fact]
+    public async Task OVR33_Login_ASuccessfulSignInClearsTheCount()
+    {
+        var user = CreateUser(BCrypt.Net.BCrypt.HashPassword(CorrectPassword, 4));
+        UserRepoMock.Setup(r => r.GetByEmailWithRolesAsync(LimitedEmail, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        for (int attempt = 1; attempt <= 4; attempt++)
+        {
+            await SignInAsync(LimitedEmail, WrongPassword);
+        }
+        var success = await SignInAsync(LimitedEmail, CorrectPassword);
+        success.Success.Should().BeTrue();
+
+        // Four more failures after the success are below the limit again
+        for (int attempt = 1; attempt <= 4; attempt++)
+        {
+            var failed = await SignInAsync(LimitedEmail, WrongPassword);
+            failed.Code.Should().Be(SystemMessages.MSG02.Code);
+        }
+        var stillAllowed = await SignInAsync(LimitedEmail, CorrectPassword);
+
+        stillAllowed.Success.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task OVR33_Login_OneLockedAddressDoesNotLockAnother()
+    {
+        for (int attempt = 1; attempt <= 5; attempt++)
+        {
+            await SignInAsync("nobody@school.vn", WrongPassword);
+        }
+
+        var other = await SignInAsync("someone.else@school.vn", WrongPassword);
+
+        other.Code.Should().Be(SystemMessages.MSG02.Code);
+    }
+
+    // OVR-33 (BR-04): link requests are limited per client address too
+
+    [Fact]
+    public async Task OVR33_LinkRequest_OneClientIsLimitedWhateverAddressesItNames()
+    {
+        SetupUsers();
+        _clientIp.Address = "203.0.113.7";
+
+        for (int request = 1; request <= 10; request++)
+        {
+            var allowed = await _authService.RequestPasswordLinkAsync(new ForgotPasswordRequestDto { Email = $"person{request}@school.vn" });
+            allowed.Code.Should().Be(SystemMessages.MSG56.Code, $"request {request} is within the limit");
+        }
+
+        var refused = await _authService.RequestPasswordLinkAsync(new ForgotPasswordRequestDto { Email = "person11@school.vn" });
+
+        refused.Success.Should().BeFalse();
+        refused.Code.Should().Be(SystemMessages.MSG58.Code);
+    }
+
+    [Fact]
+    public async Task OVR33_LinkRequest_AnotherClientIsNotLimited()
+    {
+        SetupUsers();
+        _clientIp.Address = "203.0.113.7";
+        for (int request = 1; request <= 10; request++)
+        {
+            await _authService.RequestPasswordLinkAsync(new ForgotPasswordRequestDto { Email = $"person{request}@school.vn" });
+        }
+
+        _clientIp.Address = "198.51.100.20";
+        var otherClient = await _authService.RequestPasswordLinkAsync(new ForgotPasswordRequestDto { Email = "person11@school.vn" });
+
+        otherClient.Code.Should().Be(SystemMessages.MSG56.Code);
     }
 }

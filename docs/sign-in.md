@@ -14,6 +14,7 @@ Users sign in with the email address of their account and its password. There is
 | Step | Check | Answer when it fails |
 | --- | --- | --- |
 | 1 | Email and password both given | MSG01, HTTP 400 |
+| 1b | The email address entered is not refused for too many failed sign-ins (BR-82, OVR-33) | MSG332 (no waiting time in the text), HTTP 429 |
 | 2 | An account uses this email | MSG02, HTTP 401 |
 | 3 | The password matches the stored BCrypt hash (an account waiting for activation has no password yet, so nothing matches) | MSG02, HTTP 401 |
 | 4 | The account is Active | MSG03, HTTP 401 |
@@ -118,16 +119,34 @@ The password and link pages write audit entries too (same constants file, each f
 - Requests that are refused before any check (`MSG01`: empty or invalid email on the "forgot password" form) are not
   logged.
 
-## 6. Not built yet
+## 6. Limits (OVR-33, Jira SSAWP-179, SSAWP-346)
 
-- A limit on failed sign-ins (lock or slow down after several wrong passwords): Jira SSAWP-346, SSAWP-179.
+- **Failed sign-ins, per email address entered (BR-82):** steps 2 and 3 count a failure for the address as typed
+  (trimmed, any letter case), whether or not an account uses it. After 5 failures within 15 minutes the address is
+  refused for 15 minutes (step 1b), also with the correct password; the refusal is audit logged with the reason
+  `TooManyFailedSignIns`. The correct password (step 4 reached) clears the count. A refusal at step 4 (MSG03) is not
+  counted. Settings: `SignInLimit:MaxFailures`, `WindowMinutes`, `LockMinutes`.
+- **Link requests, per client address (BR-04):** at most `AccountLinks:MaxRequestsPerClientPerWindow` (10) "forgot
+  password" requests from one address within 15 minutes, whatever emails they name (MSG58, audit result
+  `TooManyRequestsFromClient`), on top of the limit of 3 per email address.
+- **Where the counts live:** `ISignInAttemptStore`, implemented by `MemorySignInAttemptStore`: in the memory of the API
+  process, each entry expiring with its window, at most `SignInLimit:MaxTrackedAddresses` entries. A restart clears
+  the counts (it only shortens a wait). Several API servers would need a shared store (a table or Redis) behind the
+  same interface.
+- **The client address** comes from the connection; behind a proxy only a trusted proxy may pass on the visitor's
+  address (README, "Running behind Cloudflare").
+
+## 7. Not built yet
+
 - Who may read the security entries of the audit log: Jira SSAWP-537. Today Admin, Office Staff and the School Board
   can read the whole log, including the emails typed on refused sign-ins and link requests.
 - Not audited: changes to one's own profile (name, phone, address), refused access (HTTP 403 / MSG10) and sessions
   ended because the token is out of date.
 
-## 7. Tests
+## 8. Tests
 
 Unit tests in `AuthServiceTests`: `LoginAsync_*` (order of the checks, MSG02 / MSG03, timing, the audit entries, no
 value that is not an email address stored), `ChangePasswordAsync_*`, `RequestPasswordLink_*`, `CheckPasswordLink_*`,
 `SetPasswordWithLink_*` and `ConfirmEmailChange_*` (the audit entries of section 5).
+`OVR33_*` cover the limits of section 6 (lock after 5 failures, also with the correct password; unknown addresses;
+letter case and spaces; clearing; one client's link requests).
