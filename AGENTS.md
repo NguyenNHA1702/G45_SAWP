@@ -8,6 +8,11 @@ named there first.
 **Code:** read [docs/srs-overrides.md](docs/srs-overrides.md) before changing sign-in, accounts, guardians,
 attendance or imports, and [docs/import-spec.md](docs/import-spec.md) before changing an import.
 
+**No requirement or message ids in user-facing text:** never put a use case, rule, decision or message id (`UC-53`,
+`BR-80`, `OVR-24`, `MSG65`, …) in text the user sees: UI labels, toasts, dialogs, API error messages, import result
+texts and generated files. Code comments, test names and docs may cite them. When you change code whose user-facing
+text still carries such an id, remove the id in the same change and update the tests that check the text.
+
 **Sign-in:** read [docs/sign-in.md](docs/sign-in.md) before changing the login, the password pages or the emailed
 links: the password is checked before the account status, every MSG02 takes the same time, and sign-ins, refused
 password changes, "forgot password" requests and refused links are written to the audit log.

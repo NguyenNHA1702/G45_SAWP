@@ -43,6 +43,12 @@ export const studentApi = {
     return res.data;
   },
 
+  /** UC-08 A2 (BR-81): deletes a student created by mistake, only while it has no history. */
+  async deleteStudent(id: number): Promise<ApiResponse<boolean>> {
+    const res = await apiClient.delete<ApiResponse<boolean>>(`/students/${id}`);
+    return res.data;
+  },
+
   async checkDuplicate(studentCode: string): Promise<ApiResponse<DuplicateCheckResultDto>> {
     const res = await apiClient.get<ApiResponse<DuplicateCheckResultDto>>('/students/check-duplicate', {
       params: { studentCode },

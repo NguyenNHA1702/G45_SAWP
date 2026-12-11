@@ -265,7 +265,10 @@ public static class DbInitializer
         await context.SaveChangesAsync();
 
         // Classes and homeroom teachers.
-        var staffByCode = await context.StaffProfiles.ToDictionaryAsync(sp => sp.StaffCode, sp => sp);
+        // Staff without a code (OVR-54) cannot be found by code
+        var staffByCode = await context.StaffProfiles
+            .Where(sp => sp.StaffCode != null)
+            .ToDictionaryAsync(sp => sp.StaffCode!, sp => sp);
         var classByName = new Dictionary<string, Class>();
         foreach (var c in data.Classes)
         {

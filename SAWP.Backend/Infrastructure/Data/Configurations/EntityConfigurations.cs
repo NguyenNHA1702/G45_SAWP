@@ -54,10 +54,11 @@ public class StaffProfileConfiguration : IEntityTypeConfiguration<StaffProfile>
     public void Configure(EntityTypeBuilder<StaffProfile> builder)
     {
         builder.HasKey(sp => sp.Id);
-        builder.Property(sp => sp.StaffCode).HasMaxLength(50).IsRequired();
-        builder.HasIndex(sp => sp.StaffCode).IsUnique();
-        builder.Property(sp => sp.Position).HasMaxLength(100);
-        builder.Property(sp => sp.Department).HasMaxLength(100);
+        builder.Property(sp => sp.StaffCode).HasMaxLength(StaffProfileRules.MaxStaffCodeLength);
+        // OVR-54: a staff code is unique when it is given; empty codes do not clash
+        builder.HasIndex(sp => sp.StaffCode).IsUnique().HasFilter("[StaffCode] IS NOT NULL");
+        builder.Property(sp => sp.Position).HasMaxLength(StaffProfileRules.MaxPositionLength);
+        builder.Property(sp => sp.Department).HasMaxLength(StaffProfileRules.MaxDepartmentLength);
 
         builder.HasOne(sp => sp.User)
                .WithOne(u => u.StaffProfile)
@@ -247,7 +248,8 @@ public class ClassAssignmentConfiguration : IEntityTypeConfiguration<ClassAssign
         builder.HasOne(ca => ca.Student)
                .WithMany(s => s.ClassAssignments)
                .HasForeignKey(ca => ca.StudentId)
-               .OnDelete(DeleteBehavior.Cascade);
+               // OVR-30 (BR-81): a student with history is never deleted; the database refuses it too
+               .OnDelete(DeleteBehavior.Restrict);
 
         // Chống trùng bản ghi xếp lớp đang active cho cùng học sinh trong cùng lớp (ATT-12)
         builder.HasIndex(ca => new { ca.StudentId, ca.ClassId })
@@ -275,7 +277,8 @@ public class AttendanceRecordConfiguration : IEntityTypeConfiguration<Attendance
         builder.HasOne(ar => ar.Student)
                .WithMany(s => s.AttendanceRecords)
                .HasForeignKey(ar => ar.StudentId)
-               .OnDelete(DeleteBehavior.Cascade);
+               // OVR-30 (BR-81): a student with history is never deleted; the database refuses it too
+               .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(ar => ar.Class)
                .WithMany(c => c.AttendanceRecords)
                .HasForeignKey(ar => ar.ClassId)
@@ -390,7 +393,8 @@ public class LunchRegistrationConfiguration : IEntityTypeConfiguration<LunchRegi
         builder.HasOne(lr => lr.Student)
                .WithMany(s => s.LunchRegistrations)
                .HasForeignKey(lr => lr.StudentId)
-               .OnDelete(DeleteBehavior.Cascade);
+               // OVR-30 (BR-81): a student with history is never deleted; the database refuses it too
+               .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(lr => lr.CancelledByUser)
                .WithMany()
@@ -437,7 +441,8 @@ public class AdministrativeRequestConfiguration : IEntityTypeConfiguration<Admin
         builder.HasOne(ar => ar.Student)
                .WithMany(s => s.AdministrativeRequests)
                .HasForeignKey(ar => ar.StudentId)
-               .OnDelete(DeleteBehavior.SetNull);
+               // OVR-30 (BR-81): a student with history is never deleted; the database refuses it too
+               .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(ar => ar.ReviewerUser)
                .WithMany()

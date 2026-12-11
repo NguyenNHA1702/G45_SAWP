@@ -57,6 +57,10 @@ public class StaffImporter : IStaffImporter
     private const string FormerUsernameHeader = "Tên đăng nhập";
 
     private const string SheetName = "NhanSu";
+
+    // Refusal when the file has warnings that the Administrator has not acknowledged (BR-77)
+    private const string WarningsNotAcknowledgedText =
+        "Tệp có cảnh báo chưa được xác nhận: đọc các cảnh báo và đánh dấu đã đọc trước khi nhập.";
     private const int MaxRows = 1000;
 
     private readonly IUnitOfWork _unitOfWork;
@@ -159,11 +163,23 @@ public class StaffImporter : IStaffImporter
             };
         }
 
+        // BR-77: warnings do not refuse a row, but the file is imported only after the Administrator acknowledged them
+        var rowsWithWarnings = rows.Count(r => r.Messages.Any(message => message.Severity == ImportSeverities.Warning));
+        if (rowsWithWarnings > 0 && !request.WarningsAcknowledged)
+        {
+            return new ApiResponse<StaffImportResultDto>
+            {
+                Success = false,
+                Code = SystemMessages.MSG01.Code,
+                Message = WarningsNotAcknowledgedText,
+                Errors = new List<string> { WarningsNotAcknowledgedText },
+                Data = new StaffImportResultDto { CreatedCount = 0, SkippedCount = rows.Count, EnableNow = request.EnableNow, Rows = rows }
+            };
+        }
 
         var roles = await _unitOfWork.Repository<Role>().Query().ToListAsync(cancellationToken);
         var stamp = DateTime.UtcNow;
         var created = new List<User>();
-        var index = 0;
         foreach (var row in rows.Where(r => r.IsValid))
         {
             var role = roles.First(r => r.Name == RoleLabels[row.Role.Normalize(System.Text.NormalizationForm.FormC)]);
@@ -179,10 +195,12 @@ public class StaffImporter : IStaffImporter
                 UserRoles = new List<UserRole> { new() { RoleId = role.Id } },
                 StaffProfile = new StaffProfile
                 {
-                    StaffCode = string.IsNullOrWhiteSpace(row.StaffCode) ? $"STF{stamp:yyMMddHHmmss}{index:D3}" : row.StaffCode.Trim(),
-                    Position = string.IsNullOrWhiteSpace(row.Position) ? role.Name : row.Position.Trim(),
-                    Department = string.IsNullOrWhiteSpace(row.Department) ? "Nhà trường" : row.Department.Trim(),
-                    IsHomeroomTeacher = role.Name == nameof(UserRoles.Teacher),
+                    // OVR-54: an empty optional column stays empty
+                    StaffCode = string.IsNullOrWhiteSpace(row.StaffCode) ? null : row.StaffCode.Trim(),
+                    Position = string.IsNullOrWhiteSpace(row.Position) ? null : row.Position.Trim(),
+                    Department = string.IsNullOrWhiteSpace(row.Department) ? null : row.Department.Trim(),
+                    // A new Teacher has no class yet; assigning a class sets this flag
+                    IsHomeroomTeacher = false,
                     CreatedAt = stamp
                 }
             };
@@ -191,7 +209,6 @@ public class StaffImporter : IStaffImporter
             row.Messages.Add(ImportMessageDto.Info(request.EnableNow
                 ? "Đã tạo tài khoản; chờ kích hoạt qua email."
                 : "Đã tạo tài khoản ở trạng thái Đã khóa."));
-            index++;
         }
 
         var result = new StaffImportResultDto
@@ -278,6 +295,11 @@ public class StaffImporter : IStaffImporter
             help.Cell(line++, 1).Value = label;
         }
         help.Cell(line + 1, 1).Value = "Tài khoản phụ huynh do Giáo vụ tạo từ hồ sơ người giám hộ; tài khoản Quản trị hệ thống do đơn vị vận hành SAWP tạo, ngoài giao diện SAWP.";
+        // OVR-66 (BR-83): the staff code rule, as the import checks it
+        help.Cell(line + 3, 1).Value = "Mã nhân viên";
+        help.Cell(line + 3, 1).Style.Font.Bold = true;
+        help.Cell(line + 4, 1).Value = "Bắt buộc với vai trò Giáo viên; không bắt buộc với các vai trò khác. Không trùng với mã đã có.";
+        help.Cell(line + 5, 1).Value = SystemMessages.MSG342.Content + " Ví dụ: GV001, NV-12.";
         help.Column(1).AdjustToContents();
 
         using var stream = new MemoryStream();
@@ -329,12 +351,32 @@ public class StaffImporter : IStaffImporter
     /// </summary>
     private async Task CheckRowsAsync(List<StaffImportRowDto> rows, CancellationToken ct)
     {
+        // OVR-54 (BR-64): an email is taken only by an enabled account; a Disabled one does not block it
         var existing = await _unitOfWork.Repository<User>().Query()
+            .Where(u => u.Status != AccountStatus.Deactivated)
             .Select(u => u.Email)
             .ToListAsync(ct);
         var emailsInSystem = existing.Select(email => email.ToLowerInvariant()).ToHashSet();
-        var codesInSystem = (await _unitOfWork.Repository<StaffProfile>().Query().Select(s => s.StaffCode).ToListAsync(ct))
+        var codesInSystem = (await _unitOfWork.Repository<StaffProfile>().Query()
+                .Where(s => s.StaffCode != null)
+                .Select(s => s.StaffCode!)
+                .ToListAsync(ct))
             .Select(c => c.ToLowerInvariant()).ToHashSet();
+
+        // OVR-54 (BR-68): the guardian records that use an email of the file, to warn about them (MSG338)
+        var guardians = await _unitOfWork.Repository<Guardian>().Query()
+            .Where(g => g.Email != null)
+            .Select(g => new { g.Email, g.FullName })
+            .ToListAsync(ct);
+        var guardianNameByEmail = new Dictionary<string, string>();
+        foreach (var guardian in guardians)
+        {
+            var key = guardian.Email!.Trim().ToLowerInvariant();
+            if (!guardianNameByEmail.ContainsKey(key))
+            {
+                guardianNameByEmail[key] = guardian.FullName;
+            }
+        }
 
         var emailsInFile = new Dictionary<string, int>();
         var codesInFile = new Dictionary<string, int>();
@@ -362,6 +404,12 @@ public class StaffImporter : IStaffImporter
             {
                 m.Add(ImportMessageDto.Error(ColEmail, row.Email, $"Email '{row.Email}' không hợp lệ."));
             }
+            else if (guardianNameByEmail.TryGetValue(row.Email.ToLowerInvariant(), out var guardianName))
+            {
+                // A warning, not an error: the row can still be imported
+                var warning = SystemMessages.MSG338.Content.Replace("{họ tên}", guardianName);
+                m.Add(ImportMessageDto.Warning(ColEmail, row.Email, warning, SystemMessages.MSG338.Code));
+            }
             var phone = row.PhoneNumber?.Trim();
             if (!string.IsNullOrEmpty(phone) && !StudentValidationHelper.IsValidPhone(phone))
             {
@@ -374,13 +422,27 @@ public class StaffImporter : IStaffImporter
                 var text = row.Role.Length == 0
                     ? $"Thiếu vai trò (chấp nhận: {allowed})."
                     : row.Role.Contains("phụ huynh", StringComparison.OrdinalIgnoreCase)
-                        ? $"Vai trò '{row.Role}' không nhập được: tài khoản phụ huynh được tạo qua yêu cầu cấp tài khoản."
+                        ? $"Vai trò '{row.Role}' không nhập được: tài khoản phụ huynh do Giáo vụ tạo từ hồ sơ người giám hộ."
                         : $"Vai trò '{row.Role}' không hợp lệ (chấp nhận đúng một trong: {allowed}).";
                 m.Add(ImportMessageDto.Error(ColRole, row.Role, text));
             }
-            CheckOptionalText(m, ColStaffCode, row.StaffCode, "mã nhân viên", 50);
-            CheckOptionalText(m, ColPosition, row.Position, "chức vụ", 100);
-            CheckOptionalText(m, ColDepartment, row.Department, "tổ / bộ phận", 100);
+            // OVR-66 (BR-83): a Teacher row needs a staff code; any code given has the fixed format
+            var isTeacherRow = false;
+            if (RoleLabels.TryGetValue(role, out var roleName))
+            {
+                isTeacherRow = roleName == nameof(UserRoles.Teacher);
+            }
+            var staffCodeError = StaffCodeValidation.Check(row.StaffCode, isTeacherRow);
+            if (staffCodeError == SystemMessages.MSG343.Content)
+            {
+                m.Add(ImportMessageDto.Error(ColStaffCode, row.StaffCode, staffCodeError, SystemMessages.MSG343.Code));
+            }
+            else if (staffCodeError != null)
+            {
+                m.Add(ImportMessageDto.Error(ColStaffCode, row.StaffCode?.Trim(), staffCodeError, SystemMessages.MSG342.Code));
+            }
+            CheckOptionalText(m, ColPosition, row.Position, StaffProfileRules.PositionLabel, StaffProfileRules.MaxPositionLength);
+            CheckOptionalText(m, ColDepartment, row.Department, StaffProfileRules.DepartmentLabel, StaffProfileRules.MaxDepartmentLength);
 
             // Duplicates: in the system, then earlier in the same file
             var fieldErrors = m.Count(x => x.Severity == ImportSeverities.Error);

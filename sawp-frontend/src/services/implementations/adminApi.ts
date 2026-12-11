@@ -51,6 +51,15 @@ export const adminApi: IAdminApi = {
     return res.data;
   },
 
+  /** UC-53 A8 (OVR-66): add or correct the staff code, position and department of a staff account. */
+  updateStaffProfile: async (
+    userId: number,
+    fields: { staffCode?: string; position?: string; department?: string },
+  ): Promise<ApiResponse<AdminUserDto>> => {
+    const res = await apiClient.put<ApiResponse<AdminUserDto>>(`/admin/users/${userId}/staff-profile`, fields);
+    return res.data;
+  },
+
   updateUserRoles: async (userId: number, roles: string[]): Promise<ApiResponse<AdminUserDto>> => {
     const res = await apiClient.put<ApiResponse<AdminUserDto>>(`/admin/users/${userId}/roles`, { roles });
     return res.data;

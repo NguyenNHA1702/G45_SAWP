@@ -4,6 +4,7 @@ import {
   Link2,
   Lock,
   Mail,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -22,9 +23,13 @@ import { UserRole, type AdminUserDto, type RoleOptionDto } from '../../types/adm
 import { getSystemMessage } from '../../constants/messages';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import {
+  STAFF_DEPARTMENT_MAX_LENGTH,
+  STAFF_POSITION_MAX_LENGTH,
   validateEmailAddress,
+  validateOptionalText,
   validatePersonFullName,
   validatePhoneNumber,
+  validateStaffCode,
 } from '../../utils/validation';
 import { CustomSelect } from '../../components/common/CustomSelect';
 import NameCaseHint from '../../components/common/NameCaseHint';
@@ -58,6 +63,16 @@ export default function UsersManagementPage() {
   // UC-53 step 3: one initial role per new account, EnableNow unchecked by default
   const [newRole, setNewRole] = useState<string>(UserRole.Teacher);
   const [enableNow, setEnableNow] = useState<boolean>(false);
+  // OVR-54: optional staff profile fields, as in the staff import; empty fields stay empty
+  const [newStaffCode, setNewStaffCode] = useState('');
+  const [newPosition, setNewPosition] = useState('');
+  const [newDepartment, setNewDepartment] = useState('');
+
+  // UC-53 A8 (OVR-66): the staff profile edit of one staff account
+  const [staffEditUser, setStaffEditUser] = useState<AdminUserDto | null>(null);
+  const [staffEditCode, setStaffEditCode] = useState('');
+  const [staffEditPosition, setStaffEditPosition] = useState('');
+  const [staffEditDepartment, setStaffEditDepartment] = useState('');
 
   // Edit roles modal
   const [editingRolesUser, setEditingRolesUser] = useState<AdminUserDto | null>(null);
@@ -137,7 +152,11 @@ export default function UsersManagementPage() {
     const validationErr =
       validatePersonFullName(newFullName) ||
       validateEmailAddress(newEmail, true) ||
-      validatePhoneNumber(newPhone);
+      validatePhoneNumber(newPhone) ||
+      // OVR-66 (BR-83): a Teacher account needs a staff code in the fixed format
+      validateStaffCode(newStaffCode, newRole === UserRole.Teacher) ||
+      validateOptionalText(newPosition, 'chức vụ', STAFF_POSITION_MAX_LENGTH) ||
+      validateOptionalText(newDepartment, 'tổ / bộ phận', STAFF_DEPARTMENT_MAX_LENGTH);
     if (validationErr) {
       toast.error(validationErr);
       return;
@@ -154,6 +173,9 @@ export default function UsersManagementPage() {
         phoneNumber: newPhone.trim() || undefined,
         roles: [newRole],
         enableNow,
+        staffCode: newStaffCode.trim() || undefined,
+        position: newPosition.trim() || undefined,
+        department: newDepartment.trim() || undefined,
       });
       if (res.success) {
         toast.success(getSystemMessage('MSG38')?.content || res.message);
@@ -165,6 +187,9 @@ export default function UsersManagementPage() {
         setNewPhone('');
         setNewRole(UserRole.Teacher);
         setEnableNow(false);
+        setNewStaffCode('');
+        setNewPosition('');
+        setNewDepartment('');
         loadData();
       } else {
         showApiError(res.code, res.message, res.errors);
@@ -172,6 +197,56 @@ export default function UsersManagementPage() {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string; errors?: string[] } } })?.response?.data;
       toast.error(msg?.errors?.[0] || msg?.message || getSystemMessage('MSG01')?.content || 'Lỗi tạo tài khoản.');
+    }
+  };
+
+  /** True for an account with a school staff role: Parent and System Administrator accounts have no staff profile to edit. */
+  function isStaffAccount(user: AdminUserDto): boolean {
+    let hasStaffRole = false;
+    for (const role of user.roles) {
+      if (role !== UserRole.Parent && role !== UserRole.Admin) {
+        hasStaffRole = true;
+      }
+    }
+    return hasStaffRole;
+  }
+
+  const openStaffEdit = (user: AdminUserDto) => {
+    setStaffEditUser(user);
+    setStaffEditCode(user.staffCode ?? '');
+    setStaffEditPosition(user.position ?? '');
+    setStaffEditDepartment(user.department ?? '');
+  };
+
+  // UC-53 A8 (OVR-66): the same checks as at creation; an empty field becomes empty
+  const handleSaveStaffProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!staffEditUser) return;
+    const isTeacher = staffEditUser.roles.includes(UserRole.Teacher);
+    const validationErr =
+      validateStaffCode(staffEditCode, isTeacher) ||
+      validateOptionalText(staffEditPosition, 'chức vụ', STAFF_POSITION_MAX_LENGTH) ||
+      validateOptionalText(staffEditDepartment, 'tổ / bộ phận', STAFF_DEPARTMENT_MAX_LENGTH);
+    if (validationErr) {
+      toast.error(validationErr);
+      return;
+    }
+    try {
+      const res = await adminApi.updateStaffProfile(staffEditUser.id, {
+        staffCode: staffEditCode.trim(),
+        position: staffEditPosition.trim(),
+        department: staffEditDepartment.trim(),
+      });
+      if (res.success) {
+        toast.success(getSystemMessage('MSG47')?.content || res.message); // MSG47
+        setStaffEditUser(null);
+        loadData();
+      } else {
+        showApiError(res.code, res.message, res.errors);
+      }
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string; errors?: string[] } } })?.response?.data;
+      toast.error(msg?.errors?.[0] || msg?.message || getSystemMessage('MSG01')?.content || 'Không lưu được hồ sơ nhân sự.');
     }
   };
 
@@ -415,6 +490,17 @@ export default function UsersManagementPage() {
                           >
                             <Link2 size={14} /> Hồ sơ
                           </button>
+                          {isStaffAccount(u) && (
+                            <button
+                              type="button"
+                              className="btn btn--secondary btn--sm"
+                              title="Sửa mã nhân viên, chức vụ và tổ / bộ phận"
+                              aria-label={`Sửa hồ sơ nhân sự ${u.email}`}
+                              onClick={() => openStaffEdit(u)}
+                            >
+                              <Pencil size={14} /> Sửa hồ sơ nhân sự
+                            </button>
+                          )}
                           {!u.roles.includes('Parent') && !isOwnAccount(u) && u.status !== 'Deactivated' && (
                             <button
                               type="button"
@@ -598,6 +684,28 @@ export default function UsersManagementPage() {
             </div>
             <input className="input" type="email" placeholder="Email *" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
             <input className="input" placeholder="Số điện thoại" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
+            {/* OVR-66: required for a Teacher (the class import names a homeroom Teacher by it, UC-69), optional otherwise */}
+            <input
+              className="input"
+              aria-label="Mã nhân viên"
+              placeholder={newRole === UserRole.Teacher ? 'Mã nhân viên * (ví dụ: GV001)' : 'Mã nhân viên (không bắt buộc)'}
+              value={newStaffCode}
+              onChange={(e) => setNewStaffCode(e.target.value)}
+            />
+            <input
+              className="input"
+              aria-label="Chức vụ"
+              placeholder="Chức vụ (không bắt buộc)"
+              value={newPosition}
+              onChange={(e) => setNewPosition(e.target.value)}
+            />
+            <input
+              className="input"
+              aria-label="Tổ / Bộ phận"
+              placeholder="Tổ / Bộ phận (không bắt buộc)"
+              value={newDepartment}
+              onChange={(e) => setNewDepartment(e.target.value)}
+            />
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--type-helper)', cursor: 'pointer', fontWeight: 600 }}>
               <input
                 type="checkbox"
@@ -726,6 +834,40 @@ export default function UsersManagementPage() {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setEmailChangeUser(null)}>Hủy</button>
               <button type="submit" className="btn btn--primary btn--sm">Gửi liên kết xác nhận</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* UC-53 A8 (OVR-66): Sửa hồ sơ nhân sự */}
+      {staffEditUser && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', display: 'grid', placeItems: 'center', zIndex: 1000, padding: 16 }}>
+          <form
+            noValidate
+            className="card"
+            aria-label="Sửa hồ sơ nhân sự"
+            onSubmit={handleSaveStaffProfile}
+            style={{ width: '100%', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 12 }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0 }}>Sửa hồ sơ nhân sự: {staffEditUser.fullName}</h3>
+              <button type="button" className="btn btn--secondary btn--sm" aria-label="Đóng" onClick={() => setStaffEditUser(null)}><X size={15} /></button>
+            </div>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 'var(--type-helper)' }}>
+              {staffEditUser.roles.includes(UserRole.Teacher) ? 'Mã nhân viên *' : 'Mã nhân viên'}
+              <input className="input" value={staffEditCode} onChange={(e) => setStaffEditCode(e.target.value)} />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 'var(--type-helper)' }}>
+              Chức vụ
+              <input className="input" value={staffEditPosition} onChange={(e) => setStaffEditPosition(e.target.value)} />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 'var(--type-helper)' }}>
+              Tổ / Bộ phận
+              <input className="input" value={staffEditDepartment} onChange={(e) => setStaffEditDepartment(e.target.value)} />
+            </label>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => setStaffEditUser(null)}>Hủy</button>
+              <button type="submit" className="btn btn--primary btn--sm">Lưu</button>
             </div>
           </form>
         </div>

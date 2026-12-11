@@ -1,7 +1,7 @@
 namespace Core.Constants;
 
 /// <summary>
-/// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG325 and MSG340).
+/// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG325 to MSG328, MSG338 and MSG340 to MSG343).
 /// </summary>
 public static class SystemMessages
 {
@@ -450,13 +450,13 @@ public static class SystemMessages
     public static readonly SystemMessage MSG132 = new("MSG132", "Toast (Error)", "Guardian already has an account", "Người giám hộ đã có tài khoản.");
 
     /// <summary>[Toast (Error)] Guardian profile has no email (BR-64): Hồ sơ người giám hộ chưa có email (BR-64).</summary>
-    public static readonly SystemMessage MSG133 = new("MSG133", "Toast (Error)", "Guardian profile has no email (BR-64)", "Hồ sơ người giám hộ chưa có email (BR-64).");
+    public static readonly SystemMessage MSG133 = new("MSG133", "Toast (Error)", "Guardian profile has no email (BR-64)", "Hồ sơ người giám hộ chưa có email.");
 
     /// <summary>[Toast (Error)] Guardian email is invalid: Email không hợp lệ.</summary>
     public static readonly SystemMessage MSG134 = new("MSG134", "Toast (Error)", "Guardian email is invalid", "Email không hợp lệ.");
 
     /// <summary>[Toast (Error)] Guardian email belongs to a staff account (BR-68): Email thuộc một tài khoản nhân sự; tài khoản phụ huynh cần một email khác. Hãy sửa email trong hồ sơ người giám hộ rồi gửi lại (BR-68).</summary>
-    public static readonly SystemMessage MSG135 = new("MSG135", "Toast (Error)", "Guardian email belongs to a staff account (BR-68)", "Email thuộc một tài khoản nhân sự; tài khoản phụ huynh cần một email khác. Hãy sửa email trong hồ sơ người giám hộ rồi gửi lại (BR-68).");
+    public static readonly SystemMessage MSG135 = new("MSG135", "Toast (Error)", "Guardian email belongs to a staff account (BR-68)", "Email thuộc một tài khoản nhân sự; tài khoản phụ huynh cần một email khác. Hãy sửa email trong hồ sơ người giám hộ rồi gửi lại.");
 
     /// <summary>[Toast (Error)] Guardian email already used by another account: Email đã được dùng cho một tài khoản khác.</summary>
     public static readonly SystemMessage MSG136 = new("MSG136", "Toast (Error)", "Guardian email already used by another account", "Email đã được dùng cho một tài khoản khác.");
@@ -695,13 +695,13 @@ public static class SystemMessages
     public static readonly SystemMessage MSG215 = new("MSG215", "Toast (Error)", "Transfer only allowed within the same grade", "Chỉ được xin chuyển lớp trong cùng khối (Khối {khối}). Lớp đích '{tên lớp}' thuộc Khối {khối đích}.");
 
     /// <summary>[Toast (Error)] Student already has a transfer request in progress (UC-36 E1): Học sinh hiện đang có một đơn xin chuyển lớp đang trong quá trình xử lý (UC-36 E1).</summary>
-    public static readonly SystemMessage MSG216 = new("MSG216", "Toast (Error)", "Student already has a transfer request in progress (UC-36 E1)", "Học sinh hiện đang có một đơn xin chuyển lớp đang trong quá trình xử lý (UC-36 E1).");
+    public static readonly SystemMessage MSG216 = new("MSG216", "Toast (Error)", "Student already has a transfer request in progress (UC-36 E1)", "Học sinh hiện đang có một đơn xin chuyển lớp đang trong quá trình xử lý.");
 
     /// <summary>[Inline / Toast (Error)] Transfer effective date in the past: Ngày mong muốn chuyển lớp không được là ngày trong quá khứ.</summary>
     public static readonly SystemMessage MSG217 = new("MSG217", "Inline / Toast (Error)", "Transfer effective date in the past", "Ngày mong muốn chuyển lớp không được là ngày trong quá khứ.");
 
     /// <summary>[Inline / Toast (Error)] File exceeds 10MB: Kích thước tệp không được vượt quá 10MB (BR-50).</summary>
-    public static readonly SystemMessage MSG218 = new("MSG218", "Inline / Toast (Error)", "File exceeds 10MB", "Kích thước tệp không được vượt quá 10MB (BR-50).");
+    public static readonly SystemMessage MSG218 = new("MSG218", "Inline / Toast (Error)", "File exceeds 10MB", "Kích thước tệp không được vượt quá 10MB.");
 
     /// <summary>[Notification (In-app)] School Board notified of a class transfer proposal: Tiêu đề: Đề xuất chuyển lớp chờ phê duyệt / Nội dung: Giáo vụ đã thẩm định và đề xuất chuyển lớp cho học sinh {họ tên} (Đơn {mã đơn}).</summary>
     public static readonly SystemMessage MSG219 = new("MSG219", "Notification (In-app)", "School Board notified of a class transfer proposal", "Tiêu đề: Đề xuất chuyển lớp chờ phê duyệt / Nội dung: Giáo vụ đã thẩm định và đề xuất chuyển lớp cho học sinh {họ tên} (Đơn {mã đơn}).");
@@ -1006,8 +1006,28 @@ public static class SystemMessages
     /// <summary>[Confirmation Dialog] Confirm creating Parent accounts: Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.</summary>
     public static readonly SystemMessage MSG325 = new("MSG325", "Confirmation Dialog", "Confirm creating Parent accounts", "Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.");
 
+    /// <summary>[Confirmation Dialog] Confirm deleting a student created by mistake (BR-81): Xóa hồ sơ học sinh {mã học sinh} – {họ tên}? Chỉ dùng cho hồ sơ tạo nhầm; thao tác này không thể hoàn tác.</summary>
+    public static readonly SystemMessage MSG326 = new("MSG326", "Confirmation Dialog", "Confirm deleting a student created by mistake (BR-81)", "Xóa hồ sơ học sinh {mã học sinh} – {họ tên}? Chỉ dùng cho hồ sơ tạo nhầm; thao tác này không thể hoàn tác.");
+
+    /// <summary>[Toast (Success)] Student deleted: Đã xóa hồ sơ học sinh {mã học sinh}.</summary>
+    public static readonly SystemMessage MSG327 = new("MSG327", "Toast (Success)", "Student deleted", "Đã xóa hồ sơ học sinh {mã học sinh}.");
+
+    /// <summary>[Toast (Error)] Student has history and cannot be deleted (BR-81): Không thể xóa học sinh {mã học sinh} vì đã có dữ liệu liên quan ({dữ liệu}). Hãy chuyển học sinh sang trạng thái ngừng theo học.</summary>
+    public static readonly SystemMessage MSG328 = new("MSG328", "Toast (Error)", "Student has history and cannot be deleted (BR-81)", "Không thể xóa học sinh {mã học sinh} vì đã có dữ liệu liên quan ({dữ liệu}). Hãy chuyển học sinh sang trạng thái ngừng theo học.");
+
+    /// <summary>[Inline (Warning)] Staff email used by a guardian record (UC-53 A6, BR-68): Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.</summary>
+    public static readonly SystemMessage MSG338 = new("MSG338", "Inline (Warning)", "Staff email used by a guardian record (UC-53 A6, BR-68)", "Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.");
+
     /// <summary>[Email] Notice to the old address after the school changed an account's email (OVR-63): Tiêu đề: SAWP - Email đăng nhập đã được thay đổi<br>Nội dung: Xin chào {họ tên}, email đăng nhập của tài khoản SAWP của bạn đã được nhà trường thay đổi lúc {thời gian}. Từ nay bạn đăng nhập bằng email mới. Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.</summary>
     public static readonly SystemMessage MSG340 = new("MSG340", "Email", "Notice to the old address after the school changed an account's email", "Tiêu đề: SAWP - Email đăng nhập đã được thay đổi<br>Nội dung: Xin chào {họ tên}, email đăng nhập của tài khoản SAWP của bạn đã được nhà trường thay đổi lúc {thời gian}. Từ nay bạn đăng nhập bằng email mới. Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.");
+
+    /// <summary>[Inline (Warning)] Unlinking a guardian who has a Parent account (UC-10 A2): Người giám hộ {họ tên người giám hộ} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}.</summary>
+    public static readonly SystemMessage MSG341 = new("MSG341", "Inline (Warning)", "Unlinking a guardian who has a Parent account (UC-10 A2)", "Người giám hộ {họ tên người giám hộ} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}.");
+    /// <summary>[Inline / Toast (Error)] Staff code format invalid (BR-83): Mã nhân viên phải bắt đầu bằng chữ cái in hoa, chỉ gồm chữ cái in hoa không dấu, chữ số, dấu gạch ngang (-) và gạch dưới (_), từ 3 đến 30 ký tự.</summary>
+    public static readonly SystemMessage MSG342 = new("MSG342", "Inline / Toast (Error)", "Staff code format invalid (BR-83)", "Mã nhân viên phải bắt đầu bằng chữ cái in hoa, chỉ gồm chữ cái in hoa không dấu, chữ số, dấu gạch ngang (-) và gạch dưới (_), từ 3 đến 30 ký tự.");
+
+    /// <summary>[Inline / Toast (Error)] Teacher account without a staff code (BR-83): Tài khoản Giáo viên cần có mã nhân viên.</summary>
+    public static readonly SystemMessage MSG343 = new("MSG343", "Inline / Toast (Error)", "Teacher account without a staff code (BR-83)", "Tài khoản Giáo viên cần có mã nhân viên.");
 
     /// <summary>Map of all system messages by code</summary>
     public static readonly IReadOnlyDictionary<string, SystemMessage> All = new Dictionary<string, SystemMessage>(System.StringComparer.OrdinalIgnoreCase)
@@ -1314,7 +1334,14 @@ public static class SystemMessages
         { "MSG318", MSG318 },
         { "MSG319", MSG319 },
         { "MSG325", MSG325 },
+        { "MSG326", MSG326 },
+        { "MSG327", MSG327 },
+        { "MSG328", MSG328 },
+        { "MSG338", MSG338 },
         { "MSG340", MSG340 },
+        { "MSG341", MSG341 },
+        { "MSG342", MSG342 },
+        { "MSG343", MSG343 },
     };
 
     /// <summary>Lookup a message by code (e.g. MSG01)</summary>

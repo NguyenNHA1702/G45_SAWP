@@ -278,8 +278,8 @@ only works on a Draft school year, which nothing refers to yet (BR-72).
 
 ## 10. Staff account import
 
-**Scope warning:** the SRS has no staff import. UC-53 creates one account at a time; the import exists only in the
-code. Keeping it needs a team decision and an SRS change (D8). Until then, every rule here follows UC-53.
+The SRS has the staff import as UC-53 A6 (OVR-22); OVR-54 decided its email rules and that empty optional columns stay
+empty. Every row follows the rules of the single account form of UC-53, which checks the same fields the same way.
 
 Template columns: Họ và tên, Email, SĐT, Vai trò, Mã nhân viên, Chức vụ, Tổ / Bộ phận.
 
@@ -290,14 +290,15 @@ Template columns: Họ và tên, Email, SĐT, Vai trò, Mã nhân viên, Chức 
 | ID | Rule | Source | Status |
 |---|---|---|---|
 | IMP-A01 | *Withdrawn* (OVR-09, D9): there is no username column; a file that still has one is refused with the reason. | OVR-09 | Withdrawn (removed 08/12) |
-| IMP-A02 | Họ và tên follows IMP-S04. Email is required, valid and unique among enabled accounts (a Disabled account does not reserve it) and in the file. SĐT is optional; when given it follows IMP-S10. | UC-53; BR-64 | Partly built: Disabled accounts also block the email |
+| IMP-A02 | Họ và tên follows IMP-S04. Email is required, valid and unique among enabled accounts (a Disabled account does not reserve it) and in the file. SĐT is optional; when given it follows IMP-S10. | UC-53; BR-64 | Built (OVR-54); the account form follows the same email rule (11/12) |
 | IMP-A03 | Vai trò is exactly one of the labels the app shows: "Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu". Any other value is an error; there is no default role. | UC-53 | Built |
 | IMP-A04 | Parent accounts are never imported (Office Staff create them from guardian records, UC-67); System Administrator accounts are created one at a time. | OVR-04; BR-66; BR-68 | Built |
-| IMP-A05 | Mã nhân viên (≤ 50), Chức vụ (≤ 100) and Tổ / Bộ phận (≤ 100) are optional, without HTML; Mã nhân viên is unique. | UC-53 | Built, no test (length and HTML errors) |
+| IMP-A05 | Mã nhân viên is required for Giáo viên and optional for the other roles; when given it is unique and has the fixed format of BR-83 (3–30 characters, an upper-case letter first, then upper-case letters, digits, "-" or "_"; MSG342; a Teacher without one: MSG343). Chức vụ (≤ 100) and Tổ / Bộ phận (≤ 100) are optional, without HTML. | UC-53; OVR-66 | Built (11/12) |
 | IMP-A06 | Imported accounts are Disabled and send no email. With "Bật tài khoản ngay" ticked they are Pending Activation and each gets an activation link; a link that could not be sent is listed. Ticking it asks for the same confirmation naming the roles as enabling one account (MSG65). | OVR-07; BR-73; BR-63 | Built 08/12 (MSG65 confirmation names the roles; a failed link adds MSG59 to its row, unit-tested) |
 | IMP-A07 | No password is ever read from or written to an import file. | BR-63 | Built |
 | IMP-A08 | *Withdrawn* (team decision 08/12, IMP-R09): no row is ever left out, so there is no "leave the refused rows out" confirmation. | IMP-R09 | Withdrawn (removed 08/12) |
 | IMP-A09 | The staff import is new only; it never changes an existing account (role changes need the confirmation of BR-73). | BR-73 | Built |
+| IMP-A10 | An email that belongs to a guardian record is a Warning naming the guardian (MSG338); the row is still imported. The file is confirmed only after the "Tôi đã đọc … dòng có cảnh báo" box is ticked (IMP-R10); the server refuses a file with unacknowledged warnings. | OVR-54; BR-68; BR-77 | Built (11/12) |
 
 ## 11. New messages (draft texts)
 

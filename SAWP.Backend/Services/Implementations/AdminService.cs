@@ -15,6 +15,15 @@ public class AdminService : IAdminService
 {
     private static readonly string[] StaffRoleNames = { "Teacher", "OfficeStaff", "ServiceStaff", "SchoolBoard" };
 
+    /// <summary>Refusal when a new Disabled account would use the email address of an enabled account (BR-64).</summary>
+    private const string EmailUsedByEnabledAccountText = "Email đã được một tài khoản đang hoạt động khác sử dụng.";
+
+    /// <summary>Refusal when the account to edit is not a staff account (UC-53 A8).</summary>
+    private const string NotAStaffAccountText = "Chỉ sửa được hồ sơ nhân sự của tài khoản nhân sự.";
+
+    /// <summary>Refusal when the staff code belongs to another staff profile (codes are unique, OVR-54).</summary>
+    private const string StaffCodeTakenText = "Mã nhân viên '{0}' đã có trong hệ thống.";
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly IAuditService _auditService;
     private readonly IAccountLinkService _accountLinks;
@@ -154,9 +163,9 @@ public class AdminService : IAdminService
                 u.Email.ToLower().Contains(q) ||
                 (u.PhoneNumber != null && u.PhoneNumber.Contains(q)) ||
                 (u.StaffProfile != null && (
-                    u.StaffProfile.StaffCode.ToLower().Contains(q) ||
-                    u.StaffProfile.Department.ToLower().Contains(q) ||
-                    u.StaffProfile.Position.ToLower().Contains(q))));
+                    (u.StaffProfile.StaffCode != null && u.StaffProfile.StaffCode.ToLower().Contains(q)) ||
+                    (u.StaffProfile.Department != null && u.StaffProfile.Department.ToLower().Contains(q)) ||
+                    (u.StaffProfile.Position != null && u.StaffProfile.Position.ToLower().Contains(q)))));
         }
 
         var total = await query.CountAsync(ct);
@@ -260,12 +269,6 @@ public class AdminService : IAdminService
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Số điện thoại không hợp lệ (cần gồm 10 chữ số và bắt đầu bằng số 0)." });
         }
 
-        if (StudentValidationHelper.ContainsHtmlTags(request.StaffCode)
-            || StudentValidationHelper.ContainsHtmlTags(request.Position)
-            || StudentValidationHelper.ContainsHtmlTags(request.Department))
-        {
-            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Thông tin nhân sự không được chứa thẻ HTML." });
-        }
 
         // UC-53 step 3: the Administrator selects one initial role
         var requestedRoleNames = (request.Roles ?? new List<string>())
@@ -276,13 +279,20 @@ public class AdminService : IAdminService
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng chọn đúng một vai trò." });
         }
 
-        var exists = await _unitOfWork.Repository<User>()
+        // BR-64: an email address belongs to at most one enabled account; a Disabled account does not reserve it, so
+        // an account disabled for a wrong role can be created again with the same address (UC-53 A5)
+        var emailUsedByEnabledAccount = await _unitOfWork.Repository<User>()
             .Query()
-            .AnyAsync(u => u.Email.ToLower() == email.ToLower(), ct);
+            .AnyAsync(u => u.Status != AccountStatus.Deactivated && u.Email.ToLower() == email.ToLower(), ct);
 
-        if (exists)
+        if (emailUsedByEnabledAccount)
         {
-            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Email đã tồn tại trong hệ thống." });
+            if (request.EnableNow)
+            {
+                // UC-53 E2: enabling is refused while another enabled account uses the address
+                return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG66);
+            }
+            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { EmailUsedByEnabledAccountText });
         }
 
         var dbRoles = await _unitOfWork.Repository<Role>()
@@ -307,6 +317,15 @@ public class AdminService : IAdminService
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { SystemAdministratorRoleRefused });
         }
 
+        // OVR-54, OVR-66 (BR-83): the staff fields follow the same rules as the staff import (UC-53 A6); a Teacher
+        // account needs a staff code
+        var staffFieldError = await ValidateStaffProfileFieldsAsync(
+            request.StaffCode, request.Position, request.Department, IsTeacherRole(dbRoles), null, ct);
+        if (staffFieldError != null)
+        {
+            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { staffFieldError });
+        }
+
         var user = new User
         {
             Email = email,
@@ -325,15 +344,14 @@ public class AdminService : IAdminService
 
         if (dbRoles.Any(r => StaffRoleNames.Contains(r.Name, StringComparer.OrdinalIgnoreCase)))
         {
-            var code = string.IsNullOrWhiteSpace(request.StaffCode)
-                ? $"STF{DateTime.UtcNow:yyMMddHHmmss}"
-                : request.StaffCode.Trim();
+            // OVR-54: an empty field stays empty; SAWP invents no staff code, position or department
             user.StaffProfile = new StaffProfile
             {
-                StaffCode = code,
-                Position = string.IsNullOrWhiteSpace(request.Position) ? dbRoles.First().Name : request.Position.Trim(),
-                Department = string.IsNullOrWhiteSpace(request.Department) ? "Nhà trường" : request.Department.Trim(),
-                IsHomeroomTeacher = dbRoles.Any(r => r.Name.Equals("Teacher", StringComparison.OrdinalIgnoreCase)),
+                StaffCode = string.IsNullOrWhiteSpace(request.StaffCode) ? null : request.StaffCode.Trim(),
+                Position = string.IsNullOrWhiteSpace(request.Position) ? null : request.Position.Trim(),
+                Department = string.IsNullOrWhiteSpace(request.Department) ? null : request.Department.Trim(),
+                // A new Teacher has no class yet; assigning a class sets this flag
+                IsHomeroomTeacher = false,
                 CreatedAt = DateTime.UtcNow
             };
         }
@@ -437,18 +455,29 @@ public class AdminService : IAdminService
         {
             return ApiResponse<AdminUserDto>.Fail(
                 SystemMessages.MSG01,
-                new List<string> { "Không thể gán thủ công vai trò Phụ huynh; tài khoản Phụ huynh chỉ được tạo từ hồ sơ người giám hộ qua Yêu cầu cấp tài khoản (UC-53 A3, BR-66)." });
+                new List<string> { "Không thể gán thủ công vai trò Phụ huynh; tài khoản phụ huynh do Giáo vụ tạo từ hồ sơ người giám hộ." });
         }
         if (wasParent && !willBeParent)
         {
             return ApiResponse<AdminUserDto>.Fail(
                 SystemMessages.MSG01,
-                new List<string> { "Không thể chuyển đổi vai trò của tài khoản Phụ huynh sang vai trò nhân sự (BR-68)." });
+                new List<string> { "Không thể chuyển đổi vai trò của tài khoản Phụ huynh sang vai trò nhân sự." });
         }
 
         if (user.Id == adminUserId && !dbRoles.Any(r => r.Name.Equals("Admin", StringComparison.OrdinalIgnoreCase)))
         {
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG09, new List<string> { "Không thể tự gỡ vai trò Admin của tài khoản đang đăng nhập." });
+        }
+
+        // OVR-66 (BR-83, UC-53 A5): an account becomes a Teacher only with a staff code; the Administrator adds it first
+        // with the staff profile edit (UC-53 A8)
+        if (IsTeacherRole(dbRoles))
+        {
+            var currentCode = user.StaffProfile?.StaffCode;
+            if (string.IsNullOrWhiteSpace(currentCode))
+            {
+                return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG343);
+            }
         }
 
         var existingUserRoles = user.UserRoles.ToList();
@@ -468,10 +497,8 @@ public class AdminService : IAdminService
             user.StaffProfile = new StaffProfile
             {
                 UserId = user.Id,
-                StaffCode = $"STF{user.Id:D4}",
-                Position = dbRoles.First().Name,
-                Department = "Nhà trường",
-                IsHomeroomTeacher = dbRoles.Any(r => r.Name.Equals("Teacher", StringComparison.OrdinalIgnoreCase)),
+                // OVR-54: no invented staff code, position or department; no class yet, so not a homeroom Teacher
+                IsHomeroomTeacher = false,
                 CreatedAt = DateTime.UtcNow
             };
         }
@@ -584,6 +611,66 @@ public class AdminService : IAdminService
         }
 
         return ApiResponse<bool>.Ok(true, isActive ? SystemMessages.MSG08 : SystemMessages.MSG39);
+    }
+
+    /// <summary>
+    /// UC-53 A8 (OVR-66, BR-83): the System Administrator adds or corrects the staff code, position and department of a
+    /// staff account, with the same checks as at creation. Parent and System Administrator accounts have no staff
+    /// profile to edit. The audit entry holds the old and new values.
+    /// </summary>
+    public async Task<ApiResponse<AdminUserDto>> UpdateStaffProfileAsync(int adminUserId, int targetUserId,
+        UpdateStaffProfileRequestDto request, CancellationToken ct = default)
+    {
+        var user = await _unitOfWork.Repository<User>()
+            .Query()
+            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+            .Include(u => u.StaffProfile)
+            .FirstOrDefaultAsync(u => u.Id == targetUserId, ct);
+        if (user == null)
+        {
+            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Không tìm thấy tài khoản người dùng." });
+        }
+
+        var roles = new List<Role>();
+        foreach (var userRole in user.UserRoles)
+        {
+            if (userRole.Role != null)
+            {
+                roles.Add(userRole.Role);
+            }
+        }
+        var isStaffAccount = roles.Any(r => StaffRoleNames.Contains(r.Name, StringComparer.OrdinalIgnoreCase));
+        if (!isStaffAccount)
+        {
+            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { NotAStaffAccountText });
+        }
+
+        var ownStaffProfileId = user.StaffProfile?.Id;
+        var fieldError = await ValidateStaffProfileFieldsAsync(
+            request.StaffCode, request.Position, request.Department, IsTeacherRole(roles), ownStaffProfileId, ct);
+        if (fieldError != null)
+        {
+            return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { fieldError });
+        }
+
+        if (user.StaffProfile == null)
+        {
+            user.StaffProfile = new StaffProfile { UserId = user.Id, IsHomeroomTeacher = false, CreatedAt = DateTime.UtcNow };
+        }
+        var profile = user.StaffProfile;
+        var oldValues = new { profile.StaffCode, profile.Position, profile.Department };
+
+        // Each field stored trimmed; an empty field becomes empty (OVR-54)
+        profile.StaffCode = string.IsNullOrWhiteSpace(request.StaffCode) ? null : request.StaffCode.Trim();
+        profile.Position = string.IsNullOrWhiteSpace(request.Position) ? null : request.Position.Trim();
+        profile.Department = string.IsNullOrWhiteSpace(request.Department) ? null : request.Department.Trim();
+        var newValues = new { profile.StaffCode, profile.Position, profile.Department };
+
+        await _auditService.LogActionAsync(adminUserId, AuditActions.StaffProfileUpdate, nameof(StaffProfile),
+            user.Id.ToString(), oldValues, newValues, null, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        return ApiResponse<AdminUserDto>.Ok(MapToUserDto(user), SystemMessages.MSG47);
     }
 
     public async Task<ApiResponse<bool>> ChangeUserEmailAsync(int adminUserId, int targetUserId, string newEmail, CancellationToken ct = default)
@@ -1381,9 +1468,65 @@ public class AdminService : IAdminService
         return ApiResponse<List<SchoolCalendarDayDto>>.Ok(items, SystemMessages.MSG44);
     }
 
+    /// <summary>
+    /// Checks the staff fields as the staff import does (UC-53 A6, OVR-54, OVR-66): the staff code with the rule of
+    /// BR-83 (required for a Teacher, fixed format) and unique among the other staff profiles, the position and
+    /// department without HTML and at most their column length. Returns the first error, or null when all are valid.
+    /// </summary>
+    private async Task<string?> ValidateStaffProfileFieldsAsync(string? staffCode, string? position, string? department,
+        bool isTeacher, int? ownStaffProfileId, CancellationToken ct)
+    {
+        var staffCodeError = StaffCodeValidation.Check(staffCode, isTeacher);
+        if (staffCodeError != null)
+        {
+            return staffCodeError;
+        }
+        var positionError = TextValidationHelper.ValidateOptionalText(
+            position, StaffProfileRules.PositionLabel, StaffProfileRules.MaxPositionLength);
+        if (positionError != null)
+        {
+            return positionError;
+        }
+        var departmentError = TextValidationHelper.ValidateOptionalText(
+            department, StaffProfileRules.DepartmentLabel, StaffProfileRules.MaxDepartmentLength);
+        if (departmentError != null)
+        {
+            return departmentError;
+        }
+
+        if (string.IsNullOrWhiteSpace(staffCode))
+        {
+            return null;
+        }
+        var trimmedCode = staffCode.Trim();
+        var staffCodeTaken = await _unitOfWork.Repository<StaffProfile>()
+            .Query()
+            .AnyAsync(sp => sp.StaffCode != null
+                && sp.StaffCode.ToLower() == trimmedCode.ToLower()
+                && (ownStaffProfileId == null || sp.Id != ownStaffProfileId), ct);
+        if (staffCodeTaken)
+        {
+            return string.Format(StaffCodeTakenText, trimmedCode);
+        }
+        return null;
+    }
+
+    /// <summary>True when one of the roles is the Teacher role.</summary>
+    private static bool IsTeacherRole(IEnumerable<Role> roles)
+    {
+        foreach (var role in roles)
+        {
+            if (role.Name.Equals(UserRoles.Teacher.ToString(), StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>The refusal of OVR-24 (BR-80): the System Administrator role is granted outside SAWP.</summary>
     private const string SystemAdministratorRoleRefused =
-        "Vai trò Quản trị hệ thống chỉ do đơn vị vận hành SAWP cấp hoặc thu hồi, ngoài giao diện SAWP (BR-80).";
+        "Vai trò Quản trị hệ thống chỉ do đơn vị vận hành SAWP cấp hoặc thu hồi, ngoài giao diện SAWP.";
 
     /// <summary>True when one of the roles is the System Administrator role.</summary>
     private static bool IsSystemAdministratorRole(IEnumerable<Role> roles)

@@ -261,8 +261,8 @@ public class ClassRepository : Repository<Class>, IClassRepository
             StaffProfileId = t.Id,
             UserId = t.UserId,
             FullName = t.FullName,
-            StaffCode = t.StaffCode,
-            Department = t.Department,
+            StaffCode = t.StaffCode ?? string.Empty, // shown empty when the school gave no code (OVR-54)
+            Department = t.Department ?? string.Empty,
             CurrentHomeroomClassName = map.TryGetValue(t.Id, out var cName) ? cName : null,
             HasActiveHomeroom = map.ContainsKey(t.Id)
         }).ToList();

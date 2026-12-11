@@ -1665,4 +1665,92 @@ public class StudentServiceTests : TestBase
         result.Success.Should().BeFalse();
         result.Errors.Should().Contain(e => e.StartsWith("Trường họ tên người giám hộ"));
     }
+
+    // ---- OVR-30 (BR-81): deleting a student created by mistake, only while it has no history ----
+
+    /// <summary>A student with one guardian link; the guardian may be linked to other students too.</summary>
+    private (Student Student, Guardian Guardian) StudentWithGuardian(int id, string code, Guardian? sharedGuardian = null)
+    {
+        var guardian = sharedGuardian ?? new Guardian { Id = 100 + id, FullName = "Phụ Huynh Một" };
+        var student = new Student { Id = id, StudentCode = code, FullName = "Học Sinh Một", DateOfBirth = new DateTime(2019, 1, 1) };
+        var link = new StudentGuardian { Student = student, StudentId = id, Guardian = guardian, GuardianId = guardian.Id };
+        student.StudentGuardians.Add(link);
+        guardian.StudentGuardians.Add(link);
+        return (student, guardian);
+    }
+
+    /// <summary>The repositories the delete reads, with the given student and guardians and no history.</summary>
+    private (List<Student> Students, List<Guardian> Guardians) SetupDelete(IEnumerable<Student> students, IEnumerable<Guardian> guardians)
+    {
+        var studentList = students.ToList();
+        var guardianList = guardians.ToList();
+        SetupRepository(studentList);
+        SetupRepository(guardianList);
+        SetupRepository(new List<ClassAssignment>());
+        SetupRepository(new List<AttendanceRecord>());
+        SetupRepository(new List<LunchRegistration>());
+        SetupRepository(new List<AdministrativeRequest>());
+        SetupRepository(new List<StudentEvaluation>());
+        SetupRepository(new List<AccountRequestItem>());
+        return (studentList, guardianList);
+    }
+
+    [Fact]
+    public async Task OVR30_Delete_NoHistory_DeletesTheStudentAndItsOwnGuardian_MSG327()
+    {
+        var (student, guardian) = StudentWithGuardian(1, "HS900");
+        var (students, guardians) = SetupDelete(new[] { student }, new[] { guardian });
+
+        var result = await _service.DeleteStudentAsync(1, actorUserId: 5);
+
+        result.Success.Should().BeTrue();
+        result.Message.Should().Be("Đã xóa hồ sơ học sinh HS900.");
+        students.Should().BeEmpty();
+        guardians.Should().BeEmpty("a guardian record linked to no other student goes with it");
+        AuditServiceMock.Verify(a => a.LogActionAsync(5, AuditActions.StudentDelete, nameof(Student), "1",
+            It.IsAny<object?>(), null, null, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task OVR30_Delete_GuardianOfAnotherStudent_IsKept()
+    {
+        var (student, guardian) = StudentWithGuardian(1, "HS900");
+        var (sibling, _) = StudentWithGuardian(2, "HS901", guardian);
+        var (_, guardians) = SetupDelete(new[] { student, sibling }, new[] { guardian });
+
+        var result = await _service.DeleteStudentAsync(1);
+
+        result.Success.Should().BeTrue();
+        guardians.Should().ContainSingle("the guardian is still linked to the sibling");
+    }
+
+    [Fact]
+    public async Task OVR30_Delete_WithAttendanceAndAClass_RefusedMSG328NamingThem_NothingDeleted()
+    {
+        var (student, guardian) = StudentWithGuardian(1, "HS900");
+        var (students, guardians) = SetupDelete(new[] { student }, new[] { guardian });
+        SetupRepository(new List<ClassAssignment> { new() { Id = 1, StudentId = 1, ClassId = 3 } });
+        SetupRepository(new List<AttendanceRecord> { new() { Id = 1, StudentId = 1 } });
+
+        var result = await _service.DeleteStudentAsync(1);
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG328.Code);
+        result.Message.Should().Be("Không thể xóa học sinh HS900 vì đã có dữ liệu liên quan (xếp lớp, điểm danh). Hãy chuyển học sinh sang trạng thái ngừng theo học.");
+        students.Should().ContainSingle();
+        guardians.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task OVR30_Delete_ParentAccountOfThisStudentOnly_Refused()
+    {
+        var (student, guardian) = StudentWithGuardian(1, "HS900");
+        guardian.UserId = 40;
+        SetupDelete(new[] { student }, new[] { guardian });
+
+        var result = await _service.DeleteStudentAsync(1);
+
+        result.Code.Should().Be(SystemMessages.MSG328.Code);
+        result.Message.Should().Contain("tài khoản phụ huynh");
+    }
 }

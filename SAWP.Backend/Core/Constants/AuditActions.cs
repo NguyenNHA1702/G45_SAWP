@@ -9,6 +9,7 @@ public static class AuditActions
     public const string UserCreate = "USER_CREATE";
     public const string UserDelete = "USER_DELETE";
     public const string UserUpdateRoles = "USER_UPDATE_ROLES";
+    public const string StaffProfileUpdate = "STAFF_PROFILE_UPDATE"; // staff code, position or department corrected (UC-53 A8); old and new values
     public const string UserActivate = "USER_ACTIVATE";
     public const string UserDeactivate = "USER_DEACTIVATE";
     public const string UserChangePassword = "USER_CHANGE_PASSWORD";
@@ -44,6 +45,8 @@ public static class AuditActions
     public const string StudentCreate = "STUDENT_CREATE";
     public const string StudentUpdate = "STUDENT_UPDATE";
     public const string StudentActivate = "STUDENT_ACTIVATE";
+    // OVR-30 (BR-81): a student created by mistake is deleted, only while it has no history
+    public const string StudentDelete = "STUDENT_DELETE";
     public const string StudentResolveDuplicate = "STUDENT_RESOLVE_DUPLICATE";
     public const string StudentBulkImport = "STUDENT_BULK_IMPORT";
     public const string StaffBulkImport = "STAFF_BULK_IMPORT"; // staff accounts created from an import file

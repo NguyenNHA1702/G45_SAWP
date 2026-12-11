@@ -10,6 +10,7 @@ public interface IAdminService
         int pageIndex, int pageSize, string? role, bool? isActive, string? search, CancellationToken ct = default, string? status = null);
     Task<ApiResponse<List<RoleOptionDto>>> GetRolesAsync(CancellationToken ct = default);
     Task<ApiResponse<AdminUserDto>> CreateUserAsync(int adminUserId, CreateUserRequestDto request, CancellationToken ct = default);
+    Task<ApiResponse<AdminUserDto>> UpdateStaffProfileAsync(int adminUserId, int targetUserId, UpdateStaffProfileRequestDto request, CancellationToken ct = default);
     Task<ApiResponse<AdminUserDto>> UpdateUserRolesAsync(int adminUserId, int targetUserId, UpdateUserRolesRequestDto request, CancellationToken ct = default);
     Task<ApiResponse<bool>> UpdateUserStatusAsync(int adminUserId, int targetUserId, bool isActive, CancellationToken ct = default);
     Task<ApiResponse<bool>> DeleteUserAsync(int adminUserId, int targetUserId, CancellationToken ct = default);

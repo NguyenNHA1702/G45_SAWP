@@ -34,7 +34,7 @@ public class ClassService : IClassService
 
         if (request.StartDate >= request.EndDate)
         {
-            return ApiResponse<SchoolYearDto>.Fail(SystemMessages.MSG01, new List<string> { "Ngày bắt đầu phải trước ngày kết thúc năm học (BR-14)." });
+            return ApiResponse<SchoolYearDto>.Fail(SystemMessages.MSG01, new List<string> { "Ngày bắt đầu phải trước ngày kết thúc năm học." });
         }
 
         var durationDays = (request.EndDate - request.StartDate).TotalDays;
@@ -383,7 +383,7 @@ public class ClassService : IClassService
 
         if (request.Capacity < 26 || request.Capacity > 39)
         {
-            return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Sĩ số tối đa mỗi lớp phải từ 26 đến 39 học sinh (BR-15: > 25 và < 40)." });
+            return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Sĩ số tối đa mỗi lớp phải từ 26 đến 39 học sinh." });
         }
 
         var schoolYear = await _unitOfWork.Repository<SchoolYear>().GetByIdAsync(request.SchoolYearId, cancellationToken);
@@ -551,7 +551,7 @@ public class ClassService : IClassService
 
         if (request.Capacity < 26 || request.Capacity > 39)
         {
-            return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Sĩ số tối đa mỗi lớp phải từ 26 đến 39 học sinh (BR-15: > 25 và < 40)." });
+            return ApiResponse<ClassSummaryDto>.Fail(SystemMessages.MSG01, new List<string> { "Sĩ số tối đa mỗi lớp phải từ 26 đến 39 học sinh." });
         }
 
         var classNameError = StudentValidationHelper.ValidateClassNameForGrade(request.ClassName, request.Grade);
@@ -732,14 +732,18 @@ public class ClassService : IClassService
             StaffProfileId = t.Id,
             UserId = t.UserId,
             FullName = t.User.FullName,
-            StaffCode = t.StaffCode,
-            Department = t.Department,
+            StaffCode = t.StaffCode ?? string.Empty, // shown empty when the school gave no code (OVR-54)
+            Department = t.Department ?? string.Empty,
             CurrentHomeroomClassName = teacherClassMap.TryGetValue(t.Id, out var cName) ? cName : null,
             HasActiveHomeroom = teacherClassMap.ContainsKey(t.Id)
         }).ToList();
 
         return ApiResponse<List<TeacherOptionDto>>.Ok(result);
     }
+
+    // Refusals of a homeroom assignment whose staff profile is not an enabled Teacher account (BR-16)
+    private const string NotATeacherAccountText = "Hồ sơ được chọn không phải tài khoản Giáo viên.";
+    private const string TeacherAccountNotEnabledText = "Tài khoản của giáo viên chưa được kích hoạt hoặc đã bị khóa.";
 
     public async Task<ApiResponse<bool>> AssignHomeroomTeacherAsync(int classId, AssignTeacherDto request, int? actorUserId = null, CancellationToken cancellationToken = default)
     {
@@ -763,6 +767,25 @@ public class ClassService : IClassService
         if (teacherProfile == null)
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Không tìm thấy hồ sơ giáo viên." });
+        }
+
+        // BR-16: only an enabled Teacher account can be a homeroom Teacher, the same rule as the class import (UC-69).
+        // The picker lists only these, but the request is checked here too.
+        var teacherAccount = await _unitOfWork.Repository<User>().Query()
+            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+            .FirstOrDefaultAsync(u => u.Id == teacherProfile.UserId, cancellationToken);
+        var hasTeacherRole = false;
+        if (teacherAccount != null)
+        {
+            hasTeacherRole = teacherAccount.UserRoles.Any(ur => ur.Role != null && ur.Role.Name == UserRoles.Teacher.ToString());
+        }
+        if (!hasTeacherRole)
+        {
+            return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { NotATeacherAccountText });
+        }
+        if (teacherAccount!.Status != AccountStatus.Active)
+        {
+            return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { TeacherAccountNotEnabledText });
         }
 
         // BR-16: A class may have at most one active primary Teacher assignment for the same effective period.

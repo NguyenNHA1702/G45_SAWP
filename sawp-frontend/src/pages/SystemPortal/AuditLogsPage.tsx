@@ -60,12 +60,16 @@ const FIELD_LABELS: Record<string, string> = {
   Result: 'Kết quả',
   Purpose: 'Loại liên kết',
   Step: 'Bước',
+  StaffCode: 'Mã nhân viên',
+  Position: 'Chức vụ',
+  Department: 'Tổ / Bộ phận',
 };
 
 const ACTION_LABELS: Record<string, string> = {
   USERCREATE: 'Tạo tài khoản mới',
   USERDELETE: 'Xóa tài khoản chưa kích hoạt',
   USERUPDATEROLES: 'Cập nhật phân quyền',
+  STAFFPROFILEUPDATE: 'Sửa hồ sơ nhân sự',
   USERACTIVATE: 'Kích hoạt tài khoản',
   USERDEACTIVATE: 'Tạm khóa tài khoản',
   USERRESETPASSWORD: 'Đặt lại mật khẩu',

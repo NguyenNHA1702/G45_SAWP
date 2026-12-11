@@ -107,6 +107,15 @@ public class StudentsController : BaseApiController
         return result.Success ? Ok(result) : NotFound(result);
     }
 
+    /// <summary>
+    /// UC-08 A2 (OVR-30, BR-81): deletes a student created by mistake, only while it has no history (MSG327);
+    /// otherwise nothing is deleted (MSG328).
+    /// </summary>
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "OfficeStaff")]
+    public async Task<IActionResult> DeleteStudent(int id, CancellationToken cancellationToken)
+        => ToActionResult(await _studentService.DeleteStudentAsync(id, User.GetUserId(), cancellationToken));
+
     [HttpGet("check-duplicate")]
     [Authorize(Roles = "OfficeStaff")]
     [ProducesResponseType(typeof(ApiResponse<DuplicateCheckResultDto>), StatusCodes.Status200OK)]

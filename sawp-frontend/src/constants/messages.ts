@@ -1,4 +1,4 @@
-// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG325 and MSG340)
+// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG325 to MSG328, MSG338 and MSG340 to MSG343)
 
 export interface SystemMessage {
   code: string;
@@ -1835,11 +1835,53 @@ export const SYSTEM_MESSAGES = {
     context: "Confirm creating Parent accounts",
     content: "Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.",
   },
+  MSG326: {
+    code: "MSG326",
+    messageType: "Confirmation Dialog",
+    context: "Confirm deleting a student created by mistake (BR-81)",
+    content: "Xóa hồ sơ học sinh {mã học sinh} – {họ tên}? Chỉ dùng cho hồ sơ tạo nhầm; thao tác này không thể hoàn tác.",
+  },
+  MSG327: {
+    code: "MSG327",
+    messageType: "Toast (Success)",
+    context: "Student deleted",
+    content: "Đã xóa hồ sơ học sinh {mã học sinh}.",
+  },
+  MSG328: {
+    code: "MSG328",
+    messageType: "Toast (Error)",
+    context: "Student has history and cannot be deleted (BR-81)",
+    content: "Không thể xóa học sinh {mã học sinh} vì đã có dữ liệu liên quan ({dữ liệu}). Hãy chuyển học sinh sang trạng thái ngừng theo học.",
+  },
+  MSG338: {
+    code: "MSG338",
+    messageType: "Inline (Warning)",
+    context: "Staff email used by a guardian record (UC-53 A6, BR-68)",
+    content: "Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.",
+  },
   MSG340: {
     code: "MSG340",
     messageType: "Email",
     context: "Notice to the old address after the school changed an account's email",
     content: "Tiêu đề: SAWP - Email đăng nhập đã được thay đổi<br>Nội dung: Xin chào {họ tên}, email đăng nhập của tài khoản SAWP của bạn đã được nhà trường thay đổi lúc {thời gian}. Từ nay bạn đăng nhập bằng email mới. Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.",
+  },
+  MSG341: {
+    code: "MSG341",
+    messageType: "Inline (Warning)",
+    context: "Unlinking a guardian who has a Parent account (UC-10 A2)",
+    content: "Người giám hộ {họ tên người giám hộ} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}.",
+  },
+  MSG342: {
+    code: "MSG342",
+    messageType: "Inline / Toast (Error)",
+    context: "Staff code format invalid (BR-83)",
+    content: "Mã nhân viên phải bắt đầu bằng chữ cái in hoa, chỉ gồm chữ cái in hoa không dấu, chữ số, dấu gạch ngang (-) và gạch dưới (_), từ 3 đến 30 ký tự.",
+  },
+  MSG343: {
+    code: "MSG343",
+    messageType: "Inline / Toast (Error)",
+    context: "Teacher account without a staff code (BR-83)",
+    content: "Tài khoản Giáo viên cần có mã nhân viên.",
   },
 } as const;
 

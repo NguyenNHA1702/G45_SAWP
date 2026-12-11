@@ -388,7 +388,7 @@ public class ClassImporter : IClassImporter
         var help = workbook.Worksheets.Add(InstructionsSheet);
         var lines = new[]
         {
-            "HƯỚNG DẪN NHẬP DỮ LIỆU XẾP LỚP (UC-69)",
+            "HƯỚNG DẪN NHẬP DỮ LIỆU XẾP LỚP",
             "Tệp gồm 2 trang tính: Classes (danh sách lớp và giáo viên chủ nhiệm) và Students (học sinh và lớp được xếp).",
             "Dòng 1 của mỗi trang là tên cột, giữ nguyên tên cột tiếng Anh; thứ tự cột không bắt buộc.",
             "Trang Classes – Class name (bắt buộc): tên lớp gồm số khối và một chữ cái, ví dụ 1A, 2B; mỗi lớp một dòng.",
@@ -536,9 +536,9 @@ public class ClassImporter : IClassImporter
         var teacherCodes = rows.Classes.Select(r => r.HomeroomTeacherCode).OfType<string>().Distinct().ToList();
         var staff = (await _unitOfWork.Repository<StaffProfile>().Query()
                 .Include(sp => sp.User).ThenInclude(u => u.UserRoles).ThenInclude(ur => ur.Role)
-                .Where(sp => teacherCodes.Contains(sp.StaffCode))
+                .Where(sp => sp.StaffCode != null && teacherCodes.Contains(sp.StaffCode))
                 .ToListAsync(ct))
-            .GroupBy(sp => sp.StaffCode, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(sp => sp.StaffCode!, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
         plan.TeachersByCode = staff;
@@ -582,7 +582,7 @@ public class ClassImporter : IClassImporter
             }
             else if (!gradeOk)
             {
-                row.Errors.Add($"Khối lớp '{row.Grade}' không hợp lệ: phải là số nguyên từ 1 đến 5 (BR-15).");
+                row.Errors.Add($"Khối lớp '{row.Grade}' không hợp lệ: phải là số nguyên từ 1 đến 5.");
             }
 
             if (gradeOk && !string.IsNullOrEmpty(row.ClassName))
@@ -976,8 +976,31 @@ public class ClassImporter : IClassImporter
         ToClass = to
     };
 
-    private static string? TeacherLabel(StaffProfile? t)
-        => t == null ? null : string.IsNullOrEmpty(t.User?.FullName) ? t.StaffCode : $"{t.User!.FullName} ({t.StaffCode})";
+    /// <summary>
+    /// The teacher as the change list shows it: "Full name (code)", or only the name or only the code when the other
+    /// is missing. The staff code is optional (OVR-54), so a teacher without one is shown by name alone.
+    /// </summary>
+    private static string? TeacherLabel(StaffProfile? teacher)
+    {
+        if (teacher == null)
+        {
+            return null;
+        }
+
+        var fullName = teacher.User?.FullName;
+        var hasName = !string.IsNullOrEmpty(fullName);
+        var hasCode = !string.IsNullOrEmpty(teacher.StaffCode);
+
+        if (hasName && hasCode)
+        {
+            return $"{fullName} ({teacher.StaffCode})";
+        }
+        if (hasName)
+        {
+            return fullName;
+        }
+        return teacher.StaffCode;
+    }
 
     private static bool IsTeacher(StaffProfile sp)
         => sp.User?.UserRoles?.Any(ur => ur.Role != null && ur.Role.Name == UserRoles.Teacher.ToString()) == true;

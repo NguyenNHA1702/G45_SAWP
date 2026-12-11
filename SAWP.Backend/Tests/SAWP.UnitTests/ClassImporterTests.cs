@@ -659,6 +659,31 @@ public class ClassImporterTests : TestBase
     }
 
     [Fact]
+    public async Task OVR54_01_Preview_Replace_TeacherWithoutCode_ShownByNameOnly()
+    {
+        // Arrange: 1A has a homeroom teacher who has no staff code (OVR-54: the code is optional)
+        var teacherWithoutCode = Staff(5, "GV005", "Trần Thu Hà", UserRoles.Teacher);
+        teacherWithoutCode.StaffCode = null;
+        _staff.Add(teacherWithoutCode);
+        var c1A = ExistingClass(1, "1A", 1, teacherWithoutCode);
+        DraftAssignment(1, c1A, 1);
+
+        // The file keeps 1A but names no teacher, so Replace clears the teacher
+        var rows = Rows(ClassImportModes.Replace,
+            new[] { ("1A", "1", (string?)null) },
+            new[] { ("HS001", (string?)null, "1A") });
+
+        // Act
+        var preview = await _importer.PreviewAsync(YearId, rows);
+
+        // Assert: the change names the teacher without empty brackets
+        var change = preview.Data!.Diff.TeacherChanges.Should().ContainSingle().Subject;
+        change.ClassName.Should().Be("1A");
+        change.FromTeacher.Should().Be("Trần Thu Hà");
+        change.ToTeacher.Should().BeNull();
+    }
+
+    [Fact]
     public async Task UTCID09_Import_Replace_RejectedRowsChangeNothing()
     {
         // Arrange: Draft has 1A (HS001, HS002) and 2A (HS003, teacher GV002, Reviewed)

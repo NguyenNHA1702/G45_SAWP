@@ -107,7 +107,8 @@ public class StudentEvaluationConfiguration : IEntityTypeConfiguration<StudentEv
         builder.HasOne(se => se.Student)
                .WithMany()
                .HasForeignKey(se => se.StudentId)
-               .OnDelete(DeleteBehavior.Cascade);
+               // OVR-30 (BR-81): a student with history is never deleted; the database refuses it too
+               .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(se => se.Class)
                .WithMany()

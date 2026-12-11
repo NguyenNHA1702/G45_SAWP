@@ -239,6 +239,57 @@ export function validatePhoneNumber(phone: string): string | null {
   return null;
 }
 
+/**
+ * An optional text field (for example a staff code): empty is allowed; otherwise no HTML and at most `maxLength`
+ * characters after trimming. The same rule and messages as the backend's TextValidationHelper.ValidateOptionalText.
+ */
+export function validateOptionalText(value: string, fieldLabel: string, maxLength: number): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const label = fieldLabel.charAt(0).toUpperCase() + fieldLabel.slice(1);
+  if (containsHtmlTags(trimmed)) {
+    return `${label} không được chứa thẻ HTML, ký tự '<', '>' hoặc mã kịch bản.`;
+  }
+  if (trimmed.length > maxLength) {
+    return `${label} không được vượt quá ${maxLength} ký tự.`;
+  }
+  return null;
+}
+
+/** OVR-54: the optional staff profile fields and their longest values (the column lengths, StaffProfileRules). */
+export const STAFF_POSITION_MAX_LENGTH = 100;
+export const STAFF_DEPARTMENT_MAX_LENGTH = 100;
+
+/**
+ * OVR-66 (BR-83): a staff code as typed: 3 to 30 characters, an upper-case letter A–Z first, then upper-case letters
+ * A–Z, digits, "-" or "_". The same rule as the backend's StaffCodeValidation.
+ * Matches: "GV001", "NV-12", "GV_TOAN_01". Does not match: "gv001" (lower case), "GV 01" (space), "001GV" (starts
+ * with a digit), "GV" (too short), "GVĐ01" (accented letter).
+ */
+const STAFF_CODE_FORMAT = /^[A-Z][A-Z0-9_-]{2,29}$/;
+
+/** MSG342: the staff code breaks the format. MSG343: a Teacher account without a staff code. */
+const STAFF_CODE_FORMAT_MESSAGE = SYSTEM_MESSAGES.MSG342.content;
+const TEACHER_STAFF_CODE_MISSING_MESSAGE = SYSTEM_MESSAGES.MSG343.content;
+
+/**
+ * OVR-66 (BR-83): a Teacher account needs a staff code; for the other roles it is optional. Any code given has the
+ * fixed format. Returns the message to show, or null when the code is valid.
+ */
+export function validateStaffCode(staffCode: string, isTeacher: boolean): string | null {
+  const trimmed = staffCode.trim();
+  if (!trimmed) {
+    if (isTeacher) {
+      return TEACHER_STAFF_CODE_MISSING_MESSAGE;
+    }
+    return null;
+  }
+  if (!STAFF_CODE_FORMAT.test(trimmed)) {
+    return STAFF_CODE_FORMAT_MESSAGE;
+  }
+  return null;
+}
+
 /** OVR-15: the messages of the backend (StudentValidationHelper) for a missing guardian field. */
 export const GUARDIAN_NAME_MISSING = 'Vui lòng nhập Họ tên phụ huynh.';
 export const GUARDIAN_ADDRESS_MISSING = 'Vui lòng nhập Địa chỉ của phụ huynh.';
