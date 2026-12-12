@@ -266,7 +266,8 @@
 .data-table tbody tr.import-row--invalid td {
   background-color: #fee2e2;
 }
-.data-table tbody tr.import-row--overage td {
+/* A row with an age warning not acknowledged yet (OVR-23, BR-79) */
+.data-table tbody tr.import-row--age-warning td {
   background-color: #fef3c7;
 }
 .data-table tbody tr:last-child td {

@@ -1,7 +1,7 @@
 namespace Core.Constants;
 
 /// <summary>
-/// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG325 to MSG328, MSG332, MSG338 and MSG340 to MSG343).
+/// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG324 to MSG328, MSG332, MSG338 and MSG340 to MSG343).
 /// </summary>
 public static class SystemMessages
 {
@@ -357,11 +357,13 @@ public static class SystemMessages
     /// <summary>[Inline / Toast (Error)] Student code format invalid: Mã học sinh chỉ được chứa chữ cái, chữ số, dấu gạch ngang (-) và gạch dưới (_) từ 3 đến 30 ký tự.</summary>
     public static readonly SystemMessage MSG97 = new("MSG97", "Inline / Toast (Error)", "Student code format invalid", "Mã học sinh chỉ được chứa chữ cái, chữ số, dấu gạch ngang (-) và gạch dưới (_) từ 3 đến 30 ký tự.");
 
-    /// <summary>[Inline / Toast (Error)] Student age outside primary-school range: Độ tuổi học sinh tiểu học không hợp lệ ({tuổi} tuổi). Tuổi hợp lệ phải từ 5 đến 15 tuổi.</summary>
-    public static readonly SystemMessage MSG98 = new("MSG98", "Inline / Toast (Error)", "Student age outside primary-school range", "Độ tuổi học sinh tiểu học không hợp lệ ({tuổi} tuổi). Tuổi hợp lệ phải từ 5 đến 15 tuổi.");
+    // OVR-23 (BR-79): MSG98, MSG99 and MSG324 are warnings that Office Staff acknowledge, never refusals.
+    // Placeholders: {age} = SRS {tuổi}, {grade} = SRS {khối}, {years} = SRS {số năm}.
+    /// <summary>[Inline (Warning)] Student age outside the standard primary-school ages (BR-79): Học sinh {age} tuổi, ngoài độ tuổi chuẩn của học sinh tiểu học (6–10 tuổi). Kiểm tra hồ sơ của trường trước khi nhập.</summary>
+    public static readonly SystemMessage MSG98 = new("MSG98", "Inline (Warning)", "Student age outside the standard primary-school ages (BR-79)", "Học sinh {age} tuổi, ngoài độ tuổi chuẩn của học sinh tiểu học (6–10 tuổi). Kiểm tra hồ sơ của trường trước khi nhập.");
 
-    /// <summary>[Inline / Toast (Error)] Student age does not match the grade: Độ tuổi của học sinh ({tuổi} tuổi) không phù hợp với Khối {khối} (yêu cầu từ {tuổi tối thiểu} đến {tuổi tối đa} tuổi).</summary>
-    public static readonly SystemMessage MSG99 = new("MSG99", "Inline / Toast (Error)", "Student age does not match the grade", "Độ tuổi của học sinh ({tuổi} tuổi) không phù hợp với Khối {khối} (yêu cầu từ {tuổi tối thiểu} đến {tuổi tối đa} tuổi).");
+    /// <summary>[Inline (Warning)] Student older than the standard age of the grade (BR-79): Học sinh lớn hơn độ tuổi chuẩn của Khối {grade} {years} tuổi. Kiểm tra hồ sơ của trường (vào lớp 1 muộn, quyết định của Chủ tịch UBND cấp xã hoặc lưu ban).</summary>
+    public static readonly SystemMessage MSG99 = new("MSG99", "Inline (Warning)", "Student older than the standard age of the grade (BR-79)", "Học sinh lớn hơn độ tuổi chuẩn của Khối {grade} {years} tuổi. Kiểm tra hồ sơ của trường (vào lớp 1 muộn, quyết định của Chủ tịch UBND cấp xã hoặc lưu ban).");
 
     /// <summary>[Toast (Error)] Selected class is full (student create/update): Lớp {tên lớp} đã đủ sĩ số ({số hiện có}/{sĩ số tối đa}). Vui lòng chọn lớp khác hoặc chọn 'Chưa xếp lớp'.</summary>
     // MSG100 (class full on student create or update) is retired: a student is created and updated without a class
@@ -1003,6 +1005,9 @@ public static class SystemMessages
     public static readonly SystemMessage MSG319 = new("MSG319", "Toast (Success)", "Contact note marked superseded", "Đã đánh dấu ghi chú liên hệ không còn hiệu lực.");
     public static readonly SystemMessage MSG319_ContactNoteSuperseded = MSG319;
 
+    /// <summary>[Inline (Warning)] Student younger than the standard age of the grade (BR-79): Học sinh nhỏ hơn độ tuổi chuẩn của Khối {grade} {years} tuổi; chỉ có thể do học vượt lớp theo quyết định của Hiệu trưởng.</summary>
+    public static readonly SystemMessage MSG324 = new("MSG324", "Inline (Warning)", "Student younger than the standard age of the grade (BR-79)", "Học sinh nhỏ hơn độ tuổi chuẩn của Khối {grade} {years} tuổi; chỉ có thể do học vượt lớp theo quyết định của Hiệu trưởng.");
+
     /// <summary>[Confirmation Dialog] Confirm creating Parent accounts: Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.</summary>
     public static readonly SystemMessage MSG325 = new("MSG325", "Confirmation Dialog", "Confirm creating Parent accounts", "Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.");
 
@@ -1336,6 +1341,7 @@ public static class SystemMessages
         { "MSG317", MSG317 },
         { "MSG318", MSG318 },
         { "MSG319", MSG319 },
+        { "MSG324", MSG324 },
         { "MSG325", MSG325 },
         { "MSG326", MSG326 },
         { "MSG327", MSG327 },

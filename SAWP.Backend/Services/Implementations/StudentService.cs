@@ -280,17 +280,18 @@ public class StudentService : IStudentService
             errors.Add("Giới tính không hợp lệ. Vui lòng chọn 'Nam' hoặc 'Nữ'.");
         }
 
-        // Date of birth & age (BR-01, 5 to 15 years old + over-age exception)
-        if (request.DateOfBirth == default || request.DateOfBirth.Year < 1900)
+        // Date of birth (OVR-23, BR-79): only a date that is not real or lies in the future is an error; the age is
+        // a warning, checked below once every error is fixed
+        if (request.DateOfBirth == DateTime.MinValue || request.DateOfBirth.Year < StudentAgeRule.EarliestBirthYear)
         {
             errors.Add("Vui lòng nhập ngày sinh hợp lệ của học sinh.");
         }
         else
         {
-            var dobErr = StudentValidationHelper.ValidateBirthDateAndAge(request.DateOfBirth, null, request.AllowAgeException);
-            if (dobErr != null)
+            var birthDateError = StudentAgeRule.BirthDateError(request.DateOfBirth, _clock.Today);
+            if (birthDateError != null)
             {
-                errors.Add(dobErr);
+                errors.Add(birthDateError);
             }
         }
 
@@ -317,6 +318,15 @@ public class StudentService : IStudentService
         if (matchErrors.Count > 0)
         {
             return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, matchErrors);
+        }
+
+        // OVR-23 (BR-79): a new student has no class, so the age is compared with the standard primary-school ages of
+        // the active school year (MSG98); Office Staff acknowledge the warning before the student is saved
+        var schoolYearStartYear = await SchoolYearStartYearWithoutClassAsync(cancellationToken);
+        var ageWarnings = StudentPlacements.WarningsFor(request.DateOfBirth, null, schoolYearStartYear, code);
+        if (ageWarnings.Count > 0 && !request.AgeWarningAcknowledged)
+        {
+            return StudentPlacements.AgeWarningAnswer<StudentProfileDto>(ageWarnings);
         }
 
         // 3. Create Student
@@ -354,7 +364,7 @@ public class StudentService : IStudentService
             nameof(Student),
             student.Id.ToString(),
             null,
-            new { student.StudentCode, student.FullName, student.DateOfBirth, student.Gender, student.Status, request.AllowAgeException, request.AgeExceptionReason },
+            new { student.StudentCode, student.FullName, student.DateOfBirth, student.Gender, student.Status, AcknowledgedAgeWarnings = ageWarnings },
             null, // TODO: pass the client IP address; it is not recorded yet.
             cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -382,10 +392,11 @@ public class StudentService : IStudentService
                 new List<string> { "Vui lòng nhập ngày sinh hợp lệ của học sinh." });
         }
 
-        var updateDobErr = StudentValidationHelper.ValidateBirthDateAndAge(request.DateOfBirth, null, request.AllowAgeException);
-        if (updateDobErr != null)
+        // OVR-23 (BR-79): only a date that is not real or lies in the future is an error; the age is a warning below
+        var updateBirthDateError = StudentAgeRule.BirthDateError(request.DateOfBirth, _clock.Today);
+        if (updateBirthDateError != null)
         {
-            return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { updateDobErr });
+            return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { updateBirthDateError });
         }
 
         var nameErr = StudentValidationHelper.ValidateFullName(request.FullName, "họ và tên học sinh");
@@ -418,28 +429,44 @@ public class StudentService : IStudentService
                 new List<string> { "Trạng thái học sinh không hợp lệ (Active, Inactive, Archived)." });
         }
 
-        // SC-09: Validate age-grade compatibility even when student remains in current class
         var currentActiveAssignments = student.ClassAssignments?.Where(ca => ca.IsActive).ToList() ?? new List<ClassAssignment>();
-        if (!request.CurrentClassId.HasValue || currentActiveAssignments.Any(ca => ca.ClassId == request.CurrentClassId.Value))
+
+        // CurrentClassId moves the student to another class (an API path no screen uses: classes are assigned with
+        // UC-16 and UC-69); its target class is loaded once here and used below
+        var movesToAnotherClass = request.CurrentClassId.HasValue
+            && (currentActiveAssignments.Count == 0 || currentActiveAssignments.Any(ca => ca.ClassId != request.CurrentClassId.Value));
+        Class? moveTargetClass = null;
+        if (movesToAnotherClass)
         {
-            var currentClass = currentActiveAssignments.FirstOrDefault()?.Class;
-            if (currentClass == null && currentActiveAssignments.Count > 0)
+            moveTargetClass = await _unitOfWork.Classes.GetClassWithDetailsAsync(request.CurrentClassId!.Value, cancellationToken);
+        }
+
+        // OVR-23 (BR-79): a changed date of birth is compared with the grade of the student's class (and of the
+        // Draft-year class), or with the standard primary-school ages when the student has no class; a move to
+        // another class is compared with that class's grade. Office Staff acknowledge the warning before saving.
+        // An unchanged date of birth is not checked again, so editing other fields asks nothing.
+        var ageWarnings = new List<StudentAgeWarning>();
+        var dateOfBirthChanged = request.DateOfBirth.Date != student.DateOfBirth.Date;
+        if (moveTargetClass != null && moveTargetClass.SchoolYear != null)
+        {
+            var moveStartYear = StudentAgeRule.StartYearOf(moveTargetClass.SchoolYear.StartDate, _clock.Today);
+            var moveWarning = StudentAgeRule.WarningForGrade(request.DateOfBirth, moveTargetClass.Grade, moveStartYear);
+            if (moveWarning != null)
             {
-                currentClass = await _unitOfWork.Classes.GetClassWithDetailsAsync(currentActiveAssignments[0].ClassId, cancellationToken);
+                moveWarning.StudentCode = student.StudentCode;
+                ageWarnings.Add(moveWarning);
             }
-            if (currentClass != null)
-            {
-                var gradeAgeError = StudentValidationHelper.ValidateAgeForGrade(
-                    request.DateOfBirth,
-                    currentClass.Grade,
-                    currentClass.SchoolYear?.StartDate.Year,
-                    request.IsSpecialNeeds,
-                    request.AllowAgeException);
-                if (gradeAgeError != null)
-                {
-                    return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { gradeAgeError });
-                }
-            }
+        }
+        else if (dateOfBirthChanged)
+        {
+            var placements = await PlacementsOfAsync(student, cancellationToken);
+            var schoolYearStartYear = await SchoolYearStartYearWithoutClassAsync(cancellationToken);
+            ageWarnings.AddRange(StudentPlacements.WarningsFor(request.DateOfBirth, placements, schoolYearStartYear, student.StudentCode));
+        }
+
+        if (ageWarnings.Count > 0 && !request.AgeWarningAcknowledged)
+        {
+            return StudentPlacements.AgeWarningAnswer<StudentProfileDto>(ageWarnings);
         }
 
         var oldValues = new { student.FullName, student.DateOfBirth, student.Gender, student.Status };
@@ -460,9 +487,9 @@ public class StudentService : IStudentService
         if (request.CurrentClassId.HasValue)
         {
             var activeAssignments = currentActiveAssignments;
-            if (activeAssignments.Count == 0 || activeAssignments.Any(ca => ca.ClassId != request.CurrentClassId.Value))
+            if (movesToAnotherClass)
             {
-                var targetClass = await _unitOfWork.Classes.GetClassWithDetailsAsync(request.CurrentClassId.Value, cancellationToken);
+                var targetClass = moveTargetClass;
                 if (targetClass != null)
                 {
                     if (string.Equals(targetClass.SchoolYear?.Status, SchoolYearStatuses.Archived, StringComparison.OrdinalIgnoreCase))
@@ -471,17 +498,6 @@ public class StudentService : IStudentService
                     }
 
                     var isDraftYearClass = string.Equals(targetClass.SchoolYear?.Status, SchoolYearStatuses.Draft, StringComparison.OrdinalIgnoreCase);
-
-                    var gradeAgeError = StudentValidationHelper.ValidateAgeForGrade(
-                        request.DateOfBirth,
-                        targetClass.Grade,
-                        targetClass.SchoolYear?.StartDate.Year,
-                        request.IsSpecialNeeds,
-                        request.AllowAgeException);
-                    if (gradeAgeError != null)
-                    {
-                        return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { gradeAgeError });
-                    }
 
                     var enrolledCount = targetClass.ClassAssignments.Count(ca => ca.IsActive || ca.IsDraft);
                     if (targetClass.Capacity > 0 && enrolledCount >= targetClass.Capacity)
@@ -534,7 +550,7 @@ public class StudentService : IStudentService
             nameof(Student),
             student.Id.ToString(),
             oldValues,
-            new { student.FullName, student.DateOfBirth, student.Gender, student.Status, request.AllowAgeException, request.AgeExceptionReason },
+            new { student.FullName, student.DateOfBirth, student.Gender, student.Status, AcknowledgedAgeWarnings = ageWarnings },
             null, // TODO: pass the client IP address; it is not recorded yet.
             cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -646,6 +662,8 @@ public class StudentService : IStudentService
 
         // Action: "Merge" or "Overwrite"
         var oldValues = new { existing.FullName, existing.DateOfBirth, existing.Gender, existing.Status };
+        // OVR-23 (BR-79): the age warnings of a changed date of birth that Office Staff acknowledged
+        var duplicateAgeWarnings = new List<StudentAgeWarning>();
 
         if (profileData != null)
         {
@@ -658,12 +676,24 @@ public class StudentService : IStudentService
                 }
             }
 
-            if (profileData.DateOfBirth != default)
+            if (profileData.DateOfBirth != DateTime.MinValue)
             {
-                var dupDobErr = StudentValidationHelper.ValidateBirthDateAndAge(profileData.DateOfBirth, null, profileData.AllowAgeException);
-                if (dupDobErr != null)
+                var duplicateBirthDateError = StudentAgeRule.BirthDateError(profileData.DateOfBirth, _clock.Today);
+                if (duplicateBirthDateError != null)
                 {
-                    return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { dupDobErr });
+                    return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { duplicateBirthDateError });
+                }
+
+                // OVR-23 (BR-79): a changed date of birth gets the same age warning as the update form
+                if (profileData.DateOfBirth.Date != existing.DateOfBirth.Date)
+                {
+                    var placements = await PlacementsOfAsync(existing, cancellationToken);
+                    var schoolYearStartYear = await SchoolYearStartYearWithoutClassAsync(cancellationToken);
+                    duplicateAgeWarnings = StudentPlacements.WarningsFor(profileData.DateOfBirth, placements, schoolYearStartYear, existing.StudentCode);
+                    if (duplicateAgeWarnings.Count > 0 && !profileData.AgeWarningAcknowledged)
+                    {
+                        return StudentPlacements.AgeWarningAnswer<StudentProfileDto>(duplicateAgeWarnings);
+                    }
                 }
             }
 
@@ -731,7 +761,7 @@ public class StudentService : IStudentService
             nameof(Student),
             existing.Id.ToString(),
             oldValues,
-            new { Resolution = action, StudentCode = normalizedCode, existing.FullName, existing.DateOfBirth, existing.Gender, existing.Status },
+            new { Resolution = action, StudentCode = normalizedCode, existing.FullName, existing.DateOfBirth, existing.Gender, existing.Status, AcknowledgedAgeWarnings = duplicateAgeWarnings },
             null, // TODO: pass the client IP address; it is not recorded yet.
             cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -1321,6 +1351,36 @@ public class StudentService : IStudentService
     }
 
     /// <summary>Permanent address and special-needs notes: optional, no HTML, at most the column length.</summary>
+    /// <summary>
+    /// The student's class in the active school year and in a Draft school year (OVR-23, BR-79), from the database; the
+    /// classes loaded with the student when the database lookup finds none.
+    /// </summary>
+    private async Task<List<StudentPlacements.Placement>> PlacementsOfAsync(Student student, CancellationToken cancellationToken)
+    {
+        var placementsByStudentId = await StudentPlacements.LoadAsync(_unitOfWork, new[] { student.Id }, cancellationToken);
+        if (placementsByStudentId.TryGetValue(student.Id, out var placements) && placements.Count > 0)
+        {
+            return placements;
+        }
+        return StudentPlacements.FromLoadedAssignments(student, _clock.Today);
+    }
+
+    /// <summary>
+    /// The school year whose start year counts a student's age when the student has no class (OVR-23, BR-79): the
+    /// active school year, or the current calendar year when no school year is active (as in the student import).
+    /// </summary>
+    private async Task<int> SchoolYearStartYearWithoutClassAsync(CancellationToken cancellationToken)
+    {
+        // A test double may leave the class repository unset
+        if (_unitOfWork.Classes == null)
+        {
+            return _clock.Today.Year;
+        }
+
+        var activeSchoolYear = await _unitOfWork.Classes.GetActiveSchoolYearAsync(cancellationToken);
+        return StudentAgeRule.StartYearOf(activeSchoolYear?.StartDate, _clock.Today);
+    }
+
     private static List<string> ValidateStudentTextFields(string? residentialArea, string? specialNeedsNotes)
     {
         var errors = new List<string>();

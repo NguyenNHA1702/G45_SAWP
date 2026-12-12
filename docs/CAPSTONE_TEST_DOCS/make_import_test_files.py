@@ -36,8 +36,8 @@ def merged_rows(file_spec: dict) -> list[dict]:
 def describe(expect) -> str:
     if expect == "valid":
         return "valid"
-    if expect.get("over_age"):
-        return "valid, needs the over-age confirmation"
+    if expect.get("age_warning"):
+        return "valid, its age warning must be acknowledged"
     if expect.get("duplicate"):
         return "duplicate code"
     return "errors: " + " | ".join(expect["errors"])

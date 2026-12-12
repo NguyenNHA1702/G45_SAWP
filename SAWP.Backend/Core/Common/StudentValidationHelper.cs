@@ -298,57 +298,8 @@ public static class StudentValidationHelper
         return false;
     }
 
-    public static string? ValidateBirthDateAndAge(DateTime dob, int? referenceYear = null, bool allowAgeException = false)
-    {
-        if (dob == default || dob.Year < 1900)
-            return "Ngày sinh không hợp lệ.";
-
-        var today = DateTime.UtcNow.Date;
-        if (dob.Date >= today.AddDays(1))
-            return "Ngày sinh không hợp lệ (không thể là ngày trong tương lai).";
-
-        var refYear = (referenceYear.HasValue && referenceYear.Value >= 2000) ? referenceYear.Value : today.Year;
-        var age = refYear - dob.Year;
-        if (age < 5)
-            return $"Độ tuổi học sinh tiểu học không hợp lệ ({age} tuổi). Tuổi hợp lệ phải từ 5 đến 15 tuổi.";
-
-        if (age > 15 && !allowAgeException)
-            return $"Độ tuổi học sinh tiểu học không hợp lệ ({age} tuổi). Tuổi hợp lệ phải từ 5 đến 15 tuổi. Nếu là trường hợp ngoại lệ quá tuổi, vui lòng xác nhận ngoại lệ.";
-
-        return null;
-    }
-
-    public static string? ValidateAgeForGrade(DateTime dob, int grade, int? schoolYearStartYear = null, bool isSpecialNeeds = false, bool allowAgeException = false)
-    {
-        var baseError = ValidateBirthDateAndAge(dob, schoolYearStartYear, allowAgeException);
-        if (baseError != null) return baseError;
-
-        if (grade >= 1 && grade <= 5)
-        {
-            var refYear = (schoolYearStartYear.HasValue && schoolYearStartYear.Value >= 2000) ? schoolYearStartYear.Value : DateTime.UtcNow.Year;
-            var age = refYear - dob.Year;
-            var minAge = Math.Max(5, grade + 4);
-            var maxAge = isSpecialNeeds ? 15 : Math.Min(15, grade + 9);
-            if (age < minAge)
-            {
-                return $"Độ tuổi của học sinh ({age} tuổi) không phù hợp với Khối {grade} (yêu cầu từ {minAge} đến {maxAge} tuổi).";
-            }
-
-            if (age > maxAge && !(allowAgeException && age > 15))
-            {
-                return $"Độ tuổi của học sinh ({age} tuổi) không phù hợp với Khối {grade} (yêu cầu từ {minAge} đến {maxAge} tuổi).";
-            }
-        }
-
-        return null;
-    }
-
-    public static bool IsOverPrimaryAge(DateTime dob, int? referenceYear = null)
-    {
-        if (dob == default || dob.Year < 1900) return false;
-        var refYear = (referenceYear.HasValue && referenceYear.Value >= 2000) ? referenceYear.Value : DateTime.UtcNow.Year;
-        return (refYear - dob.Year) > 15;
-    }
+    // OVR-23 (BR-79): the old age checks (5–15 years, an over-age exception, an age band per grade) are replaced by
+    // StudentAgeRule, which never refuses a record for its age.
 
     public const string GuardianNameMissing = "Vui lòng nhập Họ tên phụ huynh.";
     public const string GuardianAddressMissing = "Vui lòng nhập Địa chỉ của phụ huynh.";

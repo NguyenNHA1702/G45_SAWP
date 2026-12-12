@@ -79,6 +79,12 @@ public class TeacherOptionDto
 public class AssignStudentsDto
 {
     public List<int> StudentIds { get; set; } = new();
+
+    /// <summary>
+    /// OVR-23 (BR-79): Office Staff have seen the age warnings (MSG99, MSG324) of the selected students and checked the
+    /// school's records. Without it nothing is assigned when a warning applies; the answer carries the warnings instead.
+    /// </summary>
+    public bool AgeWarningsAcknowledged { get; set; } = false;
 }
 
 public class RemoveStudentsBatchDto

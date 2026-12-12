@@ -541,7 +541,7 @@ public class StudentImporterTests : TestBase
             PutFull(3, "HS2402", "Tran Thi B", "abc", "Nữ", "Tran Van Bo", "0901234568", "Bố", "bo2@example.com", "Hà Nội");
             // Future DOB 2030
             PutFull(4, "HS2403", "Le Van C", "01/06/2030", "Nam", "Le Van Bo", "0901234569", "Bố", "bo3@example.com", "Hà Nội");
-            // Underage 3yo (2023)
+            // Underage 3yo (2023): OVR-23 (BR-79) a warning to acknowledge, not an error
             PutFull(5, "HS2404", "Pham Thi D", "01/06/2023", "Nữ", "Pham Van Bo", "0901234570", "Bố", "bo4@example.com", "Hà Nội");
             // Gender "Khác"
             PutFull(6, "HS2405", "Hoang Van E", "15/03/2020", "Khác", "Hoang Van Bo", "0901234571", "Bố", "bo5@example.com", "Hà Nội");
@@ -568,7 +568,10 @@ public class StudentImporterTests : TestBase
         rows[0].DateOfBirth.Should().Be("2020-06-01"); // 01/06/2020 must be June 1, NOT Jan 6!
         rows[1].IsValid.Should().BeFalse(); // abc
         rows[2].IsValid.Should().BeFalse(); // 2030 future
-        rows[3].IsValid.Should().BeFalse(); // 3 years old
+        rows[3].IsValid.Should().BeTrue(); // 3 years old: valid, with the age warning MSG98 (OVR-23, BR-79)
+        rows[3].HasAgeWarning.Should().BeTrue();
+        rows[3].Outcome.Should().Be(ImportRowOutcomes.Warning);
+        rows[3].Messages.Should().ContainSingle(m => m.Code == SystemMessages.MSG98.Code && m.Text.Contains("3 tuổi"));
         rows[4].IsValid.Should().BeFalse(); // Khác
         rows[5].IsValid.Should().BeFalse(); // 12345 phone
         rows[6].IsValid.Should().BeFalse(); // ABC007 not starting with HS
@@ -1127,15 +1130,15 @@ public class StudentImporterTests : TestBase
                 {
                     actual.IsValid.Should().BeTrue(because);
                     actual.IsDuplicate.Should().BeFalse(because);
-                    actual.AllowAgeException.Should().BeFalse(because);
+                    actual.HasAgeWarning.Should().BeFalse(because);
                     actual.Errors.Should().BeEmpty(because);
                     continue;
                 }
                 var e = (Dictionary<object, object>)expect;
-                if (e.ContainsKey("over_age"))
+                if (e.ContainsKey("age_warning"))
                 {
                     actual.IsValid.Should().BeTrue(because);
-                    actual.AllowAgeException.Should().BeTrue(because);
+                    actual.HasAgeWarning.Should().BeTrue(because);
                 }
                 else if (e.ContainsKey("duplicate"))
                 {
@@ -1177,7 +1180,7 @@ public class StudentImporterTests : TestBase
             }
             Put(2, "HS981", "15/05/2020", "Me Moi", "0901234567", "moi@example.com");          // Create
             Put(3, "HS982", "15/05/2020", "Me Dung Lai", "0901234567", "reused@example.com");  // Reuse, another name: Warning
-            Put(4, "HS983", "15/05/2009", "Me Lon", "0901234567", "lon@example.com");          // over-age: Warning
+            Put(4, "HS983", "15/05/2009", "Me Lon", "0901234567", "lon@example.com");          // age 17: Warning (MSG98)
             Put(5, "HS984", "15/05/2020", "Me Loi", "12345", "loi@example.com");               // Error
             Put(6, "HS981", "15/05/2020", "Me Trung", "0901234567", "trung@example.com");      // Duplicate in the file
         });

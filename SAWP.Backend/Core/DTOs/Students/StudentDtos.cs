@@ -31,8 +31,12 @@ public class CreateStudentDto
     public string? ResidentialArea { get; set; }
     public bool IsSpecialNeeds { get; set; } = false;
     public string? SpecialNeedsNotes { get; set; }
-    public bool AllowAgeException { get; set; } = false;
-    public string? AgeExceptionReason { get; set; }
+
+    /// <summary>
+    /// OVR-23 (BR-79): Office Staff have seen the age warning (MSG98) and checked the school's records. Without it a
+    /// student whose age is outside the standard ages is not saved; the answer carries the warning instead.
+    /// </summary>
+    public bool AgeWarningAcknowledged { get; set; } = false;
     public GuardianInputDto? InitialGuardian { get; set; }
 }
 
@@ -49,8 +53,12 @@ public class UpdateStudentDto
     public bool IsSpecialNeeds { get; set; } = false;
     public string? SpecialNeedsNotes { get; set; }
     public int? CurrentClassId { get; set; }
-    public bool AllowAgeException { get; set; } = false;
-    public string? AgeExceptionReason { get; set; }
+
+    /// <summary>
+    /// OVR-23 (BR-79): Office Staff have seen the age warning (MSG98, MSG99 or MSG324) of a changed date of birth and
+    /// checked the school's records. Without it the change is not saved; the answer carries the warning instead.
+    /// </summary>
+    public bool AgeWarningAcknowledged { get; set; } = false;
 }
 
 public class StudentGuardianItemDto
@@ -161,7 +169,8 @@ public class ImportStudentRowDto
     /// <summary>Preview only: the guardian has an email address and no account, so an account can be requested later (BR-64).</summary>
     public bool GuardianEligibleForAccount { get; set; }
 
-    public bool AllowAgeException { get; set; } = false;
+    /// <summary>Preview only: the row has an age warning (OVR-23, BR-79) that must be acknowledged before the import.</summary>
+    public bool HasAgeWarning { get; set; } = false;
     public bool IsValid { get; set; } = true;
     public bool IsDuplicate { get; set; } = false;
     public string? ErrorMessage { get; set; }
@@ -183,7 +192,9 @@ public class ImportStudentsConfirmDto
     /// <summary><see cref="ImportModes"/>: New (default for older clients) or Update.</summary>
     public string Mode { get; set; } = ImportModes.New;
     public int? SchoolYearId { get; set; }
-    public bool AllowAgeException { get; set; } = false;
+
+    /// <summary>OVR-23 (BR-79): Office Staff acknowledged every age warning of the preview.</summary>
+    public bool AgeWarningsAcknowledged { get; set; } = false;
 }
 
 public class ImportStudentsResultDto

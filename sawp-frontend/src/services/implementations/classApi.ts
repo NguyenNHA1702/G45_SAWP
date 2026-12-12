@@ -167,8 +167,9 @@ export const classApi = {
     return res.data;
   },
 
-  async assignStudents(classId: number, studentIds: number[]): Promise<ApiResponse<boolean>> {
-    const payload: AssignStudentsDto = { studentIds };
+  /** UC-16. ageWarningsAcknowledged: Office Staff ticked the age warnings of an earlier answer (OVR-23, BR-79). */
+  async assignStudents(classId: number, studentIds: number[], ageWarningsAcknowledged = false): Promise<ApiResponse<boolean>> {
+    const payload: AssignStudentsDto = { studentIds, ageWarningsAcknowledged };
     const res = await apiClient.post<ApiResponse<boolean>>(`/classes/${classId}/assign-students`, payload);
     return res.data;
   },
