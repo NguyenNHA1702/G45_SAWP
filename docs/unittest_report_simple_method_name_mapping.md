@@ -7,6 +7,7 @@ in the team's report are unchanged.
 
 | Class | Method | Sheet name | Why |
 | --- | --- | --- | --- |
+| `AccountLinkService` | `IssueAsync` | `issueAccountLink` | "issue" does not say what is issued |
 | `EmailAddressRules` | `IsValid` | `emailAddressIsValid` | "IsValid" does not say what is validated |
 | `EmailTemplateRenderer` | `Render` | `emailTemplateRender` | "Render" does not say what is rendered |
 | `UnicodeText` | `Nfc` | `unicodeNfc` | "Nfc" is only a normalisation form name |

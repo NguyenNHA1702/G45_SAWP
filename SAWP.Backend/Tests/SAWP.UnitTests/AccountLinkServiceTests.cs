@@ -93,6 +93,47 @@ public class AccountLinkServiceTests : TestBase
         (await _service.SendRecoveryLinkAsync(_user)).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task UTCID10_FindUsable_ValidLink_ReturnsTheStoredLink()
+    {
+        var raw = await _service.IssueAsync(_user, VerificationTokenPurpose.PasswordRecovery);
+
+        var found = await _service.FindUsableAsync(raw);
+
+        found.Should().BeSameAs(_tokens.Single());
+    }
+
+    [Fact]
+    public async Task UTCID11_FindUsable_ExpiredToken_ReturnsNull()
+    {
+        var raw = await _service.IssueAsync(_user, VerificationTokenPurpose.PasswordRecovery);
+        // The link was never used; only its lifetime is over.
+        _tokens.Single().ExpiresAt = DateTime.UtcNow.AddSeconds(-1);
+
+        (await _service.FindUsableAsync(raw)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(0)]   // nothing at all
+    [InlineData(201)] // one character over the longest value that is looked up
+    public async Task UTCID12_FindUsable_EmptyValueOrOverTheLengthLimit_ReturnsNull(int length)
+    {
+        var raw = new string('a', length);
+        // A stored link that would match this value, so the test fails if the value is looked up at all.
+        _tokens.Add(new VerificationToken { TokenHash = AccountLinkService.Hash(raw), ExpiresAt = DateTime.UtcNow.AddMinutes(10) });
+
+        (await _service.FindUsableAsync(raw)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task UTCID13_SendActivationLink_SmtpFails_ReturnsFalse()
+    {
+        _emailMock.Setup(e => e.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("SMTP down"));
+
+        (await _service.SendActivationLinkAsync(_user)).Should().BeFalse();
+    }
+
     // ---- Link address: the request's origin only when it is in AccountLinks:FrontendOrigins ----
 
     private static readonly string[] Allowlist = { "https://sawp.school.vn", "https://sawp.truong.vn/", "http://localhost:5173" };
