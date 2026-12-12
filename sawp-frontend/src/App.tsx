@@ -34,6 +34,7 @@ import ParentAccountsAdminPage from './pages/AdminPortal/ParentAccountsAdminPage
 import SchoolCalendarPage from './pages/OfficeStaffPortal/SchoolCalendarPage';
 import AccountRequestsPage from './pages/OfficeStaffPortal/AccountRequestsPage';
 import BroadcastNotificationsPage from './pages/Shared/BroadcastNotificationsPage';
+import ClassContactBookViewPage from './pages/Shared/ClassContactBookViewPage';
 import SystemConfigPage from './pages/AdminPortal/SystemConfigPage';
 import { MainLayout } from './layouts/MainLayout';
 import { clearAuthSession, getAuthUser, TOKEN_KEY } from './services/apiClient';
@@ -381,6 +382,15 @@ export default function App() {
             element={
               <RequireRole roles={['OfficeStaff', 'SchoolBoard']}>
                 <BroadcastNotificationsPage />
+              </RequireRole>
+            }
+          />
+          {/* OVR-44 (UC-62 A3, UC-63 A5): the read-only Class Contact Book of any class */}
+          <Route
+            path="/contact-book"
+            element={
+              <RequireRole roles={['OfficeStaff', 'SchoolBoard']}>
+                <ClassContactBookViewPage />
               </RequireRole>
             }
           />

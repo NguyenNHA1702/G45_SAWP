@@ -136,6 +136,13 @@ const NAV_ITEMS: NavItem[] = [
         icon: CalendarCheck2,
       },
       {
+        // OVR-44 (UC-62 A3, UC-63 A5): read the contact book of any class
+        id: 'office-contact-book',
+        label: 'Sổ liên lạc lớp',
+        path: '/contact-book',
+        icon: Newspaper,
+      },
+      {
         id: 'office-calendar',
         label: 'Lịch năm học & Học bù',
         path: '/office/calendar',
@@ -191,6 +198,13 @@ const NAV_ITEMS: NavItem[] = [
         label: 'Theo dõi chuyên cần',
         path: '/teacher/attendance',
         icon: CalendarCheck2,
+      },
+      {
+        // OVR-44 (UC-62 A3, UC-63 A5): read the contact book of any class
+        id: 'board-contact-book',
+        label: 'Sổ liên lạc lớp',
+        path: '/contact-book',
+        icon: Newspaper,
       },
       {
         id: 'board-lunch-headcount',

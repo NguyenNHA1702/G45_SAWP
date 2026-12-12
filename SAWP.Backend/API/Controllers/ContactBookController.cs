@@ -38,10 +38,12 @@ public class ContactBookController : BaseApiController
     }
 
     /// <summary>
-    /// Tải lên tệp đính kèm cho bài viết bảng tin lớp (hình ảnh hoặc tài liệu) (UC-61, BR-50)
+    /// Uploads an attachment (image or document) for a class feed post (UC-61, BR-50). Teachers only: only the
+    /// homeroom Teacher posts to the class feed, and Office Staff read the contact book without changing it
+    /// (OVR-44, BR-57), so an Office Staff upload would attach to nothing.
     /// </summary>
     [HttpPost("upload-attachment")]
-    [Authorize(Roles = "Teacher,OfficeStaff")]
+    [Authorize(Roles = "Teacher")]
     public async Task<IActionResult> UploadAttachment(
         IFormFile file,
         [FromServices] Infrastructure.ExternalServices.IFileStorageService fileStorageService,

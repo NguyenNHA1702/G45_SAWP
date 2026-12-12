@@ -57,7 +57,7 @@ Rules for code changes:
 | [OVR-41](#ovr-41) | No boarding incident records | 09/12/2026 | Built |
 | [OVR-42](#ovr-42) | Contact book: an acknowledged weekly evaluation is final; the homeroom Teacher can remove comments | 09/12/2026 | Built |
 | [OVR-43](#ovr-43) | Weekly evaluations: finalize, end-of-week lock and unlock, as built | 09/12/2026 | Built |
-| [OVR-44](#ovr-44) | Office Staff and the School Board read the contact book of every class | 09/12/2026 | Not built |
+| [OVR-44](#ovr-44) | Office Staff and the School Board read the contact book of every class | 09/12/2026 | Built |
 | [OVR-45](#ovr-45) | Only Service Staff restore a cancelled meal | 10/12/2026 | Built |
 | [OVR-46](#ovr-46) | Sign-in: the account's state is shown only after the correct password | 10/12/2026 | Built |
 | [OVR-47](#ovr-47) | The role is called "Parent"; "guardian record" is the contact record | 10/12/2026 | Documents only |
@@ -874,9 +874,16 @@ comments** (decided 09/12/2026).
   - They never post, comment, like, moderate, write, finalize, unlock or acknowledge.
 - Why: the school answers for what its teachers tell families, and Office Staff and the School Board follow up
   complaints and oversee the classes. Reading changes nothing, so least privilege still holds.
-- Code: not built. Add a read-only Class Contact Book screen and menu entry for both roles, with a class picker. Remove
-  Office Staff from the attachment upload endpoint: only Teachers create posts, so an Office Staff upload attaches to
-  nothing.
+- Code: built (11/12/2026).
+  - Page `ClassContactBookViewPage` at `/contact-book`, menu entry "Sổ liên lạc lớp" for Office Staff and the School
+    Board: a class picker (the classes of the active school year; the chosen class stays in the address as
+    `?classId=`), the tab "Bảng tin lớp" (posts, attachments, reactions as a count, comments) and the tab "Sổ nhận xét
+    học sinh" (week picker, roster, and the details of a weekly evaluation with the private note to the Parent and the
+    Parent's acknowledgement and feedback). The page has no control that changes anything.
+  - The API already let both roles read the feed, the attachments and the evaluations (`HasClassAccessAsync`, the roster
+    and the student evaluations); `ContactBookController` refuses every change to them by role (only Teacher or Parent
+    endpoints). `upload-attachment` is now for Teachers only.
+  - The school-week helper of the Teacher's page moved to `sawp-frontend/src/utils/schoolWeeks.ts` and is shared.
 
 ## OVR-45
 
