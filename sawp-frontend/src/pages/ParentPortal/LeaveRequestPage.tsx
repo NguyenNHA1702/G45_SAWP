@@ -356,9 +356,12 @@ export default function LeaveRequestPage() {
       // Nếu không tải được lịch, backend sẽ kiểm tra lại khi submit
     }
 
+    const [sy, sm, sd] = startDate.split('-').map(Number);
+    const [ey, em, ed] = endDate.split('-').map(Number);
+    const rangeEnd = new Date(ey, em - 1, ed);
     let hasSchoolDay = false;
-    for (let d = new Date(startDate); d <= new Date(endDate); d.setDate(d.getDate() + 1)) {
-      const iso = d.toISOString().slice(0, 10);
+    for (let d = new Date(sy, sm - 1, sd); d <= rangeEnd; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       if (calendarMap.has(iso)) {
         if (calendarMap.get(iso)) {
           hasSchoolDay = true;
@@ -385,17 +388,8 @@ export default function LeaveRequestPage() {
             : 3;
       return normalized === 3 || newSession === 3 || normalized === newSession;
     };
-    let allMyRequests = requests;
-    try {
-      const allRes = await leaveRequestApi.getMyRequests();
-      if (allRes.success && Array.isArray(allRes.data)) {
-        allMyRequests = allRes.data;
-      }
-    } catch {
-      // Fallback to currently loaded list
-    }
 
-    const overlapping = allMyRequests.some(
+    const overlapping = requests.some(
       (r) =>
         r.id !== editingRequestId &&
         r.studentId === selectedStudentId &&

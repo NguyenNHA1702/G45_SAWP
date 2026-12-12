@@ -2745,6 +2745,7 @@ export default function MealHeadcountPage() {
         open={showTemplateModal}
         onClose={() => setShowTemplateModal(false)}
         defaultDate={selectedDate}
+        onTemplatesChanged={loadMenuTemplates}
         onApplied={() => {
           loadMenuTemplates();
           fetchBoard(selectedDate);

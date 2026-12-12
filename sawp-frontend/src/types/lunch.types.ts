@@ -19,6 +19,17 @@ export interface UpsertDishPayload {
   isActive: boolean;
 }
 
+export interface BatchCreateDishesPayload {
+  category: number;
+  isActive: boolean;
+  names: string[];
+}
+
+export interface BatchCreateDishesResult {
+  createdDishes: Dish[];
+  skippedExistingNames: string[];
+}
+
 export interface WeeklyMenuTemplateItem {
   dayOfWeek: number;
   dishId: number;
@@ -64,25 +75,6 @@ export interface ApplyMenuTemplateResult {
 }
 
 export type LunchCancellationSource = 'Parent' | 'Leave' | 'Attendance' | 'Staff' | 1 | 2 | 3 | 4;
-
-export interface ClassHeadcount {
-  classId: number;
-  className: string;
-  meals: number;
-  deductedByAttendance: number;
-  attendanceSubmitted: boolean;
-}
-
-export interface MealHeadcount {
-  date: string;
-  isServiceDay: boolean;
-  isFinalized: boolean;
-  finalizeTime: string; // the meal cut-off time, e.g. "08:15:00"
-  totalMeals: number;
-  deductedByAttendance: number;
-  deductedByLeave: number;
-  classes: ClassHeadcount[];
-}
 
 export interface ClassMealSummary {
   classId: number;

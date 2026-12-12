@@ -13,6 +13,7 @@ public interface ILunchMenuService
         CancellationToken cancellationToken = default);
 
     Task<ApiResponse<DishDto>> CreateDishAsync(int userId, UpsertDishRequestDto request, CancellationToken cancellationToken = default);
+    Task<ApiResponse<BatchCreateDishesResultDto>> CreateDishesBatchAsync(int userId, BatchCreateDishesRequestDto request, CancellationToken cancellationToken = default);
     Task<ApiResponse<DishDto>> UpdateDishAsync(int dishId, int userId, UpsertDishRequestDto request, CancellationToken cancellationToken = default);
     Task<ApiResponse<bool>> DeleteDishAsync(int dishId, int userId, CancellationToken cancellationToken = default);
 

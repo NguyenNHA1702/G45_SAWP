@@ -1,3 +1,4 @@
+using System.Text;
 using Core.Common;
 using Core.Configuration;
 using Core.Constants;
@@ -131,23 +132,51 @@ public class LunchMenuService : ILunchMenuService
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var term = search.Trim();
-            list = list.Where(d => d.Name.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+            var term = NormalizeDishLookupKey(search);
+            list = list.Where(d => NormalizeDishLookupKey(d.Name).Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
         }
 
         return ApiResponse<List<DishDto>>.Ok(list.Select(MapDishDto).ToList());
     }
 
+    private const int MaxDishNameLength = 120;
+    private const int MaxBatchDishCount = 100;
+
+    private static string NormalizeDishLookupKey(string value)
+        => value.Trim().Normalize(NormalizationForm.FormC);
+
+    private static string? ValidateSingleDishName(string? rawName, out string trimmedName)
+    {
+        trimmedName = (rawName ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(trimmedName) || trimmedName.Length > MaxDishNameLength)
+        {
+            return $"Tên món ăn không được để trống và tối đa {MaxDishNameLength} ký tự.";
+        }
+        if (TextValidationHelper.ContainsUnsafeHtmlOrScript(trimmedName))
+        {
+            return "Tên món ăn không được chứa thẻ HTML, ký tự '<', '>' hoặc mã kịch bản.";
+        }
+        return null;
+    }
+
     public async Task<ApiResponse<DishDto>> CreateDishAsync(int userId, UpsertDishRequestDto request, CancellationToken cancellationToken = default)
     {
-        var name = (request.Name ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(name) || name.Length > 120)
+        if (!Enum.IsDefined(typeof(DishCategory), request.Category))
         {
-            return ApiResponse<DishDto>.Fail(SystemMessages.MSG01, new List<string> { "Tên món ăn không được để trống và tối đa 120 ký tự." });
+            return ApiResponse<DishDto>.Fail(SystemMessages.MSG01, new List<string> { "Nhóm món ăn không hợp lệ." });
+        }
+
+        var nameError = ValidateSingleDishName(request.Name, out var name);
+        if (nameError != null)
+        {
+            return ApiResponse<DishDto>.Fail(SystemMessages.MSG01, new List<string> { nameError });
         }
 
         var dishRepo = _unitOfWork.Repository<Dish>();
-        var exists = await dishRepo.Query().AnyAsync(d => d.Name.ToLower() == name.ToLower(), cancellationToken);
+        var candidateKey = NormalizeDishLookupKey(name);
+        var existingNames = await dishRepo.Query().Select(d => d.Name).ToListAsync(cancellationToken);
+        var exists = existingNames.Any(existing =>
+            string.Equals(NormalizeDishLookupKey(existing), candidateKey, StringComparison.OrdinalIgnoreCase));
         if (exists)
         {
             return ApiResponse<DishDto>.Fail(SystemMessages.MSG09, new List<string> { $"Món ăn \"{name}\" đã tồn tại trong thư viện." });
@@ -180,12 +209,128 @@ public class LunchMenuService : ILunchMenuService
         return ApiResponse<DishDto>.Ok(MapDishDto(entity), "Đã thêm món ăn mới vào thư viện.");
     }
 
+    public async Task<ApiResponse<BatchCreateDishesResultDto>> CreateDishesBatchAsync(
+        int userId,
+        BatchCreateDishesRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request == null || !Enum.IsDefined(typeof(DishCategory), request.Category))
+        {
+            return ApiResponse<BatchCreateDishesResultDto>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Nhóm món ăn không hợp lệ." });
+        }
+
+        var cleanedNames = (request.Names ?? new List<string>())
+            .Select(raw => (raw ?? string.Empty).Trim())
+            .Where(trimmed => !string.IsNullOrWhiteSpace(trimmed))
+            .ToList();
+
+        if (cleanedNames.Count == 0)
+        {
+            return ApiResponse<BatchCreateDishesResultDto>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { "Vui lòng nhập ít nhất một tên món ăn." });
+        }
+
+        if (cleanedNames.Count > MaxBatchDishCount)
+        {
+            return ApiResponse<BatchCreateDishesResultDto>.Fail(
+                SystemMessages.MSG01,
+                new List<string> { $"Mỗi lần chỉ nhập tối đa {MaxBatchDishCount} món ăn." });
+        }
+
+        foreach (var candidate in cleanedNames)
+        {
+            var err = ValidateSingleDishName(candidate, out _);
+            if (err != null)
+            {
+                return ApiResponse<BatchCreateDishesResultDto>.Fail(
+                    SystemMessages.MSG01,
+                    new List<string> { err });
+            }
+        }
+
+        var dishRepo = _unitOfWork.Repository<Dish>();
+        var existingNames = await dishRepo.Query().Select(d => d.Name).ToListAsync(cancellationToken);
+        var knownKeys = new HashSet<string>(
+            existingNames.Select(NormalizeDishLookupKey),
+            StringComparer.OrdinalIgnoreCase);
+        var skippedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        var now = DateTime.UtcNow;
+        var createdEntities = new List<Dish>();
+        var skippedExistingNames = new List<string>();
+
+        foreach (var candidate in cleanedNames)
+        {
+            var key = NormalizeDishLookupKey(candidate);
+            if (!knownKeys.Add(key))
+            {
+                if (skippedKeys.Add(key))
+                {
+                    skippedExistingNames.Add(candidate);
+                }
+                continue;
+            }
+
+            var entity = new Dish
+            {
+                Name = candidate,
+                Category = request.Category,
+                IsActive = request.IsActive,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+            await dishRepo.AddAsync(entity, cancellationToken);
+            createdEntities.Add(entity);
+        }
+
+        if (createdEntities.Count > 0)
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            foreach (var entity in createdEntities)
+            {
+                await _auditService.LogActionAsync(
+                    userId > 0 ? userId : null,
+                    AuditActions.LunchDishCreate,
+                    nameof(Dish),
+                    entity.Id.ToString(),
+                    null,
+                    new { entity.Name, entity.Category },
+                    null,
+                    cancellationToken);
+            }
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
+        var resultDto = new BatchCreateDishesResultDto
+        {
+            CreatedDishes = createdEntities.Select(MapDishDto).ToList(),
+            SkippedExistingNames = skippedExistingNames
+        };
+
+        var message = createdEntities.Count > 0 && skippedExistingNames.Count > 0
+            ? $"Đã thêm {createdEntities.Count} món mới và bỏ qua {skippedExistingNames.Count} món trùng tên."
+            : createdEntities.Count > 0
+                ? $"Đã thêm {createdEntities.Count} món ăn mới vào thư viện."
+                : $"Tất cả {skippedExistingNames.Count} món ăn đều đã có trong thư viện.";
+
+        return ApiResponse<BatchCreateDishesResultDto>.Ok(resultDto, message);
+    }
+
     public async Task<ApiResponse<DishDto>> UpdateDishAsync(int dishId, int userId, UpsertDishRequestDto request, CancellationToken cancellationToken = default)
     {
-        var name = (request.Name ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(name) || name.Length > 120)
+        if (!Enum.IsDefined(typeof(DishCategory), request.Category))
         {
-            return ApiResponse<DishDto>.Fail(SystemMessages.MSG01, new List<string> { "Tên món ăn không được để trống và tối đa 120 ký tự." });
+            return ApiResponse<DishDto>.Fail(SystemMessages.MSG01, new List<string> { "Nhóm món ăn không hợp lệ." });
+        }
+
+        var nameError = ValidateSingleDishName(request.Name, out var name);
+        if (nameError != null)
+        {
+            return ApiResponse<DishDto>.Fail(SystemMessages.MSG01, new List<string> { nameError });
         }
 
         var dishRepo = _unitOfWork.Repository<Dish>();
@@ -195,8 +340,13 @@ public class LunchMenuService : ILunchMenuService
             return ApiResponse<DishDto>.Fail(SystemMessages.MSG11, new List<string> { "Không tìm thấy món ăn." });
         }
 
-        var duplicate = await dishRepo.Query()
-            .AnyAsync(d => d.Id != dishId && d.Name.ToLower() == name.ToLower(), cancellationToken);
+        var candidateKey = NormalizeDishLookupKey(name);
+        var otherNames = await dishRepo.Query()
+            .Where(d => d.Id != dishId)
+            .Select(d => d.Name)
+            .ToListAsync(cancellationToken);
+        var duplicate = otherNames.Any(existing =>
+            string.Equals(NormalizeDishLookupKey(existing), candidateKey, StringComparison.OrdinalIgnoreCase));
         if (duplicate)
         {
             return ApiResponse<DishDto>.Fail(SystemMessages.MSG09, new List<string> { $"Món ăn \"{name}\" đã tồn tại." });

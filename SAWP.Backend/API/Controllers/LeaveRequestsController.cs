@@ -9,7 +9,7 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class LeaveRequestsController : ControllerBase
+public class LeaveRequestsController : BaseApiController
 {
     private readonly ILeaveRequestService _leaveRequestService;
 
@@ -22,43 +22,19 @@ public class LeaveRequestsController : ControllerBase
     /// Phụ huynh nộp đơn xin nghỉ học cho con
     /// </summary>
     [HttpPost]
+    [Authorize(Roles = "Parent")]
     public async Task<IActionResult> SubmitLeaveRequest([FromBody] CreateLeaveRequestDto request, CancellationToken cancellationToken)
     {
-        var userId = User.GetUserId();
-        if (!userId.HasValue)
-        {
-            return Unauthorized(ApiResponse<LeaveRequestItemDto>.Fail("Vui lòng đăng nhập lại."));
-        }
-
-        var result = await _leaveRequestService.SubmitLeaveRequestAsync(userId.Value, request, cancellationToken);
-        if (!result.Success)
-        {
-            return BadRequest(result);
-        }
-
-        return Ok(result);
-    }
-
-    /// <summary>
-    /// Phụ huynh xem danh sách đơn xin nghỉ của con
-    /// </summary>
-    [HttpGet("my")]
-    public async Task<IActionResult> GetMyLeaveRequests(CancellationToken cancellationToken)
-    {
-        var userId = User.GetUserId();
-        if (!userId.HasValue)
-        {
-            return Unauthorized(ApiResponse<List<LeaveRequestItemDto>>.Fail("Vui lòng đăng nhập lại."));
-        }
-
-        var result = await _leaveRequestService.GetMyLeaveRequestsAsync(userId.Value, cancellationToken);
-        return Ok(result);
+        var userId = User.GetRequiredUserId();
+        var result = await _leaveRequestService.SubmitLeaveRequestAsync(userId, request, cancellationToken);
+        return ToActionResult(result);
     }
 
     /// <summary>
     /// Phụ huynh xem danh sách đơn xin nghỉ của con (phân trang)
     /// </summary>
     [HttpGet("my/paged")]
+    [Authorize(Roles = "Parent")]
     public async Task<IActionResult> GetMyLeaveRequestsPaged(
         [FromQuery] int? studentId,
         [FromQuery] string? status,
@@ -66,35 +42,9 @@ public class LeaveRequestsController : ControllerBase
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
-        var userId = User.GetUserId();
-        if (!userId.HasValue)
-        {
-            return Unauthorized(ApiResponse<PagedLeaveRequestsDto>.Fail("Vui lòng đăng nhập lại."));
-        }
-
-        var result = await _leaveRequestService.GetMyLeaveRequestsPagedAsync(userId.Value, studentId, status, pageIndex, pageSize, cancellationToken);
-        return Ok(result);
-    }
-
-    /// <summary>
-    /// GVCN xem danh sách đơn xin nghỉ học của lớp
-    /// </summary>
-    [HttpGet("class")]
-    [Authorize(Roles = "Teacher,SchoolBoard")]
-    public async Task<IActionResult> GetClassLeaveRequests(
-        [FromQuery] int? classId,
-        [FromQuery] string? status,
-        [FromQuery] DateTime? date,
-        CancellationToken cancellationToken)
-    {
-        var userId = User.GetUserId();
-        if (!userId.HasValue)
-        {
-            return Unauthorized(ApiResponse<List<LeaveRequestItemDto>>.Fail("Vui lòng đăng nhập lại."));
-        }
-
-        var result = await _leaveRequestService.GetClassLeaveRequestsAsync(userId.Value, classId, status, date, cancellationToken);
-        return Ok(result);
+        var userId = User.GetRequiredUserId();
+        var result = await _leaveRequestService.GetMyLeaveRequestsPagedAsync(userId, studentId, status, pageIndex, pageSize, cancellationToken);
+        return ToActionResult(result);
     }
 
     /// <summary>
@@ -111,14 +61,9 @@ public class LeaveRequestsController : ControllerBase
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
-        var userId = User.GetUserId();
-        if (!userId.HasValue)
-        {
-            return Unauthorized(ApiResponse<PagedLeaveRequestsDto>.Fail("Vui lòng đăng nhập lại."));
-        }
-
-        var result = await _leaveRequestService.GetClassLeaveRequestsPagedAsync(userId.Value, classId, status, date, search, pageIndex, pageSize, cancellationToken);
-        return Ok(result);
+        var userId = User.GetRequiredUserId();
+        var result = await _leaveRequestService.GetClassLeaveRequestsPagedAsync(userId, classId, status, date, search, pageIndex, pageSize, cancellationToken);
+        return ToActionResult(result);
     }
 
     /// <summary>
@@ -127,116 +72,66 @@ public class LeaveRequestsController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetLeaveRequestDetails(int id, CancellationToken cancellationToken)
     {
-        var userId = User.GetUserId();
-        if (!userId.HasValue)
-        {
-            return Unauthorized(ApiResponse<LeaveRequestItemDto>.Fail("Vui lòng đăng nhập lại."));
-        }
-
+        var userId = User.GetRequiredUserId();
         var roles = User.GetRoles();
-        var result = await _leaveRequestService.GetLeaveRequestDetailsAsync(id, userId.Value, roles, cancellationToken);
-        if (!result.Success)
-        {
-            if (string.Equals(result.Code, "MSG10", StringComparison.OrdinalIgnoreCase))
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, result);
-            }
-            return NotFound(result);
-        }
-
-        return Ok(result);
+        var result = await _leaveRequestService.GetLeaveRequestDetailsAsync(id, userId, roles, cancellationToken);
+        return ToActionResult(result);
     }
 
     /// <summary>
-    /// GVCN duyệt (Approve) hoặc từ chối (Reject) đơn xin nghỉ kèm đồng bộ bán trú & điểm danh
+    /// GVCN / BGH duyệt (Approve), từ chối (Reject), chuyển cấp hoặc yêu cầu bổ sung đơn xin nghỉ kèm đồng bộ bán trú & điểm danh
     /// </summary>
     [HttpPut("{id}/review")]
     [Authorize(Roles = "Teacher,SchoolBoard")]
     public async Task<IActionResult> ReviewLeaveRequest(int id, [FromBody] ReviewLeaveRequestDto review, CancellationToken cancellationToken)
     {
-        var userId = User.GetUserId();
-        if (!userId.HasValue)
-        {
-            return Unauthorized(ApiResponse<SyncLeaveResultDto>.Fail("Vui lòng đăng nhập lại."));
-        }
-
+        var userId = User.GetRequiredUserId();
         var roles = User.GetRoles();
-        var result = await _leaveRequestService.ReviewLeaveRequestAsync(id, userId.Value, review, roles, cancellationToken);
-        if (!result.Success)
-        {
-            return BadRequest(result);
-        }
-
-        return Ok(result);
+        var result = await _leaveRequestService.ReviewLeaveRequestAsync(id, userId, review, roles, cancellationToken);
+        return ToActionResult(result);
     }
 
     /// <summary>
     /// Phụ huynh chỉnh sửa và gửi lại đơn khi ở trạng thái Chờ duyệt hoặc Yêu cầu bổ sung thông tin
     /// </summary>
     [HttpPut("{id}")]
+    [Authorize(Roles = "Parent")]
     public async Task<IActionResult> UpdateLeaveRequest(int id, [FromBody] UpdateLeaveRequestDto request, CancellationToken cancellationToken)
     {
-        var userId = User.GetUserId();
-        if (!userId.HasValue)
-        {
-            return Unauthorized(ApiResponse<LeaveRequestItemDto>.Fail("Vui lòng đăng nhập lại."));
-        }
-
-        var result = await _leaveRequestService.UpdateLeaveRequestAsync(id, userId.Value, request, cancellationToken);
-        if (!result.Success)
-        {
-            return BadRequest(result);
-        }
-
-        return Ok(result);
+        var userId = User.GetRequiredUserId();
+        var result = await _leaveRequestService.UpdateLeaveRequestAsync(id, userId, request, cancellationToken);
+        return ToActionResult(result);
     }
 
     /// <summary>
-    /// Phụ huynh hủy đơn khi còn ở trạng thái Chờ duyệt
+    /// Phụ huynh hủy đơn khi còn ở trạng thái Chờ duyệt hoặc Yêu cầu bổ sung thông tin
     /// </summary>
     [HttpPost("{id}/cancel")]
+    [Authorize(Roles = "Parent")]
     public async Task<IActionResult> CancelLeaveRequest(int id, CancellationToken cancellationToken)
     {
-        var userId = User.GetUserId();
-        if (!userId.HasValue)
-        {
-            return Unauthorized(ApiResponse<bool>.Fail("Vui lòng đăng nhập lại."));
-        }
-
-        var result = await _leaveRequestService.CancelLeaveRequestAsync(id, userId.Value, cancellationToken);
-        if (!result.Success)
-        {
-            return BadRequest(result);
-        }
-
-        return Ok(result);
+        var userId = User.GetRequiredUserId();
+        var result = await _leaveRequestService.CancelLeaveRequestAsync(id, userId, cancellationToken);
+        return ToActionResult(result);
     }
 
     /// <summary>
     /// Phụ huynh thu hồi đơn đã duyệt đối với các ngày chưa qua giờ chốt
     /// </summary>
     [HttpPost("{id}/withdraw")]
+    [Authorize(Roles = "Parent")]
     public async Task<IActionResult> WithdrawLeaveRequest(int id, [FromBody] WithdrawLeaveRequestDto? request, CancellationToken cancellationToken)
     {
-        var userId = User.GetUserId();
-        if (!userId.HasValue)
-        {
-            return Unauthorized(ApiResponse<bool>.Fail("Vui lòng đăng nhập lại."));
-        }
-
-        var result = await _leaveRequestService.WithdrawLeaveRequestAsync(id, userId.Value, request?.Reason, cancellationToken);
-        if (!result.Success)
-        {
-            return BadRequest(result);
-        }
-
-        return Ok(result);
+        var userId = User.GetRequiredUserId();
+        var result = await _leaveRequestService.WithdrawLeaveRequestAsync(id, userId, request?.Reason, cancellationToken);
+        return ToActionResult(result);
     }
 
     /// <summary>
-    /// Tải lên tệp đính kèm (giấy khám bệnh, minh chứng)
+    /// Phụ huynh tải lên tệp đính kèm (giấy khám bệnh, minh chứng)
     /// </summary>
     [HttpPost("upload-attachment")]
+    [Authorize(Roles = "Parent")]
     public async Task<IActionResult> UploadAttachment(IFormFile file, CancellationToken cancellationToken)
     {
         if (file == null || file.Length == 0)
@@ -246,7 +141,7 @@ public class LeaveRequestsController : ControllerBase
 
         using var stream = file.OpenReadStream();
         var result = await _leaveRequestService.UploadAttachmentAsync(stream, file.FileName, file.Length, cancellationToken);
-        return result.Success ? Ok(result) : BadRequest(result);
+        return ToActionResult(result);
     }
 
     /// <summary>
@@ -255,19 +150,14 @@ public class LeaveRequestsController : ControllerBase
     [HttpGet("attachment-file")]
     public async Task<IActionResult> GetAttachmentFile([FromQuery] string path, CancellationToken cancellationToken)
     {
-        var userId = User.GetUserId();
-        if (!userId.HasValue)
-        {
-            return Unauthorized(ApiResponse<bool>.Fail("Vui lòng đăng nhập lại."));
-        }
-
+        var userId = User.GetRequiredUserId();
         if (string.IsNullOrWhiteSpace(path))
         {
             return BadRequest();
         }
 
         var roles = User.GetRoles();
-        var attachment = await _leaveRequestService.GetAttachmentAsync(path, userId.Value, roles, cancellationToken);
+        var attachment = await _leaveRequestService.GetAttachmentAsync(path, userId, roles, cancellationToken);
         if (attachment == null)
         {
             return NotFound("Không tìm thấy tệp đính kèm hoặc bạn không có quyền xem.");

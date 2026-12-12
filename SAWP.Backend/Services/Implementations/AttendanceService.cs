@@ -201,7 +201,7 @@ public class AttendanceService : IAttendanceService
             }
             else if (targetDate == _clock.Today && hasTeacherSubmittedAttendance)
             {
-                var (canRecordToday, _) = await CanRecordAsync(classId, targetDate, userId, ct);
+                var (canRecordToday, _) = await CanRecordAsync(classId, userId, ct);
                 if (canRecordToday)
                 {
                     canEdit = true;
@@ -240,7 +240,7 @@ public class AttendanceService : IAttendanceService
         {
             if (unlockedReq != null)
             {
-                var (canRecord, reason) = await CanRecordAsync(classId, targetDate, userId, ct);
+                var (canRecord, reason) = await CanRecordAsync(classId, userId, ct);
                 if (!canRecord)
                 {
                     canEdit = false;
@@ -260,7 +260,7 @@ public class AttendanceService : IAttendanceService
         }
         else
         {
-            var (canRecord, reason) = await CanRecordAsync(classId, targetDate, userId, ct);
+            var (canRecord, reason) = await CanRecordAsync(classId, userId, ct);
             if (!canRecord)
             {
                 canEdit = false;
@@ -397,8 +397,7 @@ public class AttendanceService : IAttendanceService
         // V3 (NEW-11): Kiểm tra quyền ghi nhận cho lớp TRƯỚC khi validate ngày/dữ liệu để trả 403 đúng thay vì 400
         if (!isOfficeStaff && roles.Contains(UserRoles.Teacher) && classRepo != null)
         {
-            var authCheckDate = targetDate > _clock.Today ? _clock.Today : targetDate;
-            var (canRecord, _) = await CanRecordAsync(classId, authCheckDate, userId, ct);
+            var (canRecord, _) = await CanRecordAsync(classId, userId, ct);
             if (!canRecord)
             {
                 return ApiResponse<AttendanceSubmitResultDto>.Fail(SystemMessages.MSG20);
@@ -507,7 +506,7 @@ public class AttendanceService : IAttendanceService
         if (targetDate == _clock.Today && hasSubmittedRecords && isOfficeStaff)
         {
             // AT-11: today's sheet was submitted by the teacher -> Office Staff who are not in charge of the class may not overwrite it in bulk
-            var (canRecordToday, _) = await CanRecordAsync(classId, targetDate, userId, ct);
+            var (canRecordToday, _) = await CanRecordAsync(classId, userId, ct);
             if (!canRecordToday)
             {
                 return ApiResponse<AttendanceSubmitResultDto>.Fail(
@@ -1400,20 +1399,21 @@ public class AttendanceService : IAttendanceService
                 return ApiResponse<StudentAttendanceHistoryDto>.Fail(SystemMessages.MSG10);
             }
         }
-        else if (roles.Contains(UserRoles.Teacher) 
-                 && !roles.Contains(UserRoles.OfficeStaff) 
-                 && !roles.Contains(UserRoles.SchoolBoard) 
-                 && !roles.Contains(UserRoles.Admin))
+
+        var student = await _unitOfWork.Students.GetStudentWithProfileAsync(studentId, ct);
+        if (roles.Contains(UserRoles.Teacher)
+            && !roles.Contains(UserRoles.Parent)
+            && !roles.Contains(UserRoles.OfficeStaff)
+            && !roles.Contains(UserRoles.SchoolBoard)
+            && !roles.Contains(UserRoles.Admin))
         {
-            var studentWithClass = await _unitOfWork.Students.GetStudentWithProfileAsync(studentId, ct);
-            var currentAssignment = studentWithClass?.ClassAssignments.FirstOrDefault(ca => ca.IsActive);
+            var currentAssignment = student?.ClassAssignments.FirstOrDefault(ca => ca.IsActive);
             if (currentAssignment == null || !await CanViewClassAsync(currentAssignment.ClassId, userId, roles, ct))
             {
                 return ApiResponse<StudentAttendanceHistoryDto>.Fail(SystemMessages.MSG10);
             }
         }
 
-        var student = await _unitOfWork.Students.GetStudentWithProfileAsync(studentId, ct);
         if (student == null)
         {
             return ApiResponse<StudentAttendanceHistoryDto>.Fail(SystemMessages.MSG11);
@@ -1481,12 +1481,11 @@ public class AttendanceService : IAttendanceService
     }
 
     /// <summary>
-    /// Kiểm tra GV có quyền điểm danh lớp này trong ngày không (GVCN hoặc GV tiết đầu)
+    /// Kiểm tra GV có quyền điểm danh lớp này không (GVCN của lớp)
     /// </summary>
     private async Task<(bool canRecord, string? reason)> CanRecordAsync(
-        int classId, 
-        DateTime date, 
-        int userId, 
+        int classId,
+        int userId,
         CancellationToken ct = default)
     {
         var staffRepo = _unitOfWork.Repository<StaffProfile>();
@@ -1787,7 +1786,7 @@ public class AttendanceService : IAttendanceService
         }
 
         // BUG-ATT-05: Chỉ GVCN của lớp mới được gửi yêu cầu điểm danh lại
-        var (canRecord, _) = await CanRecordAsync(classId, targetDate, requesterUserId, ct);
+        var (canRecord, _) = await CanRecordAsync(classId, requesterUserId, ct);
         if (!canRecord)
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG10);

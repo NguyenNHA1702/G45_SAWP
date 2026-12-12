@@ -25,7 +25,6 @@ public class AttendanceController : BaseApiController
     /// API-1: Giáo viên lấy danh sách lớp được phân công điểm danh
     /// </summary>
     [HttpGet("my-classes")]
-    [HttpGet("classes")]
     [Authorize(Roles = "Teacher,OfficeStaff,SchoolBoard")]
     public async Task<IActionResult> GetMyClasses(
         [FromQuery] DateTime? date,
@@ -42,7 +41,6 @@ public class AttendanceController : BaseApiController
     /// API-2: Tải bảng điểm danh chi tiết của lớp theo ngày và buổi (Sáng/Chiều)
     /// </summary>
     [HttpGet("classes/{classId}/sheet")]
-    [HttpGet("classes/{classId}")]
     [Authorize(Roles = "Teacher,OfficeStaff,SchoolBoard")]
     public async Task<IActionResult> GetAttendanceSheet(
         int classId,
@@ -62,8 +60,6 @@ public class AttendanceController : BaseApiController
     /// Teacher (UC-21) or Office Staff (UC-22 A1); the System Administrator is not an actor (OVR-10).
     /// </summary>
     [HttpPut("classes/{classId}/sheet")]
-    [HttpPut("classes/{classId}")]
-    [HttpPost("classes/{classId}")]
     [Authorize(Roles = "Teacher,OfficeStaff")]
     public async Task<IActionResult> SubmitAttendanceSheet(int classId, [FromBody] SubmitAttendanceSheetDto dto, CancellationToken ct)
     {
@@ -77,7 +73,6 @@ public class AttendanceController : BaseApiController
     /// API-4: Office Staff correct an attendance record with a mandatory reason (UC-22; Office Staff only, OVR-10)
     /// </summary>
     [HttpPatch("records/{recordId}/correction")]
-    [HttpPut("records/{recordId}")]
     [Authorize(Roles = "OfficeStaff")]
     public async Task<IActionResult> CorrectAttendance(int recordId, [FromBody] CorrectAttendanceDto dto, CancellationToken ct)
     {
