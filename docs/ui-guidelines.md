@@ -134,7 +134,7 @@ down to the smallest size of its tier:
 |---|---|---|---|
 | **Phone** | Sign-in pages (login, forgot password, activation, change password), profile, the whole Parent portal (dashboard, children, attendance, leave requests, administrative requests, lunch, contact book), the Teacher's daily screens (dashboard, attendance, leave approval, contact book, homeroom roster, class lunch list) | **360 x 640** | Still fits at **320 px** wide (WCAG 1.4.10 Reflow); it may look compact there, but nothing is cut off and the page does not scroll sideways. |
 | **Tablet** | Service Staff meal board (a kitchen tablet) | **768 x 1024** | |
-| **Desktop** | Office Staff, School Board and System Administrator screens (students, imports, classes, requests, approvals, configuration, users, audit log, broadcast, staff) | **1024 x 768** | On a phone it must not break: wide tables scroll in their own box. No card layout or phone design is needed. |
+| **Desktop** | Office Staff, School Board and System Administrator screens (students, imports, classes, requests, approvals, configuration, users, audit log, broadcast, staff, the read-only class contact book) | **1024 x 768** | On a phone it must not break: wide tables scroll in their own box. No card layout or phone design is needed. |
 
 Why these sizes: 360 px is the narrowest common Android width (iPhones are 375–430 px); 640 px tall leaves room for the
 on-screen keyboard, which hides about half the screen while a Parent or Teacher types. A new screen gets its tier when
