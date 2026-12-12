@@ -121,10 +121,21 @@ public class StudentImporter : IStudentImporter
             var activeSchoolYear = _unitOfWork.Classes != null
                 ? await _unitOfWork.Classes.GetActiveSchoolYearAsync(cancellationToken)
                 : null;
-            var schoolYearStartYear = activeSchoolYear?.StartDate.Year ?? DateTime.UtcNow.Year;
+            var schoolYearStartYear = StudentAgeRule.StartYearOf(activeSchoolYear?.StartDate, DateTime.UtcNow);
             var classesInYear = activeSchoolYear != null
                 ? await _unitOfWork.Classes!.GetClassesBySchoolYearAsync(activeSchoolYear.Id, null, null, cancellationToken)
                 : new List<Class>();
+            // OVR-23 (BR-79), update only: a changed date of birth is compared with the grade of the student's class
+            var placementsByStudentId = new Dictionary<int, List<StudentPlacements.Placement>>();
+            if (updateOnly)
+            {
+                var existingStudentIds = new List<int>();
+                foreach (var existingStudent in existingStudents)
+                {
+                    existingStudentIds.Add(existingStudent.Id);
+                }
+                placementsByStudentId = await StudentPlacements.LoadAsync(_unitOfWork, existingStudentIds, cancellationToken);
+            }
             var activeClassNameByStudentId = new Dictionary<int, string>();
             foreach (var cls in classesInYear)
             {
@@ -193,31 +204,32 @@ public class StudentImporter : IStudentImporter
                 {
                     // OVR-13 update only: the row changes an existing student; empty cells mean "no change"
                     existingStudentByCode.TryGetValue(studentCode.ToUpperInvariant(), out var stored);
-                    var updateMessages = CheckUpdateRow(item, stored, schoolYearStartYear, allowOverAge: true, confirmStep: false,
-                        out var updateDob, out var updateOverAge, out _);
+                    List<StudentPlacements.Placement>? storedPlacements = null;
+                    if (stored != null)
+                    {
+                        placementsByStudentId.TryGetValue(stored.Id, out storedPlacements);
+                    }
+                    var updateMessages = CheckUpdateRow(item, stored, storedPlacements, schoolYearStartYear,
+                        refuseUnacknowledgedAgeWarnings: false, confirmStep: false,
+                        out var updateDob, out var updateAgeWarnings, out _);
                     if (StudentValidationHelper.IsValidStudentCode(studentCode) && !seenCodesInFile.Add(studentCode))
                     {
                         updateMessages.Insert(0, ImportMessageDto.Error(ColCode, studentCode, $"Mã học sinh '{studentCode}' bị trùng lặp trong tệp Excel."));
                     }
                     if (updateDob != default) item.DateOfBirth = updateDob.ToString("yyyy-MM-dd");
-                    item.AllowAgeException = updateOverAge;
+                    item.HasAgeWarning = updateAgeWarnings.Count > 0;
                     item.Messages.AddRange(updateMessages);
                     item.Errors = Texts(updateMessages);
                     item.IsValid = item.Errors.Count == 0;
                     item.ErrorMessage = item.IsValid ? null : string.Join(" ", item.Errors);
-                    if (updateOverAge && item.IsValid)
-                    {
-                        item.Messages.Add(ImportMessageDto.Warning(ColDateOfBirth, dobText,
-                            "Học sinh vượt quá độ tuổi tiểu học: chỉ được nhập khi xác nhận nhập theo diện ngoại lệ quá tuổi."));
-                    }
                     item.Outcome = UpdateOutcomeOf(item);
                     rows.Add(item);
                     continue;
                 }
 
-                var rowErrors = ValidateRowFields(item, schoolYearStartYear, allowOverAge: true, out var previewDob, out var overAge,
-                    phoneIsNumberCell: IsNumberCell(row.Cell(6)));
-                item.AllowAgeException = overAge;
+                var rowErrors = ValidateRowFields(item, schoolYearStartYear, refuseUnacknowledgedAgeWarning: false,
+                    out var previewDob, out var previewAgeWarning, phoneIsNumberCell: IsNumberCell(row.Cell(6)));
+                item.HasAgeWarning = previewAgeWarning != null;
                 if (previewDob != default)
                 {
                     // The same date in one unambiguous form for the preview table and the confirm step
@@ -270,10 +282,10 @@ public class StudentImporter : IStudentImporter
                     PreviewGuardian(item, knownGuardians);
                 }
 
-                if (overAge && item.Errors.Count == 0)
+                // OVR-23 (BR-79): the age warning (MSG98) is shown on a row without errors and acknowledged before the import
+                if (previewAgeWarning != null && item.Errors.Count == 0)
                 {
-                    item.Messages.Add(ImportMessageDto.Warning(ColDateOfBirth, dobText,
-                        "Học sinh vượt quá độ tuổi tiểu học: chỉ được nhập khi xác nhận nhập theo diện ngoại lệ quá tuổi."));
+                    item.Messages.Add(ImportMessageDto.Warning(ColDateOfBirth, dobText, previewAgeWarning.Text, previewAgeWarning.MessageCode));
                 }
                 item.Outcome = OutcomeOf(item);
 
@@ -350,7 +362,9 @@ public class StudentImporter : IStudentImporter
         }
 
         // OVR-13 all or nothing: every row is checked first; one refused row means nothing is saved
-        var refused = CheckNewRows(request, schoolYear?.StartDate.Year ?? DateTime.UtcNow.Year, existingCodesInDb, knownGuardians);
+        var refused = CheckNewRows(request, StudentAgeRule.StartYearOf(schoolYear?.StartDate, DateTime.UtcNow), existingCodesInDb, knownGuardians);
+        // OVR-23 (BR-79): the age warnings Office Staff acknowledged, recorded in the audit entry
+        var acknowledgedAgeWarnings = new List<StudentAgeWarning>();
         if (refused.Count > 0)
         {
             return Refuse(request.ValidRows, refused, result);
@@ -374,9 +388,10 @@ public class StudentImporter : IStudentImporter
                 foreach (var row in chunk)
                 {
                     var code = (row.StudentCode ?? string.Empty).Trim();
-                    var schoolYearStartYear = schoolYear?.StartDate.Year ?? DateTime.UtcNow.Year;
-                    var rowErrors = ValidateRowFields(row, schoolYearStartYear, request.AllowAgeException, out var parsedDob, out _,
-                        confirmStep: true);
+                    var schoolYearStartYear = StudentAgeRule.StartYearOf(schoolYear?.StartDate, DateTime.UtcNow);
+                    var rowErrors = ValidateRowFields(row, schoolYearStartYear,
+                        refuseUnacknowledgedAgeWarning: !request.AgeWarningsAcknowledged,
+                        out var parsedDob, out var rowAgeWarning, confirmStep: true);
 
                     if (rowErrors.Count == 0)
                     {
@@ -408,6 +423,11 @@ public class StudentImporter : IStudentImporter
 
                     StudentValidationHelper.TryNormalizeGender(row.Gender, out var normalizedGender);
                     existingCodesInDb.Add(code.ToUpperInvariant());
+                    if (rowAgeWarning != null)
+                    {
+                        rowAgeWarning.StudentCode = code;
+                        acknowledgedAgeWarnings.Add(rowAgeWarning);
+                    }
 
                     var student = new Student
                     {
@@ -531,7 +551,7 @@ public class StudentImporter : IStudentImporter
                 nameof(Student),
                 null,
                 null,
-                new { result.SuccessCount, result.SkippedCount, result.GuardiansCreated, result.GuardiansReused, result.GuardiansWithoutEmail },
+                new { result.SuccessCount, result.SkippedCount, result.GuardiansCreated, result.GuardiansReused, result.GuardiansWithoutEmail, AcknowledgedAgeWarnings = acknowledgedAgeWarnings },
                 null, // TODO: pass the client IP address; it is not recorded yet.
                 cancellationToken);
 
@@ -601,17 +621,18 @@ public class StudentImporter : IStudentImporter
     /// <summary>
     /// The field checks of one import row, shared by the preview and the confirm step (one rule per field). Values are
     /// checked as typed, only leading/trailing spaces ignored, and every failing check is reported, not only the
-    /// first. <paramref name="allowOverAge"/>: an over-age student (BR-01 exception) is flagged in
-    /// <paramref name="overAge"/> instead of reported. The number-cell flag comes from the preview, which sees the cells.
+    /// first. The age is never an error (OVR-23, BR-79): an age outside 6–10 is returned in <paramref name="ageWarning"/>
+    /// (MSG98), and becomes an error only when <paramref name="refuseUnacknowledgedAgeWarning"/> is set (a confirm
+    /// without the acknowledgement). The number-cell flag comes from the preview, which sees the cells.
     /// The date of birth is dd/MM/yyyy in the file; at the confirm step it comes back as the preview's yyyy-MM-dd.
     /// </summary>
     private static List<ImportMessageDto> ValidateRowFields(
-        ImportStudentRowDto row, int schoolYearStartYear, bool allowOverAge, out DateTime dob, out bool overAge,
-        bool phoneIsNumberCell = false, bool confirmStep = false)
+        ImportStudentRowDto row, int schoolYearStartYear, bool refuseUnacknowledgedAgeWarning, out DateTime dob,
+        out StudentAgeWarning? ageWarning, bool phoneIsNumberCell = false, bool confirmStep = false)
     {
         var errors = new List<ImportMessageDto>();
         dob = default;
-        overAge = false;
+        ageWarning = null;
 
         var code = row.StudentCode?.Trim() ?? string.Empty;
         if (code.Length == 0)
@@ -643,17 +664,18 @@ public class StudentImporter : IStudentImporter
         }
         else
         {
-            var ageError = StudentValidationHelper.ValidateBirthDateAndAge(dob, schoolYearStartYear, allowAgeException: false);
-            if (ageError != null)
+            var birthDateError = StudentAgeRule.BirthDateError(dob, DateTime.UtcNow.Date);
+            if (birthDateError != null)
             {
-                if (StudentValidationHelper.IsOverPrimaryAge(dob, schoolYearStartYear))
+                errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, birthDateError));
+            }
+            else
+            {
+                // A new student has no class yet: the age is compared with the standard primary-school ages
+                ageWarning = StudentAgeRule.WarningWithoutGrade(dob, schoolYearStartYear);
+                if (ageWarning != null && refuseUnacknowledgedAgeWarning)
                 {
-                    overAge = true;
-                    if (!allowOverAge) errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, ageError));
-                }
-                else
-                {
-                    errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, ageError));
+                    errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, ageWarning.Text, ageWarning.MessageCode));
                 }
             }
         }
@@ -740,7 +762,8 @@ public class StudentImporter : IStudentImporter
         foreach (var row in request.ValidRows)
         {
             var code = row.StudentCode?.Trim() ?? string.Empty;
-            var errors = ValidateRowFields(row, schoolYearStartYear, request.AllowAgeException, out _, out _, confirmStep: true);
+            var errors = ValidateRowFields(row, schoolYearStartYear, refuseUnacknowledgedAgeWarning: !request.AgeWarningsAcknowledged,
+                out _, out _, confirmStep: true);
             if (errors.Count == 0)
             {
                 if (existingCodes.Contains(code.ToUpperInvariant()))
@@ -805,14 +828,21 @@ public class StudentImporter : IStudentImporter
         };
     }
 
-    /// <summary>The checks of one update-only row against the stored student. Empty cells mean "no change".</summary>
+    /// <summary>
+    /// The checks of one update-only row against the stored student. Empty cells mean "no change". A changed date of
+    /// birth gets the age warnings of OVR-23 (BR-79, IMP-M16): against the grade of the student's class in the active
+    /// and in a Draft school year (<paramref name="placements"/>), or against the standard primary-school ages when the
+    /// student has no class. The warnings are returned in <paramref name="ageWarnings"/> and are errors only when
+    /// <paramref name="refuseUnacknowledgedAgeWarnings"/> is set (a confirm without the acknowledgement).
+    /// </summary>
     private static List<ImportMessageDto> CheckUpdateRow(
-        ImportStudentRowDto row, Student? stored, int schoolYearStartYear, bool allowOverAge, bool confirmStep,
-        out DateTime dob, out bool overAge, out StudentUpdate changes)
+        ImportStudentRowDto row, Student? stored, List<StudentPlacements.Placement>? placements, int schoolYearStartYear,
+        bool refuseUnacknowledgedAgeWarnings, bool confirmStep,
+        out DateTime dob, out List<StudentAgeWarning> ageWarnings, out StudentUpdate changes)
     {
         var messages = new List<ImportMessageDto>();
         dob = default;
-        overAge = false;
+        ageWarnings = new List<StudentAgeWarning>();
         changes = new StudentUpdate();
 
         var code = row.StudentCode?.Trim() ?? string.Empty;
@@ -845,10 +875,13 @@ public class StudentImporter : IStudentImporter
         var dobText = row.DateOfBirth?.Trim() ?? string.Empty;
         if (dobText.Length > 0)
         {
-            var dobErrors = CheckBirthDate(dobText, schoolYearStartYear, allowOverAge, confirmStep, out dob, out overAge);
+            var dobErrors = CheckBirthDate(dobText, confirmStep, out dob);
             messages.AddRange(dobErrors);
             if (dobErrors.Count == 0 && dob.Date != stored.DateOfBirth.Date)
+            {
                 changes.DateOfBirth = dob.Date;
+                ageWarnings = StudentPlacements.WarningsFor(dob, placements, schoolYearStartYear, stored.StudentCode);
+            }
         }
 
         var gender = row.Gender?.Trim() ?? string.Empty;
@@ -877,6 +910,18 @@ public class StudentImporter : IStudentImporter
             if (changes.ResidentialArea != null) messages.Add(ImportMessageDto.Info(ColAddress, changes.ResidentialArea, $"'{stored.ResidentialArea}' → '{changes.ResidentialArea}'"));
         }
 
+        foreach (var ageWarning in ageWarnings)
+        {
+            if (refuseUnacknowledgedAgeWarnings)
+            {
+                messages.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, ageWarning.Text, ageWarning.MessageCode));
+            }
+            else
+            {
+                messages.Add(ImportMessageDto.Warning(ColDateOfBirth, dobText, ageWarning.Text, ageWarning.MessageCode));
+            }
+        }
+
         // The guardian columns are not used in update only (guardians are changed in the guardian section)
         if (new[] { row.GuardianName, row.GuardianPhone, row.Relationship, row.GuardianEmail }.Any(v => !string.IsNullOrWhiteSpace(v)))
         {
@@ -896,12 +941,13 @@ public class StudentImporter : IStudentImporter
         public bool Any => FullName != null || DateOfBirth != null || Gender != null || ResidentialArea != null;
     }
 
-    /// <summary>The date of birth as typed (dd/MM/yyyy; yyyy-MM-dd from the preview at confirm) and the age rule.</summary>
-    private static List<ImportMessageDto> CheckBirthDate(
-        string dobText, int schoolYearStartYear, bool allowOverAge, bool confirmStep, out DateTime dob, out bool overAge)
+    /// <summary>
+    /// The date of birth as typed (dd/MM/yyyy; yyyy-MM-dd from the preview at confirm): an error only when it is not a
+    /// real date or lies in the future (OVR-23, BR-79). The age is checked by the caller.
+    /// </summary>
+    private static List<ImportMessageDto> CheckBirthDate(string dobText, bool confirmStep, out DateTime dob)
     {
         var errors = new List<ImportMessageDto>();
-        overAge = false;
         if (!StudentValidationHelper.TryParseExcelDateSlashOnly(dobText, out dob)
             && !(confirmStep && DateTime.TryParseExact(dobText, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.None, out dob)))
@@ -910,18 +956,10 @@ public class StudentImporter : IStudentImporter
                 $"Ngày sinh '{dobText}' không đúng định dạng bắt buộc dd/MM/yyyy (không dùng dd-MM-yyyy hoặc chữ)."));
             return errors;
         }
-        var ageError = StudentValidationHelper.ValidateBirthDateAndAge(dob, schoolYearStartYear, allowAgeException: false);
-        if (ageError != null)
+        var birthDateError = StudentAgeRule.BirthDateError(dob, DateTime.UtcNow.Date);
+        if (birthDateError != null)
         {
-            if (StudentValidationHelper.IsOverPrimaryAge(dob, schoolYearStartYear))
-            {
-                overAge = true;
-                if (!allowOverAge) errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, ageError));
-            }
-            else
-            {
-                errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, ageError));
-            }
+            errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, birthDateError));
         }
         return errors;
     }
@@ -943,21 +981,36 @@ public class StudentImporter : IStudentImporter
     private async Task<ApiResponse<ImportStudentsResultDto>> ImportUpdatesAsync(
         ImportStudentsConfirmDto request, SchoolYear? schoolYear, ImportStudentsResultDto result, int? actorUserId, CancellationToken ct)
     {
-        var startYear = schoolYear?.StartDate.Year ?? DateTime.UtcNow.Year;
+        var startYear = StudentAgeRule.StartYearOf(schoolYear?.StartDate, DateTime.UtcNow);
         var codes = request.ValidRows.Select(r => (r.StudentCode ?? string.Empty).Trim().ToUpperInvariant()).ToHashSet();
         var students = (await _unitOfWork.Repository<Student>().GetAllAsync(ct))
             .Where(s => codes.Contains(s.StudentCode.ToUpperInvariant()))
             .GroupBy(s => s.StudentCode.ToUpperInvariant())
             .ToDictionary(g => g.Key, g => g.First());
 
+        // OVR-23 (BR-79): a changed date of birth is compared with the grade of the student's class
+        var storedStudentIds = new List<int>();
+        foreach (var storedStudent in students.Values)
+        {
+            storedStudentIds.Add(storedStudent.Id);
+        }
+        var placementsByStudentId = await StudentPlacements.LoadAsync(_unitOfWork, storedStudentIds, ct);
+
         var refused = new Dictionary<int, List<ImportMessageDto>>();
-        var plans = new List<(ImportStudentRowDto Row, Student Student, StudentUpdate Changes, List<ImportMessageDto> Messages)>();
+        var plans = new List<(ImportStudentRowDto Row, Student Student, StudentUpdate Changes, List<ImportMessageDto> Messages, List<StudentAgeWarning> AgeWarnings)>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in request.ValidRows)
         {
             var code = (row.StudentCode ?? string.Empty).Trim();
             students.TryGetValue(code.ToUpperInvariant(), out var stored);
-            var messages = CheckUpdateRow(row, stored, startYear, request.AllowAgeException, confirmStep: true, out _, out _, out var changes);
+            List<StudentPlacements.Placement>? storedPlacements = null;
+            if (stored != null)
+            {
+                placementsByStudentId.TryGetValue(stored.Id, out storedPlacements);
+            }
+            var messages = CheckUpdateRow(row, stored, storedPlacements, startYear,
+                refuseUnacknowledgedAgeWarnings: !request.AgeWarningsAcknowledged, confirmStep: true,
+                out _, out var rowAgeWarnings, out var changes);
             if (code.Length > 0 && !seen.Add(code))
             {
                 messages.Insert(0, ImportMessageDto.Error(ColCode, code, $"Mã học sinh '{code}' bị trùng lặp trong tệp Excel."));
@@ -969,7 +1022,7 @@ public class StudentImporter : IStudentImporter
             }
             else
             {
-                plans.Add((row, stored!, changes, messages));
+                plans.Add((row, stored!, changes, messages, rowAgeWarnings));
             }
         }
         if (refused.Count > 0)
@@ -980,7 +1033,7 @@ public class StudentImporter : IStudentImporter
         await _unitOfWork.BeginTransactionAsync(ct);
         try
         {
-            foreach (var (row, student, changes, messages) in plans)
+            foreach (var (row, student, changes, messages, rowAgeWarnings) in plans)
             {
                 var notes = messages.Where(m => m.Severity == ImportSeverities.Info).ToList();
                 if (!changes.Any)
@@ -998,7 +1051,7 @@ public class StudentImporter : IStudentImporter
                 if (changes.ResidentialArea != null) student.ResidentialArea = changes.ResidentialArea;
                 await _unitOfWork.Repository<Student>().UpdateAsync(student, ct);
                 await _auditService.LogActionAsync(actorUserId, AuditActions.StudentUpdate, nameof(Student), student.Id.ToString(),
-                    oldValues, new { student.FullName, student.DateOfBirth, student.Gender, student.ResidentialArea, Source = "Excel import (update only)" },
+                    oldValues, new { student.FullName, student.DateOfBirth, student.Gender, student.ResidentialArea, Source = "Excel import (update only)", AcknowledgedAgeWarnings = rowAgeWarnings },
                     null, ct);
 
                 result.SuccessCount++;

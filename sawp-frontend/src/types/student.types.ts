@@ -43,8 +43,8 @@ export interface CreateStudentDto {
   residentialArea?: string;
   isSpecialNeeds?: boolean;
   specialNeedsNotes?: string;
-  allowAgeException?: boolean;
-  ageExceptionReason?: string;
+  /** OVR-23 (BR-79): Office Staff acknowledged the age warning the last save answered with. */
+  ageWarningAcknowledged?: boolean;
   initialGuardian?: GuardianInputDto;
 }
 
@@ -58,8 +58,8 @@ export interface UpdateStudentDto {
   specialNeedsNotes?: string;
   avatarUrl?: string;
   status?: string;
-  allowAgeException?: boolean;
-  ageExceptionReason?: string;
+  /** OVR-23 (BR-79): Office Staff acknowledged the age warning of a changed date of birth. */
+  ageWarningAcknowledged?: boolean;
   parentFullName?: string;
   parentPhone?: string;
   parentRelationship?: string;
@@ -111,7 +111,8 @@ export interface ImportStudentRowDto {
   guardianMatchNote?: string;
   /** Has an email address and no account: an account can be requested later (BR-64). */
   guardianEligibleForAccount?: boolean;
-  allowAgeException?: boolean;
+  /** Preview: the row has an age warning (OVR-23, BR-79) to acknowledge before the import. */
+  hasAgeWarning?: boolean;
   isValid: boolean;
   isDuplicate: boolean;
   errorMessage?: string;
@@ -125,7 +126,8 @@ export interface ImportStudentRowDto {
 
 export interface ImportStudentsConfirmDto {
   schoolYearId?: number;
-  allowAgeException?: boolean;
+  /** OVR-23 (BR-79): Office Staff acknowledged every age warning of the preview. */
+  ageWarningsAcknowledged?: boolean;
   /** Every row of the file (OVR-13: all or nothing). */
   validRows: ImportStudentRowDto[];
   mode: ImportMode;

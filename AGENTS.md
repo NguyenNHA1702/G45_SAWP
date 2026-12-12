@@ -35,6 +35,19 @@ hardware clock set to local time), so compare it with the internet every time be
 texts and generated files. Code comments, test names and docs may cite them. When you change code whose user-facing
 text still carries such an id, remove the id in the same change and update the tests that check the text.
 
+**Placeholder keys are ASCII:** a placeholder that code fills in (`{...}` in `SystemMessages.cs`, `messages.ts` or
+any other text template) is named in ASCII lowerCamelCase: `{studentName}`, `{className}`, `{count}`, `{grade}`. Never a
+Vietnamese or other non-ASCII key such as `{họ tên}` or `{số lượng}`: a key the code replaces must match byte for byte,
+and a Vietnamese letter can be stored in two forms that look the same (see "Vietnamese text and names"), so the replace
+can silently fail and show the raw key to the user.
+
+- The SRS writes its placeholders in Vietnamese for the reader. The text in the code is the SRS text with each
+  placeholder renamed to its ASCII key; every other character stays exactly as in the SRS, so the user sees the same
+  words. Name the SRS placeholder of each key in the message's comment, e.g. `{studentName}` = SRS `{họ tên}`.
+- Fill a placeholder by its ASCII key only; a placeholder left unfilled in a shown text is a bug.
+- Existing Vietnamese keys: whoever changes a message, or the code that fills it, renames its keys in the same change,
+  on both sides (backend and frontend) and in the tests that check the text.
+
 **Sign-in:** read [docs/sign-in.md](docs/sign-in.md) before changing the login, the password pages or the emailed
 links: the password is checked before the account status, every MSG02 takes the same time, and sign-ins, refused
 password changes, "forgot password" requests and refused links are written to the audit log.

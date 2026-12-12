@@ -18,6 +18,7 @@ import type {
 import type { ImportMessageDto } from '../../types/import.types';
 import { ImportDownloads } from '../import/ImportResultParts';
 import { plannedNote, saveBlob } from '../../utils/importResult';
+import { ageWarningAcknowledgementMany } from '../../utils/ageWarnings';
 
 interface ImportClassAssignmentsModalProps {
   open: boolean;
@@ -50,7 +51,8 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
   const [step, setStep] = useState<Step>('select');
   const [file, setFile] = useState<File | null>(null);
   const [mode, setMode] = useState<ClassImportMode>('Merge');
-  const [allowAgeException, setAllowAgeException] = useState(false);
+  // OVR-23 (BR-79): Office Staff ticked that they checked every age warning of the file against the school's records
+  const [ageWarningsAcknowledged, setAgeWarningsAcknowledged] = useState(false);
   const [preview, setPreview] = useState<ClassImportPreviewDto | null>(null);
   const [result, setResult] = useState<ClassImportResultDto | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,7 +62,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
       setStep('select');
       setFile(null);
       setMode('Merge');
-      setAllowAgeException(false);
+      setAgeWarningsAcknowledged(false);
       setPreview(null);
       setResult(null);
     }
@@ -70,7 +72,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
 
   const rowsOf = (p: ClassImportPreviewDto, m: ClassImportMode): ClassImportRowsDto => ({
     mode: m,
-    allowAgeException,
+    ageWarningsAcknowledged,
     classes: p.classes,
     students: p.students,
   });
@@ -172,19 +174,19 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
     const classes = kind === 'result' ? result?.classes ?? [] : preview?.classes ?? [];
     const students = kind === 'result' ? result?.students ?? [] : preview?.students ?? [];
     const keep = <T extends { isValid: boolean }>(rows: T[]) => (kind === 'refused' ? rows.filter((r) => !r.isValid) : rows);
-    const noteOf = (r: { isValid: boolean }, overAge = false) =>
+    const noteOf = (r: { isValid: boolean }, hasAgeWarning = false) =>
       kind === 'refused'
         ? undefined
         : kind === 'result'
           ? info(r.isValid ? 'Đã nhập dòng này.' : 'Không nhập dòng này.')
-          : overAge && r.isValid && !allowAgeException
-            ? info('Kiểm tra: chỉ nhập khi đánh dấu xác nhận ngoại lệ quá tuổi.')
+          : hasAgeWarning && r.isValid && !ageWarningsAcknowledged
+            ? info('Kiểm tra: chỉ nhập khi đã đánh dấu kiểm tra cảnh báo độ tuổi.')
             : plannedNote(r.isValid ? 'Create' : 'Error', undefined, invalidRows.length > 0);
     setBusy(true);
     try {
       const blob = await classApi.downloadClassImportResultFile({
         classes: keep(classes).map((r) => fileRow(r, classValues(r), noteOf(r))),
-        students: keep(students).map((r) => fileRow(r, studentValues(r), noteOf(r, r.requiresAgeException))),
+        students: keep(students).map((r) => fileRow(r, studentValues(r), noteOf(r, r.hasAgeWarning))),
       });
       saveBlob(blob, kind === 'check' ? 'Kiem_tra_xep_lop.xlsx' : kind === 'refused' ? 'Xep_lop_dong_loi.xlsx' : 'Ket_qua_xep_lop.xlsx');
     } catch {
@@ -211,6 +213,13 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
       ]
     : [];
   const validRows = preview ? preview.validClassRows + preview.validStudentRows : 0;
+  // OVR-23 (BR-79): the students whose age differs from the standard age of their class's grade
+  let ageWarningRowCount = 0;
+  for (const studentRow of preview?.students ?? []) {
+    if (studentRow.hasAgeWarning) {
+      ageWarningRowCount += 1;
+    }
+  }
   const diff = preview?.diff;
 
   return (
@@ -400,19 +409,18 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
             </div>
           )}
 
-          {preview.students.some((s) => s.requiresAgeException) && (
+          {ageWarningRowCount > 0 && (
             <label
               className="banner banner--warning"
               style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 'var(--type-helper)' }}
             >
               <input
                 type="checkbox"
-                checked={allowAgeException}
-                onChange={(e) => setAllowAgeException(e.target.checked)}
+                data-testid="class-import-age-warnings-acknowledged"
+                checked={ageWarningsAcknowledged}
+                onChange={(e) => setAgeWarningsAcknowledged(e.target.checked)}
               />
-              <span>
-                Tệp có học sinh <strong>vượt quá 15 tuổi</strong>. Tôi xác nhận cho phép ngoại lệ quá tuổi để xếp lớp cho các học sinh này (và đồng ý ghi nhật ký hệ thống).
-              </span>
+              <span>{ageWarningAcknowledgementMany(ageWarningRowCount)}</span>
             </label>
           )}
 
@@ -427,7 +435,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
               type="button"
               className="btn btn--primary"
               onClick={handleConfirm}
-              disabled={busy || validRows === 0 || invalidRows.length > 0 || (preview.students.some((s) => s.requiresAgeException) && !allowAgeException)}
+              disabled={busy || validRows === 0 || invalidRows.length > 0 || (ageWarningRowCount > 0 && !ageWarningsAcknowledged)}
             >
               <CheckCircle2 size={16} /> {busy ? 'Đang nhập...' : `Xác nhận nhập ${validRows} dòng`}
             </button>

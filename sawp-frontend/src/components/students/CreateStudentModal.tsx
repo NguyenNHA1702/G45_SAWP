@@ -8,6 +8,9 @@ import { CustomSelect } from '../common/CustomSelect';
 import { STUDENT_CODE_REGEX, STUDENT_CODE_RULE, guardianFieldErrors, validatePersonFullName } from '../../utils/validation';
 import { toastErrors } from '../../utils/errorToast';
 import NameCaseHint from '../common/NameCaseHint';
+import { todayIso } from '../../utils/date';
+import { AGE_WARNING_ACKNOWLEDGEMENT_ONE, ageWarningTextsOf } from '../../utils/ageWarnings';
+import { AgeWarningNotice } from './AgeWarningNotice';
 
 /** What the form edits; sent to the API with the backend's field names (toCreateStudentPayload). */
 interface StudentFormState {
@@ -81,13 +84,25 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [dupChecking, setDupChecking] = useState(false);
   const [dupWarning, setDupWarning] = useState<string | null>(null);
+  // OVR-23 (BR-79): the age warning the last save answered with, and whether Office Staff acknowledged it
+  const [ageWarnings, setAgeWarnings] = useState<string[]>([]);
+  const [ageWarningAcknowledged, setAgeWarningAcknowledged] = useState(false);
 
   useEffect(() => {
     if (open) {
       setFormData(createInitialFormState());
       setDupWarning(null);
+      setAgeWarnings([]);
+      setAgeWarningAcknowledged(false);
     }
   }, [open]);
+
+  /** A new date of birth gets a new answer: the old warning and its acknowledgement no longer apply. */
+  const changeDateOfBirth = (dateOfBirth: string) => {
+    setFormData({ ...formData, dateOfBirth });
+    setAgeWarnings([]);
+    setAgeWarningAcknowledged(false);
+  };
 
   const checkCodeDuplicate = async (code: string) => {
     if (!code.trim()) return;
@@ -105,8 +120,8 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
     }
   };
 
-  const currentYear = new Date().getFullYear();
-  const maxBirthDate = `${currentYear - 5}-12-31`;
+  // OVR-23 (BR-79): only a date in the future is refused; any age is accepted with a warning
+  const maxBirthDate = todayIso();
   const minBirthDate = '1920-01-01';
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -132,37 +147,25 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
       return;
     }
 
+    // "yyyy-MM-dd" strings compare in date order; a date after today is refused (MSG104), never an age
     const birthDate = new Date(formData.dateOfBirth);
-    const today = new Date();
-    if (isNaN(birthDate.getTime()) || birthDate >= today || birthDate.getFullYear() < 1900) {
-      toast.error('Ngày sinh không hợp lệ (không thể là ngày trong tương lai)!');
+    const isNotARealDate = isNaN(birthDate.getTime()) || birthDate.getFullYear() < 1900;
+    if (isNotARealDate || formData.dateOfBirth > todayIso()) {
+      toast.error('Ngày sinh không hợp lệ (không thể là ngày trong tương lai).');
       return;
     }
 
-    const age = today.getFullYear() - birthDate.getFullYear();
-    if (age < 5) {
-      toast.error(`Độ tuổi của học sinh không hợp lệ (${age} tuổi). Học sinh tiểu học phải từ 5 tuổi trở lên.`);
+    // OVR-23 (BR-79): the API answers with the age warning; it is saved only once the box is ticked
+    const warningShownButNotAcknowledged = ageWarnings.length > 0 && !ageWarningAcknowledged;
+    if (warningShownButNotAcknowledged) {
+      toast.error('Vui lòng đánh dấu đã kiểm tra cảnh báo độ tuổi trước khi lưu.');
       return;
-    }
-
-    let allowAgeException = false;
-    let ageExceptionReason: string | undefined;
-    if (age > 15) {
-      const confirmed = window.confirm(
-        `Cảnh báo ngoại lệ độ tuổi: Học sinh này ${age} tuổi (vượt quá trần tiểu học 5–15 tuổi).\n\nBạn có chắc chắn muốn xác nhận trường hợp ngoại lệ quá tuổi và lưu hồ sơ này (sẽ ghi nhật ký hệ thống)?`
-      );
-      if (!confirmed) {
-        return;
-      }
-      allowAgeException = true;
-      ageExceptionReason = `Xác nhận ngoại lệ học sinh quá tuổi (${age} tuổi) khi tạo hồ sơ.`;
     }
 
     setLoading(true);
     const payload: CreateStudentDto = {
       ...toCreateStudentPayload(formData),
-      allowAgeException,
-      ageExceptionReason,
+      ageWarningAcknowledged: ageWarningAcknowledged,
     };
     try {
       const res = await studentApi.createStudent(payload);
@@ -171,6 +174,8 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
         toast.success(res.message || 'Tạo hồ sơ học sinh thành công!');
         onCreated(res.data);
         onClose();
+      } else if (ageWarningTextsOf(res).length > 0) {
+        setAgeWarnings(ageWarningTextsOf(res));
       } else {
         toastErrors(res.errors ?? [], res.message || 'Tạo hồ sơ thất bại.');
       }
@@ -184,6 +189,9 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
           // The caller shows the duplicate resolution; the form stays as typed underneath it.
           onDuplicateDetected(payload, dupRes.data.existingStudent);
         }
+      } else if (ageWarningTextsOf(err.response?.data).length > 0) {
+        // OVR-23 (BR-79): not saved yet; the warning is shown above the buttons with its tick box
+        setAgeWarnings(ageWarningTextsOf(err.response?.data));
       } else {
         // e.g. MSG01 with the reason (invalid email, conflicting identity card / email of guardian records)
         toastErrors(err.response?.data?.errors ?? [], err.response?.data?.message || 'Lỗi khi tạo hồ sơ học sinh.');
@@ -258,10 +266,10 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
                 max={maxBirthDate}
                 min={minBirthDate}
                 value={formData.dateOfBirth}
-                onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
+                onChange={(e) => changeDateOfBirth(e.target.value)}
               />
               <small style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', marginTop: 4, display: 'block' }}>
-                Độ tuổi tiểu học chuẩn: từ 5 đến 15 tuổi. Trường hợp quá 15 tuổi sẽ yêu cầu xác nhận ngoại lệ khi lưu.
+                Độ tuổi chuẩn của học sinh tiểu học: 6–10 tuổi (tính theo năm sinh). Ngoài độ tuổi này, hệ thống cảnh báo để kiểm tra hồ sơ của trường trước khi lưu.
               </small>
             </div>
 
@@ -385,6 +393,14 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
             </div>
           </div>
         </div>
+
+        <AgeWarningNotice
+          id="create-student-age-warning"
+          warnings={ageWarnings}
+          acknowledgementText={AGE_WARNING_ACKNOWLEDGEMENT_ONE}
+          acknowledged={ageWarningAcknowledged}
+          onAcknowledgedChange={setAgeWarningAcknowledged}
+        />
 
         {/* Action Buttons */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 10 }}>

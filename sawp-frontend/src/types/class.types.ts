@@ -77,6 +77,8 @@ export interface AssignTeacherDto {
 
 export interface AssignStudentsDto {
   studentIds: number[];
+  /** OVR-23 (BR-79): Office Staff acknowledged the age warnings the last assignment answered with. */
+  ageWarningsAcknowledged?: boolean;
 }
 
 export interface RosterStudentItemDto {

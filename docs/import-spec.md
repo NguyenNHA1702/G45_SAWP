@@ -117,7 +117,7 @@ proposes to replace it with two imports; the column rules below carry over.
 | IMP-S03 | A Mã học sinh already in the system is Duplicate; it never updates the existing student. | BR-09 | Built – replaced by IMP-M02 (new only refuses the row and, all or nothing, the file; existing students are changed only in update only). No duplicate resolution in the import |
 | IMP-S04 | Họ và tên is required: at least 2 words (family and given name) of Vietnamese letters separated by single spaces, at most 100 characters; checked on the composed form (NFC); the error names a refused character. Apostrophes, hyphens, foreign letters and one-word names are out of scope. | Team rule; OVR-16 | Built 08/12 (OVR-16) |
 | IMP-S05 | Ngày sinh is a date cell or text in dd/MM/yyyy; any other form (dd-MM-yyyy, words) is an error. Not in the future. | Team rule | Built, no test for date cells; also accepts d/M/yyyy |
-| IMP-S06 | *Withdrawn* – age 5–15 with an over-age exception above 15. The band and the exception had no source. Replaced by section 5 (IMP-Y01…IMP-Y09). | – | Withdrawn (code still has it) |
+| IMP-S06 | *Withdrawn* – age 5–15 with an over-age exception above 15. The band and the exception had no source. Replaced by section 5 (IMP-Y01…IMP-Y09). | – | Withdrawn (removed from the code 12/12) |
 | IMP-S07 | Giới tính is exactly "Nam" or "Nữ". | Team rule | Built |
 | IMP-S08 | Họ tên phụ huynh follows IMP-S04. | UC-09 step 2 | Built |
 | IMP-S09 | Quan hệ is exactly "Bố", "Mẹ" or "Người giám hộ". | BR-12 | Built |
@@ -134,10 +134,10 @@ proposes to replace it with two imports; the column rules below carry over.
 | IMP-S20 | Name capitalisation: each word starts with a capital letter, the rest lower case; a row that breaks it is an error whose message gives the suggested form ("Nguyễn Văn An"). Never capitalised silently (IMP-G01). | OVR-17 (D7) | Built |
 | IMP-S21 | Name capitalisation option ("Tự động chuẩn hóa viết hoa họ tên", off by default): when the user ticks it before choosing the file, SAWP re-cases every student and guardian name that breaks only the capital-letter rule, checks the file as usual and returns the **whole file** for review instead of a preview. Each re-cased cell is light blue (`#DBEAFE`, red wins when the cell still has an error) and its row's "Kết quả" says "from 'old' to 'new'". Names with another error are left as typed. Nothing is stored; the user reviews the file, fixes any other error and imports it again with the option off. This is the one case where SAWP writes a changed value, and only into a file the user reviews (IMP-G01 still holds for the import itself). `POST /api/students/import/normalize-names`. | OVR-17 option, user 08/12/2026 | Built |
 
-## 5. Student age (proposed)
+## 5. Student age (decided, built)
 
-Proposal P6 of 06/12/2026. Replaces IMP-S06 and IMP-C08 and the "over-age exception" (the `AllowAgeException` flag
-and its confirmation).
+Proposal P6 of 06/12/2026, decided 08/12/2026 as OVR-23 (BR-79) and built 12/12/2026 (`Core/Common/StudentAgeRule.cs`).
+Replaces IMP-S06 and IMP-C08 and the "over-age exception" (the former `AllowAgeException` flag and its confirmation).
 
 **Basis.**
 
@@ -161,15 +161,15 @@ has the reason on file.
 
 | ID | Rule | Source | Status |
 |---|---|---|---|
-| IMP-Y01 | A student's age for a school year is the school year's start year minus the year of birth. | Charter (age counted by year) | Proposed (the code already counts this way) |
-| IMP-Y02 | The standard age of Grade *g* is *g* + 5 (Grade 1: 6, Grade 5: 10). | Charter | Proposed |
-| IMP-Y03 | The only age-related errors are a date of birth that is not a valid date in the required form, or in the future. No age refuses a row. | BR-10 | Proposed |
-| IMP-Y04 | Without a grade (student import, student forms): an age below 6 or above 10 – outside the standard ages of Grades 1–5 – is a Warning (N4) that names the age and the standard range. | Charter; BR-10 | Proposed |
-| IMP-Y05 | With a grade (class import, class assignment): an age above *g* + 5 is a Warning naming the gap in years and the possible reasons (late entry, commune decision, repeating) (N5). | Charter | Proposed |
-| IMP-Y06 | With a grade: an age below *g* + 5 is a Warning naming the gap and the only possible reason, skipping a grade by the principal's decision (N6). | Charter | Proposed |
-| IMP-Y07 | Age warnings are acknowledged like every warning (IMP-R10); the audit entry records each acknowledged row (student code, age, grade if any, gap). | IMP-R10; BR-11 | Proposed |
-| IMP-Y08 | SAWP does not record which exception applies and stores no exception documents (they stay with the school). | BR-10 | Proposed – see D11 |
-| IMP-Y09 | One shared function computes the age and the warning for the imports, the student forms (UC-07, UC-08) and the class assignment (UC-16); the frontend shows the same warning text. | IMP-G13 | Proposed |
+| IMP-Y01 | A student's age for a school year is the school year's start year minus the year of birth. | Charter (age counted by year) | **Built** 12/12 |
+| IMP-Y02 | The standard age of Grade *g* is *g* + 5 (Grade 1: 6, Grade 5: 10). | Charter | **Built** 12/12 |
+| IMP-Y03 | The only age-related errors are a date of birth that is not a valid date in the required form, or in the future. No age refuses a row. | BR-10 | **Built** 12/12 |
+| IMP-Y04 | Without a grade (student import, student forms): an age below 6 or above 10 – outside the standard ages of Grades 1–5 – is a Warning (N4) that names the age and the standard range. | Charter; BR-10 | **Built** 12/12 |
+| IMP-Y05 | With a grade (class import, class assignment): an age above *g* + 5 is a Warning naming the gap in years and the possible reasons (late entry, commune decision, repeating) (N5). | Charter | **Built** 12/12 |
+| IMP-Y06 | With a grade: an age below *g* + 5 is a Warning naming the gap and the only possible reason, skipping a grade by the principal's decision (N6). | Charter | **Built** 12/12 |
+| IMP-Y07 | Age warnings are acknowledged like every warning (IMP-R10); the audit entry records each acknowledged row (student code, age, grade if any, gap). | IMP-R10; BR-11 | **Built** 12/12 |
+| IMP-Y08 | SAWP does not record which exception applies and stores no exception documents (they stay with the school). | BR-10 | **Built** 12/12 (nothing is recorded; D11 still open) |
+| IMP-Y09 | One shared function computes the age and the warning for the imports, the student forms (UC-07, UC-08) and the class assignment (UC-16); the frontend shows the same warning text. | IMP-G13 | **Built** 12/12 |
 
 ## 6. Split student import (modes agreed, split proposed)
 
@@ -268,7 +268,7 @@ only works on a Draft school year, which nothing refers to yet (BR-72).
 | IMP-C05 | A student code appears once on the students sheet; the student exists and is active. | BR-17; BR-10 | Built |
 | IMP-C06 | The full name, when given, matches the student record ignoring letter case and extra spaces but not accents; it is never written to the record. | UC-69 step 1 | Built |
 | IMP-C07 | A student's class is on the classes sheet or already in the year; in Replace mode it must be on the sheet. | UC-69 | Built, no test (Replace) |
-| IMP-C08 | *Withdrawn* – age band per grade as an error, over 15 as an over-age warning. Replaced by IMP-Y05 and IMP-Y06. | – | Withdrawn (code still has it) |
+| IMP-C08 | *Withdrawn* – age band per grade as an error, over 15 as an over-age warning. Replaced by IMP-Y05 and IMP-Y06. | – | Withdrawn (removed from the code 12/12) |
 | IMP-C09 | A class over its capacity, or with no student, is a Warning, not an error. | UC-69 step 2 | Built |
 | IMP-C10 | Merge keeps what the file does not name; Replace removes the classes and assignments the file does not name. A refused row changes nothing in either mode, except that Replace removes a class missing from the sheet together with its assignments, including those of refused rows. | UC-69 A2 | Built (wording corrected) |
 | IMP-C11 | The import changes no student's current class until the year is activated; new and changed classes are Not reviewed. | BR-72 | Built |

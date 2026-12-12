@@ -328,7 +328,8 @@ public class ClassImporter : IClassImporter
                     result.StudentsMoved,
                     result.StudentsRemoved,
                     result.TeacherChanges,
-                    result.SkippedRows
+                    result.SkippedRows,
+                    AcknowledgedAgeWarnings = p.AgeWarnings
                 },
                 null, // TODO: pass the client IP address; it is not recorded yet.
                 cancellationToken);
@@ -466,6 +467,9 @@ public class ClassImporter : IClassImporter
         public List<(Student Student, string ClassName)> AssignmentsToAdd { get; } = new();
         public ClassImportDiffDto Diff { get; } = new();
         public List<string> Warnings { get; } = new();
+
+        /// <summary>The age warnings of the file (OVR-23, BR-79); the audit entry records the acknowledged ones.</summary>
+        public List<StudentAgeWarning> AgeWarnings { get; } = new();
     }
 
     private async Task<(Plan? Plan, (SystemMessage Message, List<string> Errors)? Failure)> BuildPlanAsync(
@@ -685,7 +689,7 @@ public class ClassImporter : IClassImporter
 
         foreach (var row in plan.Rows.Students)
         {
-            row.RequiresAgeException = false;
+            row.HasAgeWarning = false;
             Student? matchedStudent = null;
             if (row.StudentCode.Length == 0)
             {
@@ -734,34 +738,29 @@ public class ClassImporter : IClassImporter
                 row.Errors.Add($"Lớp {row.ClassName} không có ở trang {ClassesSheet}; khi Thay thế, lớp không có trong tệp sẽ bị xóa.");
             }
 
+            // OVR-23 (BR-79): an age that differs from the standard age of the class's grade is a warning (MSG99
+            // older, MSG324 younger), never a refusal. Office Staff acknowledge the file's age warnings once before
+            // confirming; a confirm without the acknowledgement refuses the row, so nothing is imported (all or nothing).
             if (matchedStudent != null
-                && matchedStudent.DateOfBirth != default
-                && classGrades.TryGetValue(row.ClassName, out var targetGrade)
-                && targetGrade >= 1 && targetGrade <= 5)
+                && matchedStudent.DateOfBirth != DateTime.MinValue
+                && classGrades.TryGetValue(row.ClassName, out var targetGrade))
             {
-                var gradeAgeErr = StudentValidationHelper.ValidateAgeForGrade(
-                    matchedStudent.DateOfBirth,
-                    targetGrade,
-                    plan.Year.StartDate.Year,
-                    matchedStudent.IsSpecialNeeds,
-                    allowAgeException: plan.Rows.AllowAgeException);
-                if (gradeAgeErr != null)
+                var startYear = StudentAgeRule.StartYearOf(plan.Year.StartDate, DateTime.UtcNow);
+                var ageWarning = StudentAgeRule.WarningForGrade(matchedStudent.DateOfBirth, targetGrade, startYear);
+                if (ageWarning != null)
                 {
-                    if (StudentValidationHelper.IsOverPrimaryAge(matchedStudent.DateOfBirth, plan.Year.StartDate.Year))
+                    ageWarning.StudentCode = matchedStudent.StudentCode;
+                    row.HasAgeWarning = true;
+                    var warningText = $"Học sinh {matchedStudent.StudentCode} ({matchedStudent.FullName}), lớp {row.ClassName}: {ageWarning.Text}";
+                    var refusedForMissingAcknowledgement = !isPreview && !plan.Rows.AgeWarningsAcknowledged;
+                    if (refusedForMissingAcknowledgement)
                     {
-                        row.RequiresAgeException = true;
-                        if (isPreview)
-                        {
-                            plan.Warnings.Add($"Cảnh báo ngoại lệ quá tuổi: Học sinh {matchedStudent.StudentCode} ({matchedStudent.FullName}) vượt quá 15 tuổi khi xếp vào Khối {targetGrade} (cần xác nhận ngoại lệ trước khi nhập).");
-                        }
-                        else if (!plan.Rows.AllowAgeException)
-                        {
-                            row.Errors.Add(gradeAgeErr);
-                        }
+                        row.Errors.Add(warningText);
                     }
                     else
                     {
-                        row.Errors.Add(gradeAgeErr);
+                        plan.Warnings.Add(warningText);
+                        plan.AgeWarnings.Add(ageWarning);
                     }
                 }
             }

@@ -6,6 +6,8 @@ import { PaginationBar } from '../common/PaginationBar';
 import { classApi } from '../../services/implementations/classApi';
 import { formatDDMMYYYY } from '../../utils/date';
 import type { ClassSummaryDto, RosterStudentItemDto } from '../../types/class.types';
+import { ageWarningAcknowledgementMany, ageWarningTextsOf } from '../../utils/ageWarnings';
+import { AgeWarningNotice } from '../students/AgeWarningNotice';
 
 interface AssignStudentsModalProps {
   open: boolean;
@@ -29,6 +31,15 @@ export const AssignStudentsModal: React.FC<AssignStudentsModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  // OVR-23 (BR-79, UC-16 E2): the age warnings the last assignment answered with, and their acknowledgement
+  const [ageWarnings, setAgeWarnings] = useState<string[]>([]);
+  const [ageWarningsAcknowledged, setAgeWarningsAcknowledged] = useState(false);
+
+  /** Another selection gets another answer: the old warnings and their acknowledgement no longer apply. */
+  const clearAgeWarnings = () => {
+    setAgeWarnings([]);
+    setAgeWarningsAcknowledged(false);
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -41,6 +52,8 @@ export const AssignStudentsModal: React.FC<AssignStudentsModalProps> = ({
   useEffect(() => {
     if (open && targetClass) {
       setSelectedIds([]);
+      setAgeWarnings([]);
+      setAgeWarningsAcknowledged(false);
       setSearch('');
       setDebouncedSearch('');
       setPageIndex(1);
@@ -68,12 +81,14 @@ export const AssignStudentsModal: React.FC<AssignStudentsModalProps> = ({
   }, [loadEligible]);
 
   const handleToggle = (id: number) => {
+    clearAgeWarnings();
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
 
   const handleSelectAllOnPage = () => {
+    clearAgeWarnings();
     const pageIds = eligibleStudents.map((s) => s.studentId);
     const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
     if (allPageSelected) {
@@ -95,18 +110,31 @@ export const AssignStudentsModal: React.FC<AssignStudentsModalProps> = ({
       return;
     }
 
+    const warningsShownButNotAcknowledged = ageWarnings.length > 0 && !ageWarningsAcknowledged;
+    if (warningsShownButNotAcknowledged) {
+      toast.error('Vui lòng đánh dấu đã kiểm tra cảnh báo độ tuổi trước khi xếp lớp.');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const res = await classApi.assignStudents(targetClass.id, selectedIds);
+      const res = await classApi.assignStudents(targetClass.id, selectedIds, ageWarningsAcknowledged);
       if (res.success) {
         toast.success(`Đã xếp ${selectedIds.length} học sinh vào lớp ${targetClass.className}!`);
         onAssigned();
         onClose();
+      } else if (ageWarningTextsOf(res).length > 0) {
+        setAgeWarnings(ageWarningTextsOf(res));
       } else {
         toast.error(res.message || 'Xếp lớp thất bại.');
       }
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Lỗi khi xếp học sinh vào lớp.');
+      if (ageWarningTextsOf(err.response?.data).length > 0) {
+        // OVR-23 (BR-79): nothing assigned yet; the warnings are shown above the buttons with their tick box
+        setAgeWarnings(ageWarningTextsOf(err.response?.data));
+      } else {
+        toast.error(err.response?.data?.errors?.[0] || err.response?.data?.message || 'Lỗi khi xếp học sinh vào lớp.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -242,6 +270,14 @@ export const AssignStudentsModal: React.FC<AssignStudentsModalProps> = ({
             />
           </>
         )}
+
+        <AgeWarningNotice
+          id="assign-age-warning"
+          warnings={ageWarnings}
+          acknowledgementText={ageWarningAcknowledgementMany(ageWarnings.length)}
+          acknowledged={ageWarningsAcknowledged}
+          onAcknowledgedChange={setAgeWarningsAcknowledged}
+        />
 
         {/* Action Buttons */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 10 }}>

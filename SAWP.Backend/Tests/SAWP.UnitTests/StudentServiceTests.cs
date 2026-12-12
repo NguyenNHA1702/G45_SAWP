@@ -537,7 +537,7 @@ public class StudentServiceTests : TestBase
     }
 
     [Fact]
-    public async Task UTCID15_CreateStudent_Fail_AgeBelow5()
+    public async Task UTCID15_CreateStudent_AgeBelow6_IsAWarningNotSavedUntilAcknowledged()
     {
         var request = new CreateStudentDto
         {
@@ -550,15 +550,16 @@ public class StudentServiceTests : TestBase
         StudentRepoMock.Setup(r => r.ExistsByStudentCodeAsync("HS_BABY", null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
+        // OVR-23 (BR-79): the age is a warning (MSG98) that names the age, not an error
         var result = await _service.CreateStudentAsync(request, 10);
         result.Should().NotBeNull();
         result.Success.Should().BeFalse();
-        result.Code.Should().Be(SystemMessages.MSG01.Code);
-        result.Errors.Should().Contain(e => e.Contains("5 đến 15"));
+        result.Code.Should().Be(SystemMessages.MSG98.Code);
+        result.Errors.Should().ContainSingle().Which.Should().Contain("3 tuổi").And.Contain("6–10 tuổi");
     }
 
     [Fact]
-    public async Task UTCID16_CreateStudent_Fail_AgeAbove15()
+    public async Task UTCID16_CreateStudent_AgeAbove10_IsAWarningNotSavedUntilAcknowledged()
     {
         var request = new CreateStudentDto
         {
@@ -571,11 +572,12 @@ public class StudentServiceTests : TestBase
         StudentRepoMock.Setup(r => r.ExistsByStudentCodeAsync("HS_OLD", null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
+        // OVR-23 (BR-79): the age is a warning (MSG98) that names the age, not an error
         var result = await _service.CreateStudentAsync(request, 10);
         result.Should().NotBeNull();
         result.Success.Should().BeFalse();
-        result.Code.Should().Be(SystemMessages.MSG01.Code);
-        result.Errors.Should().Contain(e => e.Contains("5 đến 15"));
+        result.Code.Should().Be(SystemMessages.MSG98.Code);
+        result.Errors.Should().ContainSingle().Which.Should().Contain("20 tuổi");
     }
 
     [Fact]
@@ -1290,7 +1292,7 @@ public class StudentServiceTests : TestBase
     }
 
     [Fact]
-    public async Task SC09_UpdateStudent_AgeMismatchWithCurrentClass_FailsWithMSG01()
+    public async Task SC09_UpdateStudent_AgeMismatchWithCurrentClass_IsAWarningToAcknowledge()
     {
         var grade1Class = new Class { Id = 1, ClassName = "1A", Grade = 1, SchoolYear = new SchoolYear { StartDate = new DateTime(2026, 9, 1) } };
         var student = new Student
@@ -1315,8 +1317,10 @@ public class StudentServiceTests : TestBase
             Status = "Active"
         });
 
+        // OVR-23 (BR-79): 14 in Grade 1 (standard age 6) is older by 8 years: a warning (MSG99), saved only when acknowledged
         result.Success.Should().BeFalse();
-        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Code.Should().Be(SystemMessages.MSG99.Code);
+        result.Errors.Should().ContainSingle().Which.Should().Contain("Khối 1 8 tuổi");
     }
 
     [Fact]
@@ -1345,7 +1349,7 @@ public class StudentServiceTests : TestBase
     }
 
     [Fact]
-    public async Task BUG_STU_01_CreateStudent_OverAge15_SucceedsOnlyWhenAllowAgeExceptionTrue()
+    public async Task BUG_STU_01_CreateStudent_OverAge_IsSavedOnlyAfterTheAgeWarningIsAcknowledged()
     {
         StudentRepoMock.Setup(r => r.ExistsByStudentCodeAsync("HS_OVER60", null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
@@ -1361,10 +1365,11 @@ public class StudentServiceTests : TestBase
             FullName = "Nguyen Van Lon",
             DateOfBirth = DateTime.UtcNow.Date.AddYears(-60),
             Gender = "Nam",
-            AllowAgeException = false
+            AgeWarningAcknowledged = false
         });
+        // OVR-23 (BR-79): the age is a warning (MSG98), not an error; nothing is saved until it is acknowledged
         blocked.Success.Should().BeFalse();
-        blocked.Code.Should().Be(SystemMessages.MSG01.Code);
+        blocked.Code.Should().Be(SystemMessages.MSG98.Code);
 
         var allowed = await _service.CreateStudentAsync(new CreateStudentDto
         {
@@ -1373,8 +1378,7 @@ public class StudentServiceTests : TestBase
             FullName = "Nguyen Van Lon",
             DateOfBirth = DateTime.UtcNow.Date.AddYears(-60),
             Gender = "Nam",
-            AllowAgeException = true,
-            AgeExceptionReason = "Xac nhan ngoai le"
+            AgeWarningAcknowledged = true
         }, 10);
         allowed.Success.Should().BeTrue();
     }

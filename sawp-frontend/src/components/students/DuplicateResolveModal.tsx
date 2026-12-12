@@ -4,6 +4,8 @@ import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
 import { studentApi } from '../../services/implementations/studentApi';
 import type { CreateStudentDto, StudentProfileDto } from '../../types/student.types';
+import { AGE_WARNING_ACKNOWLEDGEMENT_ONE, ageWarningTextsOf } from '../../utils/ageWarnings';
+import { AgeWarningNotice } from './AgeWarningNotice';
 
 interface DuplicateResolveModalProps {
   open: boolean;
@@ -23,6 +25,9 @@ export const DuplicateResolveModal: React.FC<DuplicateResolveModalProps> = ({
   const [action, setAction] = useState<'Merge' | 'Overwrite' | 'Rename'>('Merge');
   const [newCode, setNewCode] = useState('');
   const [loading, setLoading] = useState(false);
+  // OVR-23 (BR-79): a renamed or merged student may get an age warning to acknowledge before it is saved
+  const [ageWarnings, setAgeWarnings] = useState<string[]>([]);
+  const [ageWarningAcknowledged, setAgeWarningAcknowledged] = useState(false);
 
   if (!pendingStudent || !existingStudent) return null;
 
@@ -32,26 +37,44 @@ export const DuplicateResolveModal: React.FC<DuplicateResolveModalProps> = ({
       return;
     }
 
+    const warningShownButNotAcknowledged = ageWarnings.length > 0 && !ageWarningAcknowledged;
+    if (warningShownButNotAcknowledged) {
+      toast.error('Vui lòng đánh dấu đã kiểm tra cảnh báo độ tuổi trước khi lưu.');
+      return;
+    }
+
+    // The acknowledgement given here, or already in the create form, goes with the student's data
+    const studentData: CreateStudentDto = {
+      ...pendingStudent,
+      ageWarningAcknowledged: ageWarningAcknowledged || pendingStudent.ageWarningAcknowledged,
+    };
+
     setLoading(true);
     try {
       const res = await studentApi.resolveDuplicate({
         studentCode: pendingStudent.studentCode || existingStudent.studentCode,
         action,
         newStudentCode: action === 'Rename' ? newCode.trim().toUpperCase() : undefined,
-        profileData: pendingStudent,
+        profileData: studentData,
         resolutionAction: action,
         existingStudentId: existingStudent.id,
-        newStudentData: pendingStudent,
+        newStudentData: studentData,
       });
 
       if (res.success && res.data) {
         toast.success(res.message || 'Xử lý trùng lặp hồ sơ thành công!');
         onResolved(res.data);
         onClose();
+      } else if (ageWarningTextsOf(res).length > 0) {
+        setAgeWarnings(ageWarningTextsOf(res));
       } else {
         toast.error(res.message || 'Không thể xử lý trùng lặp.');
       }
     } catch (err: any) {
+      if (ageWarningTextsOf(err.response?.data).length > 0) {
+        setAgeWarnings(ageWarningTextsOf(err.response?.data));
+        return;
+      }
       const msg =
         err.response?.data?.errors?.[0] ||
         err.response?.data?.message ||
@@ -187,6 +210,14 @@ export const DuplicateResolveModal: React.FC<DuplicateResolveModalProps> = ({
             </div>
           </label>
         </div>
+
+        <AgeWarningNotice
+          id="duplicate-age-warning"
+          warnings={ageWarnings}
+          acknowledgementText={AGE_WARNING_ACKNOWLEDGEMENT_ONE}
+          acknowledged={ageWarningAcknowledged}
+          onAcknowledgedChange={setAgeWarningAcknowledged}
+        />
 
         {/* Action Buttons */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 12 }}>

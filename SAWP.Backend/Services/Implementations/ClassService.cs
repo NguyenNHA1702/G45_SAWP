@@ -1028,29 +1028,43 @@ public class ClassService : IClassService
             return ApiResponse<bool>.Fail(SystemMessages.MSG15, new List<string> { "Một hoặc nhiều học sinh đã được phân vào lớp khác trong năm học này." });
         }
 
-        // SC-03: Check student age vs target class grade compatibility
+        // OVR-23 (BR-79, UC-16 E2): a student whose age differs from the standard age of the class's grade is a
+        // warning (MSG99 older, MSG324 younger), never a refusal. Nothing is assigned until Office Staff acknowledge
+        // every warning; the audit entry then records them.
         var distinctStudentIds = request.StudentIds.Distinct().ToList();
+        var ageWarnings = new List<StudentAgeWarning>();
+        var warningTexts = new List<string>();
         var studentRepo = _unitOfWork.Repository<Student>();
-        if (studentRepo != null)
+        var schoolYear = targetClass.SchoolYear;
+        if (studentRepo != null && schoolYear != null)
         {
-            var studentsToAssign = await studentRepo.FindAsync(s => distinctStudentIds.Contains(s.Id), cancellationToken);
-            if (studentsToAssign != null)
+            var studentsToAssign = await studentRepo.FindAsync(s => distinctStudentIds.Contains(s.Id), cancellationToken)
+                ?? new List<Student>();
+            foreach (var student in studentsToAssign.OrderBy(s => s.StudentCode))
             {
-                var syStartYear = targetClass.SchoolYear?.StartDate.Year;
-                foreach (var st in studentsToAssign)
+                if (student.DateOfBirth == DateTime.MinValue)
                 {
-                    if (st.DateOfBirth != default)
-                    {
-                        var gradeAgeError = StudentValidationHelper.ValidateAgeForGrade(st.DateOfBirth, targetClass.Grade, syStartYear, st.IsSpecialNeeds);
-                        if (gradeAgeError != null)
-                        {
-                            return ApiResponse<bool>.Fail(
-                                SystemMessages.MSG01,
-                                new List<string> { $"Học sinh {st.FullName} ({st.StudentCode}): {gradeAgeError}" });
-                        }
-                    }
+                    continue;
                 }
+
+                var startYear = StudentAgeRule.StartYearOf(schoolYear.StartDate, _clock.Today);
+                var warning = StudentAgeRule.WarningForGrade(student.DateOfBirth, targetClass.Grade, startYear);
+                if (warning == null)
+                {
+                    continue;
+                }
+
+                warning.StudentCode = student.StudentCode;
+                ageWarnings.Add(warning);
+                // Several students may be selected, so each text names its student
+                warningTexts.Add($"{student.FullName} ({student.StudentCode}): {warning.Text}");
             }
+        }
+
+        if (ageWarnings.Count > 0 && !request.AgeWarningsAcknowledged)
+        {
+            var firstWarningMessage = SystemMessages.GetByCode(ageWarnings[0].MessageCode) ?? SystemMessages.MSG99;
+            return ApiResponse<bool>.Fail(firstWarningMessage, warningTexts);
         }
 
         var academicYearName = targetClass.SchoolYear?.YearName ?? _clock.Now.Year.ToString();
@@ -1085,7 +1099,7 @@ public class ClassService : IClassService
             nameof(Class),
             classId.ToString(),
             null,
-            new { targetClass.ClassName, request.StudentIds },
+            new { targetClass.ClassName, request.StudentIds, AcknowledgedAgeWarnings = ageWarnings },
             null, // TODO: pass the client IP address; it is not recorded yet.
             cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

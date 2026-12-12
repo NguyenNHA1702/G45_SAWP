@@ -9,7 +9,7 @@ public static class ImportSeverities
     /// <summary>A rule is broken: the row is not imported.</summary>
     public const string Error = "Error";
 
-    /// <summary>The row is imported, but something should be checked (e.g. over-age, guardian reused under another name).</summary>
+    /// <summary>The row is imported, but something should be checked (e.g. an age warning, guardian reused under another name).</summary>
     public const string Warning = "Warning";
 
     /// <summary>For information only.</summary>

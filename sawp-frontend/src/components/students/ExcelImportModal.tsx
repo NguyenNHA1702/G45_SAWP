@@ -13,6 +13,7 @@ import type { ImportStudentRowDto, ImportStudentsResultDto } from '../../types/s
 import type { ImportMessageDto, ImportMode, ImportRowOutcome } from '../../types/import.types';
 import { ImportDownloads, OutcomeBadge, OutcomeFilterBar, RowMessageList } from '../import/ImportResultParts';
 import { isRefused, plannedNote, saveBlob, type OutcomeFilter } from '../../utils/importResult';
+import { ageWarningAcknowledgementMany } from '../../utils/ageWarnings';
 
 interface ExcelImportModalProps {
   open: boolean;
@@ -23,7 +24,7 @@ interface ExcelImportModalProps {
 /** UC-09 step 3: whether a new guardian record is created or an existing one reused, and account eligibility (A4). */
 /** The row's outcome from the server; rows from an older server are derived from their flags. */
 const outcomeOf = (r: ImportStudentRowDto): ImportRowOutcome =>
-  r.outcome ?? (r.isDuplicate ? 'Duplicate' : !r.isValid ? 'Error' : r.allowAgeException ? 'Warning' : 'Create');
+  r.outcome ?? (r.isDuplicate ? 'Duplicate' : !r.isValid ? 'Error' : r.hasAgeWarning ? 'Warning' : 'Create');
 
 /** The row's messages; rows from an older server only have error texts. */
 const messagesOf = (r: ImportStudentRowDto): ImportMessageDto[] =>
@@ -89,7 +90,8 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   const [parsedRows, setParsedRows] = useState<ImportStudentRowDto[]>([]);
   const [parsing, setParsing] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [allowOverAgeException, setAllowOverAgeException] = useState(false);
+  // OVR-23 (BR-79): Office Staff ticked that they checked every age warning of the file against the school's records
+  const [ageWarningsAcknowledged, setAgeWarningsAcknowledged] = useState(false);
   const [importResult, setImportResult] = useState<ImportStudentsResultDto | null>(null);
   const [filter, setFilter] = useState<OutcomeFilter>('All');
   const [downloading, setDownloading] = useState(false);
@@ -190,7 +192,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   const handleClose = () => {
     setSelectedFile(null);
     setParsedRows([]);
-    setAllowOverAgeException(false);
+    setAgeWarningsAcknowledged(false);
     setImportResult(null);
     setFileErrors([]);
     setConfirmErrors([]);
@@ -201,12 +203,12 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     onClose();
   };
 
-  const overAgeRows = parsedRows.filter((r) => r.isValid && !r.isDuplicate && r.allowAgeException);
-  const hasOverAgeRows = overAgeRows.length > 0;
+  const ageWarningRows = parsedRows.filter((r) => r.isValid && !r.isDuplicate && r.hasAgeWarning);
+  const hasAgeWarningRows = ageWarningRows.length > 0;
   const rowsWithErrors = parsedRows.filter((r) => isRefused(outcomeOf(r)));
-  // OVR-13 all or nothing: the whole file is sent; it can be confirmed only when no row is refused and every
-  // over-age row is acknowledged
-  const canConfirm = parsedRows.length > 0 && rowsWithErrors.length === 0 && (!hasOverAgeRows || allowOverAgeException);
+  // OVR-13 all or nothing: the whole file is sent; it can be confirmed only when no row is refused and the age
+  // warnings are acknowledged (OVR-23, BR-79)
+  const canConfirm = parsedRows.length > 0 && rowsWithErrors.length === 0 && (!hasAgeWarningRows || ageWarningsAcknowledged);
   const changedRows = parsedRows.filter((r) => outcomeOf(r) !== 'NoChange' && !isRefused(outcomeOf(r)));
   const shownRows = filter === 'All' ? parsedRows : parsedRows.filter((r) => outcomeOf(r) === filter);
   // Rows with something to say (errors and warnings), listed under the table with every message
@@ -224,8 +226,8 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         return { ...r, messages: [...kept, ...confirmed.messages] };
       }
       const reason =
-        r.isValid && !r.isDuplicate && r.allowAgeException
-          ? 'Không nhập dòng này: chưa xác nhận nhập theo diện ngoại lệ quá tuổi.'
+        r.isValid && !r.isDuplicate && r.hasAgeWarning
+          ? 'Không nhập dòng này: chưa đánh dấu đã kiểm tra cảnh báo độ tuổi.'
           : 'Không nhập dòng này.';
       return { ...r, messages: [...preview, { severity: 'Info', text: reason }] };
     });
@@ -250,10 +252,10 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     try {
       const rows = parsedRows.map((r) => {
         const outcome = outcomeOf(r);
-        const unconfirmedOverAge = r.isValid && !r.isDuplicate && r.allowAgeException && !allowOverAgeException;
+        const unacknowledgedAgeWarning = r.isValid && !r.isDuplicate && r.hasAgeWarning && !ageWarningsAcknowledged;
         const detail = r.guardianMatch === 'Reused' ? 'dùng hồ sơ phụ huynh có sẵn' : r.guardianMatch === 'New' ? 'tạo hồ sơ phụ huynh mới' : undefined;
-        const note = unconfirmedOverAge
-          ? { severity: 'Info' as const, text: 'Kiểm tra: chỉ nhập khi đánh dấu xác nhận ngoại lệ quá tuổi.' }
+        const note = unacknowledgedAgeWarning
+          ? { severity: 'Info' as const, text: 'Kiểm tra: chỉ nhập khi đã đánh dấu kiểm tra cảnh báo độ tuổi.' }
           : plannedNote(outcome, detail, rowsWithErrors.length > 0);
         return { ...r, messages: [...messagesOf(r), note] };
       });
@@ -283,7 +285,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
       toast.error(
         rowsWithErrors.length > 0
           ? `Tệp còn ${rowsWithErrors.length} dòng lỗi: sửa rồi nhập lại toàn bộ tệp.`
-          : 'Vui lòng đánh dấu xác nhận ngoại lệ quá 15 tuổi trước khi nhập.',
+          : 'Vui lòng đánh dấu đã kiểm tra cảnh báo độ tuổi trước khi nhập.',
       );
       return;
     }
@@ -291,7 +293,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     setConfirming(true);
     try {
       setConfirmErrors([]);
-      const res = await studentApi.confirmImport({ validRows: parsedRows, allowAgeException: allowOverAgeException, mode });
+      const res = await studentApi.confirmImport({ validRows: parsedRows, ageWarningsAcknowledged: ageWarningsAcknowledged, mode });
       if (res.success && res.data) {
         toast.success(res.message || `Nhập thành công ${res.data.successCount} học sinh mới vào hệ thống!`);
         // UC-09 step 6: show the totals and the error list before closing
@@ -510,13 +512,13 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
               </thead>
               <tbody>
                 {shownRows.map((r) => {
-                  const isUnconfirmedOverAge = r.isValid && !r.isDuplicate && r.allowAgeException && !allowOverAgeException;
+                  const isUnacknowledgedAgeWarning = r.isValid && !r.isDuplicate && r.hasAgeWarning && !ageWarningsAcknowledged;
                   const rowClass = r.isDuplicate
                     ? 'import-row--duplicate'
                     : !r.isValid
                     ? 'import-row--invalid'
-                    : isUnconfirmedOverAge
-                    ? 'import-row--overage'
+                    : isUnacknowledgedAgeWarning
+                    ? 'import-row--age-warning'
                     : undefined;
                   return (
                     <tr key={r.rowNumber} className={rowClass}>
@@ -524,9 +526,9 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                       <td style={{ fontWeight: 700 }}>{r.studentCode}</td>
                       <td>
                         <OutcomeBadge outcome={outcomeOf(r)} />
-                        {r.allowAgeException && !isRefused(outcomeOf(r)) && (
+                        {r.hasAgeWarning && !isRefused(outcomeOf(r)) && (
                           <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-                            {allowOverAgeException ? 'Quá tuổi – đã xác nhận' : 'Quá tuổi – chờ xác nhận'}
+                            {ageWarningsAcknowledged ? 'Cảnh báo độ tuổi – đã kiểm tra' : 'Cảnh báo độ tuổi – chờ kiểm tra'}
                           </div>
                         )}
                       </td>
@@ -594,18 +596,19 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
           </div>
         )}
 
-        {hasOverAgeRows && importResult === null && (
+        {hasAgeWarningRows && importResult === null && (
           <label
             className="banner banner--warning"
             style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 'var(--type-helper)' }}
           >
             <input
               type="checkbox"
-              checked={allowOverAgeException}
-              onChange={(e) => setAllowOverAgeException(e.target.checked)}
+              data-testid="import-age-warnings-acknowledged"
+              checked={ageWarningsAcknowledged}
+              onChange={(e) => setAgeWarningsAcknowledged(e.target.checked)}
             />
             <span>
-              Danh sách có học sinh <strong>quá 15 tuổi</strong> (vượt trần tiểu học). Tôi xác nhận nhập theo diện ngoại lệ quá tuổi và đồng ý ghi nhật ký hệ thống.
+              {ageWarningAcknowledgementMany(ageWarningRows.length)}
             </span>
           </label>
         )}

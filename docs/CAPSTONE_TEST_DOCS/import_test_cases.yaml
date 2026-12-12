@@ -14,7 +14,8 @@
 #
 # expect:
 #   valid           - the row is valid
-#   over_age: true  - valid, but needs the over-age confirmation before it is imported (BR-01 exception)
+#   age_warning: true - valid, but its age warning must be acknowledged before the import (OVR-23, BR-79: an age
+#                     outside 6–10 is a warning, never an error)
 #   duplicate: true - refused as a duplicate code
 #   errors: [...]   - refused; each text must appear among the row's errors (substring), and the row has exactly
 #                     that many errors
@@ -109,14 +110,14 @@ files:
         expect: valid
 
   - name: test_import_ngoai_le_va_trung
-    purpose: An over-age student (needs the over-age confirmation) and a code repeated in the same file.
+    purpose: A student older than the standard ages (an age warning to acknowledge) and a code repeated in the same file.
     base:
       gender: Nữ
       relationship: Mẹ
     rows:
       - { code: HS2026991, full_name: "Nguyễn Văn Lớn", date_of_birth: "15/05/2009", gender: Nam, guardian_name: "Nguyễn Văn Cha",
           guardian_phone: "0912345991", relationship: Bố, guardian_email: "cha991@gmail.com",
-          address: "Số 1 Đại Cồ Việt, Hà Nội", expect: { over_age: true } }
+          address: "Số 1 Đại Cồ Việt, Hà Nội", expect: { age_warning: true } }
       - { code: HS2026999, full_name: "Trần Bảo Ngọc", date_of_birth: "12/04/2020", guardian_name: "Trần Thị Thu",
           guardian_phone: "0912345992", guardian_email: "thu992@gmail.com", address: "Số 2 Giải Phóng, Hà Nội", expect: valid,
           note: valid until imported once; then refused as an existing code }

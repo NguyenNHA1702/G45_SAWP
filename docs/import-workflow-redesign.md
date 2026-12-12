@@ -54,7 +54,7 @@ section 6).
 | 3 | SAWP | Checks the header row against the template; a wrong layout refuses the file, and the user fixes it (back to 2). |
 | 4 | SAWP | Checks every row as typed and against the data in SAWP for the mode; shows the preview with every row's result and every reason. |
 | 5 | User | Reviews; may download the check result or the refused rows. **Any row refused** → fixes the file and uploads it again (back to 2); confirming is not possible. |
-| 6 | User | Acknowledges the warnings *(today only the over-age confirmation)* and confirms. |
+| 6 | User | Acknowledges the warnings *(today only the age warnings, OVR-23)* and confirms. |
 | 7 | SAWP | Checks every row again. **Any row now refused** → saves nothing and lists every reason (back to 2). Otherwise saves every row in one transaction and writes the audit. |
 | 8 | SAWP / user | Shows the result; the user may download the result file. |
 
@@ -67,7 +67,7 @@ section 6).
    | Tạo mới (create) | New record | Yes |
    | Dùng hồ sơ có sẵn (reuse) | Links to an existing record (e.g. a guardian matched by email) | Yes |
    | Cập nhật (update) | Changes an existing record – only where the import allows updates (open question 1) | Yes |
-   | Cảnh báo (warning) | Imported, but something should be checked (e.g. over-age, guardian reused under a different name, missing optional data) | Yes, after the user confirms |
+   | Cảnh báo (warning) | Imported, but something should be checked (e.g. an age warning, guardian reused under a different name, missing optional data) | Yes, after the user confirms |
    | Lỗi (error) | A rule is broken | **No** |
    | Trùng (duplicate) | Same code in the file or already in the system | No, or handled by the duplicate resolution |
 
@@ -123,7 +123,7 @@ Every preview row carries `Outcome` and `Messages`:
 |---|---|---|
 | `Create` | Valid; a new guardian record | Yes |
 | `Reuse` | Valid; the guardian record with this email is reused | Yes |
-| `Warning` | Valid, needs attention: over-age (needs the over-age confirmation), guardian reused under another name | Yes (over-age only after the confirmation) |
+| `Warning` | Valid, needs attention: an age warning (OVR-23, acknowledged with its tick box), guardian reused under another name | Yes (an age warning only after the acknowledgement) |
 | `Duplicate` | The student code is already in the system or earlier in the file | No (duplicate resolution) |
 | `Error` | At least one error message | No |
 

@@ -20,7 +20,9 @@ import { ContactActions } from '../common/ContactActions';
 import { studentApi } from '../../services/implementations/studentApi';
 import { getAuthUser } from '../../services/apiClient';
 import { StudentGuardiansSection } from './StudentGuardiansSection';
-import { formatDDMMYYYY } from '../../utils/date';
+import { formatDDMMYYYY, todayIso } from '../../utils/date';
+import { AGE_WARNING_ACKNOWLEDGEMENT_ONE, ageWarningTextsOf } from '../../utils/ageWarnings';
+import { AgeWarningNotice } from './AgeWarningNotice';
 import { validatePersonFullName } from '../../utils/validation';
 import type { StudentHistoryDto, StudentProfileDto } from '../../types/student.types';
 import { CustomSelect } from '../common/CustomSelect';
@@ -71,6 +73,9 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
     specialNeedsNotes: '',
     status: 'Active',
   });
+  // OVR-23 (BR-79): the age warning the last save answered with, and whether Office Staff acknowledged it
+  const [ageWarnings, setAgeWarnings] = useState<string[]>([]);
+  const [ageWarningAcknowledged, setAgeWarningAcknowledged] = useState(false);
 
   useEffect(() => {
     setIsEditing(false);
@@ -154,7 +159,16 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
       specialNeedsNotes: activeStudent.specialNeedsNotes || '',
       status: activeStudent.status || 'Active',
     });
+    setAgeWarnings([]);
+    setAgeWarningAcknowledged(false);
     setIsEditing(true);
+  };
+
+  /** A new date of birth gets a new answer: the old warning and its acknowledgement no longer apply. */
+  const changeDateOfBirth = (dateOfBirth: string) => {
+    setEditForm({ ...editForm, dateOfBirth });
+    setAgeWarnings([]);
+    setAgeWarningAcknowledged(false);
   };
 
   const handleStatusChange = async (newStatus: string) => {
@@ -169,9 +183,8 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
 
     setStatusUpdating(true);
     try {
+      // The date of birth is sent unchanged, so the API does not check the age again (OVR-23, BR-79)
       const dob = activeStudent.dateOfBirth ? activeStudent.dateOfBirth.slice(0, 10) : '';
-      const birthYear = dob ? new Date(dob).getFullYear() : new Date().getFullYear();
-      const age = new Date().getFullYear() - birthYear;
       const res = await studentApi.updateStudent(activeStudent.id, {
         fullName: activeStudent.fullName,
         dateOfBirth: dob,
@@ -180,7 +193,6 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         isSpecialNeeds: activeStudent.isSpecialNeeds,
         specialNeedsNotes: activeStudent.specialNeedsNotes,
         status: newStatus,
-        allowAgeException: age > 15,
       });
       if (res.success && res.data) {
         toast.success(`Đã chuyển trạng thái hồ sơ sang ${statusLabel}!`);
@@ -210,27 +222,19 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
       toast.error('Vui lòng chọn ngày sinh của học sinh.');
       return;
     }
+    // "yyyy-MM-dd" strings compare in date order; a date after today is refused (MSG104), never an age
     const birthDate = new Date(editForm.dateOfBirth);
-    const today = new Date();
-    if (isNaN(birthDate.getTime()) || birthDate >= today || birthDate.getFullYear() < 1900) {
+    const isNotARealDate = isNaN(birthDate.getTime()) || birthDate.getFullYear() < 1900;
+    if (isNotARealDate || editForm.dateOfBirth > todayIso()) {
       toast.error('Ngày sinh không hợp lệ (không thể là ngày trong tương lai).');
       return;
     }
-    const age = today.getFullYear() - birthDate.getFullYear();
-    if (age < 5) {
-      toast.error(`Độ tuổi học sinh không hợp lệ (${age} tuổi). Học sinh tiểu học phải từ 5 tuổi trở lên.`);
-      return;
-    }
 
-    let allowAgeException = false;
-    let ageExceptionReason: string | undefined;
-    if (age > 15) {
-      const ok = window.confirm(
-        `Cảnh báo ngoại lệ độ tuổi: Học sinh này ${age} tuổi (vượt trần 5–15 tuổi).\n\nBạn có chắc chắn muốn xác nhận trường hợp ngoại lệ quá tuổi?`
-      );
-      if (!ok) return;
-      allowAgeException = true;
-      ageExceptionReason = `Xác nhận ngoại lệ học sinh quá tuổi (${age} tuổi) khi cập nhật hồ sơ.`;
+    // OVR-23 (BR-79): a changed date of birth may get an age warning; it is saved only once the box is ticked
+    const warningShownButNotAcknowledged = ageWarnings.length > 0 && !ageWarningAcknowledged;
+    if (warningShownButNotAcknowledged) {
+      toast.error('Vui lòng đánh dấu đã kiểm tra cảnh báo độ tuổi trước khi lưu.');
+      return;
     }
 
     if (editForm.status !== activeStudent.status && editForm.status !== 'Active') {
@@ -250,8 +254,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         isSpecialNeeds: editForm.isSpecialNeeds,
         specialNeedsNotes: editForm.isSpecialNeeds ? editForm.specialNeedsNotes.trim() || undefined : undefined,
         status: editForm.status,
-        allowAgeException,
-        ageExceptionReason,
+        ageWarningAcknowledged: ageWarningAcknowledged,
       });
 
       if (res.success && res.data) {
@@ -260,11 +263,18 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         setHistory(null);
         setIsEditing(false);
         onUpdated?.(res.data);
+      } else if (ageWarningTextsOf(res).length > 0) {
+        setAgeWarnings(ageWarningTextsOf(res));
       } else {
         toast.error(res.errors?.[0] || res.message || 'Không thể cập nhật hồ sơ học sinh.');
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.errors?.[0] || err?.response?.data?.message || 'Lỗi khi cập nhật hồ sơ học sinh.');
+      if (ageWarningTextsOf(err?.response?.data).length > 0) {
+        // OVR-23 (BR-79): not saved yet; the warning is shown above the buttons with its tick box
+        setAgeWarnings(ageWarningTextsOf(err?.response?.data));
+      } else {
+        toast.error(err?.response?.data?.errors?.[0] || err?.response?.data?.message || 'Lỗi khi cập nhật hồ sơ học sinh.');
+      }
     } finally {
       setSavingEdit(false);
     }
@@ -507,15 +517,16 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               </div>
 
               <div className="field">
-                <label className="label">Ngày sinh (*)</label>
+                <label className="label" htmlFor="edit-student-dob">Ngày sinh (*)</label>
                 <input
+                  id="edit-student-dob"
                   type="date"
                   className="input"
                   required
                   min="1920-01-01"
-                  max={`${new Date().getFullYear() - 5}-12-31`}
+                  max={todayIso()}
                   value={editForm.dateOfBirth}
-                  onChange={(e) => setEditForm({ ...editForm, dateOfBirth: e.target.value })}
+                  onChange={(e) => changeDateOfBirth(e.target.value)}
                 />
               </div>
 
@@ -576,6 +587,14 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 )}
               </div>
             </div>
+
+            <AgeWarningNotice
+              id="edit-student-age-warning"
+              warnings={ageWarnings}
+              acknowledgementText={AGE_WARNING_ACKNOWLEDGEMENT_ONE}
+              acknowledged={ageWarningAcknowledged}
+              onAcknowledgedChange={setAgeWarningAcknowledged}
+            />
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setIsEditing(false)} disabled={savingEdit}>

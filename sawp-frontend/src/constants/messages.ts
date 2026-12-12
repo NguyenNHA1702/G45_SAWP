@@ -1,4 +1,4 @@
-// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG325 to MSG328, MSG332, MSG338 and MSG340 to MSG343)
+// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG324 to MSG328, MSG332, MSG338 and MSG340 to MSG343)
 
 export interface SystemMessage {
   code: string;
@@ -585,17 +585,19 @@ export const SYSTEM_MESSAGES = {
     context: "Student code format invalid",
     content: "Mã học sinh chỉ được chứa chữ cái, chữ số, dấu gạch ngang (-) và gạch dưới (_) từ 3 đến 30 ký tự.",
   },
+  // OVR-23 (BR-79): MSG98, MSG99 and MSG324 are warnings that Office Staff acknowledge, never refusals.
+  // Placeholders: {age} = SRS {tuổi}, {grade} = SRS {khối}, {years} = SRS {số năm}.
   MSG98: {
     code: "MSG98",
-    messageType: "Inline / Toast (Error)",
-    context: "Student age outside primary-school range",
-    content: "Độ tuổi học sinh tiểu học không hợp lệ ({tuổi} tuổi). Tuổi hợp lệ phải từ 5 đến 15 tuổi.",
+    messageType: "Inline (Warning)",
+    context: "Student age outside the standard primary-school ages (BR-79)",
+    content: "Học sinh {age} tuổi, ngoài độ tuổi chuẩn của học sinh tiểu học (6–10 tuổi). Kiểm tra hồ sơ của trường trước khi nhập.",
   },
   MSG99: {
     code: "MSG99",
-    messageType: "Inline / Toast (Error)",
-    context: "Student age does not match the grade",
-    content: "Độ tuổi của học sinh ({tuổi} tuổi) không phù hợp với Khối {khối} (yêu cầu từ {tuổi tối thiểu} đến {tuổi tối đa} tuổi).",
+    messageType: "Inline (Warning)",
+    context: "Student older than the standard age of the grade (BR-79)",
+    content: "Học sinh lớn hơn độ tuổi chuẩn của Khối {grade} {years} tuổi. Kiểm tra hồ sơ của trường (vào lớp 1 muộn, quyết định của Chủ tịch UBND cấp xã hoặc lưu ban).",
   },
   // MSG100 (class full on student create or update) is retired: a student is created and updated without a class
   // (OVR-18). The id is not reused.
@@ -1828,6 +1830,12 @@ export const SYSTEM_MESSAGES = {
     messageType: "Toast (Success)",
     context: "Contact note marked superseded",
     content: "Đã đánh dấu ghi chú liên hệ không còn hiệu lực.",
+  },
+  MSG324: {
+    code: "MSG324",
+    messageType: "Inline (Warning)",
+    context: "Student younger than the standard age of the grade (BR-79)",
+    content: "Học sinh nhỏ hơn độ tuổi chuẩn của Khối {grade} {years} tuổi; chỉ có thể do học vượt lớp theo quyết định của Hiệu trưởng.",
   },
   MSG325: {
     code: "MSG325",

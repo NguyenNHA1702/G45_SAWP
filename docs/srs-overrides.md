@@ -36,7 +36,7 @@ Rules for code changes:
 | [OVR-20](#ovr-20) | A past unexcused absence may become excused when a contact note exists | 08/12/2026 | Built |
 | [OVR-21](#ovr-21) | No System Administrator review of an email change | 08/12/2026 | Built |
 | [OVR-22](#ovr-22) | The staff Excel import is part of Manage User Accounts | 08/12/2026 | Built |
-| [OVR-23](#ovr-23) | A student's age is a warning, never a refusal | 08/12/2026 | Not built |
+| [OVR-23](#ovr-23) | A student's age is a warning, never a refusal | 08/12/2026 | Built |
 | [OVR-24](#ovr-24) | System Administrator accounts are created only by the deployment operator | 08/12/2026 | Built |
 | [OVR-25](#ovr-25) | Office Staff create Parent accounts; no System Administrator approval (revises OVR-04) | 08/12/2026 | Built |
 | [OVR-26](#ovr-26) | Contact notes: School Board read-only, no System Administrator, no note text in the audit log | 09/12/2026 | Built |
@@ -486,9 +486,23 @@ Grade 5: 10). Only a date of birth that is not a valid date or lies in the futur
 - Why: SAWP does no admissions (BR-10), and the school charter allows late entry, repeating and skipping, so an age
   band that refuses a student had no source.
 - Changes UC-07, UC-08, UC-16 (E2), MSG98 and MSG99 (now warnings), new MSG324.
-- Code: not built. Replace the 5–15 band and the over-age exception in `StudentValidationHelper` with the rule above
-  (one shared function for the forms, the imports and the class assignment). Rules: [import-spec.md](import-spec.md)
-  section 5.
+- Code: built 12/12/2026. `Core/Common/StudentAgeRule.cs` is the one shared rule (age, standard age, the three
+  warnings, the date-of-birth error); the 5–15 band, the per-grade age band and the over-age exception are gone.
+  - Student form (`StudentService`): a new student is compared with the standard ages of the active school year; a
+    changed date of birth with the grade of the student's class in the active and in a Draft school year
+    (`StudentPlacements`), or with the standard ages when the student has no class. An unchanged date of birth is not
+    checked again, so editing other fields asks nothing.
+  - Class assignment (`ClassService.AssignStudentsToClassAsync`), student import (`StudentImporter`, both modes) and
+    class import (`ClassImporter`) use the same rule.
+  - Nothing is saved until the request says the warning was acknowledged (`AgeWarningAcknowledged` on the student
+    form, `AgeWarningsAcknowledged` on class assignment and both imports). Without it the API answers with the
+    warning's code (MSG98, MSG99 or MSG324) and the warning texts; the screens show them with a tick box and send the
+    save again.
+  - The audit entry of the save (`STUDENT_CREATE`, `STUDENT_UPDATE`, `CLASS_ASSIGN_STUDENTS`, `STUDENT_BULK_IMPORT`,
+    `CLASS_IMPORT_ASSIGNMENTS`) lists the acknowledged warnings in `AcknowledgedAgeWarnings` (code, student code, age,
+    grade, gap).
+  - Rules: [import-spec.md](import-spec.md) section 5. Change note:
+    [2026-12-12_00-51_age-warning.md](change_notes/2026-12-12_00-51_age-warning.md).
 
 ## OVR-24
 
@@ -1057,8 +1071,9 @@ code defect** (decided 10/12/2026).
     homeroom Teacher of no other class of the year (BR-16).
 - Why: every UI text is Vietnamese, and the import rules are the same for all imports (BR-77).
 - Code: not built in `ClassImporter.cs` and `ImportClassAssignmentsModal.tsx`. Remove the `ToUpperInvariant` calls,
-  give messages a column and value, replace `ValidateAgeForGrade` with the warnings, and add the acknowledgement. Update
-  the unit tests and the class import browser spec.
+  give messages a column and value, and add an acknowledgement for the capacity and empty-class warnings. Update the
+  unit tests and the class import browser spec. (The age warnings and their tick box are built with OVR-23,
+  12/12/2026.)
 
 ## OVR-54
 

@@ -19,14 +19,16 @@ export interface ClassImportStudentRowDto {
   studentCode: string;
   fullName?: string | null;
   className: string;
-  requiresAgeException?: boolean;
+  /** The age differs from the standard age of the class's grade (OVR-23, BR-79): a warning to acknowledge. */
+  hasAgeWarning?: boolean;
   isValid: boolean;
   errors: string[];
 }
 
 export interface ClassImportRowsDto {
   mode: ClassImportMode;
-  allowAgeException?: boolean;
+  /** OVR-23 (BR-79): Office Staff acknowledged every age warning of the preview. */
+  ageWarningsAcknowledged?: boolean;
   classes: ClassImportClassRowDto[];
   students: ClassImportStudentRowDto[];
 }
