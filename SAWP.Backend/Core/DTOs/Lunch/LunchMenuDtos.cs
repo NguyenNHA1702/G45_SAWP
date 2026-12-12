@@ -25,6 +25,19 @@ public class UpsertDishRequestDto
     public bool IsActive { get; set; } = true;
 }
 
+public class BatchCreateDishesRequestDto
+{
+    public DishCategory Category { get; set; } = DishCategory.MainDish;
+    public bool IsActive { get; set; } = true;
+    public List<string> Names { get; set; } = new();
+}
+
+public class BatchCreateDishesResultDto
+{
+    public List<DishDto> CreatedDishes { get; set; } = new();
+    public List<string> SkippedExistingNames { get; set; } = new();
+}
+
 public class WeeklyMenuTemplateItemDto
 {
     public int DayOfWeek { get; set; }

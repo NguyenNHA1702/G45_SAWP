@@ -2,20 +2,6 @@ using Core.Enums;
 
 namespace Core.DTOs;
 
-public class LunchRegistrationDto
-{
-    public int StudentId { get; set; }
-    public DateTime Date { get; set; }
-    public bool IsActive { get; set; }
-    public string? Remarks { get; set; }
-}
-
-public class DailyMealCountReportDto
-{
-    public DateTime Date { get; set; }
-    public int GrandTotal { get; set; }
-}
-
 public class MealHeadcountDto
 {
     public DateTime Date { get; set; }

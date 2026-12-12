@@ -1,8 +1,9 @@
 import { apiClient } from '../apiClient';
-import { unwrapData } from '../../utils/apiError';
 import type {
   ApplyMenuTemplatePayload,
   ApplyMenuTemplateResult,
+  BatchCreateDishesPayload,
+  BatchCreateDishesResult,
   BatchLunchRegistrationPayload,
   BatchLunchRegistrationResult,
   CancelLunchRegistrationPayload,
@@ -11,7 +12,6 @@ import type {
   LockMealDayPayload,
   LunchPeriodReport,
   LunchServiceDayConfig,
-  MealHeadcount,
   NotifyLunchRegistrationWindowPayload,
   NotifyLunchRegistrationWindowResult,
   RestoreMealPayload,
@@ -23,9 +23,6 @@ import type {
 } from '../../types/lunch.types';
 
 export const lunchApi = {
-  getHeadcount: (date: string): Promise<MealHeadcount> =>
-    unwrapData(apiClient.get('/lunch/headcount', { params: { date } })),
-
   getDailyMealBoard: async (date?: string, classId?: number): Promise<DailyMealBoard> => {
     const params: Record<string, string | number> = {};
     if (date) params.date = date;
@@ -131,6 +128,16 @@ export const lunchApi = {
 
   createDish: async (payload: UpsertDishPayload): Promise<{ data: Dish; message: string }> => {
     const res = await apiClient.post<{ success: boolean; data: Dish; message: string }>('/lunch/dishes', payload);
+    return { data: res.data.data, message: res.data.message };
+  },
+
+  createDishesBatch: async (
+    payload: BatchCreateDishesPayload
+  ): Promise<{ data: BatchCreateDishesResult; message: string }> => {
+    const res = await apiClient.post<{ success: boolean; data: BatchCreateDishesResult; message: string }>(
+      '/lunch/dishes/batch',
+      payload
+    );
     return { data: res.data.data, message: res.data.message };
   },
 

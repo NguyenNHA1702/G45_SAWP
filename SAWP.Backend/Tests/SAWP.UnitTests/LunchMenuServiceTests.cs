@@ -334,6 +334,100 @@ public class LunchMenuServiceTests : TestBase
         res.Data!.Name.Should().HaveLength(120);
     }
 
+    [Fact]
+    public async Task CreateDishesBatch_ValidMixedInput_CreatesNewAndSkipsExistingAndDuplicatesIncludingNfd()
+    {
+        var dishes = new List<Dish>
+        {
+            new() { Id = 1, Name = "Canh bí đỏ nấu tôm tươi", Category = DishCategory.Soup, IsActive = true }
+        };
+        SetupRepository(dishes);
+
+        var decomposedExisting = "canh bí đỏ nấu tôm tươi".Normalize(System.Text.NormalizationForm.FormD);
+        var res = await _menuService.CreateDishesBatchAsync(25, new BatchCreateDishesRequestDto
+        {
+            Category = DishCategory.Soup,
+            IsActive = true,
+            Names = new List<string>
+            {
+                "  Canh rau dền thịt băm  ",
+                "   ",
+                decomposedExisting,
+                "Canh chua cá lóc",
+                "canh rau dền thịt băm"
+            }
+        });
+
+        res.Success.Should().BeTrue();
+        res.Data!.CreatedDishes.Should().HaveCount(2);
+        res.Data.CreatedDishes.Select(d => d.Name).Should().Equal("Canh rau dền thịt băm", "Canh chua cá lóc");
+        res.Data.SkippedExistingNames.Should().HaveCount(2);
+        dishes.Should().HaveCount(3);
+        AuditServiceMock.Verify(
+            a => a.LogActionAsync(25, AuditActions.LunchDishCreate, nameof(Dish), It.IsAny<string>(), null, It.IsAny<object?>(), null, It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task CreateDishesBatch_AllExisting_ReturnsSuccessWithZeroCreatedAndNoAudit()
+    {
+        SetupRepository(new List<Dish>
+        {
+            new() { Id = 1, Name = "Cơm trắng dẻo", Category = DishCategory.Starch, IsActive = true }
+        });
+
+        var res = await _menuService.CreateDishesBatchAsync(25, new BatchCreateDishesRequestDto
+        {
+            Category = DishCategory.Starch,
+            Names = new List<string> { "cơm trắng dẻo", "Cơm trắng dẻo" }
+        });
+
+        res.Success.Should().BeTrue();
+        res.Data!.CreatedDishes.Should().BeEmpty();
+        res.Data.SkippedExistingNames.Should().ContainSingle();
+        AuditServiceMock.Verify(
+            a => a.LogActionAsync(It.IsAny<int?>(), AuditActions.LunchDishCreate, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateDishesBatch_EmptyOrTooLongOrHtmlOrInvalidCategory_FailsWithMSG01()
+    {
+        SetupRepository(new List<Dish>());
+
+        var emptyRes = await _menuService.CreateDishesBatchAsync(10, new BatchCreateDishesRequestDto
+        {
+            Category = DishCategory.MainDish,
+            Names = new List<string> { "  ", "" }
+        });
+        var longRes = await _menuService.CreateDishesBatchAsync(10, new BatchCreateDishesRequestDto
+        {
+            Category = DishCategory.MainDish,
+            Names = new List<string> { "Món hợp lệ", new string('A', 121) }
+        });
+        var htmlRes = await _menuService.CreateDishesBatchAsync(10, new BatchCreateDishesRequestDto
+        {
+            Category = DishCategory.MainDish,
+            Names = new List<string> { "<script>alert(1)</script>" }
+        });
+        var overLimitRes = await _menuService.CreateDishesBatchAsync(10, new BatchCreateDishesRequestDto
+        {
+            Category = DishCategory.MainDish,
+            Names = Enumerable.Range(1, 101).Select(i => $"Món {i}").ToList()
+        });
+        var badCatRes = await _menuService.CreateDishesBatchAsync(10, new BatchCreateDishesRequestDto
+        {
+            Category = (DishCategory)99,
+            Names = new List<string> { "Món hợp lệ" }
+        });
+
+        emptyRes.Code.Should().Be(SystemMessages.MSG01.Code);
+        longRes.Code.Should().Be(SystemMessages.MSG01.Code);
+        htmlRes.Code.Should().Be(SystemMessages.MSG01.Code);
+        overLimitRes.Code.Should().Be(SystemMessages.MSG01.Code);
+        badCatRes.Code.Should().Be(SystemMessages.MSG01.Code);
+    }
+
     // ==================== 3. UpdateDishAsync (N/A/B) ====================
 
     [Fact]

@@ -110,11 +110,6 @@ export const leaveRequestApi = {
     return res.data;
   },
 
-  getMyRequests: async () => {
-    const res = await apiClient.get<{ success: boolean; data: LeaveRequestItem[] }>('/leaverequests/my');
-    return res.data;
-  },
-
   getMyRequestsPaged: async (params?: { studentId?: number; status?: string; pageIndex?: number; pageSize?: number }) => {
     const res = await apiClient.get<{ success: boolean; data: PagedLeaveRequests }>('/leaverequests/my/paged', {
       params: {
@@ -124,11 +119,6 @@ export const leaveRequestApi = {
         pageSize: params?.pageSize ?? 15,
       },
     });
-    return res.data;
-  },
-
-  getClassRequests: async (params?: { classId?: number; status?: string; date?: string }) => {
-    const res = await apiClient.get<{ success: boolean; data: LeaveRequestItem[] }>('/leaverequests/class', { params });
     return res.data;
   },
 
@@ -188,13 +178,5 @@ export const leaveRequestApi = {
       : url;
     const fileName = rawName.split('/').pop() || 'minh-chung';
     return { blob: res.data, fileName };
-  },
-
-  openAttachment: async (url: string) => {
-    const endpoint = url.startsWith('/api/') ? url.slice(4) : url;
-    const res = await apiClient.get<Blob>(endpoint, { responseType: 'blob' });
-    const objectUrl = URL.createObjectURL(res.data);
-    window.open(objectUrl, '_blank', 'noopener,noreferrer');
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
   },
 };

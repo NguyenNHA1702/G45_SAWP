@@ -626,18 +626,6 @@ public class LeaveRequestService : ILeaveRequestService
             .ThenByDescending(ar => ar.Id);
     }
 
-    public async Task<ApiResponse<List<LeaveRequestItemDto>>> GetMyLeaveRequestsAsync(int parentUserId, CancellationToken cancellationToken = default)
-    {
-        var query = ApplyDefaultLeaveOrder(
-            _unitOfWork.Repository<AdministrativeRequest>()
-                .Query()
-                .AsNoTracking()
-                .Where(ar => ar.RequesterUserId == parentUserId && ar.RequestType == RequestTypes.Leave && ar.LeaveRequest != null));
-
-        var list = await FetchProjectedLeaveRequestsAsync(query, null, null, cancellationToken);
-        return ApiResponse<List<LeaveRequestItemDto>>.Ok(list);
-    }
-
     public async Task<ApiResponse<PagedLeaveRequestsDto>> GetMyLeaveRequestsPagedAsync(
         int parentUserId,
         int? studentId = null,
@@ -684,23 +672,6 @@ public class LeaveRequestService : ILeaveRequestService
             PageSize = pageSize,
             Stats = stats
         });
-    }
-
-    public async Task<ApiResponse<List<LeaveRequestItemDto>>> GetClassLeaveRequestsAsync(int teacherUserId, int? classId = null, string? status = null, DateTime? date = null, CancellationToken cancellationToken = default)
-    {
-        var scope = await BuildClassLeaveBaseQueryAsync(teacherUserId, classId, cancellationToken);
-        if (scope.IsEmpty)
-        {
-            return ApiResponse<List<LeaveRequestItemDto>>.Ok(new List<LeaveRequestItemDto>());
-        }
-
-        var reqQuery = ApplyClassLeaveFilters(scope.BaseQuery, scope.IsSchoolBoard, scope.NoHomeroomStudentIdsQuery, status, date, null);
-        var list = await FetchProjectedLeaveRequestsAsync(
-            ApplyDefaultLeaveOrder(reqQuery),
-            null,
-            null,
-            cancellationToken);
-        return ApiResponse<List<LeaveRequestItemDto>>.Ok(list);
     }
 
     public async Task<ApiResponse<PagedLeaveRequestsDto>> GetClassLeaveRequestsPagedAsync(
@@ -905,31 +876,25 @@ public class LeaveRequestService : ILeaveRequestService
 
     private async Task<List<LeaveRequestItemDto>> FetchProjectedLeaveRequestsAsync(
         IQueryable<AdministrativeRequest> orderedQuery,
-        int? pageIndex,
-        int? pageSize,
+        int pageIndex,
+        int pageSize,
         CancellationToken cancellationToken)
     {
-        IQueryable<AdministrativeRequest> targetQuery = orderedQuery;
-        List<int>? pageIds = null;
+        var pageIds = await orderedQuery
+            .Skip((pageIndex - 1) * pageSize)
+            .Take(pageSize)
+            .Select(ar => ar.Id)
+            .ToListAsync(cancellationToken);
 
-        if (pageIndex.HasValue && pageSize.HasValue)
+        if (pageIds.Count == 0)
         {
-            pageIds = await orderedQuery
-                .Skip((pageIndex.Value - 1) * pageSize.Value)
-                .Take(pageSize.Value)
-                .Select(ar => ar.Id)
-                .ToListAsync(cancellationToken);
-
-            if (pageIds.Count == 0)
-            {
-                return new List<LeaveRequestItemDto>();
-            }
-
-            targetQuery = _unitOfWork.Repository<AdministrativeRequest>()
-                .Query()
-                .AsNoTracking()
-                .Where(ar => pageIds.Contains(ar.Id));
+            return new List<LeaveRequestItemDto>();
         }
+
+        var targetQuery = _unitOfWork.Repository<AdministrativeRequest>()
+            .Query()
+            .AsNoTracking()
+            .Where(ar => pageIds.Contains(ar.Id));
 
         // Scalar projection avoids loading User.PasswordHash & Student.AvatarUrl
         var projected = await targetQuery
@@ -965,11 +930,8 @@ public class LeaveRequestService : ILeaveRequestService
             return new List<LeaveRequestItemDto>();
         }
 
-        if (pageIds != null)
-        {
-            var orderMap = pageIds.Select((id, idx) => new { id, idx }).ToDictionary(x => x.id, x => x.idx);
-            projected = projected.OrderBy(p => orderMap[p.Id]).ToList();
-        }
+        var orderMap = pageIds.Select((id, idx) => new { id, idx }).ToDictionary(x => x.id, x => x.idx);
+        projected = projected.OrderBy(p => orderMap[p.Id]).ToList();
 
         var entities = projected.Select(p => new AdministrativeRequest
         {
@@ -2046,83 +2008,84 @@ public class LeaveRequestService : ILeaveRequestService
             return null;
         }
 
-        if (requestingUserId.HasValue)
+        if (!requestingUserId.HasValue || requestingUserId.Value <= 0)
         {
-            if (requestingUserId.Value <= 0)
+            return null;
+        }
+
+        var escapedPath = Uri.EscapeDataString(normalizedPath);
+        var reqRepo = _unitOfWork.Repository<AdministrativeRequest>();
+        if (reqRepo == null)
+        {
+            return null;
+        }
+
+        if (isLeaveAttachment)
+        {
+            var matchingReq = await reqRepo.Query()
+                .AsNoTracking()
+                .Include(ar => ar.LeaveRequest)
+                .FirstOrDefaultAsync(ar => ar.RequestType == RequestTypes.Leave
+                    && ar.LeaveRequest != null
+                    && ar.LeaveRequest.DoctorNoteAttachmentUrl != null
+                    && (ar.LeaveRequest.DoctorNoteAttachmentUrl.Contains(escapedPath)
+                        || ar.LeaveRequest.DoctorNoteAttachmentUrl.Contains(normalizedPath)), cancellationToken);
+
+            if (matchingReq == null)
             {
                 return null;
             }
 
-            var escapedPath = Uri.EscapeDataString(normalizedPath);
-            var reqRepo = _unitOfWork.Repository<AdministrativeRequest>();
-            if (reqRepo != null)
+            var canAccess = await CanAccessLeaveRequestAsync(matchingReq, requestingUserId.Value, requestingRoles, cancellationToken);
+            if (!canAccess)
             {
-                if (isLeaveAttachment)
-                {
-                    var matchingReq = await reqRepo.Query()
-                        .AsNoTracking()
-                        .Include(ar => ar.LeaveRequest)
-                        .FirstOrDefaultAsync(ar => ar.RequestType == RequestTypes.Leave
-                            && ar.LeaveRequest != null
-                            && ar.LeaveRequest.DoctorNoteAttachmentUrl != null
-                            && (ar.LeaveRequest.DoctorNoteAttachmentUrl.Contains(escapedPath)
-                                || ar.LeaveRequest.DoctorNoteAttachmentUrl.Contains(normalizedPath)), cancellationToken);
+                return null;
+            }
+        }
+        else
+        {
+            var isPrivileged = requestingRoles != null && requestingRoles.Any(r =>
+                r == UserRoles.OfficeStaff || r == UserRoles.SchoolBoard);
+            if (!isPrivileged)
+            {
+                var matchingAdminReq = await reqRepo.Query()
+                    .AsNoTracking()
+                    .Include(ar => ar.DocumentRequestDetail)
+                    .FirstOrDefaultAsync(ar =>
+                        (ar.AttachmentUrl != null && (ar.AttachmentUrl.Contains(escapedPath) || ar.AttachmentUrl.Contains(normalizedPath)))
+                        || (ar.DocumentRequestDetail != null && ar.DocumentRequestDetail.IssuedDocumentUrl != null
+                            && (ar.DocumentRequestDetail.IssuedDocumentUrl.Contains(escapedPath) || ar.DocumentRequestDetail.IssuedDocumentUrl.Contains(normalizedPath))),
+                        cancellationToken);
 
-                    if (matchingReq != null)
-                    {
-                        var canAccess = await CanAccessLeaveRequestAsync(matchingReq, requestingUserId.Value, requestingRoles, cancellationToken);
-                        if (!canAccess)
-                        {
-                            return null;
-                        }
-                    }
+                if (matchingAdminReq == null)
+                {
+                    return null;
                 }
-                else
+
+                var matchesParentAttachment = matchingAdminReq.AttachmentUrl != null
+                    && (matchingAdminReq.AttachmentUrl.Contains(escapedPath) || matchingAdminReq.AttachmentUrl.Contains(normalizedPath));
+                var matchesIssuedDoc = matchingAdminReq.DocumentRequestDetail != null
+                    && matchingAdminReq.DocumentRequestDetail.IssuedDocumentUrl != null
+                    && (matchingAdminReq.DocumentRequestDetail.IssuedDocumentUrl.Contains(escapedPath)
+                        || matchingAdminReq.DocumentRequestDetail.IssuedDocumentUrl.Contains(normalizedPath));
+
+                if (matchesIssuedDoc && !matchesParentAttachment
+                    && matchingAdminReq.Status != RequestStatus.Approved
+                    && matchingAdminReq.Status != RequestStatus.Completed)
                 {
-                    var isPrivileged = requestingRoles != null && requestingRoles.Any(r =>
-                        r == UserRoles.OfficeStaff || r == UserRoles.SchoolBoard);
-                    if (!isPrivileged)
+                    return null;
+                }
+
+                if (matchingAdminReq.RequesterUserId != requestingUserId.Value)
+                {
+                    var isGuardian = matchingAdminReq.StudentId.HasValue
+                        && _unitOfWork.Repository<StudentGuardian>() != null
+                        && await _unitOfWork.Repository<StudentGuardian>().Query()
+                            .Where(sg => sg.StudentId == matchingAdminReq.StudentId.Value)
+                            .AnyAsync(ParentScope.ManagedBy(requestingUserId.Value), cancellationToken); // OVR-12
+                    if (!isGuardian)
                     {
-                        var matchingAdminReq = await reqRepo.Query()
-                            .AsNoTracking()
-                            .Include(ar => ar.DocumentRequestDetail)
-                            .FirstOrDefaultAsync(ar =>
-                                (ar.AttachmentUrl != null && (ar.AttachmentUrl.Contains(escapedPath) || ar.AttachmentUrl.Contains(normalizedPath)))
-                                || (ar.DocumentRequestDetail != null && ar.DocumentRequestDetail.IssuedDocumentUrl != null
-                                    && (ar.DocumentRequestDetail.IssuedDocumentUrl.Contains(escapedPath) || ar.DocumentRequestDetail.IssuedDocumentUrl.Contains(normalizedPath))),
-                                cancellationToken);
-
-                        if (matchingAdminReq == null)
-                        {
-                            return null;
-                        }
-
-                        var matchesParentAttachment = matchingAdminReq.AttachmentUrl != null
-                            && (matchingAdminReq.AttachmentUrl.Contains(escapedPath) || matchingAdminReq.AttachmentUrl.Contains(normalizedPath));
-                        var matchesIssuedDoc = matchingAdminReq.DocumentRequestDetail != null
-                            && matchingAdminReq.DocumentRequestDetail.IssuedDocumentUrl != null
-                            && (matchingAdminReq.DocumentRequestDetail.IssuedDocumentUrl.Contains(escapedPath)
-                                || matchingAdminReq.DocumentRequestDetail.IssuedDocumentUrl.Contains(normalizedPath));
-
-                        if (matchesIssuedDoc && !matchesParentAttachment
-                            && matchingAdminReq.Status != RequestStatus.Approved
-                            && matchingAdminReq.Status != RequestStatus.Completed)
-                        {
-                            return null;
-                        }
-
-                        if (matchingAdminReq.RequesterUserId != requestingUserId.Value)
-                        {
-                            var isGuardian = matchingAdminReq.StudentId.HasValue
-                                && _unitOfWork.Repository<StudentGuardian>() != null
-                                && await _unitOfWork.Repository<StudentGuardian>().Query()
-                                    .Where(sg => sg.StudentId == matchingAdminReq.StudentId.Value)
-                                    .AnyAsync(ParentScope.ManagedBy(requestingUserId.Value), cancellationToken); // OVR-12
-                            if (!isGuardian)
-                            {
-                                return null;
-                            }
-                        }
+                        return null;
                     }
                 }
             }

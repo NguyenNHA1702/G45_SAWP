@@ -130,20 +130,6 @@ public class LunchController : BaseApiController
     }
 
     /// <summary>
-    /// Lấy báo cáo tổng số suất ăn theo ngày
-    /// </summary>
-    [HttpGet("daily-count")]
-    [Authorize(Roles = "ServiceStaff,OfficeStaff,SchoolBoard,Teacher")]
-    public async Task<IActionResult> GetDailyCount([FromQuery] DateTime? date, CancellationToken cancellationToken)
-    {
-        var targetDate = date ?? _clock.Today;
-        var userId = User.GetRequiredUserId();
-        var roles = User.GetRoles();
-        var result = await _lunchService.GetDailyMealCountAsync(targetDate, userId, roles, cancellationToken);
-        return ToActionResult(result);
-    }
-
-    /// <summary>
     /// Chốt số lượng suất ăn gửi nhà bếp (giờ chốt: CutoffTime của ngày hoặc School:LunchCutoffTime = 08:15)
     /// </summary>
     [HttpPost("lock-day")]

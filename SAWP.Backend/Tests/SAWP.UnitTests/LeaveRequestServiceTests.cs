@@ -260,7 +260,7 @@ public class LeaveRequestServiceTests : TestBase
         result.Message.Should().Contain("đã có đơn xin nghỉ trùng khoảng thời gian");
     }
 
-    // ==================== 47. GetMyLeaveRequestsAsync (2 TCs) ====================
+    // ==================== 47. GetMyLeaveRequestsPagedAsync (2 TCs) ====================
 
     [Fact]
     public async Task UTCID01_GetMyLeaveRequests_HasRequests_ReturnsList()
@@ -283,14 +283,18 @@ public class LeaveRequestServiceTests : TestBase
         };
         SetupRepository(requests);
         SetupRepository(new List<ClassAssignment>());
+        SetupRepository(new List<SchoolCalendarDay>());
+        SetupRepository(new List<LunchServiceDay>());
+        SetupRepository(new List<AuditLog>());
+        SetupRepository(new List<User>());
 
         // Act
-        var result = await _service.GetMyLeaveRequestsAsync(20);
+        var result = await _service.GetMyLeaveRequestsPagedAsync(20);
 
         // Assert
         result.Should().NotBeNull();
         result.Success.Should().BeTrue();
-        result.Data.Should().HaveCount(1);
+        result.Data!.Items.Should().HaveCount(1);
     }
 
     [Fact]
@@ -300,15 +304,15 @@ public class LeaveRequestServiceTests : TestBase
         SetupRepository(new List<AdministrativeRequest>());
 
         // Act
-        var result = await _service.GetMyLeaveRequestsAsync(25);
+        var result = await _service.GetMyLeaveRequestsPagedAsync(25);
 
         // Assert
         result.Should().NotBeNull();
         result.Success.Should().BeTrue();
-        result.Data.Should().BeEmpty();
+        result.Data!.Items.Should().BeEmpty();
     }
 
-    // ==================== 48. GetClassLeaveRequestsAsync (4 TCs) ====================
+    // ==================== 48. GetClassLeaveRequestsPagedAsync (6 TCs) ====================
 
     [Fact]
     public async Task UTCID01_GetClassLeaveRequests_HomeroomTeacher_ReturnsClassRequests()
@@ -318,6 +322,10 @@ public class LeaveRequestServiceTests : TestBase
         SetupRepository(new List<StaffProfile> { new() { Id = 10, UserId = 30 } });
         SetupRepository(new List<Class> { new() { Id = 1, ClassName = "1A", HomeroomTeacherId = 10 } });
         SetupRepository(new List<ClassAssignment> { new() { ClassId = 1, StudentId = 1, IsActive = true, Class = new Class { ClassName = "1A" } } });
+        SetupRepository(new List<SchoolCalendarDay>());
+        SetupRepository(new List<LunchServiceDay>());
+        SetupRepository(new List<AuditLog>());
+        SetupRepository(new List<User>());
         SetupRepository(new List<AdministrativeRequest>
         {
             new()
@@ -331,12 +339,12 @@ public class LeaveRequestServiceTests : TestBase
         });
 
         // Act
-        var result = await _service.GetClassLeaveRequestsAsync(30);
+        var result = await _service.GetClassLeaveRequestsPagedAsync(30);
 
         // Assert
         result.Should().NotBeNull();
         result.Success.Should().BeTrue();
-        result.Data.Should().HaveCount(1);
+        result.Data!.Items.Should().HaveCount(1);
     }
 
     [Fact]
@@ -347,6 +355,10 @@ public class LeaveRequestServiceTests : TestBase
         SetupRepository(new List<StaffProfile> { new() { Id = 10, UserId = 30 } });
         SetupRepository(new List<Class> { new() { Id = 1, ClassName = "1A", HomeroomTeacherId = 10 } });
         SetupRepository(new List<ClassAssignment> { new() { ClassId = 1, StudentId = 1, IsActive = true } });
+        SetupRepository(new List<SchoolCalendarDay>());
+        SetupRepository(new List<LunchServiceDay>());
+        SetupRepository(new List<AuditLog>());
+        SetupRepository(new List<User>());
         SetupRepository(new List<AdministrativeRequest>
         {
             new()
@@ -360,12 +372,12 @@ public class LeaveRequestServiceTests : TestBase
         });
 
         // Act
-        var result = await _service.GetClassLeaveRequestsAsync(30, 1, "Submitted", DefaultTestDate);
+        var result = await _service.GetClassLeaveRequestsPagedAsync(30, 1, "Submitted", DefaultTestDate);
 
         // Assert
         result.Should().NotBeNull();
         result.Success.Should().BeTrue();
-        result.Data.Should().HaveCount(1);
+        result.Data!.Items.Should().HaveCount(1);
     }
 
     [Fact]
@@ -375,6 +387,10 @@ public class LeaveRequestServiceTests : TestBase
         SetupRepository(new List<UserRole> { new() { UserId = 2, Role = new Role { Name = "SchoolBoard" } } });
         SetupRepository(new List<Class> { new() { Id = 1, ClassName = "1A" }, new() { Id = 2, ClassName = "2B" } });
         SetupRepository(new List<ClassAssignment> { new() { ClassId = 1, StudentId = 1, IsActive = true } });
+        SetupRepository(new List<SchoolCalendarDay>());
+        SetupRepository(new List<LunchServiceDay>());
+        SetupRepository(new List<AuditLog>());
+        SetupRepository(new List<User>());
         SetupRepository(new List<AdministrativeRequest>
         {
             new()
@@ -388,12 +404,12 @@ public class LeaveRequestServiceTests : TestBase
         });
 
         // Act
-        var result = await _service.GetClassLeaveRequestsAsync(2, null, "UnderReview", null);
+        var result = await _service.GetClassLeaveRequestsPagedAsync(2, null, "UnderReview", null);
 
         // Assert
         result.Should().NotBeNull();
         result.Success.Should().BeTrue();
-        result.Data.Should().HaveCount(1);
+        result.Data!.Items.Should().HaveCount(1);
     }
 
     [Fact]
@@ -405,12 +421,12 @@ public class LeaveRequestServiceTests : TestBase
         SetupRepository(new List<StaffProfile>());
 
         // Act
-        var result = await _service.GetClassLeaveRequestsAsync(99);
+        var result = await _service.GetClassLeaveRequestsPagedAsync(99);
 
         // Assert
         result.Should().NotBeNull();
         result.Success.Should().BeTrue();
-        result.Data.Should().BeEmpty();
+        result.Data!.Items.Should().BeEmpty();
     }
 
     [Fact]
@@ -435,12 +451,12 @@ public class LeaveRequestServiceTests : TestBase
         });
 
         // Act
-        var result = await _service.GetClassLeaveRequestsAsync(20, classId: 1);
+        var result = await _service.GetClassLeaveRequestsPagedAsync(20, classId: 1);
 
         // Assert
         result.Should().NotBeNull();
         result.Success.Should().BeTrue();
-        result.Data.Should().BeEmpty();
+        result.Data!.Items.Should().BeEmpty();
     }
 
     [Fact]
@@ -465,12 +481,12 @@ public class LeaveRequestServiceTests : TestBase
         });
 
         // Act
-        var result = await _service.GetClassLeaveRequestsAsync(99, classId: 1);
+        var result = await _service.GetClassLeaveRequestsPagedAsync(99, classId: 1);
 
         // Assert
         result.Should().NotBeNull();
         result.Success.Should().BeTrue();
-        result.Data.Should().BeEmpty();
+        result.Data!.Items.Should().BeEmpty();
     }
 
     // ==================== 49. GetLeaveRequestDetailsAsync (2 TCs) ====================
@@ -1605,11 +1621,11 @@ public class LeaveRequestServiceTests : TestBase
         });
         SetupRepository(new List<User>());
 
-        var res = await _service.GetMyLeaveRequestsAsync(20);
+        var res = await _service.GetMyLeaveRequestsPagedAsync(20);
 
         res.Success.Should().BeTrue();
-        var dto124 = res.Data!.Single(x => x.Id == 124);
-        var dto125 = res.Data!.Single(x => x.Id == 125);
+        var dto124 = res.Data!.Items.Single(x => x.Id == 124);
+        var dto125 = res.Data.Items.Single(x => x.Id == 125);
         dto124.IsWithdrawn.Should().BeTrue();
         dto124.StatusName.Should().Be("Đã thu hồi");
         dto125.IsWithdrawn.Should().BeFalse();
@@ -1815,7 +1831,7 @@ public class LeaveRequestServiceTests : TestBase
         });
 
         // Act 2: Ban Giám Hiệu mở tab Chờ BGH duyệt (UnderReview)
-        var boardQueueRes = await _service.GetClassLeaveRequestsAsync(99, status: "UnderReview");
+        var boardQueueRes = await _service.GetClassLeaveRequestsPagedAsync(99, status: "UnderReview");
 
         // Assert
         submitRes.Success.Should().BeTrue();
@@ -1825,7 +1841,7 @@ public class LeaveRequestServiceTests : TestBase
             It.Is<Notification>(nf => nf.UserId == 99 && nf.Title.Contains("lớp chưa có GVCN")),
             It.IsAny<CancellationToken>()), Times.Once);
         boardQueueRes.Success.Should().BeTrue();
-        boardQueueRes.Data.Should().ContainSingle(x => x.Id == 301 && !x.HasHomeroomTeacher);
+        boardQueueRes.Data!.Items.Should().ContainSingle(x => x.Id == 301 && !x.HasHomeroomTeacher);
     }
 
     [Fact]
@@ -1854,10 +1870,10 @@ public class LeaveRequestServiceTests : TestBase
         });
         SetupRepository(new List<User>());
 
-        var res = await _service.GetMyLeaveRequestsAsync(20);
+        var res = await _service.GetMyLeaveRequestsPagedAsync(20);
 
         res.Success.Should().BeTrue();
-        var item = res.Data!.Single();
+        var item = res.Data!.Items.Single();
         item.SubmissionDate.Kind.Should().Be(DateTimeKind.Utc);
         item.ProcessedDate!.Value.Kind.Should().Be(DateTimeKind.Utc);
         item.StatusHistory.Should().ContainSingle();
@@ -2817,6 +2833,22 @@ public class LeaveRequestServiceTests : TestBase
         zeroUser.Should().BeNull();
         badExt.Should().BeNull();
         missingFile.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetAttachment_OrphanLeaveFileWithoutMatchingRequest_BlocksAccessEvenWhenFileExistsOnDisk()
+    {
+        var orphanPath = "attachments/orphan_doctor_note.pdf";
+        SetupRepository(new List<AdministrativeRequest>());
+        _fileStorageMock.Setup(f => f.GetFileAsync(orphanPath, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MemoryStream(new byte[] { 0x25, 0x50, 0x44, 0x46 }));
+
+        var parentAttempt = await _service.GetAttachmentAsync(orphanPath, 20, new[] { UserRoles.Parent });
+        var nullUserAttempt = await _service.GetAttachmentAsync(orphanPath, null, null);
+
+        parentAttempt.Should().BeNull();
+        nullUserAttempt.Should().BeNull();
+        _fileStorageMock.Verify(f => f.GetFileAsync(orphanPath, It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

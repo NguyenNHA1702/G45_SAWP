@@ -32,43 +32,6 @@ public class LunchServiceTests : TestBase
         _service = new LunchService(UnitOfWorkMock.Object, _clockMock.Object, options, AuditServiceMock.Object);
     }
 
-    // ==================== 58. RegisterLunchAsync (2 TCs) ====================
-
-    [Fact]
-    public async Task UTCID01_RegisterLunch_Success()
-    {
-        // Arrange
-        var targetDate = new DateTime(2026, 10, 29);
-        _clockMock.Setup(c => c.Now).Returns(new DateTime(2026, 10, 28, 10, 0, 0));
-        SetupRepository(new List<Student> { new() { Id = 1, FullName = "Em A" } });
-        SetupRepository(new List<LunchServiceDay>());
-        SetupRepository(new List<LunchRegistration>());
-        var request = new LunchRegistrationDto { StudentId = 1, Date = targetDate };
-
-        // Act
-        var result = await _service.RegisterLunchAsync(request);
-
-        // Assert
-        result.Should().NotBeNull();
-        result.Success.Should().BeTrue();
-        result.Code.Should().Be(SystemMessages.MSG25.Code);
-    }
-
-    [Fact]
-    public async Task UTCID02_RegisterLunch_StudentNotFound_Fails()
-    {
-        // Arrange
-        SetupRepository(new List<Student>());
-        var request = new LunchRegistrationDto { StudentId = 999, Date = new DateTime(2026, 10, 29) };
-
-        // Act
-        var result = await _service.RegisterLunchAsync(request);
-
-        // Assert
-        result.Should().NotBeNull();
-        result.Success.Should().BeFalse();
-    }
-
     // ==================== 59. GetServiceDaysAsync (3 TCs) ====================
 
     [Fact]
@@ -579,44 +542,6 @@ public class LunchServiceTests : TestBase
         result.Should().NotBeNull();
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG27.Code);
-    }
-
-    // ==================== 64. GetDailyMealCountAsync (2 TCs) ====================
-
-    [Fact]
-    public async Task UTCID01_GetDailyMealCount_HasRegistrations_ReturnsBreakdown()
-    {
-        // Arrange
-        var date = new DateTime(2026, 10, 28);
-        SetupRepository(new List<LunchRegistration>
-        {
-            new() { StudentId = 1, Date = date, IsActive = true },
-            new() { StudentId = 2, Date = date, IsActive = true },
-            new() { StudentId = 3, Date = date, IsActive = true }
-        });
-
-        // Act
-        var result = await _service.GetDailyMealCountAsync(date);
-
-        // Assert
-        result.Should().NotBeNull();
-        result.Success.Should().BeTrue();
-        result.Data!.GrandTotal.Should().Be(3);
-    }
-
-    [Fact]
-    public async Task UTCID02_GetDailyMealCount_NoRegistrations_ReturnsZeros()
-    {
-        // Arrange
-        SetupRepository(new List<LunchRegistration>());
-
-        // Act
-        var result = await _service.GetDailyMealCountAsync(new DateTime(2026, 11, 1));
-
-        // Assert
-        result.Should().NotBeNull();
-        result.Success.Should().BeTrue();
-        result.Data!.GrandTotal.Should().Be(0);
     }
 
     // ==================== 65. CancelMealForLeaveAsync (3 TCs) ====================
@@ -1589,24 +1514,6 @@ public class LunchServiceTests : TestBase
     }
 
     [Fact]
-    public async Task GetDailyMealCount_ExcludesInactiveAndWaitlisted_DeduplicatesStudent()
-    {
-        var date = new DateTime(2026, 10, 28);
-        SetupRepository(new List<LunchRegistration>
-        {
-            new() { Id = 1, StudentId = 1, Date = date, IsActive = true, IsWaitlisted = false },
-            new() { Id = 2, StudentId = 1, Date = date, IsActive = true, IsWaitlisted = false },
-            new() { Id = 3, StudentId = 2, Date = date, IsActive = false, IsWaitlisted = false },
-            new() { Id = 4, StudentId = 3, Date = date, IsActive = true, IsWaitlisted = true }
-        });
-
-        var res = await _service.GetDailyMealCountAsync(date);
-
-        res.Success.Should().BeTrue();
-        res.Data!.GrandTotal.Should().Be(1);
-    }
-
-    [Fact]
     public async Task CancelMealForLeave_LockedDayBeforeCutoff_ReturnsFalseAndKeepsMeal()
     {
         var today = new DateTime(2026, 10, 28);
@@ -2244,18 +2151,18 @@ public class LunchServiceTests : TestBase
     [InlineData(typeof(DailyMealBoardDto))]
     [InlineData(typeof(StudentMealOperationItemDto))]
     [InlineData(typeof(ClassMealSummaryDto))]
-    [InlineData(typeof(DailyMealCountReportDto))]
     [InlineData(typeof(MealHeadcountDto))]
     [InlineData(typeof(ClassHeadcountDto))]
     [InlineData(typeof(LunchPeriodReportDto))]
     [InlineData(typeof(LunchServiceDayConfigDto))]
     [InlineData(typeof(StudentLunchDayDto))]
     [InlineData(typeof(StudentLunchScheduleDto))]
-    [InlineData(typeof(LunchRegistrationDto))]
     [InlineData(typeof(BatchLunchRegistrationRequestDto))]
     [InlineData(typeof(UpsertLunchServiceDaysRequestDto))]
     [InlineData(typeof(DishDto))]
     [InlineData(typeof(UpsertDishRequestDto))]
+    [InlineData(typeof(BatchCreateDishesRequestDto))]
+    [InlineData(typeof(BatchCreateDishesResultDto))]
     [InlineData(typeof(LunchStatusTodayDto))]
     [InlineData(typeof(StudentLunchHistoryItemDto))]
     public void OVR14_LunchDtos_HaveNoMealTypeDietAllergyOrNoteFields(Type dtoType)

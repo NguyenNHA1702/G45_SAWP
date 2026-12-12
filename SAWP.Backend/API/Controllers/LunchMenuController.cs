@@ -41,6 +41,15 @@ public class LunchMenuController : BaseApiController
         return ToActionResult(result);
     }
 
+    [HttpPost("dishes/batch")]
+    [Authorize(Roles = "ServiceStaff")]
+    public async Task<IActionResult> CreateDishesBatch([FromBody] BatchCreateDishesRequestDto request, CancellationToken ct = default)
+    {
+        var userId = User.GetRequiredUserId();
+        var result = await _lunchMenuService.CreateDishesBatchAsync(userId, request, ct);
+        return ToActionResult(result);
+    }
+
     [HttpPut("dishes/{id}")]
     [Authorize(Roles = "ServiceStaff")]
     public async Task<IActionResult> UpdateDish(int id, [FromBody] UpsertDishRequestDto request, CancellationToken ct = default)

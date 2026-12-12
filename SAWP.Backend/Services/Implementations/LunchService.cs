@@ -18,7 +18,6 @@ public class LunchService : ILunchService
     private readonly ISchoolClock _clock;
     private readonly SchoolOptions _options;
     private readonly IAuditService _auditService;
-    private readonly ISchoolCalendarService _calendarService;
 
     private static readonly TimeSpan MinCutoffTime = new(6, 0, 0);
     private static readonly TimeSpan MaxCutoffTime = new(11, 0, 0);
@@ -53,14 +52,12 @@ public class LunchService : ILunchService
         IUnitOfWork unitOfWork,
         ISchoolClock clock,
         IOptions<SchoolOptions> options,
-        IAuditService auditService,
-        ISchoolCalendarService? calendarService = null)
+        IAuditService auditService)
     {
         _unitOfWork = unitOfWork;
         _clock = clock;
         _options = options.Value;
         _auditService = auditService;
-        _calendarService = calendarService ?? new SchoolCalendarService(unitOfWork);
     }
 
     private async Task<Dictionary<DateTime, bool>> GetCalendarDayMapAsync(DateTime startDate, DateTime endDate, CancellationToken ct)
@@ -148,23 +145,6 @@ public class LunchService : ILunchService
         return guardian != null && ParentScope.Manages(guardian, studentId); // OVR-12
     }
 
-    public async Task<ApiResponse<bool>> RegisterLunchAsync(LunchRegistrationDto request, CancellationToken cancellationToken = default)
-    {
-        var batchReq = new BatchLunchRegistrationRequestDto
-        {
-            StudentId = request.StudentId,
-            Dates = new List<DateTime> { request.Date.Date }
-        };
-
-        var res = await RegisterLunchBatchAsync(0, new[] { UserRoles.ServiceStaff }, batchReq, cancellationToken);
-        if (!res.Success)
-        {
-            return ApiResponse<bool>.Fail(res.Message ?? SystemMessages.MSG09.Content);
-        }
-
-        return ApiResponse<bool>.Ok(true, SystemMessages.MSG25);
-    }
-
     /// <summary>
     /// UC-32: Lấy cấu hình ngày phục vụ trong khoảng ngày
     /// </summary>
@@ -183,8 +163,6 @@ public class LunchService : ILunchService
             .Where(d => d.Date >= start && d.Date <= end)
             .ToDictionaryAsync(d => d.Date.Date, cancellationToken);
         var calendarMap = await GetCalendarDayMapAsync(start, end, cancellationToken);
-
-        var calendarSchoolDays = await _calendarService.GetSchoolDaysInRangeAsync(start, end, cancellationToken);
         var dayDishesMap = await GetServiceDayDishesMapAsync(start, end, cancellationToken);
 
         var result = new List<LunchServiceDayConfigDto>();
@@ -608,7 +586,6 @@ public class LunchService : ILunchService
             .Where(r => r.StudentId == studentId && r.Date >= startOfMonth && r.Date <= endOfMonth)
             .ToDictionaryAsync(r => r.Date.Date, cancellationToken);
 
-        var calendarSchoolDays = await _calendarService.GetSchoolDaysInRangeAsync(startOfMonth, endOfMonth, cancellationToken);
         var dayDishesMap = await GetServiceDayDishesMapAsync(startOfMonth, endOfMonth, cancellationToken);
 
         // BD-02: the days with an approved leave (morning or full day, lunch not kept), so the Parent's lunch calendar shows them clearly
@@ -807,10 +784,6 @@ public class LunchService : ILunchService
         var calendarMap = targetDates.Count > 0
             ? await GetCalendarDayMapAsync(targetDates.First(), targetDates.Last(), cancellationToken)
             : new Dictionary<DateTime, bool>();
-
-        var calendarSchoolDays = targetDates.Count > 0
-            ? await _calendarService.GetSchoolDaysInRangeAsync(targetDates.First(), targetDates.Last(), cancellationToken)
-            : new HashSet<DateTime>();
 
         // Kiểm tra ngày phục vụ (MSG28) và hạn đăng ký (MSG27)
         foreach (var d in targetDates)
@@ -1028,57 +1001,6 @@ public class LunchService : ILunchService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return ApiResponse<bool>.Ok(true, SystemMessages.MSG26);
-    }
-
-    public async Task<ApiResponse<DailyMealCountReportDto>> GetDailyMealCountAsync(
-        DateTime date,
-        int? userId = null,
-        IReadOnlyList<UserRoles>? roles = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (roles != null &&
-            !roles.Contains(UserRoles.ServiceStaff) &&
-            !roles.Contains(UserRoles.OfficeStaff) &&
-            !roles.Contains(UserRoles.SchoolBoard) &&
-            !roles.Contains(UserRoles.Teacher))
-        {
-            return ApiResponse<DailyMealCountReportDto>.Fail(SystemMessages.MSG10);
-        }
-
-        bool isTeacherOnly = roles != null &&
-                             roles.Contains(UserRoles.Teacher) &&
-                             !roles.Contains(UserRoles.ServiceStaff) &&
-                             !roles.Contains(UserRoles.OfficeStaff) &&
-                             !roles.Contains(UserRoles.SchoolBoard);
-
-        HashSet<int>? allowedClassIds = null;
-        if (isTeacherOnly)
-        {
-            allowedClassIds = userId.HasValue
-                ? await GetTeacherHomeroomClassIdsAsync(userId.Value, cancellationToken)
-                : new HashSet<int>();
-        }
-
-        var targetDate = date.Date;
-        var activeQuery = _unitOfWork.Repository<LunchRegistration>()
-            .Query()
-            .Where(r => r.Date == targetDate && r.IsActive && !r.IsWaitlisted);
-
-        if (allowedClassIds != null)
-        {
-            activeQuery = activeQuery.Where(r => r.Student.ClassAssignments.Any(ca => ca.IsActive && allowedClassIds.Contains(ca.ClassId)));
-        }
-
-        var activeRegs = (await activeQuery.ToListAsync(cancellationToken))
-            .GroupBy(r => r.StudentId)
-            .Select(g => g.OrderByDescending(x => x.Id).First())
-            .ToList();
-
-        return ApiResponse<DailyMealCountReportDto>.Ok(new DailyMealCountReportDto
-        {
-            Date = targetDate,
-            GrandTotal = activeRegs.Count
-        });
     }
 
     public async Task<ApiResponse<bool>> CancelMealForLeaveAsync(int studentId, DateTime mealDate, string reason, CancellationToken cancellationToken = default)
