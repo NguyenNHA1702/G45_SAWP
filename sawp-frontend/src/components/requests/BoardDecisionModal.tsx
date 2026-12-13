@@ -155,7 +155,7 @@ export function BoardDecisionModal({
         <div
           style={{
             backgroundColor: '#F8FAFC',
-            border: '2px solid #1E293B',
+            border: 'var(--border-subtle)',
             borderRadius: 14,
             padding: 16,
             display: 'grid',
@@ -223,7 +223,7 @@ export function BoardDecisionModal({
         <div
           style={{
             backgroundColor: '#EFF6FF',
-            border: '2px solid #3B82F6',
+            border: '1.5px solid #93C5FD',
             borderRadius: 12,
             padding: 14,
           }}
@@ -242,7 +242,7 @@ export function BoardDecisionModal({
           <div
             style={{
               backgroundColor: '#FFFFFF',
-              border: '2px solid #CBD5E1',
+              border: 'var(--border-subtle)',
               borderRadius: 12,
               padding: 16,
             }}
@@ -271,12 +271,12 @@ export function BoardDecisionModal({
                     : isReturnedByBoard
                       ? '#FFF7ED'
                       : '#FEF2F2',
-                border: `2px solid ${
+                border: `1.5px solid ${
                   request.status === 'Approved' || request.status === 'Completed'
-                    ? '#059669'
+                    ? '#86EFAC'
                     : isReturnedByBoard
-                      ? '#EA580C'
-                      : '#DC2626'
+                      ? '#FDBA74'
+                      : '#FCA5A5'
                 }`,
                 borderRadius: 12,
                 padding: '14px 16px',
@@ -331,9 +331,9 @@ export function BoardDecisionModal({
                     gap: 8,
                     padding: '11px 14px',
                     borderRadius: 12,
-                    border: decision === 'approve' ? '2.5px solid #16A34A' : '2px solid #E2E8F0',
+                    border: decision === 'approve' ? '1.5px solid #16A34A' : 'var(--border-subtle)',
                     backgroundColor: decision === 'approve' ? '#F0FDF4' : '#FFFFFF',
-                    boxShadow: decision === 'approve' ? '3px 3px 0 #16A34A' : 'none',
+                    boxShadow: decision === 'approve' ? 'var(--shadow-soft)' : 'none',
                     cursor: 'pointer',
                     fontWeight: 800,
                     fontSize: 'var(--type-helper)',
@@ -359,9 +359,9 @@ export function BoardDecisionModal({
                       gap: 8,
                       padding: '11px 14px',
                       borderRadius: 12,
-                      border: decision === 'return_to_staff' ? '2.5px solid #EA580C' : '2px solid #E2E8F0',
+                      border: decision === 'return_to_staff' ? '1.5px solid #EA580C' : 'var(--border-subtle)',
                       backgroundColor: decision === 'return_to_staff' ? '#FFF7ED' : '#FFFFFF',
-                      boxShadow: decision === 'return_to_staff' ? '3px 3px 0 #EA580C' : 'none',
+                      boxShadow: decision === 'return_to_staff' ? 'var(--shadow-soft)' : 'none',
                       cursor: 'pointer',
                       fontWeight: 800,
                       fontSize: 'var(--type-helper)',
@@ -387,9 +387,9 @@ export function BoardDecisionModal({
                     gap: 8,
                     padding: '11px 14px',
                     borderRadius: 12,
-                    border: decision === 'reject' ? '2.5px solid #EF4444' : '2px solid #E2E8F0',
+                    border: decision === 'reject' ? '1.5px solid #EF4444' : 'var(--border-subtle)',
                     backgroundColor: decision === 'reject' ? '#FEF2F2' : '#FFFFFF',
-                    boxShadow: decision === 'reject' ? '3px 3px 0 #EF4444' : 'none',
+                    boxShadow: decision === 'reject' ? 'var(--shadow-soft)' : 'none',
                     cursor: 'pointer',
                     fontWeight: 800,
                     fontSize: 'var(--type-helper)',

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { X, Clock, CheckCircle2, AlertCircle, FileText } from 'lucide-react';
+import { Clock, CheckCircle2, AlertCircle, FileText } from 'lucide-react';
+import { GeometricModal } from '../common/GeometricModal';
 import { administrativeRequestApi } from '../../services/implementations/administrativeRequestApi';
 import { formatDDMMYYYYHHMM } from '../../utils/date';
 import type { RequestHistoryItem } from '../../types/request.types';
@@ -46,91 +47,16 @@ export const RequestHistoryModal: React.FC<RequestHistoryModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(4px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 9999,
-        padding: 16,
-      }}
+    <GeometricModal
+      open={isOpen}
+      onClose={onClose}
+      title="Lịch sử tiến trình xử lý"
+      badgeText={requestNumber}
+      badgeColor="violet"
+      maxWidth="md"
     >
-      <div
-        style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 20,
-          border: '3px solid #1E293B',
-          boxShadow: '8px 8px 0 #1E293B',
-          maxWidth: 620,
-          width: '100%',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Header */}
-        <div
-          style={{
-            padding: '16px 20px',
-            borderBottom: '2px solid #E2E8F0',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: '#F8FAFC',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 36,
-                height: 36,
-                borderRadius: 10,
-                backgroundColor: '#EEF2FF',
-                border: '2px solid #1E293B',
-                color: 'var(--text-link)',
-              }}
-            >
-              <Clock size={20} />
-            </span>
-            <div>
-              <h3 style={{ margin: 0, fontSize: 'var(--type-body)', fontWeight: 800, color: 'var(--text-primary)' }}>
-                Lịch sử tiến trình xử lý
-              </h3>
-              <p style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-                Mã đơn: <strong style={{ color: 'var(--text-link)' }}>{requestNumber}</strong>
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              border: '2px solid #1E293B',
-              backgroundColor: '#FFFFFF',
-              borderRadius: 8,
-              width: 32,
-              height: 32,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              boxShadow: '2px 2px 0 #1E293B',
-            }}
-          >
-            <X size={16} />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div style={{ padding: 20, overflowY: 'auto', flex: 1 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div>
           {loading ? (
             <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-secondary)' }}>
               <Clock size={32} className="animate-spin" style={{ margin: '0 auto 12px' }} />
@@ -190,13 +116,13 @@ export const RequestHistoryModal: React.FC<RequestHistoryModalProps> = ({
                         height: 38,
                         borderRadius: '50%',
                         backgroundColor: dotBg,
-                        border: `2px solid ${dotColor}`,
+                        border: `1.5px solid ${dotColor}`,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         color: dotColor,
                         flexShrink: 0,
-                        boxShadow: '0 2px 4px rgba(0,0,0,0.05)',
+                        boxShadow: 'var(--shadow-soft)',
                       }}
                     >
                       {isCompleted ? (
@@ -211,10 +137,10 @@ export const RequestHistoryModal: React.FC<RequestHistoryModalProps> = ({
                       style={{
                         flex: 1,
                         backgroundColor: isFinal ? '#F8FAFC' : '#FFFFFF',
-                        border: '2px solid #E2E8F0',
+                        border: 'var(--border-subtle)',
                         borderRadius: 12,
                         padding: '12px 14px',
-                        boxShadow: isFinal ? '2px 2px 0 #1E293B' : 'none',
+                        boxShadow: isFinal ? 'var(--shadow-soft)' : 'none',
                       }}
                     >
                       <div
@@ -282,34 +208,12 @@ export const RequestHistoryModal: React.FC<RequestHistoryModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div
-          style={{
-            padding: '12px 20px',
-            borderTop: '2px solid #E2E8F0',
-            display: 'flex',
-            justifyContent: 'flex-end',
-            backgroundColor: '#F8FAFC',
-          }}
-        >
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              padding: '8px 20px',
-              backgroundColor: '#1E293B',
-              color: 'var(--text-inverse)',
-              border: '2px solid #1E293B',
-              borderRadius: 10,
-              fontSize: 'var(--type-helper)',
-              fontWeight: 700,
-              cursor: 'pointer',
-              boxShadow: '2px 2px 0 #000000',
-            }}
-          >
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
+          <button type="button" className="btn btn--outline" onClick={onClose}>
             Đóng
           </button>
         </div>
       </div>
-    </div>
+    </GeometricModal>
   );
 };

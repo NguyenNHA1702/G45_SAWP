@@ -139,8 +139,8 @@ export default function AdministrativeApprovalPage() {
                 backgroundColor: '#F3E8FF',
                 color: 'var(--text-link)',
                 borderRadius: 12,
-                border: '1.5px solid #1E293B',
-                boxShadow: '2px 2px 0 #1E293B',
+                border: 'var(--border-subtle)',
+                boxShadow: 'var(--shadow-soft)',
               }}
             >
               🏛️
@@ -176,10 +176,10 @@ export default function AdministrativeApprovalPage() {
           onClick={() => setStatusFilter('UnderReview')}
           style={{
             backgroundColor: statusFilter === 'UnderReview' ? '#F3E8FF' : '#FFFFFF',
-            border: statusFilter === 'UnderReview' ? '2px solid #7E22CE' : '1.5px solid #1E293B',
+            border: statusFilter === 'UnderReview' ? '1.5px solid #7E22CE' : 'var(--border-subtle)',
             borderRadius: 14,
             padding: 16,
-            boxShadow: '2px 2px 0 #1E293B',
+            boxShadow: 'var(--shadow-soft)',
             display: 'flex',
             alignItems: 'center',
             gap: 14,
@@ -197,7 +197,7 @@ export default function AdministrativeApprovalPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '1.5px solid #1E293B',
+              border: 'var(--border-subtle)',
             }}
           >
             <Clock size={22} />
@@ -212,10 +212,10 @@ export default function AdministrativeApprovalPage() {
           onClick={() => setStatusFilter('Approved')}
           style={{
             backgroundColor: statusFilter === 'Approved' ? '#D1FAE5' : '#ECFDF5',
-            border: statusFilter === 'Approved' ? '2px solid #059669' : '1.5px solid #1E293B',
+            border: statusFilter === 'Approved' ? '1.5px solid #059669' : 'var(--border-subtle)',
             borderRadius: 14,
             padding: 16,
-            boxShadow: '2px 2px 0 #1E293B',
+            boxShadow: 'var(--shadow-soft)',
             display: 'flex',
             alignItems: 'center',
             gap: 14,
@@ -233,7 +233,7 @@ export default function AdministrativeApprovalPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '1.5px solid #1E293B',
+              border: 'var(--border-subtle)',
             }}
           >
             <CheckCircle2 size={22} />
@@ -248,10 +248,10 @@ export default function AdministrativeApprovalPage() {
           onClick={() => setStatusFilter('Rejected')}
           style={{
             backgroundColor: statusFilter === 'Rejected' ? '#FEE2E2' : '#FEF2F2',
-            border: statusFilter === 'Rejected' ? '2px solid #DC2626' : '1.5px solid #1E293B',
+            border: statusFilter === 'Rejected' ? '1.5px solid #DC2626' : 'var(--border-subtle)',
             borderRadius: 14,
             padding: 16,
-            boxShadow: '2px 2px 0 #1E293B',
+            boxShadow: 'var(--shadow-soft)',
             display: 'flex',
             alignItems: 'center',
             gap: 14,
@@ -269,7 +269,7 @@ export default function AdministrativeApprovalPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '1.5px solid #1E293B',
+              border: 'var(--border-subtle)',
             }}
           >
             <XCircle size={22} />
@@ -284,10 +284,10 @@ export default function AdministrativeApprovalPage() {
           onClick={() => setStatusFilter('ALL')}
           style={{
             backgroundColor: statusFilter === 'ALL' ? '#E2E8F0' : '#FFFFFF',
-            border: statusFilter === 'ALL' ? '2px solid #475569' : '1.5px solid #1E293B',
+            border: statusFilter === 'ALL' ? '1.5px solid #475569' : 'var(--border-subtle)',
             borderRadius: 14,
             padding: 16,
-            boxShadow: '2px 2px 0 #1E293B',
+            boxShadow: 'var(--shadow-soft)',
             display: 'flex',
             alignItems: 'center',
             gap: 14,
@@ -305,7 +305,7 @@ export default function AdministrativeApprovalPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '1.5px solid #1E293B',
+              border: 'var(--border-subtle)',
             }}
           >
             <ShieldCheck size={22} />
@@ -366,8 +366,8 @@ export default function AdministrativeApprovalPage() {
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: 16,
-          border: '1.5px solid #1E293B',
-          boxShadow: '2px 2px 0 #1E293B',
+          border: 'var(--border-subtle)',
+          boxShadow: 'var(--shadow-soft)',
           padding: 16,
           marginBottom: 20,
           display: 'flex',
@@ -409,8 +409,8 @@ export default function AdministrativeApprovalPage() {
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: 16,
-            border: '1.5px solid #1E293B',
-            boxShadow: '2px 2px 0 #1E293B',
+            border: 'var(--border-subtle)',
+            boxShadow: 'var(--shadow-soft)',
             padding: '48px 24px',
             textAlign: 'center',
             color: 'var(--text-secondary)',
@@ -424,7 +424,7 @@ export default function AdministrativeApprovalPage() {
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: 16,
-            border: '2px dashed #94A3B8',
+            border: '1.5px dashed var(--color-input-border)',
             padding: '48px 24px',
             textAlign: 'center',
           }}
@@ -464,19 +464,13 @@ export default function AdministrativeApprovalPage() {
                   backgroundColor: '#FFFFFF',
                   borderRadius: 16,
                   border: isApproved
-                    ? '2px solid #059669'
+                    ? '1.5px solid #86EFAC'
                     : isReturnedToStaff
-                    ? '2px solid #EA580C'
+                    ? '1.5px solid #FDBA74'
                     : isRejected
-                    ? '2px solid #DC2626'
-                    : '1.5px solid #1E293B',
-                  boxShadow: isApproved
-                    ? '4px 4px 0 #D1FAE5'
-                    : isReturnedToStaff
-                    ? '4px 4px 0 #FFEDD5'
-                    : isRejected
-                    ? '4px 4px 0 #FEE2E2'
-                    : '2px 2px 0 #1E293B',
+                    ? '1.5px solid #FCA5A5'
+                    : 'var(--border-subtle)',
+                  boxShadow: 'var(--shadow-soft)',
                   padding: 22,
                   display: 'flex',
                   flexDirection: 'column',
@@ -492,7 +486,7 @@ export default function AdministrativeApprovalPage() {
                     flexWrap: 'wrap',
                     gap: 12,
                     paddingBottom: 12,
-                    borderBottom: '2px dashed #E2E8F0',
+                    borderBottom: '1px dashed var(--color-border)',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flex: '1 1 320px', minWidth: 0 }}>
@@ -502,7 +496,7 @@ export default function AdministrativeApprovalPage() {
                         borderRadius: 8,
                         fontSize: 'var(--type-helper)',
                         fontWeight: 800,
-                        border: '1.5px solid #1E293B',
+                        border: '1px solid var(--color-input-border)',
                         backgroundColor: isTransfer ? '#D1FAE5' : req.requestType === 'Other' ? '#EDE9FE' : '#FCE7F3',
                         color: isTransfer ? 'var(--text-success)' : req.requestType === 'Other' ? 'var(--text-link)' : 'var(--text-on-fill)',
                       }}
@@ -686,7 +680,7 @@ export default function AdministrativeApprovalPage() {
                 <div
                   style={{
                     backgroundColor: '#EFF6FF',
-                    border: '1.5px solid #3B82F6',
+                    border: '1.5px solid #93C5FD',
                     borderRadius: 12,
                     padding: '12px 16px',
                   }}
@@ -704,7 +698,7 @@ export default function AdministrativeApprovalPage() {
                   <div
                     style={{
                       backgroundColor: isApproved ? '#ECFDF5' : isReturnedToStaff ? '#FFF7ED' : '#FEF2F2',
-                      border: `2px solid ${isApproved ? '#059669' : isReturnedToStaff ? '#EA580C' : '#DC2626'}`,
+                      border: `1.5px solid ${isApproved ? '#86EFAC' : isReturnedToStaff ? '#FDBA74' : '#FCA5A5'}`,
                       borderRadius: 12,
                       padding: '12px 16px',
                     }}

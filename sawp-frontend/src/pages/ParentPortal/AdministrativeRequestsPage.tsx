@@ -393,8 +393,8 @@ export default function AdministrativeRequestsPage() {
                 backgroundColor: '#E0E7FF',
                 color: 'var(--text-link)',
                 borderRadius: 12,
-                border: '1.5px solid #1E293B',
-                boxShadow: '2px 2px 0 #1E293B',
+                border: 'var(--border-subtle)',
+                boxShadow: 'var(--shadow-soft)',
               }}
             >
               📄
@@ -415,8 +415,8 @@ export default function AdministrativeRequestsPage() {
           backgroundColor: '#F1F5F9',
           padding: 6,
           borderRadius: 16,
-          border: '1.5px solid #1E293B',
-          boxShadow: '2px 2px 0 #1E293B',
+          border: 'var(--border-subtle)',
+          boxShadow: 'var(--shadow-soft)',
           marginBottom: 24,
           flexWrap: 'wrap',
         }}
@@ -429,9 +429,9 @@ export default function AdministrativeRequestsPage() {
             minWidth: 180,
             padding: '10px 16px',
             borderRadius: 12,
-            border: activeTab === 'list' ? '1.5px solid #1E293B' : '2px solid transparent',
+            border: activeTab === 'list' ? 'var(--border-subtle)' : '1.5px solid transparent',
             backgroundColor: activeTab === 'list' ? '#FFFFFF' : 'transparent',
-            boxShadow: activeTab === 'list' ? '2px 2px 0 #1E293B' : 'none',
+            boxShadow: activeTab === 'list' ? 'var(--shadow-soft)' : 'none',
             fontWeight: 700,
             fontSize: 'var(--type-helper)',
             cursor: 'pointer',
@@ -470,9 +470,9 @@ export default function AdministrativeRequestsPage() {
             minWidth: 180,
             padding: '10px 16px',
             borderRadius: 12,
-            border: activeTab === 'transfer' ? '1.5px solid #1E293B' : '2px solid transparent',
+            border: activeTab === 'transfer' ? 'var(--border-subtle)' : '1.5px solid transparent',
             backgroundColor: activeTab === 'transfer' ? '#ECFDF5' : 'transparent',
-            boxShadow: activeTab === 'transfer' ? '2px 2px 0 #1E293B' : 'none',
+            boxShadow: activeTab === 'transfer' ? 'var(--shadow-soft)' : 'none',
             fontWeight: 700,
             fontSize: 'var(--type-helper)',
             cursor: 'pointer',
@@ -496,9 +496,9 @@ export default function AdministrativeRequestsPage() {
             minWidth: 180,
             padding: '10px 16px',
             borderRadius: 12,
-            border: activeTab === 'document' ? '1.5px solid #1E293B' : '2px solid transparent',
+            border: activeTab === 'document' ? 'var(--border-subtle)' : '1.5px solid transparent',
             backgroundColor: activeTab === 'document' ? '#FDF2F8' : 'transparent',
-            boxShadow: activeTab === 'document' ? '2px 2px 0 #1E293B' : 'none',
+            boxShadow: activeTab === 'document' ? 'var(--shadow-soft)' : 'none',
             fontWeight: 700,
             fontSize: 'var(--type-helper)',
             cursor: 'pointer',
@@ -522,9 +522,9 @@ export default function AdministrativeRequestsPage() {
             minWidth: 160,
             padding: '10px 16px',
             borderRadius: 12,
-            border: activeTab === 'other' ? '1.5px solid #1E293B' : '2px solid transparent',
+            border: activeTab === 'other' ? 'var(--border-subtle)' : '1.5px solid transparent',
             backgroundColor: activeTab === 'other' ? '#EDE9FE' : 'transparent',
-            boxShadow: activeTab === 'other' ? '2px 2px 0 #1E293B' : 'none',
+            boxShadow: activeTab === 'other' ? 'var(--shadow-soft)' : 'none',
             fontWeight: 700,
             fontSize: 'var(--type-helper)',
             cursor: 'pointer',
@@ -566,8 +566,8 @@ export default function AdministrativeRequestsPage() {
               style={{
                 backgroundColor: '#FFFFFF',
                 borderRadius: 16,
-                border: '1.5px solid #1E293B',
-                boxShadow: '2px 2px 0 #1E293B',
+                border: 'var(--border-subtle)',
+                boxShadow: 'var(--shadow-soft)',
                 padding: '48px 24px',
                 textAlign: 'center',
                 color: 'var(--text-secondary)',
@@ -581,7 +581,7 @@ export default function AdministrativeRequestsPage() {
               style={{
                 backgroundColor: '#FFFFFF',
                 borderRadius: 16,
-                border: '2px dashed #94A3B8',
+                border: '1.5px dashed var(--color-input-border)',
                 padding: '48px 24px',
                 textAlign: 'center',
               }}
@@ -624,8 +624,8 @@ export default function AdministrativeRequestsPage() {
                     style={{
                       backgroundColor: '#FFFFFF',
                       borderRadius: 16,
-                      border: '1.5px solid #1E293B',
-                      boxShadow: '2px 2px 0 #1E293B',
+                      border: 'var(--border-subtle)',
+                      boxShadow: 'var(--shadow-soft)',
                       padding: 20,
                       position: 'relative',
                     }}
@@ -639,7 +639,7 @@ export default function AdministrativeRequestsPage() {
                         flexWrap: 'wrap',
                         gap: 12,
                         paddingBottom: 12,
-                        borderBottom: '2px dashed #E2E8F0',
+                        borderBottom: '1px dashed var(--color-border)',
                         marginBottom: 14,
                       }}
                     >
@@ -650,7 +650,7 @@ export default function AdministrativeRequestsPage() {
                             borderRadius: 8,
                             fontSize: 'var(--type-helper)',
                             fontWeight: 800,
-                            border: '1.5px solid #1E293B',
+                            border: '1px solid var(--color-input-border)',
                             backgroundColor: isTransfer ? '#D1FAE5' : req.requestType === 'Other' ? '#EDE9FE' : '#FCE7F3',
                             color: isTransfer ? 'var(--text-success)' : req.requestType === 'Other' ? 'var(--text-link)' : 'var(--text-on-fill)',
                           }}
@@ -676,15 +676,15 @@ export default function AdministrativeRequestsPage() {
                           style={{
                             padding: '4px 10px',
                             borderRadius: 8,
-                            border: '1.5px solid #1E293B',
+                            border: 'var(--border-subtle)',
                             backgroundColor: '#FFFFFF',
+                            color: 'var(--text-primary)',
                             fontSize: 'var(--type-helper)',
                             fontWeight: 700,
                             cursor: 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 4,
-                            boxShadow: '1px 1px 0 #1E293B',
                           }}
                           title="Xem toàn bộ lịch sử tiến trình xử lý đơn này"
                         >
@@ -699,7 +699,7 @@ export default function AdministrativeRequestsPage() {
                             style={{
                               padding: '4px 10px',
                               borderRadius: 8,
-                              border: '1.5px solid #EF4444',
+                              border: '1px solid #FCA5A5',
                               backgroundColor: '#FEF2F2',
                               color: 'var(--text-error)',
                               fontSize: 'var(--type-helper)',
@@ -720,7 +720,7 @@ export default function AdministrativeRequestsPage() {
                             style={{
                               backgroundColor: '#FEF3C7',
                               color: 'var(--text-warning)',
-                              border: '2px solid #F59E0B',
+                              border: '1px solid #F59E0B',
                               borderRadius: 20,
                               padding: '4px 12px',
                               fontSize: 'var(--type-helper)',
@@ -738,7 +738,7 @@ export default function AdministrativeRequestsPage() {
                             style={{
                               backgroundColor: '#E0E7FF',
                               color: 'var(--text-link)',
-                              border: '1.5px solid #1E293B',
+                              border: '1px solid #A5B4FC',
                               borderRadius: 20,
                               padding: '4px 12px',
                               fontSize: 'var(--type-helper)',
@@ -755,7 +755,7 @@ export default function AdministrativeRequestsPage() {
                             style={{
                               backgroundColor: '#F3E8FF',
                               color: 'var(--text-link)',
-                              border: '1.5px solid #1E293B',
+                              border: '1px solid #D8B4FE',
                               borderRadius: 20,
                               padding: '4px 12px',
                               fontSize: 'var(--type-helper)',
@@ -772,7 +772,7 @@ export default function AdministrativeRequestsPage() {
                             style={{
                               backgroundColor: '#DCFCE7',
                               color: 'var(--text-success)',
-                              border: '1.5px solid #1E293B',
+                              border: '1px solid #86EFAC',
                               borderRadius: 20,
                               padding: '4px 12px',
                               fontSize: 'var(--type-helper)',
@@ -794,7 +794,7 @@ export default function AdministrativeRequestsPage() {
                             style={{
                               backgroundColor: '#E0E7FF',
                               color: 'var(--text-link)',
-                              border: '1.5px solid #1E293B',
+                              border: '1px solid #A5B4FC',
                               borderRadius: 20,
                               padding: '4px 12px',
                               fontSize: 'var(--type-helper)',
@@ -811,7 +811,7 @@ export default function AdministrativeRequestsPage() {
                             style={{
                               backgroundColor: '#F1F5F9',
                               color: 'var(--text-secondary)',
-                              border: '1.5px solid #1E293B',
+                              border: '1px solid var(--color-input-border)',
                               borderRadius: 20,
                               padding: '4px 12px',
                               fontSize: 'var(--type-helper)',
@@ -828,7 +828,7 @@ export default function AdministrativeRequestsPage() {
                             style={{
                               backgroundColor: '#FEE2E2',
                               color: 'var(--text-error)',
-                              border: '1.5px solid #1E293B',
+                              border: '1px solid #FCA5A5',
                               borderRadius: 20,
                               padding: '4px 12px',
                               fontSize: 'var(--type-helper)',
@@ -899,7 +899,7 @@ export default function AdministrativeRequestsPage() {
                         style={{
                           marginTop: 16,
                           backgroundColor: '#FFFBEB',
-                          border: '2px solid #F59E0B',
+                          border: '1.5px solid #F59E0B',
                           borderRadius: 12,
                           padding: 14,
                           display: 'flex',
@@ -948,7 +948,7 @@ export default function AdministrativeRequestsPage() {
                         style={{
                           marginTop: 16,
                           backgroundColor: '#EFF6FF',
-                          border: '2px solid #3B82F6',
+                          border: '1.5px solid #93C5FD',
                           borderRadius: 12,
                           padding: 14,
                           display: 'flex',
@@ -974,7 +974,7 @@ export default function AdministrativeRequestsPage() {
                         style={{
                           marginTop: 16,
                           backgroundColor: '#F0FDF4',
-                          border: '2px solid #22C55E',
+                          border: '1.5px solid #86EFAC',
                           borderRadius: 12,
                           padding: 14,
                           display: 'flex',
@@ -1000,7 +1000,7 @@ export default function AdministrativeRequestsPage() {
                         style={{
                           marginTop: 16,
                           backgroundColor: '#F0FDF4',
-                          border: '2px solid #22C55E',
+                          border: '1.5px solid #86EFAC',
                           borderRadius: 12,
                           padding: 14,
                           display: 'flex',
@@ -1062,7 +1062,7 @@ export default function AdministrativeRequestsPage() {
                         style={{
                           marginTop: 16,
                           backgroundColor: '#FEF2F2',
-                          border: '2px solid #EF4444',
+                          border: '1.5px solid #FCA5A5',
                           borderRadius: 12,
                           padding: 14,
                         }}
@@ -1103,8 +1103,8 @@ export default function AdministrativeRequestsPage() {
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: 16,
-            border: '1.5px solid #1E293B',
-            boxShadow: '2px 2px 0 #1E293B',
+            border: 'var(--border-subtle)',
+            boxShadow: 'var(--shadow-soft)',
             padding: 28,
           }}
         >
@@ -1125,7 +1125,7 @@ export default function AdministrativeRequestsPage() {
             <div
               style={{
                 backgroundColor: '#FEF2F2',
-                border: '2px solid #EF4444',
+                border: '1.5px solid #FCA5A5',
                 borderRadius: 12,
                 padding: '14px 18px',
                 marginBottom: 20,
@@ -1144,7 +1144,7 @@ export default function AdministrativeRequestsPage() {
           <div
             style={{
               backgroundColor: '#ECFDF5',
-              border: '2px solid #059669',
+              border: '1.5px solid #86EFAC',
               borderRadius: 12,
               padding: '12px 18px',
               display: 'flex',
@@ -1276,8 +1276,8 @@ export default function AdministrativeRequestsPage() {
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: 16,
-            border: '1.5px solid #1E293B',
-            boxShadow: '2px 2px 0 #1E293B',
+            border: 'var(--border-subtle)',
+            boxShadow: 'var(--shadow-soft)',
             padding: 28,
           }}
         >
@@ -1297,7 +1297,7 @@ export default function AdministrativeRequestsPage() {
           <div
             style={{
               backgroundColor: '#FDF2F8',
-              border: '2px solid #DB2777',
+              border: '1.5px solid #F9A8D4',
               borderRadius: 12,
               padding: '12px 18px',
               display: 'flex',
@@ -1327,7 +1327,7 @@ export default function AdministrativeRequestsPage() {
             <div
               style={{
                 backgroundColor: '#FEF2F2',
-                border: '2px solid #EF4444',
+                border: '1.5px solid #FCA5A5',
                 borderRadius: 12,
                 padding: '14px 18px',
                 marginBottom: 20,
@@ -1428,8 +1428,8 @@ export default function AdministrativeRequestsPage() {
           style={{
             backgroundColor: '#FFFFFF',
             borderRadius: 16,
-            border: '1.5px solid #1E293B',
-            boxShadow: '2px 2px 0 #1E293B',
+            border: 'var(--border-subtle)',
+            boxShadow: 'var(--shadow-soft)',
             padding: 28,
           }}
         >
@@ -1448,7 +1448,7 @@ export default function AdministrativeRequestsPage() {
           <div
             style={{
               backgroundColor: '#EDE9FE',
-              border: '2px solid #7C3AED',
+              border: '1.5px solid #C4B5FD',
               borderRadius: 12,
               padding: '12px 18px',
               display: 'flex',

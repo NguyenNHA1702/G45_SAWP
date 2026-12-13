@@ -93,7 +93,7 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
         <div
           style={{
             backgroundColor: '#FFFBEB',
-            border: '2px solid #F59E0B',
+            border: '1.5px solid #F59E0B',
             borderRadius: 12,
             padding: '12px 16px',
             display: 'flex',

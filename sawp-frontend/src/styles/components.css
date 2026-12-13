@@ -58,7 +58,7 @@
 .card--hover { transition: transform 180ms ease, box-shadow 180ms ease; }
 .card--hover:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
 .request-card-hover { transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
-.request-card-hover:hover { transform: translateY(-2px); box-shadow: 3px 3px 0 #1E293B !important; }
+.request-card-hover:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgb(30 41 59 / 0.08) !important; }
 .request-row-hover { transition: background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
 .request-row-hover:hover { background-color: #F8FAFC !important; box-shadow: inset 3px 0 0 var(--color-accent); }
 .card__float-icon {

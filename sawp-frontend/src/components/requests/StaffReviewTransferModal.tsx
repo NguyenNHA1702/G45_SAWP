@@ -197,7 +197,7 @@ export function StaffReviewTransferModal({
         <div
           style={{
             backgroundColor: '#F8FAFC',
-            border: '2px solid #1E293B',
+            border: 'var(--border-subtle)',
             borderRadius: 14,
             padding: 16,
             display: 'grid',
@@ -284,7 +284,7 @@ export function StaffReviewTransferModal({
         <div
           style={{
             backgroundColor: '#FFFFFF',
-            border: '2px solid #E2E8F0',
+            border: 'var(--border-subtle)',
             borderRadius: 12,
             padding: 14,
           }}
@@ -303,7 +303,7 @@ export function StaffReviewTransferModal({
           <div
             style={{
               backgroundColor: '#FFF7ED',
-              border: '2px solid #EA580C',
+              border: '1.5px solid #FDBA74',
               borderRadius: 12,
               padding: '12px 16px',
               display: 'flex',
@@ -328,7 +328,7 @@ export function StaffReviewTransferModal({
           <div
             style={{
               backgroundColor: '#FFFBEB',
-              border: '2px solid #F59E0B',
+              border: '1.5px solid #F59E0B',
               borderRadius: 12,
               padding: '12px 16px',
               display: 'flex',
@@ -349,7 +349,7 @@ export function StaffReviewTransferModal({
         )}
 
         {/* Segmented Buttons chọn hành động: Đề xuất BGH vs Yêu cầu bổ sung */}
-        <div style={{ display: 'flex', gap: 10, borderBottom: '2px solid #E2E8F0', paddingBottom: 12 }}>
+        <div style={{ display: 'flex', gap: 10, borderBottom: '1.5px solid var(--color-border)', paddingBottom: 12, flexWrap: 'wrap' }}>
           <button
             type="button"
             disabled={isAwaitingParent || isAlreadyUnderReview || isClosed}
@@ -362,10 +362,10 @@ export function StaffReviewTransferModal({
               fontSize: 'var(--type-helper)',
               cursor: isAwaitingParent || isAlreadyUnderReview || isClosed ? 'not-allowed' : 'pointer',
               opacity: isAwaitingParent || isAlreadyUnderReview || isClosed ? 0.5 : 1,
-              border: activeAction === 'endorse' ? '2px solid #1E293B' : '2px solid transparent',
+              border: activeAction === 'endorse' ? '1.5px solid #059669' : '1.5px solid transparent',
               backgroundColor: activeAction === 'endorse' ? '#DCFCE7' : '#F1F5F9',
               color: activeAction === 'endorse' ? 'var(--text-success)' : 'var(--text-secondary)',
-              boxShadow: activeAction === 'endorse' ? '2px 2px 0 #1E293B' : 'none',
+              boxShadow: activeAction === 'endorse' ? 'var(--shadow-soft)' : 'none',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
@@ -385,10 +385,10 @@ export function StaffReviewTransferModal({
               fontSize: 'var(--type-helper)',
               cursor: isAlreadyUnderReview || isClosed ? 'not-allowed' : 'pointer',
               opacity: isAlreadyUnderReview || isClosed ? 0.5 : 1,
-              border: activeAction === 'amendment' ? '2px solid #1E293B' : '2px solid transparent',
+              border: activeAction === 'amendment' ? '1.5px solid #D97706' : '1.5px solid transparent',
               backgroundColor: activeAction === 'amendment' ? '#FEF3C7' : '#F1F5F9',
               color: activeAction === 'amendment' ? 'var(--text-warning)' : 'var(--text-secondary)',
-              boxShadow: activeAction === 'amendment' ? '2px 2px 0 #1E293B' : 'none',
+              boxShadow: activeAction === 'amendment' ? 'var(--shadow-soft)' : 'none',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
@@ -408,10 +408,10 @@ export function StaffReviewTransferModal({
               fontSize: 'var(--type-helper)',
               cursor: isAlreadyUnderReview || isClosed ? 'not-allowed' : 'pointer',
               opacity: isAlreadyUnderReview || isClosed ? 0.5 : 1,
-              border: activeAction === 'reject' ? '2px solid #1E293B' : '2px solid transparent',
+              border: activeAction === 'reject' ? '1.5px solid #DC2626' : '1.5px solid transparent',
               backgroundColor: activeAction === 'reject' ? '#FEE2E2' : '#F1F5F9',
               color: activeAction === 'reject' ? 'var(--text-error)' : 'var(--text-secondary)',
-              boxShadow: activeAction === 'reject' ? '2px 2px 0 #1E293B' : 'none',
+              boxShadow: activeAction === 'reject' ? 'var(--shadow-soft)' : 'none',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,

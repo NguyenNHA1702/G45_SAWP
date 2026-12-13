@@ -193,8 +193,8 @@ export default function AdminRequestsManagementPage() {
                 backgroundColor: '#DCFCE7',
                 color: 'var(--text-success)',
                 borderRadius: 12,
-                border: '1.5px solid #1E293B',
-                boxShadow: '2px 2px 0 #1E293B',
+                border: 'var(--border-subtle)',
+                boxShadow: 'var(--shadow-soft)',
               }}
             >
               📑
@@ -229,10 +229,10 @@ export default function AdminRequestsManagementPage() {
         <div
           style={{
             backgroundColor: '#FFFFFF',
-            border: '1.5px solid #1E293B',
+            border: 'var(--border-subtle)',
             borderRadius: 14,
             padding: 14,
-            boxShadow: '2px 2px 0 #1E293B',
+            boxShadow: 'var(--shadow-soft)',
           }}
         >
           <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-secondary)' }}>TỔNG SỐ ĐƠN</div>
@@ -244,10 +244,10 @@ export default function AdminRequestsManagementPage() {
         <div
           style={{
             backgroundColor: '#EFF6FF',
-            border: '1.5px solid #1E293B',
+            border: 'var(--border-subtle)',
             borderRadius: 14,
             padding: 14,
-            boxShadow: '2px 2px 0 #1E293B',
+            boxShadow: 'var(--shadow-soft)',
           }}
         >
           <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-link)' }}>CHỜ THẨM ĐỊNH</div>
@@ -259,10 +259,10 @@ export default function AdminRequestsManagementPage() {
         <div
           style={{
             backgroundColor: '#FEF3C7',
-            border: '1.5px solid #1E293B',
+            border: 'var(--border-subtle)',
             borderRadius: 14,
             padding: 14,
-            boxShadow: '2px 2px 0 #1E293B',
+            boxShadow: 'var(--shadow-soft)',
           }}
         >
           <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-warning)' }}>CẦN BỔ SUNG</div>
@@ -274,10 +274,10 @@ export default function AdminRequestsManagementPage() {
         <div
           style={{
             backgroundColor: '#F3E8FF',
-            border: '1.5px solid #1E293B',
+            border: 'var(--border-subtle)',
             borderRadius: 14,
             padding: 14,
-            boxShadow: '2px 2px 0 #1E293B',
+            boxShadow: 'var(--shadow-soft)',
           }}
         >
           <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-link)' }}>ĐANG TRÌNH BGH</div>
@@ -289,10 +289,10 @@ export default function AdminRequestsManagementPage() {
         <div
           style={{
             backgroundColor: '#D1FAE5',
-            border: '1.5px solid #1E293B',
+            border: 'var(--border-subtle)',
             borderRadius: 14,
             padding: 14,
-            boxShadow: '2px 2px 0 #1E293B',
+            boxShadow: 'var(--shadow-soft)',
           }}
         >
           <div style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-success)' }}>CHỜ THỰC THI CHUYỂN</div>
@@ -307,8 +307,8 @@ export default function AdminRequestsManagementPage() {
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: 16,
-          border: '1.5px solid #1E293B',
-          boxShadow: '2px 2px 0 #1E293B',
+          border: 'var(--border-subtle)',
+          boxShadow: 'var(--shadow-soft)',
           padding: 16,
           marginBottom: 20,
           display: 'flex',
@@ -400,7 +400,7 @@ export default function AdminRequestsManagementPage() {
                       fontWeight: 800,
                       backgroundColor: isTransfer ? '#D1FAE5' : isOther ? '#FEF3C7' : '#FCE7F3',
                       color: isTransfer ? 'var(--text-success)' : isOther ? 'var(--text-warning)' : 'var(--text-on-fill)',
-                      border: '1px solid #1E293B',
+                      border: '1px solid var(--color-input-border)',
                       flexShrink: 0,
                     }}
                   >
@@ -518,15 +518,15 @@ export default function AdminRequestsManagementPage() {
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: 16,
-          border: '1.5px solid #1E293B',
-          boxShadow: '2px 2px 0 #1E293B',
+          border: 'var(--border-subtle)',
+          boxShadow: 'var(--shadow-soft)',
           overflow: 'hidden',
         }}
       >
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1.5px solid #1E293B' }}>
+              <tr style={{ backgroundColor: '#F8FAFC', borderBottom: 'var(--border-subtle)' }}>
                 <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>MÃ ĐƠN & NGÀY</th>
                 <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>HỌC SINH & LỚP</th>
                 <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>LOẠI ĐƠN & CHI TIẾT</th>
@@ -559,7 +559,7 @@ export default function AdminRequestsManagementPage() {
                       key={req.id}
                       className="request-row-hover"
                       style={{
-                        borderBottom: '1.5px solid #E2E8F0',
+                        borderBottom: '1px solid var(--color-border)',
                         backgroundColor: isPendingExecution ? '#F0FDF4' : '#FFFFFF',
                       }}
                     >
@@ -597,7 +597,7 @@ export default function AdminRequestsManagementPage() {
                               fontWeight: 800,
                               backgroundColor: isTransfer ? '#D1FAE5' : isOther ? '#FEF3C7' : '#FCE7F3',
                               color: isTransfer ? 'var(--text-success)' : isOther ? 'var(--text-warning)' : 'var(--text-on-fill)',
-                              border: '1px solid #1E293B',
+                              border: '1px solid var(--color-input-border)',
                               whiteSpace: 'nowrap',
                             }}
                           >
@@ -637,7 +637,7 @@ export default function AdminRequestsManagementPage() {
                             style={{
                               backgroundColor: '#FEF3C7',
                               color: 'var(--text-warning)',
-                              border: '1.5px solid #F59E0B',
+                              border: '1px solid #F59E0B',
                               borderRadius: 16,
                               padding: '3px 10px',
                               fontSize: 'var(--type-helper)',
@@ -655,7 +655,7 @@ export default function AdminRequestsManagementPage() {
                             style={{
                               backgroundColor: '#DCFCE7',
                               color: 'var(--text-success)',
-                              border: '1.5px solid #22C55E',
+                              border: '1px solid #86EFAC',
                               borderRadius: 16,
                               padding: '3px 10px',
                               fontSize: 'var(--type-helper)',
@@ -673,7 +673,7 @@ export default function AdminRequestsManagementPage() {
                             style={{
                               backgroundColor: '#FEF3C7',
                               color: 'var(--text-warning)',
-                              border: '1.5px solid #F59E0B',
+                              border: '1px solid #F59E0B',
                               borderRadius: 16,
                               padding: '3px 10px',
                               fontSize: 'var(--type-helper)',
@@ -691,7 +691,7 @@ export default function AdminRequestsManagementPage() {
                             style={{
                               backgroundColor: '#FFF7ED',
                               color: 'var(--text-warning)',
-                              border: '1.5px solid #EA580C',
+                              border: '1px solid #FDBA74',
                               borderRadius: 16,
                               padding: '3px 10px',
                               fontSize: 'var(--type-helper)',
@@ -709,7 +709,7 @@ export default function AdminRequestsManagementPage() {
                             style={{
                               backgroundColor: '#EFF6FF',
                               color: 'var(--text-link)',
-                              border: '1.5px solid #3B82F6',
+                              border: '1px solid #93C5FD',
                               borderRadius: 16,
                               padding: '3px 10px',
                               fontSize: 'var(--type-helper)',
@@ -726,7 +726,7 @@ export default function AdminRequestsManagementPage() {
                             style={{
                               backgroundColor: '#F3E8FF',
                               color: 'var(--text-link)',
-                              border: '1.5px solid #A855F7',
+                              border: '1px solid #D8B4FE',
                               borderRadius: 16,
                               padding: '3px 10px',
                               fontSize: 'var(--type-helper)',
@@ -743,7 +743,7 @@ export default function AdminRequestsManagementPage() {
                             style={{
                               backgroundColor: '#DCFCE7',
                               color: 'var(--text-success)',
-                              border: '1.5px solid #22C55E',
+                              border: '1px solid #86EFAC',
                               borderRadius: 16,
                               padding: '3px 10px',
                               fontSize: 'var(--type-helper)',
@@ -765,7 +765,7 @@ export default function AdminRequestsManagementPage() {
                             style={{
                               backgroundColor: '#E0E7FF',
                               color: 'var(--text-link)',
-                              border: '1.5px solid #6366F1',
+                              border: '1px solid #A5B4FC',
                               borderRadius: 16,
                               padding: '3px 10px',
                               fontSize: 'var(--type-helper)',
@@ -782,7 +782,7 @@ export default function AdminRequestsManagementPage() {
                             style={{
                               backgroundColor: '#F1F5F9',
                               color: 'var(--text-secondary)',
-                              border: '1.5px solid #94A3B8',
+                              border: '1px solid var(--color-input-border)',
                               borderRadius: 16,
                               padding: '3px 10px',
                               fontSize: 'var(--type-helper)',
@@ -799,7 +799,7 @@ export default function AdminRequestsManagementPage() {
                             style={{
                               backgroundColor: '#FEE2E2',
                               color: 'var(--text-error)',
-                              border: '1.5px solid #EF4444',
+                              border: '1px solid #FCA5A5',
                               borderRadius: 16,
                               padding: '3px 10px',
                               fontSize: 'var(--type-helper)',
