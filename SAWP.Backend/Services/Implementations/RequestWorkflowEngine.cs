@@ -542,6 +542,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             filtered.OrderByDescending(r => r.SubmissionDate).ThenByDescending(r => r.Id),
             pageIndex,
             pageSize,
+            includeDraftContent: false,
             cancellationToken);
 
         return ApiResponse<PagedAdministrativeRequestsDto>.Ok(new PagedAdministrativeRequestsDto
@@ -573,7 +574,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             return ApiResponse<AdministrativeRequestSummaryDto>.Fail("Không tìm thấy yêu cầu.");
         }
 
-        var hasAccess = await CanAccessRequestAsync(reqMeta.RequesterUserId, reqMeta.StudentId, currentUserId, cancellationToken);
+        var (hasAccess, isStaffOrBoard) = await ResolveRequestAccessAsync(reqMeta.RequesterUserId, reqMeta.StudentId, currentUserId, cancellationToken);
         if (!hasAccess)
         {
             return ApiResponse<AdministrativeRequestSummaryDto>.Fail(SystemMessages.MSG10);
@@ -581,7 +582,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
 
         var dto = await ProjectToSummaryDto(
                 _unitOfWork.Repository<AdministrativeRequest>().Query().AsNoTracking().Where(r => r.Id == requestId),
-                includeDraftContent: true)
+                includeDraftContent: isStaffOrBoard)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (dto == null)
@@ -599,6 +600,16 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
         int currentUserId,
         CancellationToken cancellationToken)
     {
+        var (hasAccess, _) = await ResolveRequestAccessAsync(requesterUserId, studentId, currentUserId, cancellationToken);
+        return hasAccess;
+    }
+
+    private async Task<(bool HasAccess, bool IsStaffOrBoard)> ResolveRequestAccessAsync(
+        int requesterUserId,
+        int? studentId,
+        int currentUserId,
+        CancellationToken cancellationToken)
+    {
         var userRoles = await _unitOfWork.Repository<UserRole>()
             .Query()
             .AsNoTracking()
@@ -611,10 +622,10 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             r == UserRoles.OfficeStaff.ToString() ||
             r == UserRoles.SchoolBoard.ToString() ||
             r == UserRoles.Admin.ToString());
-        if (isStaffOrAdmin) return true;
+        if (isStaffOrAdmin) return (true, true);
 
         if (requesterUserId == currentUserId || (requesterUserId == 0 && userRoles.Count == 0))
-            return true;
+            return (true, false);
 
         if (studentId.HasValue)
         {
@@ -624,7 +635,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                 .Include(sg => sg.Guardian)
                 .Where(sg => sg.StudentId == studentId.Value)
                 .AnyAsync(ParentScope.ManagedBy(currentUserId), cancellationToken); // OVR-12
-            if (isGuardian) return true;
+            if (isGuardian) return (true, false);
 
             if (userRoles.Contains("Teacher"))
             {
@@ -639,12 +650,12 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                         .AsNoTracking()
                         .Include(ca => ca.Class)
                         .AnyAsync(ca => ca.StudentId == studentId.Value && ca.IsActive && ca.Class.HomeroomTeacherId == teacherStaff.Id, cancellationToken);
-                    if (isHomeroomTeacher) return true;
+                    if (isHomeroomTeacher) return (true, false);
                 }
             }
         }
 
-        return false;
+        return (false, false);
     }
 
     public async Task<ApiResponse<bool>> ResubmitRequestAsync(
@@ -863,7 +874,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             query = query.Where(r => r.Status == st);
         }
 
-        var dtos = await ProjectToSummaryDto(query.OrderByDescending(r => r.SubmissionDate), includeDraftContent: false)
+        var dtos = await ProjectToSummaryDto(query.OrderByDescending(r => r.SubmissionDate), includeDraftContent: true)
             .ToListAsync(cancellationToken);
         NormalizeSummaryDates(dtos);
         return ApiResponse<IReadOnlyList<AdministrativeRequestSummaryDto>>.Ok(dtos);
@@ -951,6 +962,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             query.OrderByDescending(r => r.SubmissionDate).ThenByDescending(r => r.Id),
             pageIndex,
             pageSize,
+            includeDraftContent: true,
             cancellationToken);
 
         return ApiResponse<PagedAdministrativeRequestsDto>.Ok(new PagedAdministrativeRequestsDto
@@ -1609,7 +1621,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
         }
 
         var ordered = query.OrderByDescending(r => r.SchoolBoardApprovedAt ?? r.ProcessedDate ?? r.SubmissionDate);
-        var dtos = await ProjectToSummaryDto(ordered, includeDraftContent: false).ToListAsync(cancellationToken);
+        var dtos = await ProjectToSummaryDto(ordered, includeDraftContent: true).ToListAsync(cancellationToken);
         NormalizeSummaryDates(dtos);
         return ApiResponse<IReadOnlyList<AdministrativeRequestSummaryDto>>.Ok(dtos);
     }
@@ -1712,6 +1724,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             query.OrderByDescending(r => r.SchoolBoardApprovedAt ?? r.ProcessedDate ?? r.SubmissionDate).ThenByDescending(r => r.Id),
             pageIndex,
             pageSize,
+            includeDraftContent: true,
             cancellationToken);
 
         return ApiResponse<PagedAdministrativeRequestsDto>.Ok(new PagedAdministrativeRequestsDto
@@ -2332,6 +2345,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
         IQueryable<AdministrativeRequest> orderedQuery,
         int pageIndex,
         int pageSize,
+        bool includeDraftContent,
         CancellationToken cancellationToken)
     {
         var totalCount = await filteredQuery.CountAsync(cancellationToken);
@@ -2398,9 +2412,9 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                     NumberOfCopies = r.DocumentRequestDetail.NumberOfCopies,
                     Purpose = r.DocumentRequestDetail.Purpose,
                     StaffEndorsement = r.DocumentRequestDetail.StaffEndorsement,
-                    DocumentContentDraft = null,
+                    DocumentContentDraft = includeDraftContent ? r.DocumentRequestDetail.DocumentContentDraft : null,
                     IssuedDate = r.DocumentRequestDetail.IssuedDate,
-                    IssuedDocumentUrl = (r.Status == RequestStatus.Approved || r.Status == RequestStatus.Completed)
+                    IssuedDocumentUrl = (includeDraftContent || r.Status == RequestStatus.Approved || r.Status == RequestStatus.Completed)
                         ? r.DocumentRequestDetail.IssuedDocumentUrl
                         : null,
                     CertificateNumber = r.DocumentRequestDetail.CertificateNumber,

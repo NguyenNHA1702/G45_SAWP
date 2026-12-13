@@ -2202,5 +2202,103 @@ public class RequestWorkflowEngineTests : TestBase
         result.Code.Should().Be(SystemMessages.MSG272.Code);
     }
 
+    [Fact]
+    public async Task B10_SchoolBoardAndStaffLists_IncludeDraftFileUrl_WhileParentListHidesItBeforeApproval()
+    {
+        var draftUrl = "/api/requests/attachment-file?path=request_attachments/staff_draft.pdf";
+        var req = new AdministrativeRequest
+        {
+            Id = 77,
+            RequestNumber = "REQ-DOC-20261213-B10",
+            RequesterUserId = 20,
+            StudentId = 10,
+            RequestType = RequestTypes.Document,
+            Status = RequestStatus.UnderReview,
+            SubmissionDate = DateTime.UtcNow,
+            RequesterUser = new User { Id = 20, FullName = "Phụ huynh A" },
+            Student = new Student { Id = 10, StudentCode = "HS010", FullName = "Em A" },
+            DocumentRequestDetail = new DocumentRequestDetail
+            {
+                DocumentType = "Bản sao Học bạ Tiểu học",
+                Purpose = "Nộp hồ sơ",
+                StaffEndorsement = "Đã kiểm tra đủ hồ sơ",
+                DocumentContentDraft = "Bản dự thảo nội dung",
+                IssuedDocumentUrl = draftUrl
+            }
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+        SetupRepository(new List<ClassAssignment>());
+
+        var boardList = await _service.GetSchoolBoardRequestsAsync(status: "UnderReview");
+        boardList.Success.Should().BeTrue();
+        boardList.Data.Should().ContainSingle();
+        boardList.Data![0].DocumentRequest!.IssuedDocumentUrl.Should().Be(draftUrl);
+        boardList.Data![0].DocumentRequest!.DocumentContentDraft.Should().Be("Bản dự thảo nội dung");
+
+        var boardPaged = await _service.GetSchoolBoardRequestsPagedAsync(status: "UnderReview");
+        boardPaged.Success.Should().BeTrue();
+        boardPaged.Data!.Items.Should().ContainSingle();
+        boardPaged.Data.Items[0].DocumentRequest!.IssuedDocumentUrl.Should().Be(draftUrl);
+        boardPaged.Data.Items[0].DocumentRequest!.DocumentContentDraft.Should().Be("Bản dự thảo nội dung");
+
+        var officePaged = await _service.GetOfficeStaffRequestsPagedAsync(status: "UnderReview");
+        officePaged.Success.Should().BeTrue();
+        officePaged.Data!.Items.Should().ContainSingle();
+        officePaged.Data.Items[0].DocumentRequest!.IssuedDocumentUrl.Should().Be(draftUrl);
+
+        var parentList = await _service.GetMyRequestsAsync(20);
+        parentList.Success.Should().BeTrue();
+        parentList.Data.Should().ContainSingle();
+        parentList.Data![0].DocumentRequest!.IssuedDocumentUrl.Should().BeNull();
+        parentList.Data![0].DocumentRequest!.DocumentContentDraft.Should().BeNull();
+
+        var parentPaged = await _service.GetMyRequestsPagedAsync(20);
+        parentPaged.Success.Should().BeTrue();
+        parentPaged.Data!.Items.Should().ContainSingle();
+        parentPaged.Data.Items[0].DocumentRequest!.IssuedDocumentUrl.Should().BeNull();
+        parentPaged.Data.Items[0].DocumentRequest!.DocumentContentDraft.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task B10_GetRequestDetail_ExposesDraftToSchoolBoard_HidesDraftFromParentBeforeApproval()
+    {
+        var draftUrl = "/api/requests/attachment-file?path=request_attachments/staff_draft.pdf";
+        var req = new AdministrativeRequest
+        {
+            Id = 78,
+            RequestNumber = "REQ-DOC-20261213-B10D",
+            RequesterUserId = 20,
+            StudentId = 10,
+            RequestType = RequestTypes.Document,
+            Status = RequestStatus.UnderReview,
+            SubmissionDate = DateTime.UtcNow,
+            RequesterUser = new User { Id = 20, FullName = "Phụ huynh A" },
+            Student = new Student { Id = 10, StudentCode = "HS010", FullName = "Em A" },
+            DocumentRequestDetail = new DocumentRequestDetail
+            {
+                DocumentType = "Bản sao Học bạ Tiểu học",
+                Purpose = "Nộp hồ sơ",
+                DocumentContentDraft = "Bản dự thảo",
+                IssuedDocumentUrl = draftUrl
+            }
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+        SetupRepository(new List<UserRole>
+        {
+            new() { UserId = 2, Role = new Role { Name = UserRoles.SchoolBoard.ToString() } },
+            new() { UserId = 20, Role = new Role { Name = UserRoles.Parent.ToString() } }
+        });
+
+        var boardDetail = await _service.GetRequestDetailAsync(78, 2);
+        boardDetail.Success.Should().BeTrue();
+        boardDetail.Data!.DocumentRequest!.IssuedDocumentUrl.Should().Be(draftUrl);
+        boardDetail.Data.DocumentRequest.DocumentContentDraft.Should().Be("Bản dự thảo");
+
+        var parentDetail = await _service.GetRequestDetailAsync(78, 20);
+        parentDetail.Success.Should().BeTrue();
+        parentDetail.Data!.DocumentRequest!.IssuedDocumentUrl.Should().BeNull();
+        parentDetail.Data.DocumentRequest.DocumentContentDraft.Should().BeNull();
+    }
+
     #endregion
 }
