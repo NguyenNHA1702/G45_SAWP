@@ -965,7 +965,7 @@ public class LunchServiceTests : TestBase
     }
 
     [Fact]
-    public async Task GetPeriodReport_FiltersActiveSchoolYear_IgnoresWaitlist_AndNoDoubleCount()
+    public async Task GetPeriodReport_FiltersActiveSchoolYear_AndNoDoubleCount()
     {
         // Arrange
         var day = new DateTime(2026, 11, 24);
@@ -994,8 +994,7 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<SchoolCalendarDay>());
         SetupRepository(new List<LunchRegistration>
         {
-            new() { Id = 1, StudentId = 1, Student = student, Date = day, IsActive = true, IsWaitlisted = false },
-            new() { Id = 2, StudentId = 1, Student = student, Date = day.AddDays(1), IsActive = false, IsWaitlisted = true }
+            new() { Id = 1, StudentId = 1, Student = student, Date = day, IsActive = true }
         });
 
         // Act
@@ -1198,8 +1197,8 @@ public class LunchServiceTests : TestBase
         SetupRepository(new List<AttendanceRecord>());
         SetupRepository(new List<LunchRegistration>
         {
-            new() { Id = 1, StudentId = 1, Student = assignedStudent, Date = targetDate, IsActive = true, IsWaitlisted = false },
-            new() { Id = 2, StudentId = 2, Student = unassignedStudent, Date = targetDate, IsActive = true, IsWaitlisted = false }
+            new() { Id = 1, StudentId = 1, Student = assignedStudent, Date = targetDate, IsActive = true },
+            new() { Id = 2, StudentId = 2, Student = unassignedStudent, Date = targetDate, IsActive = true }
         });
 
         // Act

@@ -1754,7 +1754,7 @@ public class LeaveRequestServiceTests : TestBase
         });
 
         // Act 3: Có đăng ký bán trú active -> cho phép
-        lunchRegs.Add(new LunchRegistration { Id = 1, StudentId = 1, Date = DefaultTestDate, IsActive = true, IsWaitlisted = false });
+        lunchRegs.Add(new LunchRegistration { Id = 1, StudentId = 1, Date = DefaultTestDate, IsActive = true });
         var validRes = await _service.SubmitLeaveRequestAsync(20, new CreateLeaveRequestDto
         {
             StudentId = 1,

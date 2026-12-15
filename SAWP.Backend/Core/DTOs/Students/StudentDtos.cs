@@ -336,7 +336,6 @@ public class StudentLunchHistorySummaryDto
 {
     public int ActiveRegistrationsCount { get; set; }
     public int CancelledCount { get; set; }
-    public int WaitlistedCount { get; set; }
     public List<StudentLunchHistoryItemDto> RecentRegistrations { get; set; } = new();
 }
 
@@ -344,7 +343,6 @@ public class StudentLunchHistoryItemDto
 {
     public DateTime Date { get; set; }
     public bool IsActive { get; set; }
-    public bool IsWaitlisted { get; set; }
     public string? CancellationSource { get; set; }
 }
 

@@ -81,6 +81,8 @@ Rules for code changes:
 | [OVR-65](#ovr-65) | Unlinking a guardian who has a Parent account shows a warning (MSG341) | 10/12/2026 | Built |
 | [OVR-66](#ovr-66) | A Teacher account has a staff code in a fixed format; the System Administrator can correct it (MSG342, MSG343) | 11/12/2026 | Built |
 | [OVR-67](#ovr-67) | Guardian data that differs from the stored record with the same email is refused, in the forms and the new-students import (MSG347, MSG348) | 13/12/2026 | Built |
+| [OVR-68](#ovr-68) | No role permissions: access is decided by the role of the account | 14/12/2026 | Built |
+| [OVR-71](#ovr-71) | No monthly meal quota and no waiting list for lunch | 14/12/2026 | Built |
 
 ---
 
@@ -1363,3 +1365,28 @@ import** (decided 13/12/2026; adds to OVR-11, replaces the warning MSG111 of UC-
   Inactive, unlink, link the right guardian, activate again).
 - Code: built (13/12/2026). `GuardianDifferences`, used by `StudentService.MatchGuardianAsync` and
   `StudentImporter.DifferencesFromStoredGuardian` (preview and confirm).
+
+## OVR-68
+
+**No role permissions: access is decided by the role of the account** (decided 14/12/2026). The use case "Manage Roles and
+Permissions" (UC-54 in the numbering before 14/12/2026) is removed from the SRS.
+
+- Context: the System Administrator could tick permissions per role on `/admin/config`. They were saved and audited, but nothing
+  read them: the API checks fixed roles (`[Authorize(Roles = "…")]`) and so does the web client. Clearing a permission changed
+  nothing for anybody.
+- Decision: every account has one role (BR-73) and the role decides what it may do (BR-05). There are no permissions per role, no
+  System Configuration page, and no tables for them.
+- Why: a setting without effect misleads the administrator and the reviewers.
+- Code: built (14/12/2026). Migration `RemoveRolePermissionsAndWaitingList` drops `Permissions` and `RolePermissions`; the page
+  `/admin/config`, its menu entries and dashboard card, `GET api/admin/permissions` and `PUT api/admin/roles/{id}/permissions` are
+  gone. Old audit entries `ROLE_PERMISSIONS_UPDATE` stay and the audit log page still names them.
+
+## OVR-71
+
+**No monthly meal quota and no waiting list for lunch** (decided 14/12/2026). Both were out of scope since the lunch changes of
+November 2026; only their data structures were left.
+
+- Context: the table `LunchMonthlyQuotas` had no screen and no code, and `LunchRegistrations.IsWaitlisted` was only ever written as
+  false, but every lunch query still had to leave waiting rows out.
+- Code: built (14/12/2026), in the same migration. Rows that still wait (written by an old version) are deleted first: they were
+  never counted as meals and would otherwise become registrations.

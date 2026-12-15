@@ -8,7 +8,6 @@ import {
   Sparkles,
   Users,
   UtensilsCrossed,
-  Settings,
   ShieldAlert,
   UserCog,
 } from 'lucide-react';
@@ -299,7 +298,7 @@ export default function DashboardPage() {
             </div>
             <h3>Nhật ký hệ thống</h3>
             <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-              Tra cứu lịch sử thao tác, thay đổi phân quyền, điều chỉnh điểm danh và cấu hình hệ thống.
+              Tra cứu lịch sử thao tác, thay đổi vai trò tài khoản, điều chỉnh điểm danh và lịch năm học.
             </p>
             <span className="badge badge--violet">Xem nhật ký →</span>
           </Link>
@@ -331,32 +330,6 @@ export default function DashboardPage() {
                 Tạo tài khoản, phân quyền vai trò, khóa/mở khóa và nhập nhân sự Excel.
               </p>
               <span className="badge badge--mint">Quản lý người dùng →</span>
-            </Link>
-
-            <Link
-              to="/admin/config"
-              className="card card--hover"
-              style={{ textDecoration: 'none', color: 'inherit' }}
-            >
-              <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: '50%',
-                  background: 'var(--color-tertiary-soft)',
-                  border: 'var(--border)',
-                  display: 'grid',
-                  placeItems: 'center',
-                  marginBottom: 14,
-                }}
-              >
-                <Settings size={22} color="var(--color-fg)" />
-              </div>
-              <h3>Cấu hình hệ thống</h3>
-              <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-                Phân quyền chi tiết cho từng vai trò trong hệ thống.
-              </p>
-              <span className="badge badge--amber">Mở cấu hình →</span>
             </Link>
           </>
         )}

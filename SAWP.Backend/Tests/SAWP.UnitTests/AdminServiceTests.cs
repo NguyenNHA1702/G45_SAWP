@@ -560,19 +560,8 @@ public class AdminServiceTests : TestBase
     }
 
     [Fact]
-    public async Task GAP_05_UC54_Permissions_AndProfileLink()
+    public async Task GetUserProfileLinks_ShowsTheGuardianRecordOfTheAccount()
     {
-        SetupRepository(new List<Permission> { new() { Id = 1, Code = "STUDENTS_VIEW", Name = "Xem HS", Module = "HS" } });
-        var rolePerms = new List<RolePermission>();
-        SetupRepository(rolePerms);
-
-        var permRes = await _service.UpdateRolePermissionsAsync(1, 4, new UpdateRolePermissionsDto
-        {
-            GrantedPermissionCodes = new List<string> { "STUDENTS_VIEW" }
-        });
-        permRes.Success.Should().BeTrue();
-        rolePerms.Should().ContainSingle(rp => rp.RoleId == 4 && rp.PermissionId == 1 && rp.IsGranted);
-
         var user = Account(88, "Parent", AccountStatus.Active);
         _users.Add(user);
         var guardian = new Guardian { Id = 5, FullName = "PH Test", PhoneNumber = "0909123123" };

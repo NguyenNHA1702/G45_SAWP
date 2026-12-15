@@ -230,14 +230,12 @@ export interface StudentRequestHistoryItemDto {
 export interface StudentLunchHistoryItemDto {
   date: string;
   isActive: boolean;
-  isWaitlisted: boolean;
   cancellationSource?: string;
 }
 
 export interface StudentLunchHistorySummaryDto {
   activeRegistrationsCount: number;
   cancelledCount: number;
-  waitlistedCount: number;
   recentRegistrations: StudentLunchHistoryItemDto[];
 }
 

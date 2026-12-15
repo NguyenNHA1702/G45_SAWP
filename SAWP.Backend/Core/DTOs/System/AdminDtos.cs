@@ -92,36 +92,6 @@ public class UpdateCalendarRangeDto
     public string? Note { get; set; }
 }
 
-// ---- GAP-05: Admin UC-54..UC-57 ----
-
-public class PermissionDto
-{
-    public int Id { get; set; }
-    public string Code { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-    public string Module { get; set; } = string.Empty;
-    public string? Description { get; set; }
-}
-
-public class RolePermissionMatrixItemDto
-{
-    public int RoleId { get; set; }
-    public string RoleName { get; set; } = string.Empty;
-    public string? RoleDescription { get; set; }
-    public List<string> GrantedPermissionCodes { get; set; } = new();
-}
-
-public class RolePermissionMatrixDto
-{
-    public List<PermissionDto> Permissions { get; set; } = new();
-    public List<RolePermissionMatrixItemDto> Roles { get; set; } = new();
-}
-
-public class UpdateRolePermissionsDto
-{
-    public List<string> GrantedPermissionCodes { get; set; } = new();
-}
-
 public class AdminUserProfileLinkInfoDto
 {
     public int UserId { get; set; }

@@ -30,7 +30,6 @@ public class ApplicationDbContext : DbContext
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
     public DbSet<LunchServiceDay> LunchServiceDays => Set<LunchServiceDay>();
     public DbSet<LunchRegistration> LunchRegistrations => Set<LunchRegistration>();
-    public DbSet<LunchMonthlyQuota> LunchMonthlyQuotas => Set<LunchMonthlyQuota>();
     public DbSet<Dish> Dishes => Set<Dish>();
     public DbSet<WeeklyMenuTemplate> WeeklyMenuTemplates => Set<WeeklyMenuTemplate>();
     public DbSet<WeeklyMenuTemplateItem> WeeklyMenuTemplateItems => Set<WeeklyMenuTemplateItem>();
@@ -40,8 +39,6 @@ public class ApplicationDbContext : DbContext
     public DbSet<DocumentRequestDetail> DocumentRequestDetails => Set<DocumentRequestDetail>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
-    public DbSet<Permission> Permissions => Set<Permission>();
-    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
     // Contact Book (Sổ liên lạc điện tử)
     public DbSet<ClassPost> ClassPosts => Set<ClassPost>();

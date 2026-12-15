@@ -77,28 +77,6 @@ export interface UpdateCalendarRangePayload {
   note?: string;
 }
 
-// ---- GAP-05: Admin UC-54..UC-57 ----
-
-export interface PermissionDto {
-  id: number;
-  code: string;
-  name: string;
-  module: string;
-  description?: string | null;
-}
-
-export interface RolePermissionMatrixItemDto {
-  roleId: number;
-  roleName: string;
-  roleDescription?: string | null;
-  grantedPermissionCodes: string[];
-}
-
-export interface RolePermissionMatrixDto {
-  permissions: PermissionDto[];
-  roles: RolePermissionMatrixItemDto[];
-}
-
 export interface AdminUserProfileLinkInfoDto {
   userId: number;
   fullName: string;

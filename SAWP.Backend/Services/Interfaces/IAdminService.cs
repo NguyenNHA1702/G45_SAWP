@@ -25,6 +25,4 @@ public interface IAdminService
     // GAP-05: UC-54..UC-57
     // OVR-61: an account is linked to its guardian record or staff profile at creation; the link is only shown
     Task<ApiResponse<AdminUserProfileLinkInfoDto>> GetUserProfileLinksAsync(int targetUserId, CancellationToken ct = default);
-    Task<ApiResponse<RolePermissionMatrixDto>> GetRolePermissionsMatrixAsync(CancellationToken ct = default);
-    Task<ApiResponse<bool>> UpdateRolePermissionsAsync(int adminUserId, int roleId, UpdateRolePermissionsDto request, CancellationToken ct = default);
 }

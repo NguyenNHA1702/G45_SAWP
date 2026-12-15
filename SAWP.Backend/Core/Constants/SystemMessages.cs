@@ -163,7 +163,6 @@ public static class SystemMessages
 
     /// <summary>[Toast (Success)] Role/permission updated: Đã cập nhật vai trò và quyền truy cập.</summary>
     public static readonly SystemMessage MSG40 = new("MSG40", "Toast (Success)", "Role/permission updated", "Đã cập nhật vai trò và quyền truy cập.");
-    public static readonly SystemMessage MSG40_RolePermissionUpdated = MSG40;
 
     /// <summary>[Inline / Toast (Error)] Invalid attachment/import file: Tệp không hợp lệ, không đúng định dạng hoặc vượt quá dung lượng cho phép.</summary>
     public static readonly SystemMessage MSG41 = new("MSG41", "Inline / Toast (Error)", "Invalid attachment/import file", "Tệp không hợp lệ, không đúng định dạng hoặc vượt quá dung lượng cho phép.");

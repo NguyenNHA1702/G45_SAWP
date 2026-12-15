@@ -406,20 +406,6 @@ public class LunchRegistrationConfiguration : IEntityTypeConfiguration<LunchRegi
     }
 }
 
-public class LunchMonthlyQuotaConfiguration : IEntityTypeConfiguration<LunchMonthlyQuota>
-{
-    public void Configure(EntityTypeBuilder<LunchMonthlyQuota> builder)
-    {
-        builder.HasKey(q => q.Id);
-        builder.Property(q => q.Month).IsRequired().HasMaxLength(7);
-        builder.HasIndex(q => q.Month).IsUnique();
-        builder.HasOne(q => q.UpdatedByUser)
-               .WithMany()
-               .HasForeignKey(q => q.UpdatedByUserId)
-               .OnDelete(DeleteBehavior.Restrict);
-    }
-}
-
 public class AdministrativeRequestConfiguration : IEntityTypeConfiguration<AdministrativeRequest>
 {
     public void Configure(EntityTypeBuilder<AdministrativeRequest> builder)
