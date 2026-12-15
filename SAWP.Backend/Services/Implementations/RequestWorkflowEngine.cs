@@ -43,6 +43,10 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
     private DateTime SchoolNow => _schoolClock?.Now ?? TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, VietnamTimeZone);
     private DateTime SchoolToday => SchoolNow.Date;
 
+    // The current instant in UTC on the school clock, so a request sent while the Development clock is moved
+    // gets that day as its submission date (the real time when no clock is given).
+    private DateTime SchoolUtcNow => _schoolClock?.UtcNow ?? DateTime.UtcNow;
+
     private DateTime ToSchoolDate(DateTime dt) =>
         _schoolClock != null
             ? _schoolClock.ToSchoolTime(dt).Date
@@ -179,7 +183,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                 RequestType = RequestTypes.ClassTransfer,
                 Status = RequestStatus.Submitted,
                 AttachmentUrl = request.AttachmentUrl?.Trim(),
-                SubmissionDate = DateTime.UtcNow
+                SubmissionDate = SchoolUtcNow
             };
 
             await _unitOfWork.Repository<AdministrativeRequest>().AddAsync(adminRequest, cancellationToken);
@@ -311,7 +315,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                 RequestType = RequestTypes.Document,
                 Status = RequestStatus.Submitted,
                 AttachmentUrl = request.AttachmentUrl?.Trim(),
-                SubmissionDate = DateTime.UtcNow
+                SubmissionDate = SchoolUtcNow
             };
 
             await _unitOfWork.Repository<AdministrativeRequest>().AddAsync(adminRequest, cancellationToken);
@@ -416,7 +420,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                 RequestType = RequestTypes.Other,
                 Status = RequestStatus.Submitted,
                 AttachmentUrl = request.AttachmentUrl?.Trim(),
-                SubmissionDate = DateTime.UtcNow
+                SubmissionDate = SchoolUtcNow
             };
 
             await _unitOfWork.Repository<AdministrativeRequest>().AddAsync(adminRequest, cancellationToken);

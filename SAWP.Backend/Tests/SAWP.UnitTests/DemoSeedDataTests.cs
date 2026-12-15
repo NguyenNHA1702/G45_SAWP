@@ -17,8 +17,10 @@ public class DemoSeedDataTests
     public void Yaml_describes_all_classes_and_students()
     {
         _data.Classes.Should().HaveCount(7);
-        _data.StudentCount.Should().Be(159);
+        _data.AssignedStudentCount.Should().Be(159);
+        _data.StudentCount.Should().Be(165);
         _data.Accounts.Select(a => a.Email).Should().Contain(new[] { "admin@sawp.edu.vn", "hieutruong@sawp.edu.vn", "giaovu@sawp.edu.vn", DemoSeedData.Kitchen1Email, DemoSeedData.Parent1Email });
+        _data.Accounts.Count(a => a.Role == "Parent").Should().Be(4);
         _data.Teachers.Should().HaveCount(13);
     }
 
@@ -34,6 +36,19 @@ public class DemoSeedDataTests
             link.GuardianOf.Should().BeInRange(1, _data.StudentCount);
         }
         _data.Student(31).ClassName.Should().Be("1B");
+        // A sibling has its sibling's guardian, the one guardian of the student
+        _data.Student(31).GuardianEmail.Should().Be("parent1@gmail.com");
+        _data.Student(165).ClassName.Should().BeNull();
+    }
+
+    [Fact]
+    public void Every_demo_parent_account_manages_a_child()
+    {
+        foreach (var child in _data.Students.ParentChildren)
+        {
+            _data.Accounts.Should().Contain(a => a.Email == child.Account && a.Role == "Parent");
+            _data.Student(child.N).GuardianEmail.Should().Be(child.Account);
+        }
     }
 
     [Fact]
@@ -41,7 +56,8 @@ public class DemoSeedDataTests
     {
         var rows = Enumerable.Range(1, _data.StudentCount).Select(_data.Student).ToList();
         rows.Select(r => r.Code).Should().OnlyHaveUniqueItems();
-        rows.Where(r => r.GuardianEmail != null).Select(r => r.GuardianEmail).Should().OnlyHaveUniqueItems();
+        // One guardian record per email: siblings share their guardian's record
+        rows.Where(r => r.GuardianEmail != null && _data.GuardianOwner(r.N) == r.N).Select(r => r.GuardianEmail).Should().OnlyHaveUniqueItems();
         foreach (var r in rows) r.FullName.Replace(" ", "").All(char.IsLetter).Should().BeTrue(r.FullName);
     }
 
@@ -102,9 +118,13 @@ public class DemoSeedDataTests
         for (var n = 1; n <= _data.StudentCount; n++)
         {
             var r = _data.Student(n);
-            var att = string.Concat(Enumerable.Range(0, days.Count).SelectMany(d => new[] { 0, 1 }.Select(s => letter[_data.AttendanceStatus(n, d, s)])));
+            var att = "";
+            if (r.ClassName != null)
+            {
+                att = string.Concat(Enumerable.Range(0, days.Count).SelectMany(d => new[] { 0, 1 }.Select(s => letter[_data.AttendanceStatus(n, d, s)])));
+            }
             lines.Add(string.Join("|", n, r.Code, r.FullName, r.BirthDate.ToString("yyyy-MM-dd"), r.Gender, r.Area, r.SpecialNeeds.ToString().ToLowerInvariant(),
-                r.GuardianName, r.GuardianPhone, r.GuardianEmail ?? "-", r.GuardianOccupation, r.GuardianAddress, r.Relationship, r.ClassName,
+                r.GuardianName, r.GuardianPhone, r.GuardianEmail ?? "-", r.GuardianOccupation, r.GuardianAddress, r.Relationship, r.ClassName ?? "-",
                 _data.LunchRegistered(n).ToString().ToLowerInvariant(), att));
         }
         File.WriteAllLines(path, lines);

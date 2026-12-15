@@ -225,8 +225,13 @@ public static class DbInitializer
         }
         await context.SaveChangesAsync();
 
-        // Students, their guardians and class assignments.
-        var parent1Guardian = await context.Guardians.FirstAsync(g => g.User!.Email == DemoSeedData.Parent1Email);
+        // Students, their one guardian each and class assignments. A child of a demo Parent account gets the account's
+        // guardian record; a sibling gets the guardian record of its sibling (a student has one guardian).
+        var accountGuardians = new Dictionary<string, Guardian>();
+        foreach (var child in data.Students.ParentChildren)
+        {
+            accountGuardians[child.Account] = await context.Guardians.FirstAsync(g => g.User!.Email == child.Account);
+        }
         var students = new Dictionary<int, Student>();
         var guardians = new Dictionary<int, Guardian>();
         for (var n = 1; n <= data.StudentCount; n++)
@@ -237,31 +242,35 @@ public static class DbInitializer
                 StudentCode = row.Code, FullName = row.FullName, DateOfBirth = row.BirthDate, Gender = row.Gender, Status = "Active",
                 ResidentialArea = row.Area, IsSpecialNeeds = row.SpecialNeeds, SpecialNeedsNotes = row.SpecialNeedsNote, EnrollmentDate = yearStart
             };
-            var guardian = n == data.Students.Parent1Student.N
-                ? parent1Guardian
-                : new Guardian { FullName = row.GuardianName, PhoneNumber = row.GuardianPhone, Email = row.GuardianEmail, Occupation = row.GuardianOccupation, Address = row.GuardianAddress };
+
+            Guardian guardian;
+            var owner = data.GuardianOwner(n);
+            if (owner != n)
+            {
+                guardian = guardians[owner];
+            }
+            else if (row.GuardianEmail != null && accountGuardians.TryGetValue(row.GuardianEmail, out var accountGuardian))
+            {
+                guardian = accountGuardian;
+            }
+            else
+            {
+                guardian = new Guardian
+                {
+                    FullName = row.GuardianName, PhoneNumber = row.GuardianPhone, Email = row.GuardianEmail,
+                    Occupation = row.GuardianOccupation, Address = row.GuardianAddress
+                };
+            }
             student.StudentGuardians.Add(new StudentGuardian { Guardian = guardian, Relationship = (RelationshipTypes)row.Relationship, IsPrimaryContact = true, ContactOrder = 1, ManagesInApp = true });
-            student.ClassAssignments.Add(new ClassAssignment { Class = classByName[row.ClassName], AcademicYear = schoolYear.YearName, StartDate = yearStart, IsActive = true });
+
+            // Students without a class (UC-18) get no class assignment
+            if (row.ClassName != null)
+            {
+                student.ClassAssignments.Add(new ClassAssignment { Class = classByName[row.ClassName], AcademicYear = schoolYear.YearName, StartDate = yearStart, IsActive = true });
+            }
             context.Students.Add(student);
             students[n] = student;
             guardians[n] = guardian;
-        }
-        // A sibling link makes the sibling's guardian the child's first contact and its manager in the app; the child's
-        // own guardian stays as contact 2 (OVR-12: one managing guardian per student)
-        foreach (var link in data.Students.SiblingLinks)
-        {
-            var child = students[link.Student];
-            foreach (var own in child.StudentGuardians)
-            {
-                own.ContactOrder = 2;
-                own.IsPrimaryContact = false;
-                own.ManagesInApp = false;
-            }
-            child.StudentGuardians.Add(new StudentGuardian
-            {
-                Guardian = guardians[link.GuardianOf], Relationship = (RelationshipTypes)data.Student(link.GuardianOf).Relationship,
-                IsPrimaryContact = true, ContactOrder = 1, ManagesInApp = true
-            });
         }
         await context.SaveChangesAsync();
 
@@ -284,11 +293,11 @@ public static class DbInitializer
         }
         await context.SaveChangesAsync();
 
-        // Lunch registrations and attendance sheets.
-        for (var n = 1; n <= data.StudentCount; n++)
+        // Lunch registrations and attendance sheets of the students in a class.
+        for (var n = 1; n <= data.AssignedStudentCount; n++)
         {
             var student = students[n];
-            var className = data.Student(n).ClassName;
+            var className = data.Student(n).ClassName!;
             if (data.LunchRegistered(n))
             {
                 // One standard lunch for every registered student (OVR-14): no meal type, no diet remark.
@@ -322,7 +331,7 @@ public static class DbInitializer
 
         // Approved leave requests of the demo child (the attendance above already shows those days excused).
         var parentUser = await context.Users.FirstAsync(u => u.Email == DemoSeedData.Parent1Email);
-        var reviewerId = teacherUserByClass[data.Student(data.Leave.Student).ClassName];
+        var reviewerId = teacherUserByClass[data.Student(data.Leave.Student).ClassName!];
         foreach (var d in data.Leave.DayIndices)
         {
             var request = new AdministrativeRequest

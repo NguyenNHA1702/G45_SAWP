@@ -57,8 +57,12 @@ public sealed class DemoSeedData
         public PickRule Address { get; set; } = new(); public List<int> RelationshipCycle { get; set; } = new();
         public string EmailFormat { get; set; } = ""; public int NoEmailEvery { get; set; }
     }
-    public sealed class Parent1Student { public int N { get; set; } public string GuardianName { get; set; } = ""; public int Relationship { get; set; } }
+    /// <summary>A child of a demo Parent account: student N's guardian record is the account's.</summary>
+    public sealed class ParentChild { public int N { get; set; } public string Account { get; set; } = ""; public int Relationship { get; set; } }
+    /// <summary>Student `Student` has the guardian of student `GuardianOf` as its one guardian.</summary>
     public sealed class SiblingLink { public int Student { get; set; } public int GuardianOf { get; set; } }
+    /// <summary>Active students without a class, numbered after the students of the classes.</summary>
+    public sealed class UnassignedSpec { public int Count { get; set; } public int Grade { get; set; } = 1; }
     public sealed class StudentRules
     {
         public string CodeFormat { get; set; } = "HS{0:000}";
@@ -66,8 +70,10 @@ public sealed class DemoSeedData
         public BirthRule Birth { get; set; } = new(); public NameRule Name { get; set; } = new();
         public bool GenderMaleIfOdd { get; set; } public PickRule Area { get; set; } = new();
         public int SpecialNeedsEvery { get; set; } public string SpecialNeedsNote { get; set; } = "";
-        public GuardianRules Guardian { get; set; } = new(); public Parent1Student Parent1Student { get; set; } = new();
+        public GuardianRules Guardian { get; set; } = new();
+        public List<ParentChild> ParentChildren { get; set; } = new();
         public List<SiblingLink> SiblingLinks { get; set; } = new();
+        public UnassignedSpec Unassigned { get; set; } = new();
     }
     public sealed class LunchRules
     {
@@ -86,10 +92,10 @@ public sealed class DemoSeedData
     public sealed class MenuTemplateSpec { public string Name { get; set; } = ""; public string Description { get; set; } = ""; public int Shift { get; set; } }
     public sealed class MenuWeeksSpec { public List<List<string>> StandardWeek { get; set; } = new(); }
 
-    /// <summary>A generated student with the guardian generated for it.</summary>
+    /// <summary>A generated student with its guardian. ClassName is null for a student without a class.</summary>
     public sealed record StudentRow(
         int N, string Code, string FullName, DateTime BirthDate, string Gender, string Area, bool SpecialNeeds, string? SpecialNeedsNote,
-        string ClassName, int Grade, string GuardianName, string GuardianPhone, string? GuardianEmail,
+        string? ClassName, int Grade, string GuardianName, string GuardianPhone, string? GuardianEmail,
         string GuardianOccupation, string GuardianAddress, int Relationship);
 
     public static DemoSeedData Load()
@@ -119,36 +125,87 @@ public sealed class DemoSeedData
         return "teacher" + number + "@sawp.edu.vn";
     }
 
-    public int StudentCount => Classes.Sum(c => c.Students);
+    /// <summary>The students placed in the demo classes.</summary>
+    public int AssignedStudentCount => Classes.Sum(c => c.Students);
+
+    /// <summary>All demo students: those of the classes, then the students without a class.</summary>
+    public int StudentCount => AssignedStudentCount + Students.Unassigned.Count;
 
     private static string Pick(List<string> pool, PickRule r, int n) => pool[(int)(((long)n * r.Mul + r.Add) % pool.Count)];
+
+    /// <summary>The class of student n, or null for a student without a class.</summary>
+    private ClassSpec? ClassOf(int n)
+    {
+        var upTo = 0;
+        foreach (var cls in Classes)
+        {
+            upTo += cls.Students;
+            if (n <= upTo)
+            {
+                return cls;
+            }
+        }
+        return null;
+    }
 
     public StudentRow Student(int n)
     {
         var rules = Students;
         var p = rules.Pools;
-        var cls = Classes.First(c => n <= Classes.TakeWhile(x => x != c).Sum(x => x.Students) + c.Students);
+        var cls = ClassOf(n);
+        var grade = cls?.Grade ?? rules.Unassigned.Grade;
         var name = $"{Pick(p["surnames"], rules.Name.Surname, n)} {Pick(p["middle"], rules.Name.Middle, n)} {Pick(p["given"], rules.Name.Given, n)}";
-        var birthYear = Date(SchoolYear.Start).Year - (cls.Grade + 5);
+        var birthYear = Date(SchoolYear.Start).Year - (grade + 5);
         var birth = new DateTime(birthYear, (n * rules.Birth.MonthMul) % 12 + 1, (n * rules.Birth.DayMul) % 28 + 1);
         var special = rules.SpecialNeedsEvery > 0 && n % rules.SpecialNeedsEvery == 0;
-        var g = rules.Guardian;
-        var gName = $"{Pick(p["guardian_prefix"], g.Name.Prefix, n)} {Pick(p["given"], g.Name.Given, n)}";
-        var gPhone = Pick(p["phones"], g.Phone, n);
-        string? gEmail = g.NoEmailEvery > 0 && n % g.NoEmailEvery == 0 ? null : string.Format(g.EmailFormat, n);
-        var gOccupation = Pick(p["occupations"], g.Occupation, n);
-        var gAddress = Pick(p["areas"], g.Address, n);
-        var relationship = g.RelationshipCycle[n % g.RelationshipCycle.Count];
-        if (n == rules.Parent1Student.N)
-        {
-            var parent = Accounts.First(a => a.Role == "Parent");
-            gName = rules.Parent1Student.GuardianName; gPhone = parent.Phone ?? gPhone; gEmail = parent.Email;
-            gOccupation = parent.Guardian?.Occupation ?? gOccupation;
-            gAddress = parent.Guardian?.Address ?? gAddress; relationship = rules.Parent1Student.Relationship;
-        }
+        var (gName, gPhone, gEmail, gOccupation, gAddress, relationship) = GuardianOf(n);
         return new StudentRow(n, string.Format(rules.CodeFormat, n), name, birth, rules.GenderMaleIfOdd && n % 2 == 1 ? "Nam" : "Nữ",
-            Pick(p["areas"], rules.Area, n), special, special ? rules.SpecialNeedsNote : null, cls.Name, cls.Grade,
+            Pick(p["areas"], rules.Area, n), special, special ? rules.SpecialNeedsNote : null, cls?.Name, grade,
             gName, gPhone, gEmail, gOccupation, gAddress, relationship);
+    }
+
+    /// <summary>
+    /// The one guardian of student n: a sibling's guardian, a demo Parent account, or a guardian generated from the rules.
+    /// </summary>
+    private (string Name, string Phone, string? Email, string Occupation, string Address, int Relationship) GuardianOf(int n)
+    {
+        foreach (var link in Students.SiblingLinks)
+        {
+            if (link.Student == n)
+            {
+                return GuardianOf(link.GuardianOf);
+            }
+        }
+
+        foreach (var child in Students.ParentChildren)
+        {
+            if (child.N == n)
+            {
+                var account = Accounts.First(a => a.Email == child.Account);
+                return (account.Name, account.Phone ?? "", account.Email, account.Guardian?.Occupation ?? "", account.Guardian?.Address ?? "",
+                    child.Relationship);
+            }
+        }
+
+        var p = Students.Pools;
+        var g = Students.Guardian;
+        var name = $"{Pick(p["guardian_prefix"], g.Name.Prefix, n)} {Pick(p["given"], g.Name.Given, n)}";
+        string? email = g.NoEmailEvery > 0 && n % g.NoEmailEvery == 0 ? null : string.Format(g.EmailFormat, n);
+        return (name, Pick(p["phones"], g.Phone, n), email, Pick(p["occupations"], g.Occupation, n), Pick(p["areas"], g.Address, n),
+            g.RelationshipCycle[n % g.RelationshipCycle.Count]);
+    }
+
+    /// <summary>The student whose guardian record student n uses (itself unless it is a sibling).</summary>
+    public int GuardianOwner(int n)
+    {
+        foreach (var link in Students.SiblingLinks)
+        {
+            if (link.Student == n)
+            {
+                return GuardianOwner(link.GuardianOf);
+            }
+        }
+        return n;
     }
 
     /// <summary>School days of the demo history: Monday to Friday except holidays, plus the makeup Saturdays.</summary>
@@ -164,7 +221,15 @@ public sealed class DemoSeedData
         return days;
     }
 
-    public bool LunchRegistered(int n) => Lunch.NotRegisteredEvery <= 0 || n % Lunch.NotRegisteredEvery != 0;
+    /// <summary>Whether student n eats at school: students without a class are not registered.</summary>
+    public bool LunchRegistered(int n)
+    {
+        if (n > AssignedStudentCount)
+        {
+            return false;
+        }
+        return Lunch.NotRegisteredEvery <= 0 || n % Lunch.NotRegisteredEvery != 0;
+    }
 
     /// <summary>"Present", "Late", "ExcusedAbsence" or "UnexcusedAbsence" for student n on school day d, session s (0 morning, 1 afternoon).</summary>
     public string AttendanceStatus(int n, int d, int s)

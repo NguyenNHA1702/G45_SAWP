@@ -242,20 +242,34 @@ API, which migrates the new database and seeds the demo data again. Any of:
 
 Never drop a database that holds real school data: use way 1 there.
 
-### Demo Seed Data (`DbInitializerDemo.cs`)
+### Demo data (`SeedData/demo-data.yaml`)
 
-In `Development` (or when `Seed:DemoData` is `true`), `DbInitializer.SeedFullDemoAsync` invokes `DbInitializerDemo.SeedExtendedDemoDataAsync` (`SAWP.Backend/Infrastructure/Data/DbInitializerDemo.cs`) to populate a deterministic (`new Random(45)`), relative-date **8-week operational dataset** anchored to `DateTime.Today`:
+All demo data is described in one file, `SAWP.Backend/Infrastructure/Data/SeedData/demo-data.yaml`, built from rules (no
+random numbers). Two seeders read it; use one or the other on an empty database, not both:
 
-- **Extra Accounts & Family Links:**
-  - `admin2` (`admin2@sawp.edu.vn`) as a second active Admin (`BR-65`).
-  - `teacher2` (`teacher2@sawp.edu.vn`, GVCN `1B`) and `teacher3` (`teacher3@sawp.edu.vn`, GVCN `1C`).
-  - Dual-role teacher + parent (`BR-68`): `parent_gv1b` (`parent.gv1b@gmail.com`) linked to `HS059`.
-  - Multi-child parent (`UC-49 A1`): `parent1` linked to both `HS001` (`1A`) and `HS031` (`1B`).
-  - Unprovisioned guardians (`UC-14`) linked to `HS081`–`HS086` for Account Request demos.
-  - All seeded demo accounts use `Password@123`.
-- **School Years, Calendars & Schedules:** `Archived` (`2025-2026`), `Active` (`2026-2027` with 60-day past + 14-day ahead `SchoolCalendarDay` entries including 1 holiday and 1 Saturday makeup day), `Draft` (`2027-2028` with 2 reviewed + 1 unreviewed classes), and `ClassSchedule` entries for `1A`, `1B`, `1C`.
-- **8-Week Attendance, Leave & Lunch Sync:** Past ~40 school days (up to yesterday; `Today` in `1A` is left editable) with Morning/Afternoon `AttendanceRecord`s, `Approved` `LeaveRequest`s (`DON-DEMO-*`, including morning keep-lunch), `StudentMealProfile`s, `LunchServiceDay`s (past `Locked`, `Today` `Unlocked`), synced `LunchRegistration`s, `AbsenceContactNote`s (with 2 `Superseded` notes and 3 open unexcused absences), 3 Office Staff attendance corrections, and `AttendanceReattendanceRequest`s.
-- **Admin Requests, E-Contact Book & Governance:** Executed class transfer (`REQ-CT-SAMPLE-005`), Weeks 1–8 `StudentEvaluation`s, `ClassPost`s (pinned & comment-locked) with `PostComment` and `PostReaction`, `Notification`s, `AccountRequest` batches (`Submitted` and `Rejected`), and `AuditLog` entries (guarded by `DEMO_SEED_MARKER` so re-runs are idempotent).
+- **API script, for the demo** (`docs/demo/start-fresh.sh`, which runs `docs/demo/seed_demo_via_api.py`; needs
+  `"Seed": { "DemoData": false }` in `appsettings.Local.json`). It goes through the real API day by day on the dev clock
+  (`/api/dev/clock`), so the app also has the notifications, audit log entries and request histories. It fills:
+  - **People:** the demo accounts of every role (password `Password@123`), 13 Teachers (7 of them homeroom teachers), 165 students in 7
+    classes (1A, 1B, 1C, 2A, 3A, 4A, 5A) plus 6 active students without a class, one guardian each. Four Parent
+    accounts: `parent1@gmail.com` (HS001 in 1A, HS031 in 1B, HS077 in 2A), `parent2@gmail.com` (HS002),
+    `parent3@gmail.com` (HS003), `parent4@gmail.com` (HS028). Other guardians have an email but no account, for UC-14.
+  - **History, 05/10 to 30/11/2026:** attendance of every class and session, contact notes on most unexcused absences,
+    lunch service days with the dish catalog and two weekly menus (menu A on every service day), registrations,
+    locked meal lists, weekly evaluations and class posts, approved leave requests
+    of HS001, announcements (to everyone, to the Teachers, to class 1A) and an issued document.
+  - **Demo day, 01/12/2026 at 07:30** (`demo_day` in the YAML): empty attendance sheets for today; lunch service days
+    for the next two weeks; Parent lunch cancellations; leave requests waiting for the Teacher, waiting for the School
+    Board, waiting for more information and rejected; class transfers waiting for Office Staff, for the School Board
+    and to be applied; document requests waiting for Office Staff, for the School Board and for the Parent's amendment;
+    another request; a re-attendance request; a superseded contact note; a Parent comment, reaction and acknowledged
+    evaluations.
+- **C# seed, for development** (`Seed:DemoData` `true`, on in `appsettings.Development.json`; `DbInitializer.SeedFullDemoAsync`):
+  the same people, attendance, lunch and approved leave requests written straight to the database, and the dish
+  catalog and weekly menu templates. It does not create the `activity` and `demo_day` items.
+
+`DemoSeedDataTests.Dump_matches_the_python_script` checks that both seeders generate the same students and attendance:
+run it with `SAWP_SEED_DUMP=<file>` and compare the file with `python3 docs/demo/seed_demo_via_api.py --dump-rules`.
 
 ### Frontend Setup
 ```bash
