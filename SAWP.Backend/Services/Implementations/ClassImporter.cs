@@ -17,14 +17,16 @@ namespace Services.Implementations;
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
 /// <summary>
 /// UC-21 Import Class Assignments: creates the classes of a Draft school year, their homeroom teachers and the
-/// students' class assignments from a school-provided Excel file (sheets "Classes" and "Students"), with a preview
-/// and the Replace / Merge re-import of A2. Placement itself is decided by the school (BR-70).
+/// students' class assignments from a school-provided Excel file (sheets "Lop" and "HocSinh"), with a preview.
+/// The file replaces the Draft's classes and class assignments (A2, OVR-56). Values are checked as typed and the
+/// file is imported whole or not at all (BR-77). Placement itself is decided by the school (BR-70).
 /// </summary>
 public class ClassImporter : IClassImporter
 {
-    public const string ClassesSheet = "Classes";
-    public const string StudentsSheet = "Students";
-    public const string InstructionsSheet = "Instructions";
+    // Sheet names of the template: Vietnamese words in ASCII letters, like the other import templates (OVR-73)
+    public const string ClassesSheet = "Lop";
+    public const string StudentsSheet = "HocSinh";
+    public const string InstructionsSheet = "HuongDan";
 
     public const string ClassNameHeader = "Class name";
     public const string GradeHeader = "Grade";
@@ -180,6 +182,14 @@ public class ClassImporter : IClassImporter
         }
 
         var p = plan!;
+
+        // UC-21 step 4 (OVR-53): a class larger than its capacity or without students is a warning that Office Staff
+        // acknowledge before confirming, like the age warnings
+        if (p.ClassWarningCount > 0 && !p.Rows.WarningsAcknowledged)
+        {
+            return ApiResponse<ClassImportResultDto>.Fail(SystemMessages.MSG01, new List<string> { WarningsNotAcknowledgedText });
+        }
+
         var refusedCount = p.Rows.Classes.Count(r => !r.IsValid) + p.Rows.Students.Count(r => !r.IsValid);
         if (refusedCount > 0 || (p.ValidClassRows.Count == 0 && p.ValidStudentRows.Count == 0))
         {
@@ -294,7 +304,7 @@ public class ClassImporter : IClassImporter
             result.StudentsMoved = p.Diff.StudentsMoved.Count;
             result.StudentsRemoved = p.Diff.StudentsRemoved.Count;
 
-            // Replace: classes not in the file are removed with what belongs to them
+            // A2: classes not in the file are removed with what belongs to them
             foreach (var removed in p.ClassesToRemove)
             {
                 var leftovers = (await assignmentRepo.FindAsync(ca => ca.ClassId == removed.Id, cancellationToken))
@@ -321,7 +331,6 @@ public class ClassImporter : IClassImporter
                 new
                 {
                     year.YearName,
-                    p.Mode,
                     result.ClassesCreated,
                     result.ClassesRemoved,
                     result.StudentsAdded,
@@ -351,7 +360,7 @@ public class ClassImporter : IClassImporter
     #region Template
 
     /// <summary>
-    /// A result file in the layout of the template (sheets "Classes" and "Students", same headers) with a "Kết quả" column:
+    /// A result file in the layout of the template (sheets "Lop" and "HocSinh", same headers) with a "Kết quả" column:
     /// the check result before confirming, the refused rows, or the import result. The importer ignores "Kết quả", so
     /// the file can be fixed and imported again.
     /// </summary>
@@ -390,16 +399,18 @@ public class ClassImporter : IClassImporter
         var lines = new[]
         {
             "HƯỚNG DẪN NHẬP DỮ LIỆU XẾP LỚP",
-            "Tệp gồm 2 trang tính: Classes (danh sách lớp và giáo viên chủ nhiệm) và Students (học sinh và lớp được xếp).",
+            $"Tệp gồm 2 trang tính: {ClassesSheet} (danh sách lớp và giáo viên chủ nhiệm) và {StudentsSheet} (học sinh và lớp được xếp). Giữ nguyên tên trang tính.",
             "Dòng 1 của mỗi trang là tên cột, giữ nguyên tên cột tiếng Anh; thứ tự cột không bắt buộc.",
-            "Trang Classes – Class name (bắt buộc): tên lớp gồm số khối và một chữ cái, ví dụ 1A, 2B; mỗi lớp một dòng.",
-            "Trang Classes – Grade (bắt buộc): khối lớp, số nguyên từ 1 đến 5, khớp với tên lớp.",
-            "Trang Classes – Homeroom teacher code (không bắt buộc): mã nhân viên của giáo viên chủ nhiệm, ví dụ GV001. Mỗi giáo viên chủ nhiệm một lớp.",
-            "Trang Students – Student code (bắt buộc): mã học sinh đã có trong SAWP và đang học; mỗi học sinh chỉ một dòng.",
-            "Trang Students – Full name (không bắt buộc): họ và tên để đối chiếu, phải khớp với hồ sơ; không cập nhật hồ sơ học sinh.",
-            "Trang Students – Class name (bắt buộc): lớp có ở trang Classes (hoặc đã có trong năm học khi nhập bổ sung).",
-            $"Lớp mới được tạo với sĩ số tối đa {DefaultCapacity}; có thể chỉnh khi rà soát lớp. Lớp vượt sĩ số chỉ được cảnh báo.",
-            "Dòng có lỗi được bỏ qua; các dòng hợp lệ được nhập vào năm học ở trạng thái Bản nháp."
+            "Giá trị được kiểm tra đúng như đã nhập (chỉ bỏ khoảng trắng ở đầu và cuối ô); SAWP không tự sửa chữ hoa, chữ thường.",
+            $"Trang {ClassesSheet} – Class name (bắt buộc): tên lớp gồm số khối và một chữ cái in hoa, ví dụ 1A, 2B; mỗi lớp một dòng.",
+            $"Trang {ClassesSheet} – Grade (bắt buộc): khối lớp, một chữ số từ 1 đến 5, khớp với tên lớp.",
+            $"Trang {ClassesSheet} – Homeroom teacher code (không bắt buộc): mã nhân viên của giáo viên chủ nhiệm, đúng như trong hồ sơ, ví dụ GV001. Mỗi giáo viên chủ nhiệm một lớp.",
+            $"Trang {StudentsSheet} – Student code (bắt buộc): mã học sinh đúng như trong SAWP, học sinh đang học; mỗi học sinh chỉ một dòng.",
+            $"Trang {StudentsSheet} – Full name (không bắt buộc): họ và tên để đối chiếu, phải khớp với hồ sơ; không cập nhật hồ sơ học sinh.",
+            $"Trang {StudentsSheet} – Class name (bắt buộc): lớp có ở trang {ClassesSheet}.",
+            $"Tệp thay thế toàn bộ lớp và xếp lớp của năm học Bản nháp: lớp không có ở trang {ClassesSheet} bị xóa, học sinh không có ở trang {StudentsSheet} không còn được xếp lớp trong năm học này.",
+            $"Lớp mới được tạo với sĩ số tối đa {DefaultCapacity}; có thể chỉnh khi rà soát lớp. Lớp vượt sĩ số, lớp chưa có học sinh và độ tuổi khác chuẩn là cảnh báo, cần đánh dấu đã kiểm tra trước khi nhập.",
+            "Nếu có dòng lỗi, không dòng nào được nhập: sửa các dòng lỗi rồi nhập lại toàn bộ tệp."
         };
         for (var i = 0; i < lines.Length; i++)
         {
@@ -454,7 +465,6 @@ public class ClassImporter : IClassImporter
     private sealed class Plan
     {
         public SchoolYear Year { get; init; } = null!;
-        public string Mode { get; init; } = ClassImportModes.Merge;
         public ClassImportRowsDto Rows { get; init; } = new();
         public bool IsReimport { get; init; }
         public Dictionary<string, Class> ExistingClasses { get; init; } = new(StringComparer.OrdinalIgnoreCase);
@@ -470,7 +480,13 @@ public class ClassImporter : IClassImporter
 
         /// <summary>The age warnings of the file (OVR-23, BR-79); the audit entry records the acknowledged ones.</summary>
         public List<StudentAgeWarning> AgeWarnings { get; } = new();
+
+        /// <summary>How many of the warnings are about classes: larger than their capacity, or without students (OVR-53).</summary>
+        public int ClassWarningCount { get; set; }
     }
+
+    /// <summary>The answer to a confirm whose class warnings were not acknowledged (the screen does not allow it).</summary>
+    private const string WarningsNotAcknowledgedText = "Vui lòng đánh dấu đã kiểm tra các cảnh báo trước khi nhập.";
 
     private async Task<(Plan? Plan, (SystemMessage Message, List<string> Errors)? Failure)> BuildPlanAsync(
         int schoolYearId, ClassImportRowsDto rows, bool isPreview, CancellationToken ct)
@@ -487,24 +503,24 @@ public class ClassImporter : IClassImporter
             return (null, (SystemMessages.MSG62, new List<string>()));
         }
 
-        var mode = string.Equals(rows.Mode, ClassImportModes.Replace, StringComparison.OrdinalIgnoreCase)
-            ? ClassImportModes.Replace
-            : ClassImportModes.Merge;
-
+        // BR-77 (OVR-53): every value is checked as typed. Only the spaces at the start and the end of a cell are
+        // removed; the letter case is never changed to pass a check.
         foreach (var row in rows.Classes)
         {
-            row.ClassName = (row.ClassName ?? string.Empty).Trim().ToUpperInvariant();
+            row.ClassName = (row.ClassName ?? string.Empty).Trim();
             row.Grade = (row.Grade ?? string.Empty).Trim();
-            row.HomeroomTeacherCode = NullIfEmpty(row.HomeroomTeacherCode?.Trim().ToUpperInvariant());
+            row.HomeroomTeacherCode = NullIfEmpty(row.HomeroomTeacherCode?.Trim());
             row.Errors = new List<string>();
+            row.Messages = new List<ImportMessageDto>();
         }
 
         foreach (var row in rows.Students)
         {
-            row.StudentCode = (row.StudentCode ?? string.Empty).Trim().ToUpperInvariant();
+            row.StudentCode = (row.StudentCode ?? string.Empty).Trim();
             row.FullName = NullIfEmpty(row.FullName?.Trim());
-            row.ClassName = (row.ClassName ?? string.Empty).Trim().ToUpperInvariant();
+            row.ClassName = (row.ClassName ?? string.Empty).Trim();
             row.Errors = new List<string>();
+            row.Messages = new List<ImportMessageDto>();
         }
 
         // Current Draft: classes of the year and their Draft assignments
@@ -522,7 +538,6 @@ public class ClassImporter : IClassImporter
         var plan = new Plan
         {
             Year = year,
-            Mode = mode,
             Rows = rows,
             IsReimport = existingClasses.Count > 0,
             ExistingClasses = existingClasses
@@ -530,17 +545,19 @@ public class ClassImporter : IClassImporter
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase)
         };
 
-        // Students and teachers named in the file
-        var studentCodes = rows.Students.Select(r => r.StudentCode).Where(c => c.Length > 0).Distinct().ToList();
+        // Students and teachers named in the file. They are looked up whatever the letter case (UPPER in SQL), so that a
+        // code typed in another case than the record gets its own message instead of "not found" (BR-77: the code is
+        // still refused, see ValidateStudentRows and ValidateClassRows).
+        var studentCodes = rows.Students.Select(r => r.StudentCode.ToUpperInvariant()).Where(c => c.Length > 0).Distinct().ToList();
         var students = (await _unitOfWork.Repository<Student>().Query()
-                .Where(s => studentCodes.Contains(s.StudentCode))
+                .Where(s => studentCodes.Contains(s.StudentCode.ToUpper()))
                 .ToListAsync(ct))
             .GroupBy(s => s.StudentCode, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-        var teacherCodes = rows.Classes.Select(r => r.HomeroomTeacherCode).OfType<string>().Distinct().ToList();
+        var teacherCodes = rows.Classes.Select(r => r.HomeroomTeacherCode).OfType<string>().Select(c => c.ToUpperInvariant()).Distinct().ToList();
         var staff = (await _unitOfWork.Repository<StaffProfile>().Query()
                 .Include(sp => sp.User).ThenInclude(u => u.UserRoles).ThenInclude(ur => ur.Role)
-                .Where(sp => sp.StaffCode != null && teacherCodes.Contains(sp.StaffCode))
+                .Where(sp => sp.StaffCode != null && teacherCodes.Contains(sp.StaffCode.ToUpper()))
                 .ToListAsync(ct))
             .GroupBy(sp => sp.StaffCode!, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
@@ -564,63 +581,125 @@ public class ClassImporter : IClassImporter
         var rowsByTeacher = RowsByKey(plan.Rows.Classes, r => r.HomeroomTeacherCode, r => r.RowNumber);
         foreach (var row in plan.Rows.Classes)
         {
-            var gradeOk = int.TryParse(row.Grade, NumberStyles.Integer, CultureInfo.InvariantCulture, out var grade) && grade >= 1 && grade <= 5;
+            var gradeOk = IsGradeAsTyped(row.Grade);
             if (string.IsNullOrEmpty(row.ClassName))
             {
-                row.Errors.Add("Thiếu tên lớp (Class name).");
+                AddError(row, ClassNameHeader, row.ClassName, "Thiếu tên lớp (Class name).");
             }
             else if (rowsByName[row.ClassName].Count > 1)
             {
-                row.Errors.Add($"Lớp {row.ClassName} xuất hiện nhiều lần ở trang {ClassesSheet} (dòng {string.Join(", ", rowsByName[row.ClassName])}).");
+                AddError(row, ClassNameHeader, row.ClassName,
+                    $"Lớp {row.ClassName} xuất hiện nhiều lần ở trang {ClassesSheet} (dòng {string.Join(", ", rowsByName[row.ClassName])}).");
             }
 
             if (row.HomeroomTeacherCode != null && rowsByTeacher[row.HomeroomTeacherCode].Count > 1)
             {
                 // BR-16: one class per homeroom teacher
-                row.Errors.Add($"Mã giáo viên {row.HomeroomTeacherCode} xuất hiện nhiều lần ở trang {ClassesSheet} (dòng {string.Join(", ", rowsByTeacher[row.HomeroomTeacherCode])}).");
+                AddError(row, TeacherCodeHeader, row.HomeroomTeacherCode,
+                    $"Mã giáo viên {row.HomeroomTeacherCode} xuất hiện nhiều lần ở trang {ClassesSheet} (dòng {string.Join(", ", rowsByTeacher[row.HomeroomTeacherCode])}).");
             }
 
             if (string.IsNullOrEmpty(row.Grade))
             {
-                row.Errors.Add("Thiếu khối lớp (Grade).");
+                AddError(row, GradeHeader, row.Grade, "Thiếu khối lớp (Grade).");
             }
             else if (!gradeOk)
             {
-                row.Errors.Add($"Khối lớp '{row.Grade}' không hợp lệ: phải là số nguyên từ 1 đến 5.");
+                AddError(row, GradeHeader, row.Grade, $"Khối lớp '{row.Grade}' không hợp lệ: phải là một chữ số từ 1 đến 5.");
             }
 
             if (gradeOk && !string.IsNullOrEmpty(row.ClassName))
             {
+                var grade = int.Parse(row.Grade, CultureInfo.InvariantCulture);
                 // BR-15: one class name carries one grade (the app's naming rule: grade digit + one letter)
                 var nameError = StudentValidationHelper.ValidateClassNameForGrade(row.ClassName, grade);
+                var caseError = ClassNameCaseError(row.ClassName);
                 if (nameError != null)
                 {
-                    row.Errors.Add(nameError);
+                    AddError(row, ClassNameHeader, row.ClassName, nameError);
+                }
+                else if (caseError != null)
+                {
+                    AddError(row, ClassNameHeader, row.ClassName, caseError);
                 }
                 else if (plan.ExistingClasses.TryGetValue(row.ClassName, out var existing) && existing.Grade != grade)
                 {
-                    row.Errors.Add($"Lớp {row.ClassName} đã có trong năm học với Khối {existing.Grade}.");
+                    AddError(row, GradeHeader, row.Grade, $"Lớp {row.ClassName} đã có trong năm học với Khối {existing.Grade}.");
                 }
             }
 
             if (row.HomeroomTeacherCode != null && rowsByTeacher[row.HomeroomTeacherCode].Count == 1)
             {
-                if (!staff.TryGetValue(row.HomeroomTeacherCode, out var teacher))
+                var code = row.HomeroomTeacherCode;
+                if (!staff.TryGetValue(code, out var teacher))
                 {
-                    row.Errors.Add($"Không tìm thấy giáo viên có mã nhân viên {row.HomeroomTeacherCode}.");
+                    AddError(row, TeacherCodeHeader, code, $"Không tìm thấy giáo viên có mã nhân viên {code}.");
+                }
+                else if (!string.Equals(teacher.StaffCode, code, StringComparison.Ordinal))
+                {
+                    // BR-77: the code is checked as typed; a code that differs only in letter case is not the same code
+                    AddError(row, TeacherCodeHeader, code,
+                        $"Mã nhân viên '{code}' khác chữ hoa, chữ thường với mã trong hồ sơ: {teacher.StaffCode}.");
                 }
                 else if (!IsTeacher(teacher))
                 {
-                    row.Errors.Add($"Mã nhân viên {row.HomeroomTeacherCode} không phải tài khoản Giáo viên.");
+                    AddError(row, TeacherCodeHeader, code, $"Mã nhân viên {code} không phải tài khoản Giáo viên.");
                 }
                 else if (teacher.User?.Status != AccountStatus.Active)
                 {
-                    row.Errors.Add($"Tài khoản của giáo viên {row.HomeroomTeacherCode} chưa được kích hoạt hoặc đã bị khóa.");
+                    AddError(row, TeacherCodeHeader, code, $"Tài khoản của giáo viên {code} chưa được kích hoạt hoặc đã bị khóa.");
                 }
             }
 
             row.IsValid = row.Errors.Count == 0;
         }
+    }
+
+    /// <summary>
+    /// The grade as typed: exactly one digit from 1 to 5. "3" passes; " 3" is trimmed before; "03", "+3", "3.0" and "ba"
+    /// do not.
+    /// </summary>
+    private static bool IsGradeAsTyped(string grade)
+    {
+        if (grade.Length != 1)
+        {
+            return false;
+        }
+
+        var digit = grade[0];
+        return digit >= '1' && digit <= '5';
+    }
+
+    /// <summary>
+    /// OVR-53: a class name whose section letter is lower case ("3a") is refused with the expected form ("3A"); it is
+    /// not corrected silently. Null when the letter is upper case. Called only for a name that already has the form
+    /// grade digit + one letter.
+    /// </summary>
+    private static string? ClassNameCaseError(string className)
+    {
+        var sectionLetter = className[className.Length - 1];
+        var isLowerCaseLetter = sectionLetter >= 'a' && sectionLetter <= 'z';
+        if (!isLowerCaseLetter)
+        {
+            return null;
+        }
+
+        var expected = className.Substring(0, className.Length - 1) + char.ToUpperInvariant(sectionLetter);
+        return $"Tên lớp '{className}' phải viết hoa chữ cái phân lớp: {expected}.";
+    }
+
+    /// <summary>Records an error of a row of sheet "Lop" with the column and value it is about (OVR-53).</summary>
+    private static void AddError(ClassImportClassRowDto row, string column, string? value, string text)
+    {
+        row.Errors.Add(text);
+        row.Messages.Add(ImportMessageDto.Error(column, value, text));
+    }
+
+    /// <summary>Records an error of a row of sheet "HocSinh" with the column and value it is about (OVR-53).</summary>
+    private static void AddError(ClassImportStudentRowDto row, string column, string? value, string text)
+    {
+        row.Errors.Add(text);
+        row.Messages.Add(ImportMessageDto.Error(column, value, text));
     }
 
     /// <summary>BR-16: a teacher is homeroom teacher of one class of the year, in the state after the import.</summary>
@@ -630,15 +709,12 @@ public class ClassImporter : IClassImporter
         var namedNames = plan.Rows.Classes.Select(r => r.ClassName).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var claims = new Dictionary<int, string>();
 
-        // Classes the import leaves alone keep their teacher: in Merge every class without a valid row, and valid rows
-        // without a teacher code; in Replace the classes named only on rejected rows
+        // The classes the import leaves alone keep their teacher: those named only on refused rows (a refused row
+        // changes nothing; with any refused row nothing is imported anyway, BR-77)
         foreach (var cls in plan.ExistingClasses.Values.Where(c => c.HomeroomTeacherId.HasValue))
         {
-            var row = plan.Rows.Classes.FirstOrDefault(r => r.IsValid && r.ClassName.Equals(cls.ClassName, StringComparison.OrdinalIgnoreCase));
-            var keeps = plan.Mode == ClassImportModes.Merge
-                ? !validNames.Contains(cls.ClassName) || row?.HomeroomTeacherCode == null
-                : !validNames.Contains(cls.ClassName) && namedNames.Contains(cls.ClassName);
-            if (keeps)
+            var namedOnlyOnRefusedRows = !validNames.Contains(cls.ClassName) && namedNames.Contains(cls.ClassName);
+            if (namedOnlyOnRefusedRows)
             {
                 claims.TryAdd(cls.HomeroomTeacherId!.Value, cls.ClassName);
             }
@@ -649,7 +725,8 @@ public class ClassImporter : IClassImporter
             var teacher = staff[row.HomeroomTeacherCode!];
             if (claims.TryGetValue(teacher.Id, out var other) && !other.Equals(row.ClassName, StringComparison.OrdinalIgnoreCase))
             {
-                row.Errors.Add($"Giáo viên {row.HomeroomTeacherCode} đã là giáo viên chủ nhiệm lớp {other} trong năm học này.");
+                AddError(row, TeacherCodeHeader, row.HomeroomTeacherCode,
+                    $"Giáo viên {row.HomeroomTeacherCode} đã là giáo viên chủ nhiệm lớp {other} trong năm học này.");
                 row.IsValid = false;
                 continue;
             }
@@ -673,6 +750,8 @@ public class ClassImporter : IClassImporter
             .Where(r => r.ClassName.Length > 0)
             .GroupBy(r => r.ClassName, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Any(r => r.IsValid), StringComparer.OrdinalIgnoreCase);
+        // The class names of sheet "Lop" exactly as typed
+        var classRowWithSameCase = plan.Rows.Classes.Select(r => r.ClassName).ToHashSet(StringComparer.Ordinal);
 
         var classGrades = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var c in plan.ExistingClasses.Values)
@@ -693,25 +772,33 @@ public class ClassImporter : IClassImporter
             Student? matchedStudent = null;
             if (row.StudentCode.Length == 0)
             {
-                row.Errors.Add("Thiếu mã học sinh (Student code).");
+                AddError(row, StudentCodeHeader, row.StudentCode, "Thiếu mã học sinh (Student code).");
             }
             else if (rowsByCode[row.StudentCode].Count > 1)
             {
-                // BR-17: a student appears once in the file; every repeated row is skipped
-                row.Errors.Add($"Mã học sinh {row.StudentCode} xuất hiện nhiều lần ở trang {StudentsSheet} (dòng {string.Join(", ", rowsByCode[row.StudentCode])}).");
+                // BR-17: a student appears once in the file; every repeated row is refused
+                AddError(row, StudentCodeHeader, row.StudentCode,
+                    $"Mã học sinh {row.StudentCode} xuất hiện nhiều lần ở trang {StudentsSheet} (dòng {string.Join(", ", rowsByCode[row.StudentCode])}).");
             }
             else if (!students.TryGetValue(row.StudentCode, out var student))
             {
                 // BR-10: students must already exist in SAWP (UC-08, UC-10)
-                row.Errors.Add($"Không tìm thấy học sinh có mã {row.StudentCode}.");
+                AddError(row, StudentCodeHeader, row.StudentCode, $"Không tìm thấy học sinh có mã {row.StudentCode}.");
+            }
+            else if (!string.Equals(student.StudentCode, row.StudentCode, StringComparison.Ordinal))
+            {
+                // BR-77: the code is checked as typed; a code that differs only in letter case is not the same code
+                AddError(row, StudentCodeHeader, row.StudentCode,
+                    $"Mã học sinh '{row.StudentCode}' khác chữ hoa, chữ thường với mã trong hồ sơ: {student.StudentCode}.");
             }
             else if (!string.Equals(student.Status, "Active", StringComparison.OrdinalIgnoreCase))
             {
-                row.Errors.Add($"Học sinh {row.StudentCode} không ở trạng thái đang học.");
+                AddError(row, StudentCodeHeader, row.StudentCode, $"Học sinh {row.StudentCode} không ở trạng thái đang học.");
             }
             else if (row.FullName != null && NormalizeName(row.FullName) != NormalizeName(student.FullName))
             {
-                row.Errors.Add($"Họ và tên '{row.FullName}' không khớp với hồ sơ học sinh {row.StudentCode} ({student.FullName}).");
+                AddError(row, FullNameHeader, row.FullName,
+                    $"Họ và tên '{row.FullName}' không khớp với hồ sơ học sinh {row.StudentCode} ({student.FullName}).");
             }
             else
             {
@@ -720,22 +807,21 @@ public class ClassImporter : IClassImporter
 
             if (row.ClassName.Length == 0)
             {
-                row.Errors.Add("Thiếu tên lớp (Class name).");
+                AddError(row, ClassNameHeader, row.ClassName, "Thiếu tên lớp (Class name).");
             }
-            else if (classRows.TryGetValue(row.ClassName, out var classRowValid))
+            else if (!classRows.TryGetValue(row.ClassName, out var classRowValid))
             {
-                if (!classRowValid)
-                {
-                    row.Errors.Add($"Lớp {row.ClassName} không hợp lệ ở trang {ClassesSheet}.");
-                }
+                // A2 (OVR-56): the file replaces the Draft, so a student's class must be on sheet "Lop"
+                AddError(row, ClassNameHeader, row.ClassName, $"Lớp {row.ClassName} không có ở trang {ClassesSheet}.");
             }
-            else if (!plan.ExistingClasses.ContainsKey(row.ClassName))
+            else if (!classRowValid)
             {
-                row.Errors.Add($"Lớp {row.ClassName} không có ở trang {ClassesSheet} và chưa có trong năm học.");
+                AddError(row, ClassNameHeader, row.ClassName, $"Lớp {row.ClassName} không hợp lệ ở trang {ClassesSheet}.");
             }
-            else if (plan.Mode == ClassImportModes.Replace)
+            else if (!classRowWithSameCase.Contains(row.ClassName))
             {
-                row.Errors.Add($"Lớp {row.ClassName} không có ở trang {ClassesSheet}; khi Thay thế, lớp không có trong tệp sẽ bị xóa.");
+                // BR-77: the class name is checked as typed, so "3a" on sheet "HocSinh" does not name class 3A
+                AddError(row, ClassNameHeader, row.ClassName, $"Tên lớp '{row.ClassName}' phải viết đúng như ở trang {ClassesSheet}.");
             }
 
             // OVR-23 (BR-79): an age that differs from the standard age of the class's grade is a warning (MSG99
@@ -752,10 +838,10 @@ public class ClassImporter : IClassImporter
                     ageWarning.StudentCode = matchedStudent.StudentCode;
                     row.HasAgeWarning = true;
                     var warningText = $"Học sinh {matchedStudent.StudentCode} ({matchedStudent.FullName}), lớp {row.ClassName}: {ageWarning.Text}";
-                    var refusedForMissingAcknowledgement = !isPreview && !plan.Rows.AgeWarningsAcknowledged;
+                    var refusedForMissingAcknowledgement = !isPreview && !plan.Rows.WarningsAcknowledged;
                     if (refusedForMissingAcknowledgement)
                     {
-                        row.Errors.Add(warningText);
+                        AddError(row, StudentCodeHeader, row.StudentCode, warningText);
                     }
                     else
                     {
@@ -771,7 +857,6 @@ public class ClassImporter : IClassImporter
 
     private static void BuildFinalState(Plan plan, Dictionary<string, Student> students, List<ClassAssignment> currentAssignments, Dictionary<int, Class> existingById)
     {
-        var replace = plan.Mode == ClassImportModes.Replace;
         // Classes after the import
         foreach (var row in plan.ValidClassRows)
         {
@@ -786,12 +871,13 @@ public class ClassImporter : IClassImporter
             };
         }
 
-        // Replace: a class named only on rejected rows is kept as it is (a rejected row changes nothing)
+        // A2: a class the file does not name is removed; a class named only on refused rows is kept as it is (a refused
+        // row changes nothing)
         var namedClasses = plan.Rows.Classes.Select(r => r.ClassName).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var existing in plan.ExistingClasses.Values)
         {
             if (plan.FinalClasses.ContainsKey(existing.ClassName)) continue;
-            if (replace && !namedClasses.Contains(existing.ClassName))
+            if (!namedClasses.Contains(existing.ClassName))
             {
                 plan.ClassesToRemove.Add(existing);
                 plan.Diff.ClassesRemoved.Add(existing.ClassName);
@@ -815,8 +901,8 @@ public class ClassImporter : IClassImporter
             }
             else
             {
-                // A file row without a teacher code: Replace clears the teacher, Merge keeps it
-                wanted = target.FromFile && replace ? null : current;
+                // A2: a file row without a teacher code leaves the class without one; a class not from the file keeps its own
+                wanted = target.FromFile ? null : current;
             }
 
             target.Teacher = wanted;
@@ -877,10 +963,10 @@ public class ClassImporter : IClassImporter
         {
             var className = existingById.TryGetValue(current.ClassId, out var cls) ? cls.ClassName : null;
             var classStays = className != null && plan.FinalClasses.TryGetValue(className, out var stays) ? stays : null;
-            // Merge: students not in the file stay where they are. Replace: a student named only on rejected rows, or in a
-            // class kept as it is, stays too
+            // A2: a student the file does not name loses their class in this school year. A student named only on refused
+            // rows, or in a class kept as it is, stays.
             var keep = classStays != null
-                       && (!replace || namedStudents.Contains(current.Student?.StudentCode ?? string.Empty) || !classStays.FromFile);
+                       && (namedStudents.Contains(current.Student?.StudentCode ?? string.Empty) || !classStays.FromFile);
             if (keep && classStays != null)
             {
                 classStays.StudentCodes.Add(current.Student?.StudentCode ?? string.Empty);
@@ -907,11 +993,13 @@ public class ClassImporter : IClassImporter
             if (target.StudentCodes.Count > capacity)
             {
                 plan.Warnings.Add($"Lớp {target.Name} có {target.StudentCodes.Count} học sinh, vượt sĩ số tối đa {capacity}.");
+                plan.ClassWarningCount++;
             }
 
             if (target.FromFile && target.StudentCodes.Count == 0)
             {
                 plan.Warnings.Add($"Lớp {target.Name} chưa có học sinh nào.");
+                plan.ClassWarningCount++;
             }
         }
     }
@@ -924,7 +1012,6 @@ public class ClassImporter : IClassImporter
     {
         SchoolYearId = p.Year.Id,
         SchoolYearName = p.Year.YearName,
-        Mode = p.Mode,
         IsReimport = p.IsReimport,
         Classes = p.Rows.Classes,
         Students = p.Rows.Students,

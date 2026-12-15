@@ -7,7 +7,6 @@ import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
 import { stripSpecCodes } from '../../utils/apiError';
 import type { SchoolYearDto } from '../../types/class.types';
 import type {
-  ClassImportMode,
   ClassImportPreviewDto,
   ClassImportResultDto,
   ClassImportClassRowDto,
@@ -18,7 +17,6 @@ import type {
 import type { ImportMessageDto } from '../../types/import.types';
 import { ImportDownloads } from '../import/ImportResultParts';
 import { plannedNote, saveBlob } from '../../utils/importResult';
-import { ageWarningAcknowledgementMany } from '../../utils/ageWarnings';
 
 interface ImportClassAssignmentsModalProps {
   open: boolean;
@@ -36,12 +34,16 @@ const errorOf = (err: any, fallback: string): string => {
   return [srs, ...(data?.errors ?? [])].join(' ');
 };
 
+// The template's sheet names: Vietnamese words in ASCII letters, as the API reads them (OVR-73)
+const CLASSES_SHEET = 'Lop';
+const STUDENTS_SHEET = 'HocSinh';
+
 const cellStyle: React.CSSProperties = { padding: '6px 10px', borderBottom: '1px solid #E2E8F0', textAlign: 'left', verticalAlign: 'top' };
 const headStyle: React.CSSProperties = { ...cellStyle, fontWeight: 800, background: '#F8FAFC', fontSize: 'var(--type-helper)', textTransform: 'uppercase' };
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
-/** UC-21 Import Class Assignments: select the file, preview (A2 Replace / Merge), confirm, totals. */
+/** UC-21 Import Class Assignments: select the file, preview (the file replaces the Draft, A2), confirm, totals. */
 export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalProps> = ({
   open,
   onClose,
@@ -50,9 +52,9 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
 }) => {
   const [step, setStep] = useState<Step>('select');
   const [file, setFile] = useState<File | null>(null);
-  const [mode, setMode] = useState<ClassImportMode>('Merge');
-  // OVR-23 (BR-79): Office Staff ticked that they checked every age warning of the file against the school's records
-  const [ageWarningsAcknowledged, setAgeWarningsAcknowledged] = useState(false);
+  // UC-21 step 4 (OVR-23, OVR-53): Office Staff ticked that they checked every warning of the preview (students' ages,
+  // classes over capacity, classes without students)
+  const [warningsAcknowledged, setWarningsAcknowledged] = useState(false);
   const [preview, setPreview] = useState<ClassImportPreviewDto | null>(null);
   const [result, setResult] = useState<ClassImportResultDto | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,8 +63,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
     if (open) {
       setStep('select');
       setFile(null);
-      setMode('Merge');
-      setAgeWarningsAcknowledged(false);
+      setWarningsAcknowledged(false);
       setPreview(null);
       setResult(null);
     }
@@ -70,9 +71,8 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
 
   if (!schoolYear) return null;
 
-  const rowsOf = (p: ClassImportPreviewDto, m: ClassImportMode): ClassImportRowsDto => ({
-    mode: m,
-    ageWarningsAcknowledged,
+  const rowsOf = (p: ClassImportPreviewDto): ClassImportRowsDto => ({
+    warningsAcknowledged,
     classes: p.classes,
     students: p.students,
   });
@@ -100,10 +100,10 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
     }
     setBusy(true);
     try {
-      const res = await classApi.previewClassImport(schoolYear.id, file, mode);
+      const res = await classApi.previewClassImport(schoolYear.id, file);
       if (res.success && res.data) {
         setPreview(res.data);
-        setMode(res.data.mode);
+        setWarningsAcknowledged(false);
         setStep('preview');
       } else {
         toast.error(errorOf(res, SYSTEM_MESSAGES.MSG41.content));
@@ -115,31 +115,11 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
     }
   };
 
-  const handleModeChange = async (next: ClassImportMode) => {
-    if (!preview || next === mode) return;
-    const previous = mode;
-    setMode(next);
-    setBusy(true);
-    try {
-      const res = await classApi.previewClassImportRows(schoolYear.id, rowsOf(preview, next));
-      if (res.success && res.data) {
-        setPreview(res.data);
-      } else {
-        setMode(previous);
-      }
-    } catch (err: any) {
-      setMode(previous);
-      toast.error(errorOf(err, 'Không thể kiểm tra lại dữ liệu.'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleConfirm = async () => {
     if (!preview) return;
     setBusy(true);
     try {
-      const res = await classApi.confirmClassImport(schoolYear.id, rowsOf(preview, mode));
+      const res = await classApi.confirmClassImport(schoolYear.id, rowsOf(preview));
       if (res.success && res.data) {
         setResult(res.data);
         setStep('result');
@@ -156,7 +136,21 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
   };
 
   // Result files (the same three as the student and staff imports): both sheets in the template's layout with a
-  // "Kết quả" column. The class import's messages name no column, so no cell is highlighted.
+  // "Kết quả" column. Each error names its column (OVR-53), so the file marks that cell.
+  const errorMessagesOf = (r: ClassImportClassRowDto | ClassImportStudentRowDto): ImportMessageDto[] => {
+    const messages: ImportMessageDto[] = [];
+    if (r.messages && r.messages.length > 0) {
+      for (const message of r.messages) {
+        messages.push({ ...message, text: stripSpecCodes(message.text) });
+      }
+      return messages;
+    }
+    // Rows checked by an older API carry only the texts
+    for (const text of r.errors) {
+      messages.push({ severity: 'Error', text: stripSpecCodes(text) });
+    }
+    return messages;
+  };
   const fileRow = (
     r: ClassImportClassRowDto | ClassImportStudentRowDto,
     values: string[],
@@ -164,7 +158,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
   ): ImportInvalidRowDto => ({
     rowNumber: r.rowNumber,
     values,
-    messages: [...r.errors.map((e): ImportMessageDto => ({ severity: 'Error', text: stripSpecCodes(e) })), ...(note ? [note] : [])],
+    messages: [...errorMessagesOf(r), ...(note ? [note] : [])],
   });
   const classValues = (r: ClassImportClassRowDto) => [r.className, r.grade, r.homeroomTeacherCode ?? ''];
   const studentValues = (r: ClassImportStudentRowDto) => [r.studentCode, r.fullName ?? '', r.className];
@@ -179,8 +173,8 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
         ? undefined
         : kind === 'result'
           ? info(r.isValid ? 'Đã nhập dòng này.' : 'Không nhập dòng này.')
-          : hasAgeWarning && r.isValid && !ageWarningsAcknowledged
-            ? info('Kiểm tra: chỉ nhập khi đã đánh dấu kiểm tra cảnh báo độ tuổi.')
+          : hasAgeWarning && r.isValid && !warningsAcknowledged
+            ? info('Kiểm tra: chỉ nhập khi đã đánh dấu kiểm tra các cảnh báo.')
             : plannedNote(r.isValid ? 'Create' : 'Error', undefined, invalidRows.length > 0);
     setBusy(true);
     try {
@@ -199,13 +193,13 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
   const invalidRows = preview
     ? [
         ...preview.classes.filter((r) => !r.isValid).map((r) => ({
-          sheet: 'Classes',
+          sheet: CLASSES_SHEET,
           row: r.rowNumber,
           content: [r.className, r.grade, r.homeroomTeacherCode].filter(Boolean).join(' | '),
           errors: r.errors,
         })),
         ...preview.students.filter((r) => !r.isValid).map((r) => ({
-          sheet: 'Students',
+          sheet: STUDENTS_SHEET,
           row: r.rowNumber,
           content: [r.studentCode, r.fullName, r.className].filter(Boolean).join(' | '),
           errors: r.errors,
@@ -213,13 +207,8 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
       ]
     : [];
   const validRows = preview ? preview.validClassRows + preview.validStudentRows : 0;
-  // OVR-23 (BR-79): the students whose age differs from the standard age of their class's grade
-  let ageWarningRowCount = 0;
-  for (const studentRow of preview?.students ?? []) {
-    if (studentRow.hasAgeWarning) {
-      ageWarningRowCount += 1;
-    }
-  }
+  // UC-21 step 4: every warning of the preview (ages, capacity, classes without students) is acknowledged before confirming
+  const warningCount = preview?.warnings.length ?? 0;
   const diff = preview?.diff;
 
   return (
@@ -235,9 +224,10 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
       {step === 'select' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <p style={{ margin: 0, fontSize: 'var(--type-helper)' }}>
-            Chọn tệp Excel (.xlsx) theo mẫu gồm 2 trang tính: <strong>Classes</strong> (lớp và mã giáo viên chủ nhiệm) và{' '}
-            <strong>Students</strong> (mã học sinh và lớp được xếp). Việc xếp lớp do nhà trường quyết định; SAWP chỉ ghi nhận
-            kết quả vào năm học Bản nháp để rà soát từng lớp trước khi kích hoạt.
+            Chọn tệp Excel (.xlsx) theo mẫu gồm 2 trang tính: <strong>{CLASSES_SHEET}</strong> (lớp và mã giáo viên chủ nhiệm) và{' '}
+            <strong>{STUDENTS_SHEET}</strong> (mã học sinh và lớp được xếp). Việc xếp lớp do nhà trường quyết định; SAWP chỉ ghi nhận
+            kết quả vào năm học Bản nháp để rà soát từng lớp trước khi kích hoạt. Mỗi lần nhập, tệp thay thế toàn bộ lớp và
+            xếp lớp của năm học Bản nháp.
           </p>
           <div>
             <button type="button" className="btn btn--secondary btn--sm" onClick={handleDownloadTemplate}>
@@ -267,30 +257,19 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
       {step === 'preview' && preview && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} data-testid="class-import-preview">
           {preview.isReimport && (
-            <fieldset style={{ border: '2px solid #E2E8F0', borderRadius: 12, padding: '10px 14px' }}>
-              <legend style={{ fontWeight: 800, fontSize: 'var(--type-helper)' }}>Năm học đã có dữ liệu xếp lớp – cách áp dụng tệp</legend>
-              <label style={{ display: 'flex', gap: 8, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
-                <input type="radio" name="class-import-mode" checked={mode === 'Merge'} disabled={busy} onChange={() => handleModeChange('Merge')} />
-                <span>
-                  <strong>Gộp</strong> – chỉ áp dụng các khác biệt; học sinh có trong tệp được xếp theo tệp, các lớp và học sinh
-                  khác giữ nguyên.
-                </span>
-              </label>
-              <label style={{ display: 'flex', gap: 8, fontSize: 'var(--type-helper)' }}>
-                <input type="radio" name="class-import-mode" checked={mode === 'Replace'} disabled={busy} onChange={() => handleModeChange('Replace')} />
-                <span>
-                  <strong>Thay thế</strong> – bản nháp trở thành đúng như tệp; các thay đổi thủ công sẽ bị mất.
-                </span>
-              </label>
-            </fieldset>
+            <div className="banner banner--warning" data-testid="class-import-replaces" style={{ fontSize: 'var(--type-helper)' }}>
+              Năm học đã có dữ liệu xếp lớp. Tệp sẽ <strong>thay thế</strong> toàn bộ lớp và xếp lớp của bản nháp: lớp không có
+              trong tệp bị xóa, học sinh không có trong tệp không còn được xếp lớp, lớp không có mã giáo viên sẽ chưa có giáo
+              viên chủ nhiệm. Kiểm tra các khác biệt dưới đây trước khi xác nhận.
+            </div>
           )}
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, fontSize: 'var(--type-helper)' }}>
             <div className="card" style={{ padding: 10 }}>
-              Trang <strong>Classes</strong>: {preview.validClassRows} dòng hợp lệ, {preview.invalidClassRows} dòng lỗi
+              Trang <strong>{CLASSES_SHEET}</strong>: {preview.validClassRows} dòng hợp lệ, {preview.invalidClassRows} dòng lỗi
             </div>
             <div className="card" style={{ padding: 10 }}>
-              Trang <strong>Students</strong>: {preview.validStudentRows} dòng hợp lệ, {preview.invalidStudentRows} dòng lỗi
+              Trang <strong>{STUDENTS_SHEET}</strong>: {preview.validStudentRows} dòng hợp lệ, {preview.invalidStudentRows} dòng lỗi
             </div>
           </div>
 
@@ -409,18 +388,18 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
             </div>
           )}
 
-          {ageWarningRowCount > 0 && (
+          {warningCount > 0 && (
             <label
               className="banner banner--warning"
               style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 'var(--type-helper)' }}
             >
               <input
                 type="checkbox"
-                data-testid="class-import-age-warnings-acknowledged"
-                checked={ageWarningsAcknowledged}
-                onChange={(e) => setAgeWarningsAcknowledged(e.target.checked)}
+                data-testid="class-import-warnings-acknowledged"
+                checked={warningsAcknowledged}
+                onChange={(e) => setWarningsAcknowledged(e.target.checked)}
               />
-              <span>{ageWarningAcknowledgementMany(ageWarningRowCount)}</span>
+              <span>{`Tôi đã kiểm tra ${warningCount} cảnh báo ở trên với hồ sơ của trường.`}</span>
             </label>
           )}
 
@@ -435,7 +414,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
               type="button"
               className="btn btn--primary"
               onClick={handleConfirm}
-              disabled={busy || validRows === 0 || invalidRows.length > 0 || (ageWarningRowCount > 0 && !ageWarningsAcknowledged)}
+              disabled={busy || validRows === 0 || invalidRows.length > 0 || (warningCount > 0 && !warningsAcknowledged)}
             >
               <CheckCircle2 size={16} /> {busy ? 'Đang nhập...' : `Xác nhận nhập ${validRows} dòng`}
             </button>

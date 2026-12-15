@@ -13,7 +13,6 @@ import type {
   UpdateClassDto,
 } from '../../types/class.types';
 import type {
-  ClassImportMode,
   ClassImportPreviewDto,
   ClassImportResultDto,
   ClassImportRowsDto,
@@ -52,23 +51,13 @@ export const classApi = {
   // UC-21 Import Class Assignments into a Draft school year
   // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
   // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
-  async previewClassImport(schoolYearId: number, file: File, mode: ClassImportMode): Promise<ApiResponse<ClassImportPreviewDto>> {
+  async previewClassImport(schoolYearId: number, file: File): Promise<ApiResponse<ClassImportPreviewDto>> {
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('mode', mode);
     const res = await apiClient.post<ApiResponse<ClassImportPreviewDto>>(
       `/classes/school-years/${schoolYearId}/import/preview`,
       formData,
       { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 300000 },
-    );
-    return res.data;
-  },
-
-  async previewClassImportRows(schoolYearId: number, rows: ClassImportRowsDto): Promise<ApiResponse<ClassImportPreviewDto>> {
-    const res = await apiClient.post<ApiResponse<ClassImportPreviewDto>>(
-      `/classes/school-years/${schoolYearId}/import/preview-rows`,
-      rows,
-      { timeout: 300000 },
     );
     return res.data;
   },

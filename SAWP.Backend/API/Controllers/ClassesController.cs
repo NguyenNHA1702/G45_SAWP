@@ -92,7 +92,7 @@ public class ClassesController : ControllerBase
     [Authorize(Roles = "OfficeStaff")]
     [ProducesResponseType(typeof(ApiResponse<ClassImportPreviewDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<ClassImportPreviewDto>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> PreviewClassImport(int id, IFormFile? file, [FromForm] string? mode, CancellationToken cancellationToken)
+    public async Task<IActionResult> PreviewClassImport(int id, IFormFile? file, CancellationToken cancellationToken)
     {
         if (file == null || file.Length == 0 || file.Length > MaxImportFileBytes
             || !string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
@@ -107,19 +107,7 @@ public class ClassesController : ControllerBase
             return BadRequest(ApiResponse<ClassImportPreviewDto>.Fail(SystemMessages.MSG41, parsed.Errors));
         }
 
-        parsed.Data.Mode = mode ?? ClassImportModes.Merge;
         var result = await _classImporter.PreviewAsync(id, parsed.Data, cancellationToken);
-        return result.Success ? Ok(result) : BadRequest(result);
-    }
-
-    /// <summary>Previews already parsed rows again, e.g. after choosing Replace or Merge (A2).</summary>
-    [HttpPost("school-years/{id}/import/preview-rows")]
-    [Authorize(Roles = "OfficeStaff")]
-    [ProducesResponseType(typeof(ApiResponse<ClassImportPreviewDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<ClassImportPreviewDto>), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> PreviewClassImportRows(int id, [FromBody] ClassImportRowsDto request, CancellationToken cancellationToken)
-    {
-        var result = await _classImporter.PreviewAsync(id, request, cancellationToken);
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

@@ -24,7 +24,7 @@ gaps, and it is uneven across the three imports:
 | Import | Who | Today |
 |---|---|---|
 | Students and guardians (UC-10) – `StudentImporter` | Office Staff | Preview lists every error per row; confirm skips the rows with errors and returns counts plus a list of skipped rows. Nothing is kept after the dialog closes. |
-| Class placement (UC-21) – `ClassImporter` | Office Staff | Preview with a change summary (classes and students added, removed, moved), row errors and warnings; the rows can be checked again when the mode changes (`import/preview-rows`), but no cell can be edited in the preview. Result: counts and errors. |
+| Class placement (UC-21) – `ClassImporter` | Office Staff | Preview with a change summary (classes and students added, removed, moved), row errors and warnings; the file replaces the Draft (one mode, OVR-56) and no cell can be edited in the preview. Result: counts and errors. |
 | Staff accounts – `StaffImporter` | System Administrator | *Before 06/12:* no preview, rows skipped **silently**, an unknown role became Teacher, the result was only a count. *Now (design C):* preview with every row's result, confirm, Disabled accounts. |
 
 What users and reviewers cannot see today:
@@ -78,8 +78,9 @@ section 6).
 3. **Fix and retry** (open question 2). Options:
    - (a) **Download the checked file**: the same workbook with a "Kết quả" column and the cells in error marked,
      to fix in Excel and upload again.
-   - (b) **Correct in the preview**: edit the cell values in the table and check them again (the class import has
-     an endpoint that checks sent rows again, `import/preview-rows`, but its dialog has no editable cells yet).
+   - (b) **Correct in the preview**: edit the cell values in the table and check them again (no import has
+     editable cells or an endpoint that checks sent rows again; the class import's `import/preview-rows` was removed
+     on 15/12/2026, unused after OVR-56).
    - (c) **Keep refused rows**: save them as an open list to finish later.
 4. **Confirm.** The user sees what will be imported, warned and left out, and confirms. The server checks every row
    again (the preview sent by the client is never trusted).

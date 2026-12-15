@@ -3,7 +3,7 @@ import type { ImportMessageDto } from './import.types';
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
-export type ClassImportMode = 'Replace' | 'Merge';
+// OVR-56: one mode; the file replaces the Draft school year's classes and class assignments.
 
 export interface ClassImportClassRowDto {
   rowNumber: number;
@@ -12,6 +12,8 @@ export interface ClassImportClassRowDto {
   homeroomTeacherCode?: string | null;
   isValid: boolean;
   errors: string[];
+  /** The same errors with the column each one is about (OVR-53), so the result file marks the cell. */
+  messages?: ImportMessageDto[];
 }
 
 export interface ClassImportStudentRowDto {
@@ -23,12 +25,13 @@ export interface ClassImportStudentRowDto {
   hasAgeWarning?: boolean;
   isValid: boolean;
   errors: string[];
+  /** The same errors with the column each one is about (OVR-53), so the result file marks the cell. */
+  messages?: ImportMessageDto[];
 }
 
 export interface ClassImportRowsDto {
-  mode: ClassImportMode;
-  /** OVR-23 (BR-79): Office Staff acknowledged every age warning of the preview. */
-  ageWarningsAcknowledged?: boolean;
+  /** UC-21 step 4 (OVR-23, OVR-53): Office Staff acknowledged every warning of the preview (ages, capacity, empty classes). */
+  warningsAcknowledged?: boolean;
   classes: ClassImportClassRowDto[];
   students: ClassImportStudentRowDto[];
 }
@@ -71,7 +74,6 @@ export interface ClassImportDiffDto {
 export interface ClassImportPreviewDto {
   schoolYearId: number;
   schoolYearName: string;
-  mode: ClassImportMode;
   isReimport: boolean;
   classes: ClassImportClassRowDto[];
   students: ClassImportStudentRowDto[];

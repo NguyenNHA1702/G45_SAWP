@@ -66,10 +66,10 @@ Rules for code changes:
 | [OVR-50](#ovr-50) | One role per account; the role changes only before the account is first activated | 10/12/2026 | Built |
 | [OVR-51](#ovr-51) | A whole-school notice goes to the five school roles, never to the sender | 10/12/2026 | Built |
 | [OVR-52](#ovr-52) | Student update import: three warnings | 10/12/2026 | Built |
-| [OVR-53](#ovr-53) | Class import: Vietnamese sheet names, values checked as typed, age warnings | 10/12/2026 | Not built |
+| [OVR-53](#ovr-53) | Class import: Vietnamese sheet names, values checked as typed, age warnings | 10/12/2026 | Built |
 | [OVR-54](#ovr-54) | Staff import: email rules and no invented default values | 10/12/2026 | Built |
 | [OVR-55](#ovr-55) | The "other request" is a fourth parent request type | 10/12/2026 | Built (one text fix) |
-| [OVR-56](#ovr-56) | Class import: one mode, the file replaces the Draft school year | 10/12/2026 | Not built (Merge to remove) |
+| [OVR-56](#ovr-56) | Class import: one mode, the file replaces the Draft school year | 10/12/2026 | Built |
 | [OVR-57](#ovr-57) | Saving an unlocked attendance sheet is an exception to the past-day rules (settles the conflict of OVR-32) | 10/12/2026 | Built |
 | [OVR-58](#ovr-58) | Service Staff own the lunch cutoff; Manage System Settings (former UC-59) is removed | 10/12/2026 | Built |
 | [OVR-59](#ovr-59) | Parents are notified when a day's lunch cutoff moves earlier | 10/12/2026 | Not built |
@@ -84,6 +84,8 @@ Rules for code changes:
 | [OVR-68](#ovr-68) | No role permissions: access is decided by the role of the account | 14/12/2026 | Built |
 | [OVR-69](#ovr-69) | Use cases are numbered UC-01 to UC-59 without gaps (replaces OVR-62) | 14/12/2026 | Comments converted |
 | [OVR-71](#ovr-71) | No monthly meal quota and no waiting list for lunch | 14/12/2026 | Built |
+| [OVR-73](#ovr-73) | Import template sheets have ASCII names (class import: "Lop", "HocSinh") | 15/12/2026 | Built |
+| [OVR-74](#ovr-74) | A leave request takes effect when it is sent: meal cancelled, days Vắng không phép until approved | 15/12/2026 | Not built |
 
 ---
 
@@ -1074,10 +1076,10 @@ code defect** (decided 10/12/2026).
   - The homeroom teacher code belongs to an enabled Teacher account, appears once on the sheet, and that Teacher is
     homeroom Teacher of no other class of the year (BR-16).
 - Why: every UI text is Vietnamese, and the import rules are the same for all imports (BR-77).
-- Code: not built in `ClassImporter.cs` and `ImportClassAssignmentsModal.tsx`. Remove the `ToUpperInvariant` calls,
-  give messages a column and value, and add an acknowledgement for the capacity and empty-class warnings. Update the
-  unit tests and the class import browser spec. (The age warnings and their tick box are built with OVR-23,
-  12/12/2026.)
+- Code: built (15/12/2026). The sheet names are ASCII since OVR-73 ("Lop", "HocSinh"). `ClassImporter.cs` checks every
+  value as typed, and adds each error with its column and value (`Messages` of the row DTOs). One tick box covers all
+  warnings (`ClassImportRowsDto.WarningsAcknowledged`); a confirm with class warnings and no tick is refused. The
+  column headers are still English (import-spec IMP-C12).
 
 ## OVR-54
 
@@ -1152,10 +1154,8 @@ the all-or-nothing rule of OVR-13 for the class import).
 - Why: one rule that is easy to explain, with the file as the single source. The Draft is seen by no other role until
   it is activated (BR-72), so replacing it breaks nothing. Keeping same-named classes, instead of deleting and
   re-creating them, keeps the capacities and review marks that the file cannot carry.
-- Code: not built.
-  - Remove `ClassImportModes.Merge` and the mode radio buttons in `ImportClassAssignmentsModal.tsx`.
-  - Make the panel say the file replaces the Draft, with a summary of the differences.
-  - Remove or rewrite the Merge unit tests and the browser test that re-imports with "Gộp".
+- Code: built (15/12/2026). `ClassImportModes` and the mode radio buttons are removed; a re-import shows a panel that
+  says the file replaces the Draft, above the list of differences.
 
 ## OVR-57
 
@@ -1409,3 +1409,39 @@ November 2026; only their data structures were left.
   false, but every lunch query still had to leave waiting rows out.
 - Code: built (14/12/2026), in the same migration. Rows that still wait (written by an old version) are deleted first: they were
   never counted as meals and would otherwise become registrations.
+
+## OVR-73
+
+**The sheets of an import template have ASCII names** (decided 15/12/2026; revises the sheet names of OVR-53).
+
+- Context: UC-21 step 1 of the SRS and OVR-53 name the class import sheets "Lớp" and "Học sinh". The other templates
+  already use Vietnamese words in ASCII letters ("DanhSachHocSinh", "NhanSu", "HuongDan").
+- Decision: the class import template has the sheets "Lop", "HocSinh" and "HuongDan", and the import reads only "Lop"
+  and "HocSinh" (compared without letter case and accent marks). A file with other sheet names, such as the old
+  "Classes" / "Students", is refused with MSG41 naming the missing sheet; the user starts again from the template. Column headers
+  and the texts inside the sheets do not change.
+- Why: a sheet name is data the import looks up, not text for a reader. ASCII names have one Unicode form only (a
+  Vietnamese letter can be stored in two, NFC and NFD), and every program and keyboard can type them.
+- Code: built (15/12/2026). `ClassImporter.ClassesSheet`, `StudentsSheet` and `InstructionsSheet`; the import dialog
+  names the sheets from `CLASSES_SHEET` / `STUDENTS_SHEET`. The SRS text of UC-21 step 1 is changed in its next update.
+
+## OVR-74
+
+**A leave request takes effect when it is sent** (decided by the supervisor, 15/12/2026; replaces "at approval" in UC-26
+to UC-28).
+
+- Context: the meal was cancelled and the days marked Vắng có phép only when the homeroom Teacher or the School Board
+  approved the request. A request still waiting at 08:15 left the meal in the kitchen's count, although the Parent had
+  said the child stays at home.
+- Decision:
+  - When a Parent sends a leave request, each school day it covers is marked Vắng không phép for its session(s), and the
+    meal of each day is cancelled before that day's cutoff unless [Vẫn giữ suất ăn bán trú] is ticked.
+  - Approval turns those days into Vắng có phép. A rejection leaves them Vắng không phép, and the meal stays cancelled.
+  - Cancelling or withdrawing the request before a day's cutoff undoes that day: the absence is removed and the meal
+    restored. After the cutoff nothing changes.
+  - The status is a default: on the day the homeroom Teacher can still change it to Có mặt.
+  - The attendance sheet has a quick link from each student's leave badge to the request. Opening it keeps the statuses
+    the Teacher has chosen but not saved, also when the page is left and opened again on the same phone.
+- Why: the Parent's notice is the school's best information before the cutoff; the kitchen count must not wait for a
+  review.
+- Code: not built; see [requirements-gaps.md](requirements-gaps.md) GAP-10. The SRS text changes in its next update.
