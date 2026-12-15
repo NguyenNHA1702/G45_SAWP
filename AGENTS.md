@@ -8,6 +8,10 @@ named there first.
 **Code:** read [docs/srs-overrides.md](docs/srs-overrides.md) before changing sign-in, accounts, guardians,
 attendance or imports, and [docs/import-spec.md](docs/import-spec.md) before changing an import.
 
+**Open work:** [docs/requirements-gaps.md](docs/requirements-gaps.md) lists what the app still has to build for the SRS,
+and [docs/cleanup-backlog.md](docs/cleanup-backlog.md) lists unused code that can be removed. Take one item per change,
+check the code again first (another change may have closed it), and set the item's status in that file.
+
 **Dates and time of day:** read [docs/dev-clock.md](docs/dev-clock.md) before writing or testing anything that depends
 on "today" or the time (cutoffs, deadlines, attendance, school weeks). The server takes them from `ISchoolClock`, the web
 client from `schoolNow()` / `serverNow()` (never from the device), and a running API's clock is moved with `/api/dev/clock` (Development only); no faked computer

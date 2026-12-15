@@ -55,11 +55,10 @@ ClassesPage ─► ImportClassAssignmentsModal ─► classApi ─► ClassesCon
 | Step | UI | UI code | API call | Controller | Service | Database |
 |---|---|---|---|---|---|---|
 | Template | "Tải tệp mẫu" | `ImportClassAssignmentsModal.handleDownloadTemplate` → `classApi.downloadClassImportTemplate()` | `GET /api/classes/import/template` | `ClassesController.DownloadClassImportTemplate` | `ClassImporter.GenerateTemplate` (sheets "Classes", "Students") | – |
-| Preview | Choose the file and Replace / Merge | `handlePreview` → `classApi.previewClassImport(yearId, file, mode)` | `POST /api/classes/school-years/{id}/import/preview` | `ClassesController.PreviewClassImport` → `ParseWorkbook`, then `PreviewAsync` | `ClassImporter.PreviewAsync` → `BuildPlanAsync`: row checks (class name per grade, one class per teacher, student exists, age), change summary (classes / students added, removed, moved) | **Reads only:** `SchoolYears`, `Classes`, `ClassAssignments`, `StaffProfiles`, `Students` |
-| Change mode / re-check | Switch Replace ↔ Merge | `handleModeChange` → `classApi.previewClassImportRows(...)` | `POST /api/classes/school-years/{id}/import/preview-rows` | `ClassesController.PreviewClassImportRows` | `ClassImporter.PreviewAsync` | Reads only |
+| Preview | Choose the file | `handlePreview` → `classApi.previewClassImport(yearId, file)` | `POST /api/classes/school-years/{id}/import/preview` | `ClassesController.PreviewClassImport` → `ParseWorkbook`, then `PreviewAsync` | `ClassImporter.PreviewAsync` → `BuildPlanAsync`: row checks (class name per grade, one class per teacher, student exists, age), change summary (classes / students added, removed, moved) | **Reads only:** `SchoolYears`, `Classes`, `ClassAssignments`, `StaffProfiles`, `Students` |
 | Confirm | "Xác nhận nhập N dòng hợp lệ" | `handleConfirm` → `classApi.confirmClassImport(yearId, rows)` | `POST /api/classes/school-years/{id}/import/confirm` | `ClassesController.ConfirmClassImport` | `ClassImporter.ImportAsync`: plan built again, one transaction | **Writes:** `Classes` (add / update / remove in Replace mode), `StaffProfiles` (homeroom teacher), `ClassAssignments`, `AuditLogs` (`ClassImportAssignments`) |
 
-Key rules: only a Draft school year (OVR-06, BR-72), no automatic placement (BR-70), Replace vs Merge (UC-21 A2).
+Key rules: only a Draft school year (OVR-06, BR-72), no automatic placement (BR-70), the file replaces the Draft (UC-21 A2, OVR-56).
 
 ## 3. Staff account import – System Administrator
 

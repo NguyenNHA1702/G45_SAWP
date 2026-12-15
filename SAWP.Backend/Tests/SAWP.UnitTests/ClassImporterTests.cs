@@ -103,10 +103,9 @@ public class ClassImporterTests : TestBase
         return ca;
     }
 
-    private static ClassImportRowsDto Rows(string mode, (string Name, string Grade, string? Teacher)[] classes, (string Code, string? Name, string Class)[] students)
+    private static ClassImportRowsDto Rows((string Name, string Grade, string? Teacher)[] classes, (string Code, string? Name, string Class)[] students)
         => new()
         {
-            Mode = mode,
             Classes = classes.Select((c, i) => new ClassImportClassRowDto { RowNumber = i + 2, ClassName = c.Name, Grade = c.Grade, HomeroomTeacherCode = c.Teacher }).ToList(),
             Students = students.Select((s, i) => new ClassImportStudentRowDto { RowNumber = i + 2, StudentCode = s.Code, FullName = s.Name, ClassName = s.Class }).ToList()
         };
@@ -135,15 +134,15 @@ public class ClassImporterTests : TestBase
     [Fact]
     public void UTCID01_ParseWorkbook_ValidFile_ReadsBothSheets()
     {
-        // Arrange: headers in another order and case, an empty row in between
+        // Arrange: the sheet names of the template (OVR-73), headers in another order and case, an empty row in between
         using var stream = Workbook(wb =>
         {
-            Fill(wb.Worksheets.Add("classes"),
+            Fill(wb.Worksheets.Add("Lop"),
                 new[] { "Homeroom teacher code", "GRADE", "class name" },
                 new[] { "GV001", "1", "1a" },
                 new[] { "", "", "" },
                 new[] { "", "2", "2A" });
-            Fill(wb.Worksheets.Add("Students"),
+            Fill(wb.Worksheets.Add("HocSinh"),
                 new[] { "Student code", "Full name", "Class name" },
                 new[] { "HS001", "Nguyễn Văn A", "1A" },
                 new[] { "HS002", "", "2A" });
@@ -167,15 +166,15 @@ public class ClassImporterTests : TestBase
     public void UTCID02_ParseWorkbook_MissingSheet_ReturnsMSG41()
     {
         // Arrange
-        using var stream = Workbook(wb => Fill(wb.Worksheets.Add("Classes"), new[] { "Class name", "Grade" }));
+        using var stream = Workbook(wb => Fill(wb.Worksheets.Add("Lop"), new[] { "Class name", "Grade" }));
 
         // Act
         var result = _importer.ParseWorkbook(stream);
 
-        // Assert: E1
+        // Assert: E1 – the sheet of the students is missing
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG41.Code);
-        result.Errors.Should().ContainSingle(e => e.Contains("Students"));
+        result.Errors.Should().ContainSingle(e => e.Contains("HocSinh"));
     }
 
     [Fact]
@@ -184,8 +183,8 @@ public class ClassImporterTests : TestBase
         // Arrange
         using var stream = Workbook(wb =>
         {
-            Fill(wb.Worksheets.Add("Classes"), new[] { "Class name" });
-            Fill(wb.Worksheets.Add("Students"), new[] { "Student code", "Class name" });
+            Fill(wb.Worksheets.Add("Lop"), new[] { "Class name" });
+            Fill(wb.Worksheets.Add("HocSinh"), new[] { "Student code", "Class name" });
         });
 
         // Act
@@ -223,7 +222,7 @@ public class ClassImporterTests : TestBase
         result.Data!.Classes.Select(c => c.ClassName).Should().Equal("1A", "2A", "2B");
         result.Data.Students.Should().HaveCount(4);
         new XLWorkbook(new MemoryStream(_importer.GenerateTemplate())).Worksheets.Select(w => w.Name)
-            .Should().Equal("Classes", "Students", "Instructions");
+            .Should().Equal("Lop", "HocSinh", "HuongDan");
     }
 
     #endregion
@@ -238,7 +237,7 @@ public class ClassImporterTests : TestBase
         _year.IsActive = true;
 
         // Act
-        var result = await _importer.PreviewAsync(YearId, Rows(ClassImportModes.Merge, new[] { ("1A", "1", (string?)null) }, new[] { ("HS001", (string?)null, "1A") }));
+        var result = await _importer.PreviewAsync(YearId, Rows(new[] { ("1A", "1", (string?)null) }, new[] { ("HS001", (string?)null, "1A") }));
 
         // Assert: E2
         result.Success.Should().BeFalse();
@@ -249,9 +248,9 @@ public class ClassImporterTests : TestBase
     public async Task UTCID02_Preview_FirstImport_ShowsClassesAndStudents()
     {
         // Arrange
-        var rows = Rows(ClassImportModes.Merge,
-            new[] { ("1a", "1", (string?)"gv001"), ("2A", "2", (string?)null) },
-            new[] { ("hs001", (string?)"nguyễn  văn a", "1A"), ("HS002", (string?)null, "1A"), ("HS003", (string?)null, "2a") });
+        var rows = Rows(
+            new[] { ("1A", "1", (string?)"GV001"), ("2A", "2", (string?)null) },
+            new[] { ("HS001", (string?)"nguyễn  văn a", "1A"), ("HS002", (string?)null, "1A"), ("HS003", (string?)null, "2A") });
 
         // Act
         var result = await _importer.PreviewAsync(YearId, rows);
@@ -274,10 +273,38 @@ public class ClassImporterTests : TestBase
     }
 
     [Fact]
+    public async Task OVR53_02_Preview_ValuesCheckedAsTyped_ErrorsNameTheirColumn()
+    {
+        // Arrange: a lower-case class letter, a teacher code and a student code in another letter case than the records,
+        // a grade with a leading zero, and a class name on sheet "HocSinh" in another case than on sheet "Lop"
+        var rows = Rows(
+            new[] { ("1a", "1", (string?)null), ("2A", "2", (string?)"gv001"), ("3A", "03", (string?)null), ("4A", "4", (string?)null) },
+            new[] { ("hs001", (string?)null, "4A"), ("HS002", (string?)null, "4a") });
+
+        // Act
+        var result = await _importer.PreviewAsync(YearId, rows);
+
+        // Assert: BR-77 – nothing is changed to pass a check; each error shows the expected form
+        var p = result.Data!;
+        p.Classes[0].Errors.Should().ContainSingle().Which.Should().Be("Tên lớp '1a' phải viết hoa chữ cái phân lớp: 1A.");
+        p.Classes[0].Messages.Should().ContainSingle(m => m.Column == ClassImporter.ClassNameHeader && m.Value == "1a");
+        p.Classes[1].Errors.Should().ContainSingle().Which.Should().Contain("khác chữ hoa, chữ thường với mã trong hồ sơ: GV001");
+        p.Classes[1].Messages.Should().ContainSingle(m => m.Column == ClassImporter.TeacherCodeHeader && m.Value == "gv001");
+        p.Classes[2].Errors.Should().ContainSingle().Which.Should().Contain("Khối lớp '03' không hợp lệ");
+        p.Classes[2].Messages.Should().ContainSingle(m => m.Column == ClassImporter.GradeHeader);
+        p.Classes[3].IsValid.Should().BeTrue();
+        p.Students[0].Errors.Should().ContainSingle().Which.Should().Contain("khác chữ hoa, chữ thường với mã trong hồ sơ: HS001");
+        p.Students[0].Messages.Should().ContainSingle(m => m.Column == ClassImporter.StudentCodeHeader && m.Value == "hs001");
+        p.Students[1].Errors.Should().ContainSingle().Which.Should().Be("Tên lớp '4a' phải viết đúng như ở trang Lop.");
+        p.Students[1].Messages.Should().ContainSingle(m => m.Column == ClassImporter.ClassNameHeader);
+        rows.Classes[0].ClassName.Should().Be("1a"); // the value itself is not changed
+    }
+
+    [Fact]
     public async Task UTCID03_Preview_InvalidRows_ListedWithReasons()
     {
         // Arrange
-        var rows = Rows(ClassImportModes.Merge,
+        var rows = Rows(
             new[] { ("1A", "1", (string?)null), ("2B", "3", (string?)null), ("3A", "x", (string?)null), ("4A", "4", (string?)"GV999"), ("5A", "5", (string?)"NV001"), ("5B", "5", (string?)"GV004") },
             new[]
             {
@@ -309,7 +336,7 @@ public class ClassImporterTests : TestBase
         p.Students[2].Errors.Should().ContainSingle(e => e.Contains("xuất hiện nhiều lần"));
         p.Students[3].Errors.Should().ContainSingle(e => e.Contains("xuất hiện nhiều lần"));
         p.Students[4].Errors.Should().ContainSingle(e => e.Contains("không khớp"));
-        p.Students[5].Errors.Should().ContainSingle(e => e.Contains("chưa có trong năm học"));
+        p.Students[5].Errors.Should().ContainSingle(e => e.Contains("Lớp 9Z không có ở trang Lop"));
         p.Students[6].Errors.Should().ContainSingle(e => e.Contains("Thiếu mã học sinh"));
         p.ValidClassRows.Should().Be(1);
         p.InvalidStudentRows.Should().Be(7);
@@ -319,7 +346,7 @@ public class ClassImporterTests : TestBase
     public async Task UTCID04_Preview_TeacherCodeTwice_BothClassRowsAndTheirStudentsRejected()
     {
         // Arrange
-        var rows = Rows(ClassImportModes.Merge,
+        var rows = Rows(
             new[] { ("1A", "1", (string?)"GV001"), ("1B", "1", (string?)"GV001") },
             new[] { ("HS001", (string?)null, "1A"), ("HS002", (string?)null, "1B") });
 
@@ -328,9 +355,9 @@ public class ClassImporterTests : TestBase
 
         // Assert: BR-16; neither row is imported, and nor are the students of these classes
         var p = result.Data!;
-        p.Classes.Should().OnlyContain(r => !r.IsValid && r.Errors.Single() == "Mã giáo viên GV001 xuất hiện nhiều lần ở trang Classes (dòng 2, 3).");
-        p.Students[0].Errors.Should().ContainSingle(e => e.Contains("Lớp 1A không hợp lệ ở trang Classes"));
-        p.Students[1].Errors.Should().ContainSingle(e => e.Contains("Lớp 1B không hợp lệ ở trang Classes"));
+        p.Classes.Should().OnlyContain(r => !r.IsValid && r.Errors.Single() == "Mã giáo viên GV001 xuất hiện nhiều lần ở trang Lop (dòng 2, 3).");
+        p.Students[0].Errors.Should().ContainSingle(e => e.Contains("Lớp 1A không hợp lệ ở trang Lop"));
+        p.Students[1].Errors.Should().ContainSingle(e => e.Contains("Lớp 1B không hợp lệ ở trang Lop"));
         p.ClassSummaries.Should().BeEmpty();
     }
 
@@ -338,7 +365,7 @@ public class ClassImporterTests : TestBase
     public async Task UTCID08_Preview_ClassNameTwice_BothRowsAndTheirStudentsRejected()
     {
         // Arrange: 1A twice (once lower case, with another teacher); 2A once
-        var rows = Rows(ClassImportModes.Merge,
+        var rows = Rows(
             new[] { ("1A", "1", (string?)"GV001"), ("2A", "2", (string?)null), ("1a", "1", (string?)"GV002") },
             new[] { ("HS001", (string?)null, "1A"), ("HS002", (string?)null, "2A") });
 
@@ -347,10 +374,10 @@ public class ClassImporterTests : TestBase
 
         // Assert
         var p = result.Data!;
-        p.Classes[0].Errors.Should().ContainSingle(e => e == "Lớp 1A xuất hiện nhiều lần ở trang Classes (dòng 2, 4).");
-        p.Classes[2].Errors.Should().ContainSingle(e => e == "Lớp 1A xuất hiện nhiều lần ở trang Classes (dòng 2, 4).");
+        p.Classes[0].Errors.Should().ContainSingle(e => e == "Lớp 1A xuất hiện nhiều lần ở trang Lop (dòng 2, 4).");
+        p.Classes[2].Errors.Should().ContainSingle(e => e == "Lớp 1a xuất hiện nhiều lần ở trang Lop (dòng 2, 4)."); // the value as typed
         p.Classes[1].IsValid.Should().BeTrue();
-        p.Students[0].Errors.Should().ContainSingle(e => e.Contains("Lớp 1A không hợp lệ ở trang Classes"));
+        p.Students[0].Errors.Should().ContainSingle(e => e.Contains("Lớp 1A không hợp lệ ở trang Lop"));
         p.Students[1].IsValid.Should().BeTrue();
         p.ClassSummaries.Select(c => c.ClassName).Should().Equal("2A");
     }
@@ -358,18 +385,22 @@ public class ClassImporterTests : TestBase
     [Fact]
     public async Task UTCID05_Preview_OverCapacityAndEmptyClass_AreWarnings()
     {
-        // Arrange: existing class 1A has capacity 26 and 25 Draft students; the file adds two more
+        // Arrange: existing class 1A has capacity 26 and 25 Draft students; the file names them and adds two more
         var c1A = ExistingClass(1, "1A", 1, capacity: 26);
+        var studentRows = new List<(string Code, string? Name, string Class)>();
         for (var i = 0; i < 25; i++)
         {
             var s = new Student { Id = 200 + i, StudentCode = $"HSX{i:D2}", FullName = $"Học sinh {i}", Status = "Active" };
             _students.Add(s);
             DraftAssignment(300 + i, c1A, s.Id);
+            studentRows.Add((s.StudentCode, null, "1A"));
         }
 
-        var rows = Rows(ClassImportModes.Merge,
+        studentRows.Add(("HS001", null, "1A"));
+        studentRows.Add(("HS002", null, "1A"));
+        var rows = Rows(
             new[] { ("1A", "1", (string?)null), ("2A", "2", (string?)null) },
-            new[] { ("HS001", (string?)null, "1A"), ("HS002", (string?)null, "1A") });
+            studentRows.ToArray());
 
         // Act
         var result = await _importer.PreviewAsync(YearId, rows);
@@ -383,23 +414,24 @@ public class ClassImporterTests : TestBase
     }
 
     [Fact]
-    public async Task UTCID06_Preview_ExistingClass_SameGradeReused_OtherGradeRejected()
+    public async Task UTCID06_Preview_ExistingClassInTheFileKept_ClassNotInTheFileRefused()
     {
         // Arrange
         ExistingClass(1, "1A", 1);
         ExistingClass(2, "2A", 2);
-        var rows = Rows(ClassImportModes.Merge,
+        var rows = Rows(
             new[] { ("1A", "1", (string?)null) },
             new[] { ("HS001", (string?)null, "1A"), ("HS002", (string?)null, "2A") });
 
         // Act
         var result = await _importer.PreviewAsync(YearId, rows);
 
-        // Assert: A3 – students go into the existing classes (Merge allows a class only in the year)
+        // Assert: A3 – 1A is kept; A2 (OVR-56) – the file replaces the Draft, so a student's class must be on sheet "Lop"
         var p = result.Data!;
         p.Classes[0].IsValid.Should().BeTrue();
         p.ClassSummaries.Single(c => c.ClassName == "1A").IsNew.Should().BeFalse();
-        p.Students.Should().OnlyContain(s => s.IsValid);
+        p.Students[0].IsValid.Should().BeTrue();
+        p.Students[1].Errors.Should().ContainSingle().Which.Should().Be("Lớp 2A không có ở trang Lop.");
         p.Diff.ClassesAdded.Should().BeEmpty();
     }
 
@@ -408,7 +440,7 @@ public class ClassImporterTests : TestBase
     {
         // Arrange: the existing class is named "1A" but filed under grade 2 (legacy data)
         ExistingClass(1, "1A", 2);
-        var rows = Rows(ClassImportModes.Merge, new[] { ("1A", "1", (string?)null) }, new[] { ("HS001", (string?)null, "1A") });
+        var rows = Rows(new[] { ("1A", "1", (string?)null) }, new[] { ("HS001", (string?)null, "1A") });
 
         // Act
         var result = await _importer.PreviewAsync(YearId, rows);
@@ -425,7 +457,7 @@ public class ClassImporterTests : TestBase
     public async Task UTCID01_Import_FirstImport_CreatesDraftClassesAndAssignments()
     {
         // Arrange
-        var rows = Rows(ClassImportModes.Merge,
+        var rows = Rows(
             new[] { ("1A", "1", (string?)"GV001"), ("2A", "2", (string?)null) },
             new[] { ("HS001", (string?)null, "1A"), ("HS002", (string?)null, "1A"), ("HS003", (string?)null, "2A") });
 
@@ -459,7 +491,7 @@ public class ClassImporterTests : TestBase
     public async Task UTCID02_Import_SomeRowsInvalid_ImportsNothing_MSG49()
     {
         // Arrange
-        var rows = Rows(ClassImportModes.Merge,
+        var rows = Rows(
             new[] { ("1A", "1", (string?)null) },
             new[] { ("HS001", (string?)null, "1A"), ("HS999", (string?)null, "1A") });
 
@@ -470,7 +502,7 @@ public class ClassImporterTests : TestBase
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG49.Code);
         result.Message.Should().Be(ImportTexts.NothingImported(1));
-        result.Errors.Should().Contain(e => e.StartsWith("Trang Students, dòng 3:"));
+        result.Errors.Should().Contain(e => e.StartsWith("Trang HocSinh, dòng 3:"));
         _classes.Should().BeEmpty();
         _assignments.Should().BeEmpty();
         UnitOfWorkMock.Verify(u => u.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -479,7 +511,7 @@ public class ClassImporterTests : TestBase
     [Fact]
     public async Task IMPR_Import_ReturnsEveryRow_ResultFileHasBothSheetsAndImportsAgain()
     {
-        var rows = Rows(ClassImportModes.Merge,
+        var rows = Rows(
             new[] { ("1A", "1", (string?)null) },
             new[] { ("HS001", (string?)null, "1A"), ("HS999", (string?)null, "1A") });
 
@@ -521,7 +553,7 @@ public class ClassImporterTests : TestBase
     public async Task UTCID03_Import_NoValidRows_ImportsNothing_MSG49()
     {
         // Arrange
-        var rows = Rows(ClassImportModes.Merge,
+        var rows = Rows(
             new[] { ("1A", "9", (string?)null) },
             new[] { ("HS999", (string?)null, "1A") });
 
@@ -545,7 +577,7 @@ public class ClassImporterTests : TestBase
         _year.Status = SchoolYearStatuses.Archived;
 
         // Act
-        var result = await _importer.ImportAsync(YearId, Rows(ClassImportModes.Merge, new[] { ("1A", "1", (string?)null) }, Array.Empty<(string, string?, string)>()), 10);
+        var result = await _importer.ImportAsync(YearId, Rows(new[] { ("1A", "1", (string?)null) }, Array.Empty<(string, string?, string)>()), 10);
 
         // Assert
         result.Success.Should().BeFalse();
@@ -554,7 +586,7 @@ public class ClassImporterTests : TestBase
     }
 
     [Fact]
-    public async Task UTCID05_Import_Merge_AppliesDifferencesOnly()
+    public async Task UTCID05_Import_OnlyChangedClassesReturnToNotReviewed()
     {
         // Arrange: Draft has 1A (Reviewed: HS001, HS002), 1B (Reviewed: HS003), 2A (Reviewed: HS004)
         var c1A = ExistingClass(1, "1A", 1, _staff[0], reviewed: true);
@@ -565,16 +597,16 @@ public class ClassImporterTests : TestBase
         DraftAssignment(3, c1B, 3);
         DraftAssignment(4, c2A, 4);
 
-        // The file moves HS002 to 1B and adds HS005 to 1B; 1A and 2A are not otherwise touched
-        var rows = Rows(ClassImportModes.Merge,
-            new[] { ("1B", "1", (string?)null) },
-            new[] { ("HS002", (string?)null, "1B"), ("HS005", (string?)null, "1B") });
+        // The file names every class and student: it moves HS002 to 1B and adds HS005 to 1B; 1A keeps its teacher
+        var rows = Rows(
+            new[] { ("1A", "1", (string?)"GV001"), ("1B", "1", (string?)null), ("2A", "2", (string?)null) },
+            new[] { ("HS001", (string?)null, "1A"), ("HS002", (string?)null, "1B"), ("HS003", (string?)null, "1B"), ("HS005", (string?)null, "1B"), ("HS004", (string?)null, "2A") });
 
         // Act
         var preview = await _importer.PreviewAsync(YearId, rows);
         var result = await _importer.ImportAsync(YearId, rows, 10);
 
-        // Assert: A2 Merge – only the changed classes return to Not reviewed
+        // Assert: A2 – only the changed classes return to Not reviewed
         preview.Data!.Diff.StudentsMoved.Should().ContainSingle(m => m.StudentCode == "HS002" && m.FromClass == "1A" && m.ToClass == "1B");
         preview.Data.Diff.StudentsRemoved.Should().BeEmpty();
         result.Success.Should().BeTrue();
@@ -586,7 +618,7 @@ public class ClassImporterTests : TestBase
         c1A.IsReviewed.Should().BeFalse(); // lost HS002
         c1B.IsReviewed.Should().BeFalse(); // gained students
         c2A.IsReviewed.Should().BeTrue();  // unchanged
-        c1A.HomeroomTeacherId.Should().Be(1); // Merge keeps the teacher of a class not in the file
+        c1A.HomeroomTeacherId.Should().Be(1); // the file names the same teacher
     }
 
     [Fact]
@@ -600,7 +632,7 @@ public class ClassImporterTests : TestBase
         DraftAssignment(3, c2A, 3);
 
         // The file has only 1A without a teacher, with HS001
-        var rows = Rows(ClassImportModes.Replace,
+        var rows = Rows(
             new[] { ("1A", "1", (string?)null) },
             new[] { ("HS001", (string?)null, "1A") });
 
@@ -608,7 +640,7 @@ public class ClassImporterTests : TestBase
         var preview = await _importer.PreviewAsync(YearId, rows);
         var result = await _importer.ImportAsync(YearId, rows, 10);
 
-        // Assert: A2 Replace – 2A removed, HS002 removed, teacher cleared
+        // Assert: A2 – 2A removed, HS002 removed, teacher cleared
         preview.Data!.Diff.ClassesRemoved.Should().Equal("2A");
         preview.Data.Diff.StudentsRemoved.Select(s => s.StudentCode).Should().BeEquivalentTo("HS002", "HS003");
         preview.Data.ClassSummaries.Single(c => c.ClassName == "2A").IsRemoved.Should().BeTrue();
@@ -622,28 +654,50 @@ public class ClassImporterTests : TestBase
     }
 
     [Fact]
-    public async Task UTCID07_Import_Merge_TeacherTakenByKeptClass_RowInvalid()
+    public async Task UTCID07_Preview_TeacherOfARemovedClass_TakesTheNewClass()
     {
-        // Arrange: GV001 is homeroom teacher of 1A, which the file does not mention
+        // Arrange: GV001 is homeroom teacher of 1A, which the file does not name
         ExistingClass(1, "1A", 1, _staff[0]);
-        var rows = Rows(ClassImportModes.Merge,
+        var rows = Rows(
             new[] { ("2A", "2", (string?)"GV001") },
             new[] { ("HS001", (string?)null, "2A") });
 
         // Act
         var result = await _importer.PreviewAsync(YearId, rows);
 
-        // Assert: BR-16 in the state after the import
-        result.Data!.Classes[0].Errors.Should().ContainSingle(e => e.Contains("đã là giáo viên chủ nhiệm lớp 1A"));
+        // Assert: BR-16 in the state after the import – 1A is removed (A2), so GV001 is free for 2A
+        result.Data!.Classes[0].IsValid.Should().BeTrue();
+        result.Data.Diff.ClassesRemoved.Should().Equal("1A");
+        result.Data.ClassSummaries.Single(c => c.ClassName == "2A").HomeroomTeacherCode.Should().Be("GV001");
     }
 
     [Fact]
-    public async Task UTCID08_Import_Merge_TeacherChange_ResetsReview()
+    public async Task OVR53_03_Import_ClassWarningsNeedTheAcknowledgement()
+    {
+        // Arrange: 2A has no students, a warning (UC-21 step 2)
+        var rows = Rows(
+            new[] { ("1A", "1", (string?)null), ("2A", "2", (string?)null) },
+            new[] { ("HS001", (string?)null, "1A") });
+
+        // Act
+        var refused = await _importer.ImportAsync(YearId, rows, 10);
+        rows.WarningsAcknowledged = true;
+        var imported = await _importer.ImportAsync(YearId, rows, 10);
+
+        // Assert: step 4 – the warnings are acknowledged before confirming, then the file is imported
+        refused.Success.Should().BeFalse();
+        refused.Errors.Should().ContainSingle(e => e.Contains("đánh dấu đã kiểm tra các cảnh báo"));
+        imported.Success.Should().BeTrue();
+        imported.Data!.ClassesCreated.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task UTCID08_Import_TeacherChange_ResetsReview()
     {
         // Arrange
         var c1A = ExistingClass(1, "1A", 1, _staff[0], reviewed: true);
         DraftAssignment(1, c1A, 1);
-        var rows = Rows(ClassImportModes.Merge,
+        var rows = Rows(
             new[] { ("1A", "1", (string?)"GV002") },
             new[] { ("HS001", (string?)null, "1A") });
 
@@ -669,7 +723,7 @@ public class ClassImporterTests : TestBase
         DraftAssignment(1, c1A, 1);
 
         // The file keeps 1A but names no teacher, so Replace clears the teacher
-        var rows = Rows(ClassImportModes.Replace,
+        var rows = Rows(
             new[] { ("1A", "1", (string?)null) },
             new[] { ("HS001", (string?)null, "1A") });
 
@@ -694,7 +748,7 @@ public class ClassImporterTests : TestBase
         DraftAssignment(3, c2A, 3);
 
         // The file: 1A once; 2A twice (rejected); HS002 twice (rejected); HS001 in 1A
-        var rows = Rows(ClassImportModes.Replace,
+        var rows = Rows(
             new[] { ("1A", "1", (string?)null), ("2A", "2", (string?)null), ("2A", "2", (string?)null) },
             new[] { ("HS001", (string?)null, "1A"), ("HS002", (string?)null, "1A"), ("HS002", (string?)null, "1A") });
 

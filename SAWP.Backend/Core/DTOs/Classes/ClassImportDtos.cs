@@ -3,20 +3,10 @@ namespace Core.DTOs;
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
-/// <summary>Re-import choices of UC-21 A2.</summary>
-public static class ClassImportModes
-{
-    /// <summary>
-    /// The Draft becomes exactly the valid rows of the file; manual changes are lost. Classes and students named only on
-    /// rejected rows stay as they are.
-    /// </summary>
-    public const string Replace = "Replace";
+// OVR-56 (UC-21 A2): the import has one mode. The file replaces the Draft school year's classes and class assignments;
+// there is no merge.
 
-    /// <summary>Only the differences are applied; for students in the file the file wins.</summary>
-    public const string Merge = "Merge";
-}
-
-/// <summary>A row of sheet "Classes": one class and its optional homeroom teacher (UC-21 step 1).</summary>
+/// <summary>A row of sheet "Lop": one class and its optional homeroom teacher (UC-21 step 1).</summary>
 public class ClassImportClassRowDto
 {
     public int RowNumber { get; set; }
@@ -30,9 +20,12 @@ public class ClassImportClassRowDto
 
     public bool IsValid { get; set; } = true;
     public List<string> Errors { get; set; } = new();
+
+    /// <summary>The same errors with the column and value each one is about (OVR-53), so the result file marks the cell.</summary>
+    public List<ImportMessageDto> Messages { get; set; } = new();
 }
 
-/// <summary>A row of sheet "Students": one student and the class the school placed them in (UC-21 step 1).</summary>
+/// <summary>A row of sheet "HocSinh": one student and the class the school placed them in (UC-21 step 1).</summary>
 public class ClassImportStudentRowDto
 {
     public int RowNumber { get; set; }
@@ -48,15 +41,19 @@ public class ClassImportStudentRowDto
     public bool HasAgeWarning { get; set; }
     public bool IsValid { get; set; } = true;
     public List<string> Errors { get; set; } = new();
+
+    /// <summary>The same errors with the column and value each one is about (OVR-53), so the result file marks the cell.</summary>
+    public List<ImportMessageDto> Messages { get; set; } = new();
 }
 
-/// <summary>The parsed file contents, sent back to preview again (another mode) or to confirm.</summary>
+/// <summary>The parsed file contents, sent back to confirm.</summary>
 public class ClassImportRowsDto
 {
-    public string Mode { get; set; } = ClassImportModes.Merge;
-
-    /// <summary>OVR-23 (BR-79): Office Staff acknowledged every age warning of the preview.</summary>
-    public bool AgeWarningsAcknowledged { get; set; }
+    /// <summary>
+    /// UC-21 step 4 (OVR-23, OVR-53): Office Staff acknowledged every warning of the preview: the students' ages (BR-79), the
+    /// classes larger than their capacity and the classes without students.
+    /// </summary>
+    public bool WarningsAcknowledged { get; set; }
     public List<ClassImportClassRowDto> Classes { get; set; } = new();
     public List<ClassImportStudentRowDto> Students { get; set; } = new();
 }
@@ -74,7 +71,7 @@ public class ClassImportClassSummaryDto
     /// <summary>The import changes this class, so it is (or returns to) Not reviewed (UC-21 A2, BR-72).</summary>
     public bool IsChanged { get; set; }
 
-    /// <summary>Replace mode: the class is not in the file and is removed with its assignments.</summary>
+    /// <summary>The class is not in the file and is removed with its assignments (UC-21 A2).</summary>
     public bool IsRemoved { get; set; }
 
     public List<string> StudentCodes { get; set; } = new();
@@ -112,7 +109,6 @@ public class ClassImportPreviewDto
 {
     public int SchoolYearId { get; set; }
     public string SchoolYearName { get; set; } = string.Empty;
-    public string Mode { get; set; } = ClassImportModes.Merge;
 
     /// <summary>The Draft already has classes, so the import is a re-import (UC-21 A2).</summary>
     public bool IsReimport { get; set; }

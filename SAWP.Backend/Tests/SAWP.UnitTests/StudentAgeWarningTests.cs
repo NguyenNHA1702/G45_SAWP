@@ -321,8 +321,7 @@ public class StudentAgeWarningTests : TestBase
         });
         ClassImportRowsDto Rows(bool acknowledged) => new()
         {
-            Mode = ClassImportModes.Merge,
-            AgeWarningsAcknowledged = acknowledged,
+            WarningsAcknowledged = acknowledged,
             Classes = new List<ClassImportClassRowDto> { new() { RowNumber = 2, ClassName = "1A", Grade = "1" } },
             Students = new List<ClassImportStudentRowDto>
             {

@@ -257,24 +257,27 @@ against deleting a record nothing refers to yet. This is a new function (an alte
 
 ## 9. Class import (UC-21)
 
-Two sheets: classes (class name, grade, homeroom teacher code – optional) and students (student code, class name,
-full name – optional, for cross-check only). Modes: Merge (default) and Replace. Replace is safe here because it
-only works on a Draft school year, which nothing refers to yet (BR-72).
+Two sheets: "Lop" (class name, grade, homeroom teacher code – optional) and "HocSinh" (student code, class name,
+full name – optional, for cross-check only); ASCII names since OVR-73, and only these are read (compared without letter
+case and accent marks). A file with other sheet names is refused with MSG41.
+One mode since 15/12/2026 (OVR-56): the file replaces the Draft's classes and class assignments. This is safe because
+it only works on a Draft school year, which nothing refers to yet (BR-72).
 
 | ID | Rule | Source | Status |
 |---|---|---|---|
 | IMP-C01 | The school year is in Draft state; otherwise the import is refused. | UC-21; BR-72 | Built |
-| IMP-C02 | A class name appears once on the classes sheet; the grade is a whole number 1–5; the class name is the grade digit plus one letter (e.g. 3A). | BR-15 | Built |
+| IMP-C02 | A class name appears once on the classes sheet; the grade is one digit 1–5 as typed ("03" and "+3" are errors); the class name is the grade digit plus one upper-case letter (e.g. 3A; "3a" is an error that shows "3A"). | BR-15; OVR-53 | Built |
 | IMP-C03 | A class already in the year keeps its grade; a row giving another grade is an error. | BR-15 | Built |
 | IMP-C04 | A homeroom teacher code, when given, belongs to an enabled Teacher account, appears once on the sheet, and the teacher is homeroom teacher of no other class of the year after the import. | BR-16; UC-17 A2 | Built |
 | IMP-C05 | A student code appears once on the students sheet; the student exists and is active. | BR-17; BR-10 | Built |
 | IMP-C06 | The full name, when given, matches the student record ignoring letter case and extra spaces but not accents; it is never written to the record. | UC-21 step 1 | Built |
-| IMP-C07 | A student's class is on the classes sheet or already in the year; in Replace mode it must be on the sheet. | UC-21 | Built, no test (Replace) |
+| IMP-C07 | A student's class is on the classes sheet, written as it is there. | UC-21 A2; OVR-56 | Built |
 | IMP-C08 | *Withdrawn* – age band per grade as an error, over 15 as an over-age warning. Replaced by IMP-Y05 and IMP-Y06. | – | Withdrawn (removed from the code 12/12) |
-| IMP-C09 | A class over its capacity, or with no student, is a Warning, not an error. | UC-21 step 2 | Built |
-| IMP-C10 | Merge keeps what the file does not name; Replace removes the classes and assignments the file does not name. A refused row changes nothing in either mode, except that Replace removes a class missing from the sheet together with its assignments, including those of refused rows. | UC-21 A2 | Built (wording corrected) |
+| IMP-C09 | A class over its capacity, or with no student, is a Warning, not an error. Office Staff tick one box for all warnings of the file (these and the age warnings) before confirming; a confirm without it is refused. | UC-21 steps 2, 4; OVR-53 | Built |
+| IMP-C10 | The file removes the classes and assignments it does not name, and a class row without a teacher code leaves the class without one. With any refused row nothing is imported (BR-77). There is no Merge mode. | UC-21 A2; OVR-56 | Built |
 | IMP-C11 | The import changes no student's current class until the year is activated; new and changed classes are Not reviewed. | BR-72 | Built |
-| IMP-C12 | Column headers and sheet names are Vietnamese, like the other templates. | IMP-G06 | Proposed |
+| IMP-C12 | Column headers and sheet names are Vietnamese, like the other templates; sheet names in ASCII letters ("Lop", "HocSinh", "HuongDan"). | IMP-G06; OVR-53; OVR-73 | Sheet names built; headers still English |
+| IMP-C15 | Codes and names are checked as typed (only leading and trailing spaces removed): a student or teacher code in another letter case than the record is an error that shows the stored code. Every error names its column and value, so the result file marks the cell. | BR-77; OVR-53 | Built |
 | IMP-C13 | The class import uses the shared result model (outcome and messages per row) and the invalid-rows download. | Design A, B | Proposed |
 | IMP-C14 | A Draft student (IMP-M12) cannot be placed; the row is an Error naming the missing primary guardian. | BR-13 | Proposed |
 
