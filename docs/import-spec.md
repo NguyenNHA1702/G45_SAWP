@@ -126,13 +126,14 @@ proposes to replace it with two imports; the column rules below carry over.
 | IMP-S12 | Địa chỉ thường trú: required, at most 200 characters (the column length), no HTML. Stored on the student and as the guardian's address (OVR-15). | Team change 06/12; OVR-15 | Built 08/12 with **200** characters, the database column length (`StudentValidationHelper.ResidentialAreaMaxLength`), in the import and the student forms; 250 needs a column change (D4) |
 | IMP-S13 | The import has no guardian ID number; guardian records are matched by email only, never by phone, name or user-account fields. | OVR-11; BR-66 | Built |
 | IMP-S14 | Guardian matching per row: no record with the email → Create; one record → Reuse; the same email on more than one record → Error MSG112. Rows earlier in the same file count as records (siblings share one record). | OVR-11; UC-09 A2 | Built |
-| IMP-S15 | A reused guardian record whose name differs from the file is a Warning (MSG111); the record keeps its name. | UC-09 A2 | Built |
+| IMP-S15 | The email is on a guardian record already in SAWP and Họ tên phụ huynh, SĐT phụ huynh or Địa chỉ thường trú differs from that record → Error (MSG347 for the name, MSG348 for the others), so the whole file is refused. Letter case and outer spaces are no difference; an empty phone cell says nothing; a value the record does not have is filled in; Quan hệ may differ. | OVR-67 | Built |
 | IMP-S16 | The import creates student and guardian records only, never user accounts. Guardians with an email and no account are offered for Create Parent Accounts (UC-67) after the import. | OVR-04; OVR-25; BR-66; UC-09 A4 | Built; the offer skips the creation's own checks (e.g. an email of a staff account), so some offered guardians are refused there |
 | IMP-S17 | Each imported student is linked to the row's guardian as the primary guardian. | BR-13; UC-09 step 5 | Built |
 | IMP-S18 | The import places no student in a class; placement is UC-69. | BR-70 | Built |
 | IMP-S19 | *Withdrawn* – students are not tied to a school year; the check only applies to a year id the dialog never sends. | – | Withdrawn |
 | IMP-S20 | Name capitalisation: each word starts with a capital letter, the rest lower case; a row that breaks it is an error whose message gives the suggested form ("Nguyễn Văn An"). Never capitalised silently (IMP-G01). | OVR-17 (D7) | Built |
 | IMP-S21 | Name capitalisation option ("Tự động chuẩn hóa viết hoa họ tên", off by default): when the user ticks it before choosing the file, SAWP re-cases every student and guardian name that breaks only the capital-letter rule, checks the file as usual and returns the **whole file** for review instead of a preview. Each re-cased cell is light blue (`#DBEAFE`, red wins when the cell still has an error) and its row's "Kết quả" says "from 'old' to 'new'". Names with another error are left as typed. Nothing is stored; the user reviews the file, fixes any other error and imports it again with the option off. This is the one case where SAWP writes a changed value, and only into a file the user reviews (IMP-G01 still holds for the import itself). `POST /api/students/import/normalize-names`. | OVR-17 option, user 08/12/2026 | Built |
+| IMP-S22 | Rows with the same guardian email must give the same Họ tên phụ huynh, SĐT phụ huynh and Địa chỉ thường trú (the guardian's address); an empty cell says nothing, and Quan hệ may differ per student. Otherwise each of those rows is an Error naming the other row, so the whole file is refused (OVR-13). The preview of a file without refused rows says how many guardian records will be created and how many existing ones are reused. | User, 13/12/2026 | Built |
 
 ## 5. Student age (decided, built)
 
@@ -202,7 +203,8 @@ Updates through an import are not in the SRS (UC-09 only creates): this section 
 | IMP-M13 | *Moved* to section 8 (IMP-D01…IMP-D06). | – | Withdrawn |
 | IMP-M14 | *Moved* to IMP-D05 (undo an import). | – | Withdrawn |
 | IMP-M15 | Update only: a row may change Họ và tên, Ngày sinh, Giới tính and Địa chỉ thường trú, each checked by the rules of section 4 and section 5. The status is never changed by an import. | UC-08 | **Built** 08/12 (student import; the split guardian file is not built) |
-| IMP-M16 | Update only: changing Ngày sinh of a student with a class assignment re-checks the age against that class's grade (IMP-Y05, IMP-Y06). | Section 5 | **Agreed** 08/12, not built |
+| IMP-M16 | Update only: changing Ngày sinh of a student with a class assignment re-checks the age against that class's grade (IMP-Y05, IMP-Y06). | Section 5 | **Built** |
+| IMP-M17 | Update only: a row also changes the student's primary guardian (name, relationship, phone, email, address), with the refusals and warnings of OVR-39 and OVR-52. | OVR-39, OVR-52 | **Built** |
 
 ## 7. Guardian import (proposed)
 
@@ -226,7 +228,7 @@ import becomes slow (D12).
 |---|---|---|---|
 | IMP-P01 | Mã học sinh must be a student in SAWP that is not archived (N1). | BR-10 | Proposed |
 | IMP-P02 | Họ tên phụ huynh, Quan hệ, Email and SĐT follow IMP-S08, IMP-S09, IMP-S11 and IMP-S10 (SĐT or Email, OVR-15). Nghề nghiệp ≤ 100 characters; Địa chỉ required, ≤ 250 characters, no HTML. Người liên hệ chính is exactly "Có" or "Không"; empty means "Không" in new only and "no change" in update only. | UC-09; IMP-G13 | Proposed |
-| IMP-P03 | Matching by email follows IMP-S13–IMP-S15 (email only; several records with one email → MSG112; another name → MSG111). | OVR-11; UC-09 A2 | Proposed |
+| IMP-P03 | Matching by email follows IMP-S13–IMP-S15 (email only; several records with one email → MSG112; another name → MSG347). | OVR-11; UC-09 A2 | Proposed |
 | IMP-P04 | New only: a row whose student is already linked to the same guardian record is Duplicate. | BR-12 | Proposed |
 | IMP-P05 | After the import each student has exactly one primary guardian (BR-13): if a student would end with none or with several, every row of that student is an Error naming the conflict. A student with no guardian yet and one row in the file gets that guardian as primary. A Draft student that gets a primary guardian becomes Active (IMP-M12). | BR-13 | Proposed |
 | IMP-P06 | Two rows that change the same guardian record (e.g. siblings) to different values are both an Error naming each other's rows. Rows with the same values are accepted, and the preview notes the record is shared ("Dùng chung cho n học sinh"). | Consistency | Proposed |

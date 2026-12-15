@@ -31,6 +31,8 @@ public class SchoolClock : ISchoolClock
 
     public DateTime Today => Now.Date;
 
+    public DateTime UtcNow => DateTime.UtcNow.AddTicks(Interlocked.Read(ref _offsetTicks));
+
     public DateTime ToSchoolTime(DateTime utc)
     {
         var normalizedUtc = utc.Kind switch

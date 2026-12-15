@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fresh demo environment: stops the API and Vite, drops SAWP_DB, then starts the API (migrations + demo seed)
 # and Vite, then runs the full demo seeder (seed_demo_via_api.py). The school clock is moved through the dev
-# clock endpoint (/api/dev/clock), not by faking the OS time. MailHog is not touched.
+# clock endpoint (/api/dev/clock). MailHog is not touched.
 #
 # Usage: docs/demo/start-fresh.sh [HH:MM|real] [-y]
 #   HH:MM  school time (Vietnam) on SAWP_FAKE_DATE (default 2026-12-01) the clock is set to after startup (default 07:30)

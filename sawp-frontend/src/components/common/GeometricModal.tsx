@@ -78,18 +78,16 @@ export const GeometricModal: React.FC<GeometricModalProps> = ({
     }
   }, [unsavedInputFromForm]);
 
-  // Any typing or change of a field inside the modal counts as unsaved input.
-  useEffect(() => {
-    const box = boxRef.current;
-    if (!open || !box) return;
-    const markAsChanged = () => setTypedSinceOpened(true);
-    box.addEventListener('input', markAsChanged);
-    box.addEventListener('change', markAsChanged);
-    return () => {
-      box.removeEventListener('input', markAsChanged);
-      box.removeEventListener('change', markAsChanged);
-    };
-  }, [open]);
+  // Any typing or change of a field inside the modal counts as unsaved input. These are React handlers on purpose, not
+  // addEventListener: a listener of the browser runs before the field's own onChange, and the redraw it starts could
+  // put the field's old value back, so that the first typed text was lost.
+  const markAsChanged = (event: React.SyntheticEvent) => {
+    // Events of a modal opened from inside this one also arrive here, although its box is elsewhere in the page
+    const isInsideThisBox = boxRef.current !== null && boxRef.current.contains(event.target as Node);
+    if (isInsideThisBox) {
+      setTypedSinceOpened(true);
+    }
+  };
 
   useEffect(() => {
     if (!isPage || !hasUnsavedInput) return;
@@ -170,6 +168,8 @@ export const GeometricModal: React.FC<GeometricModalProps> = ({
         ref={(element) => {
           boxRef.current = element;
         }}
+        onInput={markAsChanged}
+        onChange={markAsChanged}
         className="form-page"
         aria-label={title}
       >
@@ -201,6 +201,8 @@ export const GeometricModal: React.FC<GeometricModalProps> = ({
         ref={(element) => {
           boxRef.current = element;
         }}
+        onInput={markAsChanged}
+        onChange={markAsChanged}
         className={`modal-box${icon ? ' modal-box--with-icon' : ''}${isFullscreen ? ' modal-box--full' : ''}`}
         style={{
           maxWidth: isFullscreen ? undefined : maxWidthPx,

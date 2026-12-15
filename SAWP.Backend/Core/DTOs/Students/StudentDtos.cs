@@ -171,6 +171,9 @@ public class ImportStudentRowDto
 
     /// <summary>Preview only: the row has an age warning (OVR-23, BR-79) that must be acknowledged before the import.</summary>
     public bool HasAgeWarning { get; set; } = false;
+
+    /// <summary>Update preview only (UC-09 A6): the row has a warning about the records it changes (MSG336, MSG337).</summary>
+    public bool HasRecordWarning { get; set; } = false;
     public bool IsValid { get; set; } = true;
     public bool IsDuplicate { get; set; } = false;
     public string? ErrorMessage { get; set; }
@@ -195,6 +198,9 @@ public class ImportStudentsConfirmDto
 
     /// <summary>OVR-23 (BR-79): Office Staff acknowledged every age warning of the preview.</summary>
     public bool AgeWarningsAcknowledged { get; set; } = false;
+
+    /// <summary>UC-09 A6 (BR-77): Office Staff acknowledged every MSG336 and MSG337 warning of the update preview.</summary>
+    public bool RecordWarningsAcknowledged { get; set; } = false;
 }
 
 public class ImportStudentsResultDto
@@ -208,6 +214,9 @@ public class ImportStudentsResultDto
 
     /// <summary>Update only: rows that matched the stored record, so nothing was changed.</summary>
     public int UnchangedCount { get; set; }
+
+    /// <summary>Update only: guardian records the file changed (one record shared by siblings counts once).</summary>
+    public int GuardiansUpdated { get; set; }
 
     /// <summary>Every row sent to the confirm step with what was done with it (for the result file).</summary>
     public List<ImportRowResultDto> RowResults { get; set; } = new();

@@ -1251,7 +1251,7 @@ public class EContactBookService : IEContactBookService
             existing.BadgesJson = JsonSerializer.Serialize(request.Badges ?? new List<string>());
             existing.TeacherNote = request.TeacherNote.Trim();
             existing.PrivateRemind = request.PrivateRemind?.Trim();
-            existing.EvaluationDate = request.EvaluationDate;
+            existing.EvaluationDate = EvaluationTimeUtc();
             existing.UpdatedAt = DateTime.UtcNow;
 
             var updateGuardianUserIds = await _context.StudentGuardians
@@ -1304,7 +1304,7 @@ public class EContactBookService : IEContactBookService
             ClassId = request.ClassId,
             SchoolYearId = targetClass.SchoolYearId,
             TeacherUserId = teacherUserId,
-            EvaluationDate = request.EvaluationDate,
+            EvaluationDate = EvaluationTimeUtc(),
             WeekNumber = request.WeekNumber,
             Rating = rating,
             BadgesJson = JsonSerializer.Serialize(request.Badges ?? new List<string>()),
@@ -1513,6 +1513,9 @@ public class EContactBookService : IEContactBookService
     }
 
     #endregion
+
+    /// <summary>The date of an evaluation is set by the server: the device of the Teacher can have a wrong clock.</summary>
+    private DateTime EvaluationTimeUtc() => _clock?.UtcNow ?? DateTime.UtcNow;
 
     private static int? ComputeCurrentSchoolWeek(SchoolYear? schoolYear)
     {

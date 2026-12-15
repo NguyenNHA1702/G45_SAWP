@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertCircle, Check, UserPlus, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
@@ -60,25 +60,39 @@ export const AssignStudentsModal: React.FC<AssignStudentsModalProps> = ({
     }
   }, [open, targetClass]);
 
-  const loadEligible = useCallback(async () => {
-    if (!open || !targetClass) return;
-    setLoading(true);
-    try {
-      const res = await classApi.getEligibleStudentsPaged(targetClass.id, debouncedSearch, pageIndex, pageSize);
-      if (res.success && res.data) {
-        setEligibleStudents(res.data.items);
-        setTotalCount(res.data.totalCount);
-      }
-    } catch {
-      toast.error('Lỗi khi tải danh sách học sinh chưa phân lớp.');
-    } finally {
-      setLoading(false);
-    }
-  }, [open, targetClass, debouncedSearch, pageIndex]);
-
   useEffect(() => {
+    if (!open || !targetClass) return;
+
+    // Every change of the search text, page or class sends a new request. Answers can arrive in another order, so the
+    // answer to an older request is ignored: it would replace the result of the newer search.
+    let isOutdated = false;
+
+    const loadEligible = async () => {
+      setLoading(true);
+      try {
+        const res = await classApi.getEligibleStudentsPaged(targetClass.id, debouncedSearch, pageIndex, pageSize);
+        if (isOutdated) return;
+        if (res.success && res.data) {
+          setEligibleStudents(res.data.items);
+          setTotalCount(res.data.totalCount);
+        }
+      } catch {
+        if (!isOutdated) {
+          toast.error('Lỗi khi tải danh sách học sinh chưa phân lớp.');
+        }
+      } finally {
+        // The newer request is still loading: only its own answer ends the loading state
+        if (!isOutdated) {
+          setLoading(false);
+        }
+      }
+    };
     void loadEligible();
-  }, [loadEligible]);
+
+    return () => {
+      isOutdated = true;
+    };
+  }, [open, targetClass, debouncedSearch, pageIndex]);
 
   const handleToggle = (id: number) => {
     clearAgeWarnings();

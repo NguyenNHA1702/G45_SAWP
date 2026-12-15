@@ -37,7 +37,7 @@ import type { AppNotification } from '../../types/notification.types';
 import { LUNCH_CUTOFF_LABEL } from '../../constants/lunch';
 import { getSystemMessage } from '../../constants/messages';
 import { asApiError } from '../../utils/apiError';
-import { formatDDMMYYYY, formatViFullDateTime, formatViTime, todayIso } from '../../utils/date';
+import { formatDDMMYYYY, formatViFullDateTime, formatViTime, todayIso, schoolNow } from '../../utils/date';
 
 type TabKey = 'feed' | 'evaluation' | 'overview';
 
@@ -944,7 +944,7 @@ export default function EContactBookPage() {
               <div>
                 <h3 style={{ margin: 0, fontSize: 'var(--type-body)' }}>Chuyên cần hôm nay</h3>
                 <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-                  {new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                  {schoolNow().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                 </div>
               </div>
             </div>

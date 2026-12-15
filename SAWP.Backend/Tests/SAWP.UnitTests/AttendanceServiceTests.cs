@@ -1200,9 +1200,12 @@ public class AttendanceServiceTests : TestBase
         });
     }
 
+    /// <summary>06:45 school time on the test clock's today, one hour before its "now" (07:45).</summary>
+    private static readonly DateTime OneHourAgoUtc = new(2026, 10, 27, 23, 45, 0, DateTimeKind.Utc);
+
     private static CreateAbsenceContactNoteDto ValidNote() => new()
     {
-        ContactedAt = DateTime.UtcNow.AddHours(-1),
+        ContactedAt = OneHourAgoUtc,
         Channel = ContactChannel.Phone,
         Outcome = ContactOutcome.Reached,
         Note = "Phụ huynh báo em bị ốm."
@@ -1292,13 +1295,32 @@ public class AttendanceServiceTests : TestBase
     }
 
     [Fact]
+    public async Task OVR10_05_AddContactNote_SchoolClockMovedAheadOfRealTime_AcceptsContactTimeOfThatClock()
+    {
+        var movedToday = DateTime.UtcNow.Date.AddDays(30);
+        _clockMock.Setup(c => c.Today).Returns(movedToday);
+        _clockMock.Setup(c => c.Now).Returns(movedToday.AddHours(9));
+        var record = UnexcusedRecord();
+        record.Date = movedToday;
+        AttendanceRepoMock.Setup(a => a.GetByIdWithStudentClassAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(record);
+        SetupHomeroom();
+        SetupRepository(new List<AbsenceContactNote>());
+        var note = ValidNote();
+        note.ContactedAt = DateTime.SpecifyKind(movedToday.AddHours(1), DateTimeKind.Utc); // 08:00 school time
+
+        var result = await _service.AddContactNoteAsync(10, note, 30, new[] { UserRoles.Teacher });
+
+        result.Success.Should().BeTrue(result.Message);
+    }
+
+    [Fact]
     public async Task OVR10_05_AddContactNote_FutureContactTimeOrLongNote_FailsWithMSG01()
     {
         AttendanceRepoMock.Setup(a => a.GetByIdWithStudentClassAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(UnexcusedRecord());
         SetupHomeroom();
         SetupRepository(new List<AbsenceContactNote>());
         var future = ValidNote();
-        future.ContactedAt = DateTime.UtcNow.AddDays(1);
+        future.ContactedAt = OneHourAgoUtc.AddDays(1);
         var tooLong = ValidNote();
         tooLong.Note = new string('a', 501);
 
@@ -1433,7 +1455,7 @@ public class AttendanceServiceTests : TestBase
     public async Task OVR10_18_AddContactNote_ContactBeforeAbsenceDay_Saves()
     {
         var rec = UnexcusedRecord();
-        rec.Date = DateTime.UtcNow.Date.AddDays(-1);
+        rec.Date = new DateTime(2026, 10, 27); // yesterday on the test clock
         AttendanceRepoMock.Setup(a => a.GetByIdWithStudentClassAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(rec);
         SetupHomeroom();
         var notes = new List<AbsenceContactNote>();

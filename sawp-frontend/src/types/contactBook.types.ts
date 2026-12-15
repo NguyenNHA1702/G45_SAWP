@@ -125,7 +125,6 @@ export interface CreateStudentEvaluationDto {
   id?: number;
   studentId: number;
   classId: number;
-  evaluationDate: string;
   weekNumber: number;
   rating: string;
   badges: string[];

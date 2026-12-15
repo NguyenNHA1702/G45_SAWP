@@ -8,7 +8,7 @@ import { attendanceApi } from '../../services/implementations/attendanceApi';
 import { useAttendanceSheet } from '../../hooks/useAttendanceSheet';
 import { useUnsavedChangesWarning } from '../../hooks/useUnsavedChangesWarning';
 import { asApiError } from '../../utils/apiError';
-import { formatDateDDMMYYYY, formatViDateTime, todayIso, toIsoDate } from '../../utils/date';
+import { formatDateDDMMYYYY, formatViDateTime, todayIso, toIsoDate, schoolNow } from '../../utils/date';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
 import { ATTENDANCE_STATUS, LEAVE_REQUEST_STATUS } from '../../constants/attendance';
 import type {
@@ -42,7 +42,7 @@ const formatDashDate = (iso: string): string => {
 };
 
 const defaultSummaryFromIso = (): string => {
-  const d = new Date();
+  const d = schoolNow();
   d.setDate(d.getDate() - 30);
   return toIsoDate(d);
 };

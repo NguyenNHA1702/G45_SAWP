@@ -128,7 +128,6 @@ public class CreateStudentEvaluationDto
     public int? Id { get; set; }
     public int StudentId { get; set; }
     public int ClassId { get; set; }
-    public DateTime EvaluationDate { get; set; }
     public int WeekNumber { get; set; }
     public string Rating { get; set; } = "Good";
     public List<string> Badges { get; set; } = new();

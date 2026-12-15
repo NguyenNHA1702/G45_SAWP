@@ -12,15 +12,17 @@ namespace Services.Implementations;
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
-public class StudentImporter : IStudentImporter
+public partial class StudentImporter : IStudentImporter
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IAuditService _auditService;
+    private readonly ISchoolClock? _schoolClock;
 
-    public StudentImporter(IUnitOfWork unitOfWork, IAuditService auditService)
+    public StudentImporter(IUnitOfWork unitOfWork, IAuditService auditService, ISchoolClock? schoolClock = null)
     {
         _unitOfWork = unitOfWork;
         _auditService = auditService;
+        _schoolClock = schoolClock;
     }
 
     // Template columns in file order: the short label names a column in row messages, the header is the template text.
@@ -125,17 +127,8 @@ public class StudentImporter : IStudentImporter
             var classesInYear = activeSchoolYear != null
                 ? await _unitOfWork.Classes!.GetClassesBySchoolYearAsync(activeSchoolYear.Id, null, null, cancellationToken)
                 : new List<Class>();
-            // OVR-23 (BR-79), update only: a changed date of birth is compared with the grade of the student's class
-            var placementsByStudentId = new Dictionary<int, List<StudentPlacements.Placement>>();
-            if (updateOnly)
-            {
-                var existingStudentIds = new List<int>();
-                foreach (var existingStudent in existingStudents)
-                {
-                    existingStudentIds.Add(existingStudent.Id);
-                }
-                placementsByStudentId = await StudentPlacements.LoadAsync(_unitOfWork, existingStudentIds, cancellationToken);
-            }
+            // Update only: phone cells Excel stored as numbers, which have most likely lost their leading zero
+            var phoneNumberCellRows = new HashSet<int>();
             var activeClassNameByStudentId = new Dictionary<int, string>();
             foreach (var cls in classesInYear)
             {
@@ -202,27 +195,8 @@ public class StudentImporter : IStudentImporter
 
                 if (updateOnly)
                 {
-                    // OVR-13 update only: the row changes an existing student; empty cells mean "no change"
-                    existingStudentByCode.TryGetValue(studentCode.ToUpperInvariant(), out var stored);
-                    List<StudentPlacements.Placement>? storedPlacements = null;
-                    if (stored != null)
-                    {
-                        placementsByStudentId.TryGetValue(stored.Id, out storedPlacements);
-                    }
-                    var updateMessages = CheckUpdateRow(item, stored, storedPlacements, schoolYearStartYear,
-                        refuseUnacknowledgedAgeWarnings: false, confirmStep: false,
-                        out var updateDob, out var updateAgeWarnings, out _);
-                    if (StudentValidationHelper.IsValidStudentCode(studentCode) && !seenCodesInFile.Add(studentCode))
-                    {
-                        updateMessages.Insert(0, ImportMessageDto.Error(ColCode, studentCode, $"Mã học sinh '{studentCode}' bị trùng lặp trong tệp Excel."));
-                    }
-                    if (updateDob != default) item.DateOfBirth = updateDob.ToString("yyyy-MM-dd");
-                    item.HasAgeWarning = updateAgeWarnings.Count > 0;
-                    item.Messages.AddRange(updateMessages);
-                    item.Errors = Texts(updateMessages);
-                    item.IsValid = item.Errors.Count == 0;
-                    item.ErrorMessage = item.IsValid ? null : string.Join(" ", item.Errors);
-                    item.Outcome = UpdateOutcomeOf(item);
+                    // Checked after the loop, all rows together
+                    if (IsNumberCell(row.Cell(6))) phoneNumberCellRows.Add(r);
                     rows.Add(item);
                     continue;
                 }
@@ -297,6 +271,16 @@ public class StudentImporter : IStudentImporter
                 return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG115, new List<string> { SystemMessages.MSG115.Content });
             }
 
+            if (!updateOnly)
+            {
+                PreviewSiblingConflicts(rows);
+            }
+
+            if (updateOnly)
+            {
+                await PreviewUpdateRowsAsync(rows, schoolYearStartYear, phoneNumberCellRows, cancellationToken);
+            }
+
             return ApiResponse<List<ImportStudentRowDto>>.Ok(rows);
         }
         catch (Exception)
@@ -369,6 +353,10 @@ public class StudentImporter : IStudentImporter
         {
             return Refuse(request.ValidRows, refused, result);
         }
+
+        // UC-09 A6 (MSG336): the records this file created, so that a later update import knows when they were imported
+        var importedStudentIds = new List<int>();
+        var createdGuardians = new List<Guardian>();
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
         try
@@ -454,7 +442,8 @@ public class StudentImporter : IStudentImporter
                     if (match.Kind == GuardianMatchKind.Reused)
                     {
                         guardian = match.Record!;
-                        GuardianMatcher.FillEmptyFields(guardian, row.GuardianPhone, row.GuardianEmail);
+                        var contactFilled = GuardianMatcher.FillEmptyFields(guardian, row.GuardianPhone, row.GuardianEmail);
+                        if (contactFilled) await GuardianAccountContact.CopyToAccountAsync(_unitOfWork, guardian, cancellationToken);
                         if (string.IsNullOrWhiteSpace(guardian.Address)) guardian.Address = row.ResidentialArea?.Trim();
                         result.GuardiansReused++;
                     }
@@ -470,6 +459,7 @@ public class StudentImporter : IStudentImporter
                         };
                         await _unitOfWork.Repository<Guardian>().AddAsync(guardian, cancellationToken);
                         knownGuardians.Add(guardian);
+                        createdGuardians.Add(guardian);
                         result.GuardiansCreated++;
                     }
 
@@ -530,6 +520,7 @@ public class StudentImporter : IStudentImporter
 
                     result.SuccessCount++;
                     result.ImportedStudentCodes.Add(student.StudentCode);
+                    importedStudentIds.Add(student.Id);
                 }
 
                 // Lưu các Assignment và StudentGuardian của chunk
@@ -551,7 +542,13 @@ public class StudentImporter : IStudentImporter
                 nameof(Student),
                 null,
                 null,
-                new { result.SuccessCount, result.SkippedCount, result.GuardiansCreated, result.GuardiansReused, result.GuardiansWithoutEmail, AcknowledgedAgeWarnings = acknowledgedAgeWarnings },
+                new
+                {
+                    result.SuccessCount, result.SkippedCount, result.GuardiansCreated, result.GuardiansReused, result.GuardiansWithoutEmail,
+                    AcknowledgedAgeWarnings = acknowledgedAgeWarnings,
+                    ImportedStudentIds = importedStudentIds,
+                    CreatedGuardianIds = createdGuardians.Select(g => g.Id).ToList()
+                },
                 null, // TODO: pass the client IP address; it is not recorded yet.
                 cancellationToken);
 
@@ -786,13 +783,108 @@ public class StudentImporter : IStudentImporter
                 {
                     guardians.Add(new Guardian { FullName = row.GuardianName, Email = row.GuardianEmail });
                 }
+                else if (match.Kind == GuardianMatchKind.Reused)
+                {
+                    errors.AddRange(DifferencesFromStoredGuardian(row, match.Record!));
+                }
             }
             if (errors.Count > 0)
             {
                 refused[row.RowNumber] = errors;
             }
         }
+
+        // Rows that share a guardian record must say the same about the guardian
+        foreach (var (rowNumber, conflicts) in FindSiblingConflicts(request.ValidRows))
+        {
+            if (!refused.TryGetValue(rowNumber, out var errors))
+            {
+                errors = new List<ImportMessageDto>();
+                refused[rowNumber] = errors;
+            }
+            errors.AddRange(conflicts);
+        }
         return refused;
+    }
+
+    /// <summary>
+    /// New-only mode, OVR-67: the guardian cells of a row that differ from the guardian record already in SAWP with the
+    /// same email (MSG347, MSG348). A record that an earlier row of this file creates has no id yet; those rows are
+    /// compared with each other in <see cref="FindSiblingConflicts"/>.
+    /// </summary>
+    private static List<ImportMessageDto> DifferencesFromStoredGuardian(ImportStudentRowDto row, Guardian record)
+    {
+        var differences = new List<ImportMessageDto>();
+        var isStored = record.Id > 0;
+        if (!isStored)
+        {
+            return differences;
+        }
+
+        var nameError = GuardianDifferences.NameError(record, row.GuardianName);
+        if (nameError != null)
+        {
+            differences.Add(ImportMessageDto.Error(ColGuardianName, row.GuardianName, nameError, SystemMessages.MSG347.Code));
+        }
+        var phoneError = GuardianDifferences.ValueError(record, ColGuardianPhone, record.PhoneNumber, row.GuardianPhone);
+        if (phoneError != null)
+        {
+            differences.Add(ImportMessageDto.Error(ColGuardianPhone, row.GuardianPhone, phoneError, SystemMessages.MSG348.Code));
+        }
+        // The template has one address column, for the student and the guardian (OVR-15)
+        var addressError = GuardianDifferences.ValueError(record, ColAddress, record.Address, row.ResidentialArea);
+        if (addressError != null)
+        {
+            differences.Add(ImportMessageDto.Error(ColAddress, row.ResidentialArea, addressError, SystemMessages.MSG348.Code));
+        }
+        return differences;
+    }
+
+    /// <summary>
+    /// New-only mode: rows with the same guardian email create or reuse one guardian record (BR-66), so their filled
+    /// guardian cells (name, phone, address) must be equal. The relationship belongs to each student and may differ.
+    /// Returns the errors keyed by row number; any of them refuses the whole file (OVR-13).
+    /// </summary>
+    private static Dictionary<int, List<ImportMessageDto>> FindSiblingConflicts(List<ImportStudentRowDto> rows)
+    {
+        var conflicts = new Dictionary<int, List<ImportMessageDto>>();
+        var rowsByEmail = rows
+            .Where(row => GuardianMatcher.NormalizeEmail(row.GuardianEmail).Length > 0)
+            .GroupBy(row => GuardianMatcher.NormalizeEmail(row.GuardianEmail));
+        foreach (var sameEmail in rowsByEmail)
+        {
+            foreach (var row in sameEmail)
+            {
+                var messages = new List<ImportMessageDto>();
+                foreach (var other in sameEmail)
+                {
+                    if (ReferenceEquals(row, other)) continue;
+                    AddContradiction(messages, other.RowNumber, ColGuardianName, row.GuardianName, other.GuardianName);
+                    AddContradiction(messages, other.RowNumber, ColGuardianPhone, row.GuardianPhone, other.GuardianPhone);
+                    AddContradiction(messages, other.RowNumber, ColAddress, row.ResidentialArea, other.ResidentialArea);
+                }
+                if (messages.Count > 0)
+                {
+                    conflicts[row.RowNumber] = messages;
+                }
+            }
+        }
+        return conflicts;
+    }
+
+    /// <summary>Marks the preview rows that contradict each other about a shared guardian record.</summary>
+    private static void PreviewSiblingConflicts(List<ImportStudentRowDto> rows)
+    {
+        var conflicts = FindSiblingConflicts(rows);
+        foreach (var row in rows)
+        {
+            if (!conflicts.TryGetValue(row.RowNumber, out var messages)) continue;
+            row.Messages.AddRange(messages);
+            row.IsValid = false;
+            row.Errors = Texts(row.Messages);
+            row.ErrorMessage = string.Join(" ", row.Errors);
+            row.Outcome = OutcomeOf(row);
+        }
     }
 
     /// <summary>
@@ -826,252 +918,6 @@ public class StudentImporter : IStudentImporter
             Errors = new List<string> { summary }.Concat(result.Errors).ToList(),
             Data = result
         };
-    }
-
-    /// <summary>
-    /// The checks of one update-only row against the stored student. Empty cells mean "no change". A changed date of
-    /// birth gets the age warnings of OVR-23 (BR-79, IMP-M16): against the grade of the student's class in the active
-    /// and in a Draft school year (<paramref name="placements"/>), or against the standard primary-school ages when the
-    /// student has no class. The warnings are returned in <paramref name="ageWarnings"/> and are errors only when
-    /// <paramref name="refuseUnacknowledgedAgeWarnings"/> is set (a confirm without the acknowledgement).
-    /// </summary>
-    private static List<ImportMessageDto> CheckUpdateRow(
-        ImportStudentRowDto row, Student? stored, List<StudentPlacements.Placement>? placements, int schoolYearStartYear,
-        bool refuseUnacknowledgedAgeWarnings, bool confirmStep,
-        out DateTime dob, out List<StudentAgeWarning> ageWarnings, out StudentUpdate changes)
-    {
-        var messages = new List<ImportMessageDto>();
-        dob = default;
-        ageWarnings = new List<StudentAgeWarning>();
-        changes = new StudentUpdate();
-
-        var code = row.StudentCode?.Trim() ?? string.Empty;
-        if (code.Length == 0)
-        {
-            messages.Add(ImportMessageDto.Error(ColCode, code, "Thiếu mã học sinh."));
-            return messages;
-        }
-        if (!StudentValidationHelper.IsValidStudentCode(code))
-        {
-            messages.Add(ImportMessageDto.Error(ColCode, code, $"Mã học sinh '{code}' không hợp lệ ({StudentValidationHelper.StudentCodeRule})."));
-            return messages;
-        }
-        if (stored == null)
-        {
-            messages.Add(ImportMessageDto.Error(ColCode, code,
-                $"Mã học sinh '{code}' chưa có trong SAWP: chế độ Chỉ cập nhật chỉ sửa học sinh đã có."));
-            return messages;
-        }
-
-        var name = row.FullName?.Trim() ?? string.Empty;
-        if (name.Length > 0)
-        {
-            if (StudentValidationHelper.ValidateFullName(name, "họ và tên học sinh") is { } nameError)
-                messages.Add(ImportMessageDto.Error(ColFullName, name, nameError));
-            else if (name != stored.FullName)
-                changes.FullName = name;
-        }
-
-        var dobText = row.DateOfBirth?.Trim() ?? string.Empty;
-        if (dobText.Length > 0)
-        {
-            var dobErrors = CheckBirthDate(dobText, confirmStep, out dob);
-            messages.AddRange(dobErrors);
-            if (dobErrors.Count == 0 && dob.Date != stored.DateOfBirth.Date)
-            {
-                changes.DateOfBirth = dob.Date;
-                ageWarnings = StudentPlacements.WarningsFor(dob, placements, schoolYearStartYear, stored.StudentCode);
-            }
-        }
-
-        var gender = row.Gender?.Trim() ?? string.Empty;
-        if (gender.Length > 0)
-        {
-            if (!StudentValidationHelper.TryNormalizeGender(gender, out var normalizedGender))
-                messages.Add(ImportMessageDto.Error(ColGender, gender, $"Giới tính '{gender}' không hợp lệ (chỉ chấp nhận đúng 'Nam' hoặc 'Nữ')."));
-            else if (normalizedGender != stored.Gender)
-                changes.Gender = normalizedGender;
-        }
-
-        var address = row.ResidentialArea?.Trim() ?? string.Empty;
-        if (address.Length > 0)
-        {
-            if (TextValidationHelper.ValidateOptionalText(address, "địa chỉ thường trú", StudentValidationHelper.ResidentialAreaMaxLength) is { } addressError)
-                messages.Add(ImportMessageDto.Error(ColAddress, address, addressError));
-            else if (address != stored.ResidentialArea)
-                changes.ResidentialArea = address;
-        }
-
-        if (messages.Count == 0)
-        {
-            if (changes.FullName != null) messages.Add(ImportMessageDto.Info(ColFullName, changes.FullName, $"'{stored.FullName}' → '{changes.FullName}'"));
-            if (changes.DateOfBirth != null) messages.Add(ImportMessageDto.Info(ColDateOfBirth, dobText, $"'{stored.DateOfBirth:dd/MM/yyyy}' → '{changes.DateOfBirth:dd/MM/yyyy}'"));
-            if (changes.Gender != null) messages.Add(ImportMessageDto.Info(ColGender, changes.Gender, $"'{stored.Gender}' → '{changes.Gender}'"));
-            if (changes.ResidentialArea != null) messages.Add(ImportMessageDto.Info(ColAddress, changes.ResidentialArea, $"'{stored.ResidentialArea}' → '{changes.ResidentialArea}'"));
-        }
-
-        foreach (var ageWarning in ageWarnings)
-        {
-            if (refuseUnacknowledgedAgeWarnings)
-            {
-                messages.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, ageWarning.Text, ageWarning.MessageCode));
-            }
-            else
-            {
-                messages.Add(ImportMessageDto.Warning(ColDateOfBirth, dobText, ageWarning.Text, ageWarning.MessageCode));
-            }
-        }
-
-        // The guardian columns are not used in update only (guardians are changed in the guardian section)
-        if (new[] { row.GuardianName, row.GuardianPhone, row.Relationship, row.GuardianEmail }.Any(v => !string.IsNullOrWhiteSpace(v)))
-        {
-            messages.Add(ImportMessageDto.Warning(ColGuardianName, row.GuardianName,
-                "Chế độ Chỉ cập nhật không sửa thông tin phụ huynh: các cột phụ huynh của dòng này không được dùng."));
-        }
-        return messages;
-    }
-
-    /// <summary>The fields an update-only row changes (null = no change).</summary>
-    private sealed class StudentUpdate
-    {
-        public string? FullName { get; set; }
-        public DateTime? DateOfBirth { get; set; }
-        public string? Gender { get; set; }
-        public string? ResidentialArea { get; set; }
-        public bool Any => FullName != null || DateOfBirth != null || Gender != null || ResidentialArea != null;
-    }
-
-    /// <summary>
-    /// The date of birth as typed (dd/MM/yyyy; yyyy-MM-dd from the preview at confirm): an error only when it is not a
-    /// real date or lies in the future (OVR-23, BR-79). The age is checked by the caller.
-    /// </summary>
-    private static List<ImportMessageDto> CheckBirthDate(string dobText, bool confirmStep, out DateTime dob)
-    {
-        var errors = new List<ImportMessageDto>();
-        if (!StudentValidationHelper.TryParseExcelDateSlashOnly(dobText, out dob)
-            && !(confirmStep && DateTime.TryParseExact(dobText, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None, out dob)))
-        {
-            errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText,
-                $"Ngày sinh '{dobText}' không đúng định dạng bắt buộc dd/MM/yyyy (không dùng dd-MM-yyyy hoặc chữ)."));
-            return errors;
-        }
-        var birthDateError = StudentAgeRule.BirthDateError(dob, DateTime.UtcNow.Date);
-        if (birthDateError != null)
-        {
-            errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText, birthDateError));
-        }
-        return errors;
-    }
-
-    /// <summary>Update only: Error > Warning > Update > No change.</summary>
-    private static string UpdateOutcomeOf(ImportStudentRowDto item)
-    {
-        if (item.Messages.Any(m => m.Severity == ImportSeverities.Error)) return ImportRowOutcomes.Error;
-        if (item.Messages.Any(m => m.Severity == ImportSeverities.Warning)) return ImportRowOutcomes.Warning;
-        return item.Messages.Any(m => m.Severity == ImportSeverities.Info && m.Column != null)
-            ? ImportRowOutcomes.Update
-            : ImportRowOutcomes.NoChange;
-    }
-
-    /// <summary>
-    /// The confirm of an update-only import (OVR-13): every row is checked again against the stored students; one
-    /// refused row means nothing is saved. Each changed student gets its own audit entry with the old and new values.
-    /// </summary>
-    private async Task<ApiResponse<ImportStudentsResultDto>> ImportUpdatesAsync(
-        ImportStudentsConfirmDto request, SchoolYear? schoolYear, ImportStudentsResultDto result, int? actorUserId, CancellationToken ct)
-    {
-        var startYear = StudentAgeRule.StartYearOf(schoolYear?.StartDate, DateTime.UtcNow);
-        var codes = request.ValidRows.Select(r => (r.StudentCode ?? string.Empty).Trim().ToUpperInvariant()).ToHashSet();
-        var students = (await _unitOfWork.Repository<Student>().GetAllAsync(ct))
-            .Where(s => codes.Contains(s.StudentCode.ToUpperInvariant()))
-            .GroupBy(s => s.StudentCode.ToUpperInvariant())
-            .ToDictionary(g => g.Key, g => g.First());
-
-        // OVR-23 (BR-79): a changed date of birth is compared with the grade of the student's class
-        var storedStudentIds = new List<int>();
-        foreach (var storedStudent in students.Values)
-        {
-            storedStudentIds.Add(storedStudent.Id);
-        }
-        var placementsByStudentId = await StudentPlacements.LoadAsync(_unitOfWork, storedStudentIds, ct);
-
-        var refused = new Dictionary<int, List<ImportMessageDto>>();
-        var plans = new List<(ImportStudentRowDto Row, Student Student, StudentUpdate Changes, List<ImportMessageDto> Messages, List<StudentAgeWarning> AgeWarnings)>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var row in request.ValidRows)
-        {
-            var code = (row.StudentCode ?? string.Empty).Trim();
-            students.TryGetValue(code.ToUpperInvariant(), out var stored);
-            List<StudentPlacements.Placement>? storedPlacements = null;
-            if (stored != null)
-            {
-                placementsByStudentId.TryGetValue(stored.Id, out storedPlacements);
-            }
-            var messages = CheckUpdateRow(row, stored, storedPlacements, startYear,
-                refuseUnacknowledgedAgeWarnings: !request.AgeWarningsAcknowledged, confirmStep: true,
-                out _, out var rowAgeWarnings, out var changes);
-            if (code.Length > 0 && !seen.Add(code))
-            {
-                messages.Insert(0, ImportMessageDto.Error(ColCode, code, $"Mã học sinh '{code}' bị trùng lặp trong tệp Excel."));
-            }
-            var errors = messages.Where(m => m.Severity == ImportSeverities.Error).ToList();
-            if (errors.Count > 0)
-            {
-                refused[row.RowNumber] = errors;
-            }
-            else
-            {
-                plans.Add((row, stored!, changes, messages, rowAgeWarnings));
-            }
-        }
-        if (refused.Count > 0)
-        {
-            return Refuse(request.ValidRows, refused, result);
-        }
-
-        await _unitOfWork.BeginTransactionAsync(ct);
-        try
-        {
-            foreach (var (row, student, changes, messages, rowAgeWarnings) in plans)
-            {
-                var notes = messages.Where(m => m.Severity == ImportSeverities.Info).ToList();
-                if (!changes.Any)
-                {
-                    result.UnchangedCount++;
-                    result.RowResults.Add(new ImportRowResultDto { RowNumber = row.RowNumber, Key = student.StudentCode, Imported = false,
-                        Messages = new List<ImportMessageDto> { ImportMessageDto.Info("Không có thay đổi.") } });
-                    continue;
-                }
-
-                var oldValues = new { student.FullName, student.DateOfBirth, student.Gender, student.ResidentialArea };
-                if (changes.FullName != null) student.FullName = changes.FullName;
-                if (changes.DateOfBirth != null) student.DateOfBirth = changes.DateOfBirth.Value;
-                if (changes.Gender != null) student.Gender = changes.Gender;
-                if (changes.ResidentialArea != null) student.ResidentialArea = changes.ResidentialArea;
-                await _unitOfWork.Repository<Student>().UpdateAsync(student, ct);
-                await _auditService.LogActionAsync(actorUserId, AuditActions.StudentUpdate, nameof(Student), student.Id.ToString(),
-                    oldValues, new { student.FullName, student.DateOfBirth, student.Gender, student.ResidentialArea, Source = "Excel import (update only)", AcknowledgedAgeWarnings = rowAgeWarnings },
-                    null, ct);
-
-                result.SuccessCount++;
-                result.ImportedStudentCodes.Add(student.StudentCode);
-                result.RowResults.Add(new ImportRowResultDto { RowNumber = row.RowNumber, Key = student.StudentCode, Imported = true,
-                    Messages = notes.Append(ImportMessageDto.Info("Đã cập nhật học sinh.")).ToList() });
-            }
-
-            await _auditService.LogActionAsync(actorUserId, AuditActions.StudentBulkImport, nameof(Student), null, null,
-                new { Mode = ImportModes.Update, UpdatedCount = result.SuccessCount, result.UnchangedCount }, null, ct);
-            await _unitOfWork.SaveChangesAsync(ct);
-            await _unitOfWork.CommitTransactionAsync(ct);
-        }
-        catch (Exception)
-        {
-            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
-            return ApiResponse<ImportStudentsResultDto>.Fail(SystemMessages.MSG50,
-                new List<string> { "Không có học sinh nào được cập nhật: đã xảy ra lỗi hệ thống khi lưu. Vui lòng thử lại sau." });
-        }
-        return ApiResponse<ImportStudentsResultDto>.Ok(result, SystemMessages.MSG48);
     }
 
     #endregion
@@ -1237,10 +1083,13 @@ public class StudentImporter : IStudentImporter
                 item.GuardianEligibleForAccount = GuardianMatch.IsEligibleForAccount(item.GuardianEmail, null);
                 break;
             case GuardianMatchKind.Reused:
-                if (match.Note != null)
+                var differences = DifferencesFromStoredGuardian(item, match.Record!);
+                if (differences.Count > 0)
                 {
-                    // Same email, another name: imported with the existing record, worth a check (MSG111)
-                    item.Messages.Add(ImportMessageDto.Warning(ColGuardianName, item.GuardianName, match.Note, SystemMessages.MSG111.Code));
+                    item.IsValid = false;
+                    item.Messages.AddRange(differences);
+                    item.Errors = Texts(differences);
+                    item.ErrorMessage = string.Join(" ", item.Errors);
                 }
                 item.GuardianEligibleForAccount = GuardianMatch.IsEligibleForAccount(item.GuardianEmail, match.Record);
                 break;

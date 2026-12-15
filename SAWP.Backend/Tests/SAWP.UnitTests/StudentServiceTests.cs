@@ -1166,6 +1166,104 @@ public class StudentServiceTests : TestBase
             It.IsAny<object?>(), It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    /// <summary>A new guardian in a form whose email is on the record "Le Van Chu" (id 7).</summary>
+    private static GuardianInputDto GuardianWithKnownEmail(string fullName) => new()
+    {
+        FullName = fullName, Email = "chu@example.com", PhoneNumber = "0999999999", Address = "Số 1 Phố Huế, Hà Nội", Relationship = 3
+    };
+
+    private static void ShouldBeRefusedWithTheStoredName(ApiResponse<StudentProfileDto> result)
+    {
+        result.Success.Should().BeFalse();
+        result.Errors.Should().ContainSingle().Which.Should().Contain("\"Le Van Chu\"").And.NotContain("{");
+    }
+
+    [Fact]
+    public async Task OVR67_CreateStudent_GuardianEmailOfARecordWithAnotherName_RefusedAndNothingSaved()
+    {
+        var (guardians, links, _) = SetupStudentWithGuardians();
+        var linkCount = links.Count;
+
+        var result = await _service.CreateStudentAsync(new CreateStudentDto
+        {
+            StudentCode = "HS067", FullName = "Nguyen Van Moi", Gender = "Nam", DateOfBirth = new DateTime(DateTime.UtcNow.Year - 7, 5, 15),
+            InitialGuardian = GuardianWithKnownEmail("Tran Thi Hoa")
+        }, 10);
+
+        ShouldBeRefusedWithTheStoredName(result);
+        guardians.Single(g => g.Id == 7).PhoneNumber.Should().BeNull("the other family's record is not touched");
+        links.Should().HaveCount(linkCount);
+        StudentRepoMock.Verify(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task OVR67_LinkGuardian_SameNameWithAnotherPhoneAndAddress_RefusedWithOneErrorPerField()
+    {
+        // Two parents with the same name, and the email of the other one copied by mistake
+        var (guardians, links, _) = SetupStudentWithGuardians();
+        links.Clear();
+        var stored = guardians.Single(g => g.Id == 7);
+        stored.PhoneNumber = "0911111111";
+        stored.Address = "12 Phố Huế, Hà Nội";
+
+        var result = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
+        {
+            NewGuardian = GuardianWithKnownEmail("Le Van Chu"), Relationship = 3
+        }, 10);
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().HaveCount(2);
+        result.Errors![0].Should().StartWith("Số điện thoại khác với hồ sơ đã có").And.Contain("0911111111").And.NotContain("{");
+        result.Errors[1].Should().StartWith("Địa chỉ phụ huynh khác với hồ sơ đã có").And.Contain("12 Phố Huế, Hà Nội");
+        links.Should().BeEmpty();
+        stored.PhoneNumber.Should().Be("0911111111");
+    }
+
+    [Fact]
+    public async Task OVR67_LinkGuardian_EmailOfARecordWithAnotherName_Refused()
+    {
+        var (guardians, links, _) = SetupStudentWithGuardians();
+        links.Clear();
+
+        var result = await _service.LinkGuardianAsync(1, new LinkGuardianRequestDto
+        {
+            NewGuardian = GuardianWithKnownEmail("Tran Thi Hoa"), Relationship = 3
+        }, 10);
+
+        ShouldBeRefusedWithTheStoredName(result);
+        guardians.Should().HaveCount(3);
+        links.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task OVR67_ResolveDuplicate_GuardianEmailOfARecordWithAnotherName_Refused()
+    {
+        SetupStudentWithGuardians();
+        var existing = new Student { Id = 1, StudentCode = "HS001", FullName = "Nguyen Van A", Status = "Active" };
+        StudentRepoMock.Setup(r => r.GetByStudentCodeAsync("HS001", It.IsAny<CancellationToken>())).ReturnsAsync(existing);
+
+        var result = await _service.ResolveDuplicateAsync(new ResolveDuplicateStudentDto
+        {
+            StudentCode = "HS001", Action = "Merge",
+            ProfileData = new CreateStudentDto { FullName = "Nguyen Van Khac", Gender = "Nam", InitialGuardian = GuardianWithKnownEmail("Tran Thi Hoa") }
+        }, 10);
+
+        ShouldBeRefusedWithTheStoredName(result);
+        existing.FullName.Should().Be("Nguyen Van A");
+    }
+
+    [Theory]
+    [InlineData("Le Van Chu", "LE VAN CHU ", true)]
+    [InlineData("Lê Văn Chữ", "Lê Văn Chữ", true)]
+    [InlineData("Nguyễn Thị Lan", "Nguyễn Thị Loan", false)]
+    [InlineData("Nguyễn Thị Lan", "Nguyễn Thi Lan", false)]
+    public void OVR67_IsSameText_IgnoresOnlyCaseOuterSpacesAndUnicodeForm(string stored, string typed, bool expected)
+    {
+        GuardianDifferences.IsSameText(stored, typed).Should().Be(expected);
+        // The same name with its accent marks stored as separate characters
+        GuardianDifferences.IsSameText(stored, typed.Normalize(System.Text.NormalizationForm.FormD)).Should().Be(expected);
+    }
+
     [Fact]
     public async Task UTCID03_LinkGuardian_SamePhoneOnly_CreatesNewRecord()
     {
@@ -1420,6 +1518,29 @@ public class StudentServiceTests : TestBase
 
         updated.Success.Should().BeTrue();
         guardians.Single(g => g.Id == 6).PhoneNumber.Should().Be("0912345678");
+    }
+
+    [Theory]
+    [InlineData("0987654321", "0987654321")]
+    [InlineData("", null)]
+    public async Task UC11_UpdateGuardianContact_GuardianWithAccount_CopiesNameAndPhoneToTheAccount(string newPhone, string? expectedPhone)
+    {
+        var (guardians, _, _) = SetupStudentWithGuardians();
+        var guardian = guardians.Single(g => g.Id == 6);
+        guardian.UserId = 50;
+        guardian.Email = "chu@example.com";
+        var account = new User { Id = 50, FullName = "Nguyen Van Chu", PhoneNumber = "0911111111", Email = "chu@example.com" };
+        UserRepoMock.Setup(r => r.GetByIdAsync(50, It.IsAny<CancellationToken>())).ReturnsAsync(account);
+
+        var result = await _service.UpdateGuardianContactAsync(6, new UpdateGuardianContactDto
+        {
+            FullName = "Nguyen Van Chuong", Address = "Số 1 Phố Huế, Hà Nội", PhoneNumber = newPhone
+        }, 10);
+
+        result.Success.Should().BeTrue();
+        account.FullName.Should().Be("Nguyen Van Chuong");
+        account.PhoneNumber.Should().Be(expectedPhone);
+        account.Email.Should().Be("chu@example.com");
     }
 
     [Fact]

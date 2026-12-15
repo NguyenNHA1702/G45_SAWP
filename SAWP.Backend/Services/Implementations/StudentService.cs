@@ -1156,6 +1156,7 @@ public class StudentService : IStudentService
         }
 
         await _unitOfWork.Repository<Guardian>().UpdateAsync(guardian, ct);
+        await GuardianAccountContact.CopyToAccountAsync(_unitOfWork, guardian, ct);
         await _auditService.LogActionAsync(
             actorUserId,
             AuditActions.GuardianContactUpdate,
@@ -1445,7 +1446,8 @@ public class StudentService : IStudentService
 
     /// <summary>
     /// UC-09 A3 / BR-66 for forms: checks the guardian fields, then finds the guardian record to reuse by exact
-    /// guardian-record email (never phone or name). Returns every field error, or the conflict.
+    /// guardian-record email (never phone or name). Returns every field error, or the conflict. OVR-67: guardian
+    /// data that differs from the record is refused, with one error per field.
     /// </summary>
     private async Task<(GuardianMatch Match, List<string> Errors)> MatchGuardianAsync(GuardianInputDto input, CancellationToken ct)
     {
@@ -1463,9 +1465,37 @@ public class StudentService : IStudentService
                 .ToListAsync(ct);
 
         var match = GuardianMatcher.Match(input.FullName, input.Email, candidates);
-        return match.Kind == GuardianMatchKind.Conflict
-            ? (match, new List<string> { match.Note! })
-            : (match, new List<string>());
+        if (match.Kind == GuardianMatchKind.Conflict)
+        {
+            return (match, new List<string> { match.Note! });
+        }
+        if (match.Kind == GuardianMatchKind.Reused)
+        {
+            return (match, DifferencesFromRecord(match.Record!, input));
+        }
+        return (match, new List<string>());
+    }
+
+    /// <summary>OVR-67: the fields of the form that differ from the stored guardian record (MSG347, MSG348).</summary>
+    private static List<string> DifferencesFromRecord(Guardian record, GuardianInputDto input)
+    {
+        var checks = new[]
+        {
+            GuardianDifferences.NameError(record, input.FullName),
+            GuardianDifferences.ValueError(record, "Số điện thoại", record.PhoneNumber, input.PhoneNumber),
+            GuardianDifferences.ValueError(record, "Địa chỉ phụ huynh", record.Address, input.Address),
+            GuardianDifferences.ValueError(record, "Nghề nghiệp", record.Occupation, input.Occupation)
+        };
+
+        var differences = new List<string>();
+        foreach (var error in checks)
+        {
+            if (error != null)
+            {
+                differences.Add(error);
+            }
+        }
+        return differences;
     }
 
     /// <summary>Occupation and address are optional; when given they must fit their columns (100 / 250) and hold no HTML.</summary>
@@ -1479,7 +1509,8 @@ public class StudentService : IStudentService
         if (match.Kind == GuardianMatchKind.Reused && match.Record != null)
         {
             var record = match.Record;
-            GuardianMatcher.FillEmptyFields(record, input.PhoneNumber, input.Email);
+            var contactFilled = GuardianMatcher.FillEmptyFields(record, input.PhoneNumber, input.Email);
+            if (contactFilled) await GuardianAccountContact.CopyToAccountAsync(_unitOfWork, record, ct);
             if (string.IsNullOrWhiteSpace(record.Occupation) && !string.IsNullOrWhiteSpace(input.Occupation)) record.Occupation = input.Occupation.Trim();
             if (string.IsNullOrWhiteSpace(record.Address) && !string.IsNullOrWhiteSpace(input.Address)) record.Address = input.Address.Trim();
             return record;

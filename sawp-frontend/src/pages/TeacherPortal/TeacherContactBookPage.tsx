@@ -545,7 +545,6 @@ export default function TeacherContactBookPage() {
         studentId: selectedStudent.studentId,
         classId: homeroom.classId,
         weekNumber,
-        evaluationDate: new Date().toISOString(),
         rating: evalRating,
         badges: evalBadges,
         teacherNote: evalNote.trim(),

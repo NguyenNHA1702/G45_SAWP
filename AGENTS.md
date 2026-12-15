@@ -8,6 +8,11 @@ named there first.
 **Code:** read [docs/srs-overrides.md](docs/srs-overrides.md) before changing sign-in, accounts, guardians,
 attendance or imports, and [docs/import-spec.md](docs/import-spec.md) before changing an import.
 
+**Dates and time of day:** read [docs/dev-clock.md](docs/dev-clock.md) before writing or testing anything that depends
+on "today" or the time (cutoffs, deadlines, attendance, school weeks). The server takes them from `ISchoolClock`, the web
+client from `schoolNow()` / `serverNow()` (never from the device), and a running API's clock is moved with `/api/dev/clock` (Development only); no faked computer
+time is needed.
+
 **Change notes:** every change to the app (a feature, a fix, a decision that gets built) adds a dated note to
 [docs/change_notes/](docs/change_notes/README.md) in the same change: `yyyy-MM-dd_HH-mm_<short-topic>.md` (UTC), plus a
 row in that folder's README. Write it for a reader who was not there: the problem, with an example; the decision or

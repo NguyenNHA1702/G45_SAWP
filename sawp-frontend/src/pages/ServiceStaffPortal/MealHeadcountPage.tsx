@@ -40,7 +40,7 @@ import { GeometricModal } from '../../components/common/GeometricModal';
 import { DatePickerPill } from '../../components/common/DatePickerPill';
 import { DishLibraryModal } from '../../components/lunch/DishLibraryModal';
 import { WeeklyMenuTemplateModal } from '../../components/lunch/WeeklyMenuTemplateModal';
-import { formatViTime } from '../../utils/date';
+import { formatViTime, schoolNow } from '../../utils/date';
 import { asApiError } from '../../utils/apiError';
 import { CustomSelect } from '../../components/common/CustomSelect';
 
@@ -145,7 +145,7 @@ export default function MealHeadcountPage() {
   }, []);
 
   const todayStr = useMemo(() => {
-    const d = new Date();
+    const d = schoolNow();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }, []);
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
@@ -205,7 +205,7 @@ export default function MealHeadcountPage() {
   // Modal Gửi thông báo mở kỳ đăng ký bán trú (25–28 cuối tháng) tới toàn bộ Phụ huynh
   const [showNotifyWindowModal, setShowNotifyWindowModal] = useState<boolean>(false);
   const [notifyTargetMonth, setNotifyTargetMonth] = useState<string>(() => {
-    const d = new Date();
+    const d = schoolNow();
     const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
     return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
   });
@@ -383,11 +383,11 @@ export default function MealHeadcountPage() {
 
   // Tab 4: period / monthly lunch report
   const [reportFrom, setReportFrom] = useState<string>(() => {
-    const d = new Date();
+    const d = schoolNow();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
   });
   const [reportTo, setReportTo] = useState<string>(() => {
-    const d = new Date();
+    const d = schoolNow();
     const last = new Date(d.getFullYear(), d.getMonth() + 1, 0);
     return `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}-${String(last.getDate()).padStart(2, '0')}`;
   });

@@ -61,10 +61,8 @@ public static class GuardianMatcher
             return new GuardianMatch(GuardianMatchKind.New, null, null);
         }
 
-        var note = string.Equals(record.FullName?.Trim(), fullName.Trim(), StringComparison.OrdinalIgnoreCase)
-            ? null
-            : $"Dùng hồ sơ có sẵn \"{record.FullName}\" (họ tên trong dữ liệu khác).";
-        return new GuardianMatch(GuardianMatchKind.Reused, record, note);
+        // OVR-67: the caller refuses a record whose data differs from what was typed (GuardianDifferences)
+        return new GuardianMatch(GuardianMatchKind.Reused, record, null);
     }
 
     /// <summary>Fills only the empty contact fields of a reused record; existing values are never overwritten.</summary>

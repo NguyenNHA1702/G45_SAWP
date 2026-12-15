@@ -5,7 +5,7 @@ import { GeometricModal } from '../common/GeometricModal';
 import { AttachmentViewer } from '../common/AttachmentViewer';
 import { DirectFileUploader } from '../common/DirectFileUploader';
 import { administrativeRequestApi } from '../../services/implementations/administrativeRequestApi';
-import { todayIso as getTodayIso, toLocalDateIso } from '../../utils/date';
+import { todayIso as getTodayIso, toLocalDateIso, schoolNow } from '../../utils/date';
 import type { AdministrativeRequestSummary } from '../../types/request.types';
 
 interface StaffReviewDocumentModalProps {
@@ -45,7 +45,7 @@ export function StaffReviewDocumentModal({
           : ''
       );
       setAmendmentNotes(request.amendmentNotes || '');
-      setCertificateNumber(`SAWP-GXN-${new Date().getFullYear()}-${request.id.toString().padStart(4, '0')}`);
+      setCertificateNumber(`SAWP-GXN-${schoolNow().getFullYear()}-${request.id.toString().padStart(4, '0')}`);
       setIsPaperCopy(request.documentRequest.isPaperCopyRequested || false);
       setIssueDate(todayIso);
       setStaffNotes('');
