@@ -64,6 +64,21 @@ public class LeaveRequestService : ILeaveRequestService
 
     private DateTime CurrentToday => _clock.Today != default ? _clock.Today.Date : DateTime.Today;
     private DateTime CurrentNow => _clock.Now != default ? _clock.Now : DateTime.Now;
+
+    // The current instant in UTC on the school clock, so a leave request sent while the Development clock is moved
+    // gets that day as its submission date. A test clock that leaves UtcNow unset falls back to the real time.
+    private DateTime CurrentUtcNow
+    {
+        get
+        {
+            bool clockGivesUtcNow = _clock.UtcNow != DateTime.MinValue;
+            if (clockGivesUtcNow)
+            {
+                return _clock.UtcNow;
+            }
+            return DateTime.UtcNow;
+        }
+    }
     private int EscalationThresholdDays => Math.Max(1, _options.LeaveEscalationThresholdDays);
     private int MaxLeaveSchoolDays => Math.Max(1, _options.MaxLeaveSchoolDays);
     private int MaxLeaveCalendarSpanDays => Math.Max(1, _options.MaxLeaveCalendarSpanDays);
@@ -525,7 +540,7 @@ public class LeaveRequestService : ILeaveRequestService
             StudentId = request.StudentId,
             RequestType = RequestTypes.Leave,
             Status = RequestStatus.Submitted,
-            SubmissionDate = DateTime.UtcNow
+            SubmissionDate = CurrentUtcNow
         };
 
         await _unitOfWork.Repository<AdministrativeRequest>().AddAsync(adminRequest, cancellationToken);

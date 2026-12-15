@@ -1,7 +1,11 @@
 # Demo data shared by the C# DbInitializer (Seed:DemoData) and docs/demo/seed_demo_via_api.py.
-# Both read this file and apply the same rules, so they produce the same students, lunch registrations and
-# attendance. The data is generated from rules (no random numbers): item number `n`, school-day index `d`
-# (0-based over the history period) and session `s` (0 morning, 1 afternoon) feed small formulas.
+# Both read this file and apply the same rules, so they produce the same students, guardians, lunch registrations,
+# attendance and approved leave requests. The data is generated from rules (no random numbers): item number `n`,
+# school-day index `d` (0-based over the history period) and session `s` (0 morning, 1 afternoon) feed small formulas.
+#
+# The demo itself uses the API script (docs/demo/start-fresh.sh): it goes through the real workflows, so the app also
+# has the notifications, audit log entries and status histories they make. Only the script creates the sections
+# marked "API script only" (activity, demo_day); the C# seed gives a smaller data set for development.
 #
 # Rule notation used below
 #   pick:   pool[(n * mul + add) % len(pool)]
@@ -27,6 +31,9 @@ accounts:
   - { email: giaovu@sawp.edu.vn,     role: OfficeStaff,  name: "Phạm Thu Hà", phone: "0944556677", staff: { code: GVU001, position: "Chuyên viên Giáo vụ", department: "Phòng Giáo vụ" } }
   - { email: kitchen1@sawp.edu.vn,   role: ServiceStaff, name: "Lê Thị Bích", phone: "0933221100", staff: { code: NV001, position: "Bếp trưởng", department: "Tổ Bán trú" } }
   - { email: parent1@gmail.com,      role: Parent,       name: "Trần Văn Nam", phone: "0912345678", guardian: { occupation: "Kỹ sư", address: "Hà Nội" } }
+  - { email: parent2@gmail.com,      role: Parent,       name: "Lê Thị Hoa", phone: "0912345679", guardian: { occupation: "Giáo viên", address: "Phường Bến Nghé" } }
+  - { email: parent3@gmail.com,      role: Parent,       name: "Phạm Quốc Bảo", phone: "0912345680", guardian: { occupation: "Kinh doanh", address: "Phường Đa Kao" } }
+  - { email: parent4@gmail.com,      role: Parent,       name: "Vũ Thu Hằng", phone: "0912345681", guardian: { occupation: "Y tá", address: "Phường An Phú" } }
 
 # Homeroom teachers: teacher<n>@sawp.edu.vn / GV<nnn>, one per demo class. `phone` is 09876543<nn> except teacher1.
 teachers:
@@ -55,9 +62,11 @@ classes:
   - { name: 4A, grade: 4, capacity: 35, teacher: 9, students: 20 }
   - { name: 5A, grade: 5, capacity: 35, teacher: 11, students: 20 }
 
-# Students: student n (1-based) is HS<n:000>, in the class whose cumulative `students` count contains n.
+# Students: student n (1-based) is HS<n:000>, in the class whose cumulative `students` count contains n. The
+# `unassigned` students come after the last class: active students without a class (UC-18, UC-50).
 students:
   code_format: "HS{0:000}"
+  unassigned: { count: 6, grade: 1 }
   pools:
     surnames: [Nguyễn, Trần, Lê, Phạm, Hoàng, Huỳnh, Phan, Vũ, Võ, Đặng, Bùi, Đỗ]
     middle: [Văn, Thị, Minh, Gia, Ngọc, Thanh, Đức, Khánh, Bảo, Quỳnh]
@@ -81,9 +90,14 @@ students:
     relationship_cycle: [1, 2, 3]     # relationship = cycle[n % 3]
     email_format: "guardian{0:000}@example.test"
     no_email_every: 10                # no email: UC-14 has guardians without an address
-  # Student 1 is the child of the parent1 demo account.
-  parent1_student: { n: 1, guardian_name: "Trần Văn Nam", relationship: 1 }
-  # Existing guardian linked to one more child: `student` also belongs to the guardian of student `guardian_of`.
+  # Children of the demo Parent accounts: student `n`'s guardian record is the account's (name, phone, email, occupation
+  # and address come from the account). relationship: 1 father, 2 mother, 3 guardian, 4 other.
+  parent_children:
+    - { n: 1,  account: parent1@gmail.com, relationship: 1 }   # HS001, 1A
+    - { n: 2,  account: parent2@gmail.com, relationship: 2 }   # HS002, 1A
+    - { n: 3,  account: parent3@gmail.com, relationship: 1 }   # HS003, 1A
+    - { n: 28, account: parent4@gmail.com, relationship: 2 }   # HS028, 1B
+  # Siblings: `student` has the guardian of student `guardian_of` as its one guardian (a student has one guardian).
   sibling_links:
     - { student: 31,  guardian_of: 1 }     # second child of parent1, class 1B
     - { student: 77,  guardian_of: 1 }     # first student of 2A
@@ -110,13 +124,14 @@ attendance:
   late_remarks: "Đến muộn."
 
 # Approved leave requests of the demo child (student 1), by school-day index; the sheet shows those days excused.
+# (A request sent before OVR-74 is approved here; the API script sends and approves each one on its own day.)
 leave:
   student: 1
   day_indices: [5, 17, 29]
   reason: "Con bị sốt nhẹ, phụ huynh xin nghỉ học."
   reviewer_notes: "Đã xác nhận với phụ huynh."
 
-# Used by the API script only (the C# seed does not create these yet).
+# API script only: activity over the history.
 activity:
   contact_notes: { skip_every: 10, not_reached_every: 5 }
   ratings: [Tốt, Khá, Xuất sắc, Tốt, Tốt, Khá, "Cần cố gắng"]
@@ -126,6 +141,8 @@ activity:
     - { date: "2026-10-08", title: "Lịch học tuần", content: "Trường thông báo lịch học và các hoạt động trong tuần." }
     - { date: "2026-10-30", title: "Họp phụ huynh", content: "Mời phụ huynh tham dự họp phụ huynh cuối tháng 10." }
     - { date: "2026-11-20", title: "Nghỉ lễ 20/11", content: "Nhà trường nghỉ ngày 20/11, học sinh học bù thứ Bảy 17/10." }
+    - { date: "2026-11-23", title: "Tập huấn sổ liên lạc điện tử", content: "Mời giáo viên chủ nhiệm dự buổi tập huấn chiều thứ Tư.", scope: Role, role: Teacher }
+    - { date: "2026-11-25", title: "Lớp 1A tham quan bảo tàng", content: "Lớp 1A đi tham quan bảo tàng sáng thứ Sáu, phụ huynh chuẩn bị nước uống cho con.", scope: Class, class: 1A }
   document_request: { date: "2026-11-16", type: "Giấy xác nhận học sinh", purpose: "Nộp cho ngân hàng", certificate: "XN-2026-0001", content: "Học sinh đang theo học lớp 1A." }
 
 # Lunch menu catalog (C# seed). One standard lunch for everyone (OVR-14): dishes have no meal type or allergen tag.
@@ -172,3 +189,43 @@ menu_weeks:
     - ["Cơm trắng dẻo", "Thịt lợn rim tiêu", "Đậu phụ sốt cà chua", "Canh rau ngót thịt băm", "Dưa hấu tươi"]
     - ["Cơm trắng dẻo", "Trứng đúc thịt hấp", "Su su xào cà rốt", "Canh sườn non hầm củ quả", "Cam tươi"]
     - ["Cơm trắng dẻo", "Bò hầm khoai tây cà rốt", "Rau củ luộc thập cẩm", "Canh rau ngót thịt băm", "Bánh flan caramel"]
+
+# API script only: what each role finds waiting when the demo starts (history.demo_time is the demo day). Day offsets
+# count school days from the demo day: 0 is the demo day, 1 the next school day, -1 the school day before. `sent` is
+# the day the Parent sends it (at 19:00), `handled` the day the reviewer acts (at 16:00). The demo day's attendance
+# sheets stay empty: the Teacher records them in the demo.
+demo_day:
+  # Lunch service days from the demo day on, so Parents can register and cancel and the kitchen has a meal board
+  # (UC-30 to UC-36). The registered students of the history are registered for these days too.
+  lunch_days_ahead: 10
+  lunch_cancellations:                         # by the Parent, before the cutoff: the meal-change log (UC-35)
+    - { student: 1, day: 2, sent: -1 }
+    - { student: 31, day: 0, sent: -1 }
+  # Leave requests (UC-26 to UC-28). then: pending (waits for the homeroom Teacher), forwarded (waits for the School
+  # Board), more_info (the Teacher asked the Parent for more), rejected.
+  leave:
+    - { student: 2,  from: 0, to: 0, session: FullDay,   sent: -1, then: pending,   reason: "Con bị sốt, gia đình xin cho con nghỉ ở nhà." }
+    - { student: 3,  from: 1, to: 5, session: FullDay,   sent: -1, then: forwarded, reason: "Gia đình về quê có việc, xin cho con nghỉ một tuần.", notes: "Nghỉ năm ngày, chuyển Ban Giám hiệu xem xét." }
+    - { student: 28, from: 2, to: 2, session: Morning, keep_lunch: true, sent: -1, then: more_info, reason: "Con đi khám răng buổi sáng.", notes: "Phụ huynh vui lòng gửi giấy hẹn khám." }
+    - { student: 31, from: 3, to: 3, session: Afternoon, sent: -2, then: rejected,  reason: "Con đi chơi cùng gia đình.", notes: "Lý do chưa phù hợp, mong phụ huynh cho con đi học." }
+  # Class transfers within a grade (UC-37 to UC-40). then: submitted (Office Staff review it), endorsed (the School
+  # Board decides), approved (Office Staff apply it).
+  class_transfers:
+    - { student: 31, to: 1C, sent: -3, then: submitted, reason: "Gia đình chuyển nhà, lớp 1C gần cổng đón hơn." }
+    - { student: 2,  to: 1B, sent: -4, then: endorsed,  reason: "Con muốn học cùng lớp với anh họ.", recommendation: "Lớp 1B còn chỗ, đề nghị Ban Giám hiệu đồng ý." }
+    - { student: 28, to: 1A, sent: -5, then: approved,  reason: "Gia đình đổi giờ làm, cần đón con cùng giờ với lớp 1A.", recommendation: "Lớp 1A còn chỗ.", decision: "Đồng ý chuyển lớp từ tuần sau." }
+  # School documents and other requests (UC-41 to UC-45). then: submitted, endorsed (waits for the School Board),
+  # amendment (Office Staff asked the Parent to fix it).
+  documents:
+    - { student: 3,  type: "Giấy xác nhận học sinh", purpose: "Nộp hồ sơ xin học bổng", sent: -1, then: submitted }
+    - { student: 2,  type: "Giấy xác nhận học sinh", purpose: "Bổ sung hồ sơ bảo hiểm", sent: -3, then: endorsed, endorsement: "Thông tin học sinh đã đối chiếu, đề nghị ký." }
+    - { student: 28, type: "Bản sao học bạ", purpose: "Nộp cho trung tâm năng khiếu", sent: -4, then: amendment, notes: "Phụ huynh ghi rõ số bản và nơi nộp." }
+  other_requests:
+    - { student: 77, title: "Hỏi về lịch học bơi", content: "Xin nhà trường cho biết lịch học bơi của lớp 2A trong học kỳ này.", sent: -1 }
+  # Attendance (UC-23, UC-24): teacher1 asks to record the sheet of the day before again; one contact note is superseded.
+  reattendance: { class: 1A, day: -1, session: Afternoon, reason: "Ghi nhầm trạng thái của hai học sinh, xin mở lại sổ." }
+  superseded_note: { class: 1A, reason: "Ghi nhầm kết quả liên hệ, đã gọi lại cho phụ huynh." }
+  # Class feed and evaluations (UC-56 to UC-59): parent1 comments on and reacts to the latest post of 1A, the first post
+  # has its comments locked, and parent1 acknowledges HS001's evaluations except the latest week, with a feedback.
+  feed: { class: 1A, comment: "Cảm ơn cô đã nhận xét, gia đình sẽ nhắc con ôn bài.", reaction: Heart }
+  acknowledge: { student: 1, feedback: "Gia đình đã đọc nhận xét và sẽ phối hợp cùng cô." }
