@@ -25,7 +25,7 @@ public sealed record GuardianMatch(GuardianMatchKind Kind, Guardian? Record, str
 }
 
 /// <summary>
-/// UC-09 A3, BR-66: an existing guardian record is reused only when the email address on the guardian record matches
+/// UC-10 A3, BR-66: an existing guardian record is reused only when the email address on the guardian record matches
 /// exactly (case-insensitive, as email addresses are). Phone numbers, names and account emails are never used to
 /// match. The guardian ID number (CMND/CCCD) is not kept (see docs/guardian-id-number-removal.md).
 /// </summary>

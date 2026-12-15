@@ -5,7 +5,7 @@ namespace Services.Interfaces;
 
 public interface IEContactBookService
 {
-    // --- Bảng tin lớp học (UC-61, UC-62) ---
+    // --- Bảng tin lớp học (UC-56, UC-57) ---
     Task<ApiResponse<List<ClassPostDto>>> GetClassPostsAsync(int currentUserId, int classId, CancellationToken cancellationToken = default);
     Task<bool> CanAccessAttachmentAsync(int currentUserId, string cleanRelativePath, CancellationToken cancellationToken = default);
     Task<ApiResponse<ClassPostDto>> CreateClassPostAsync(int teacherUserId, CreateClassPostDto request, CancellationToken cancellationToken = default);
@@ -17,7 +17,7 @@ public interface IEContactBookService
     Task<ApiResponse<bool>> DeleteCommentAsync(int currentUserId, int commentId, CancellationToken cancellationToken = default);
     Task<ApiResponse<bool>> ToggleReactionAsync(int userId, int postId, string reactionType, CancellationToken cancellationToken = default);
 
-    // --- Sổ nhận xét học sinh & Ký nhận 2 chiều (UC-63, UC-64) ---
+    // --- Sổ nhận xét học sinh & Ký nhận 2 chiều (UC-58, UC-59) ---
     Task<ApiResponse<List<StudentEvaluationRosterItemDto>>> GetClassEvaluationsRosterAsync(int teacherUserId, int classId, int weekNumber, CancellationToken cancellationToken = default);
     Task<ApiResponse<List<StudentEvaluationDto>>> GetStudentEvaluationsAsync(int currentUserId, int studentId, CancellationToken cancellationToken = default);
     Task<ApiResponse<StudentEvaluationDto>> CreateOrUpdateEvaluationAsync(int teacherUserId, CreateStudentEvaluationDto request, CancellationToken cancellationToken = default);

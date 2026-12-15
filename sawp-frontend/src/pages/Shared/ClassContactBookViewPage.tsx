@@ -20,7 +20,7 @@ import { formatViFullDateTime } from '../../utils/date';
 import { computeSchoolWeeks } from '../../utils/schoolWeeks';
 
 /**
- * OVR-44 (UC-62 A3, UC-63 A5, BR-57): Office Staff and the School Board read the contact book of any class of the
+ * OVR-44 (UC-57 A3, UC-58 A5, BR-57): Office Staff and the School Board read the contact book of any class of the
  * active school year: the class feed (posts, attachments, comments) and the weekly evaluations, with the private note
  * to the Parent and the Parent's acknowledgement and feedback. Read only: this page has no way to post, comment, react,
  * pin, lock, remove, write, finalize, unlock or acknowledge anything.
@@ -31,7 +31,7 @@ type TabKey = 'feed' | 'evaluations';
 /** The URL parameter that keeps the chosen class, so a link or a reload opens the same class. */
 const CLASS_PARAMETER = 'classId';
 
-/** The rating names of UC-63 step 4. */
+/** The rating names of UC-58 step 4. */
 function ratingLabel(rating: string): string {
   if (rating === 'Excellent') {
     return 'Tích cực';
@@ -153,7 +153,7 @@ function ReadOnlyPostCard({ post }: { post: ClassPostDto }) {
   );
 }
 
-/** The weekly evaluation of one student, read only (UC-63 A5). */
+/** The weekly evaluation of one student, read only (UC-58 A5). */
 function EvaluationDetails({ evaluation }: { evaluation: StudentEvaluationDto }) {
   const labelStyle = { display: 'block', fontWeight: 700, fontSize: 'var(--type-label)', color: 'var(--text-primary)', marginBottom: 4 };
   const textStyle = { margin: 0, color: 'var(--text-primary)', overflowWrap: 'anywhere' as const, whiteSpace: 'pre-wrap' as const };

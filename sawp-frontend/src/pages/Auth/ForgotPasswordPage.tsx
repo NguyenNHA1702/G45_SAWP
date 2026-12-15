@@ -9,7 +9,7 @@ import { SYSTEM_MESSAGES } from '../../constants/messages';
 import { isEmailFormatValid } from '../../utils/validation';
 import './LoginPage.css';
 
-/** UC-66 steps 1-5: request a password recovery link (or a new activation link). */
+/** UC-06 steps 1-5: request a password recovery link (or a new activation link). */
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);

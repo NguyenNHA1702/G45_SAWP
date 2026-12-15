@@ -116,7 +116,7 @@ public partial class StudentImporter : IStudentImporter
 
             var seenCodesInFile = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            // Guardian preview (UC-09 step 3): existing records plus the ones earlier rows of this file would create
+            // Guardian preview (UC-10 step 3): existing records plus the ones earlier rows of this file would create
             var knownGuardians = (await _unitOfWork.Repository<Guardian>().GetAllAsync(cancellationToken)).ToList();
 
             // Load active school year for age-at-entry validation (BR-10) and read-only class display on duplicate rows
@@ -335,7 +335,7 @@ public partial class StudentImporter : IStudentImporter
             : new HashSet<string>();
         bool checkCodeWithRepo = existingStudents == null;
 
-        // UC-09: guardian records only, never user accounts. Existing records plus the ones created by this import,
+        // UC-10: guardian records only, never user accounts. Existing records plus the ones created by this import,
         // so that siblings in one file share a record (matched by the guardian-record email, never phone).
         var knownGuardians = (await _unitOfWork.Repository<Guardian>().GetAllAsync(cancellationToken)).ToList();
         var eligibleIds = new HashSet<Guardian>(ReferenceEqualityComparer.Instance);
@@ -354,7 +354,7 @@ public partial class StudentImporter : IStudentImporter
             return Refuse(request.ValidRows, refused, result);
         }
 
-        // UC-09 A6 (MSG336): the records this file created, so that a later update import knows when they were imported
+        // UC-10 A6 (MSG336): the records this file created, so that a later update import knows when they were imported
         var importedStudentIds = new List<int>();
         var createdGuardians = new List<Guardian>();
 
@@ -436,7 +436,7 @@ public partial class StudentImporter : IStudentImporter
                     await _unitOfWork.Students.AddAsync(student, cancellationToken);
                     createdStudents.Add((row, student));
 
-                    // Guardian record, no account (UC-09 step 5, A3, A4). The match above already includes records
+                    // Guardian record, no account (UC-10 step 5, A3, A4). The match above already includes records
                     // created by earlier rows of this import, so siblings share one record.
                     Guardian? guardian = null;
                     if (match.Kind == GuardianMatchKind.Reused)
@@ -498,10 +498,10 @@ public partial class StudentImporter : IStudentImporter
                 // Save the students and new guardian records to get their ids
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-                // 3. Liên kết phụ huynh (StudentGuardian) với ID thực tế (xếp lớp thực hiện tại UC-69 / UC-16)
+                // 3. Liên kết phụ huynh (StudentGuardian) với ID thực tế (xếp lớp thực hiện tại UC-21 / UC-18)
                 foreach (var (row, student) in createdStudents)
                 {
-                    // StudentGuardian: linked as primary guardian (UC-09 step 5)
+                    // StudentGuardian: linked as primary guardian (UC-10 step 5)
                     if (guardianOfStudent.TryGetValue(student, out var guardian))
                     {
                         await _unitOfWork.Repository<StudentGuardian>().AddAsync(new StudentGuardian
@@ -573,7 +573,7 @@ public partial class StudentImporter : IStudentImporter
         using var workbook = new XLWorkbook();
         var worksheet = workbook.Worksheets.Add("DanhSachHocSinh");
 
-        // Headers (UC-09: Student & Guardian records only; class placement is handled in /classes via UC-69 / UC-16)
+        // Headers (UC-10: Student & Guardian records only; class placement is handled in /classes via UC-21 / UC-18)
         var headers = TemplateColumns.Select(c => c.Header).ToArray();
 
         for (int i = 0; i < headers.Length; i++)

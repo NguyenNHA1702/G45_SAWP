@@ -10,7 +10,7 @@ public interface IClassService
     Task<ApiResponse<SchoolYearDto>> GetActiveSchoolYearAsync(CancellationToken cancellationToken = default);
     Task<ApiResponse<bool>> ActivateSchoolYearAsync(int schoolYearId, int? actorUserId = null, CancellationToken cancellationToken = default);
 
-    /// <summary>Marks a class of a Draft school year as Reviewed (UC-14 A2, BR-72).</summary>
+    /// <summary>Marks a class of a Draft school year as Reviewed (UC-16 A2, BR-72).</summary>
     Task<ApiResponse<ClassSummaryDto>> MarkClassReviewedAsync(int classId, int? actorUserId = null, CancellationToken cancellationToken = default);
     Task<ApiResponse<bool>> DeleteSchoolYearAsync(int schoolYearId, int? actorUserId = null, CancellationToken cancellationToken = default, bool force = false);
 

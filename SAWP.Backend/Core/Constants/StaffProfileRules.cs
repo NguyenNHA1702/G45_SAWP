@@ -1,7 +1,7 @@
 namespace Core.Constants;
 
 /// <summary>
-/// The rules of the optional staff profile fields (UC-53 step 3 and A6, OVR-54). The account form and the staff import
+/// The rules of the optional staff profile fields (UC-54 step 3 and A6, OVR-54). The account form and the staff import
 /// check the same rules, so an account looks the same whichever way it was created.
 /// </summary>
 public static class StaffProfileRules

@@ -34,7 +34,6 @@ export interface IAdminApi {
   upsertCalendarDay(payload: UpdateCalendarDayPayload): Promise<ApiResponse<SchoolCalendarDayDto>>;
   upsertCalendarRange(payload: UpdateCalendarRangePayload): Promise<ApiResponse<SchoolCalendarDayDto[]>>;
 
-  // GAP-05: UC-54..UC-57
   /** The guardian record or staff profile an account is linked to (read only, OVR-61). */
   getUserProfileLinks(userId: number): Promise<ApiResponse<AdminUserProfileLinkInfoDto>>;
 }

@@ -16,7 +16,7 @@ guardian-record email only.
    | Possible use | Covered by |
    |---|---|
    | Recognising an existing parent at import (siblings share one record) | Guardian-record email (exact, case-insensitive). The email is required in the import and for every parent account (BR-64). |
-   | Making sure an account goes to the right person | The school knows the family; the account is activated through the email (Office Staff create the account from the guardian record, UC-67). SAWP never checks the number against the national ID database, so a stored number proved nothing. |
+   | Making sure an account goes to the right person | The school knows the family; the account is activated through the email (Office Staff create the account from the guardian record, UC-14). SAWP never checks the number against the national ID database, so a stored number proved nothing. |
    | Checking who someone is before an email change or a disputed request | Staff look at the card or VNeID in person, outside SAWP. Looking at it does not need storing it. |
    | Grade 1 admission (proof of residence) | Out of scope: SAWP does not do admissions (BR-10). Admission is done on the city/province enrolment portal. |
    | Reporting to the education sector database (CSDL ngành) | Its parent fields are name, year of birth, occupation and phone. The ID field there is the **student's** personal ID number, not the parent's. |
@@ -75,7 +75,7 @@ guardian-record email only.
 
 ## Open questions for the team
 
-- The SRS (UC-06, UC-07, UC-09, UC-10, UC-11, MSG109-MSG113, MSG124, ERDs, screen descriptions) still describes the
+- The SRS (UC-07, UC-08, UC-10, UC-11, UC-12, MSG109-MSG113, MSG124, ERDs, screen descriptions) still describes the
   ID number; it is being updated to match this decision.
-- The import now requires a guardian email. The SRS allows importing a guardian without email (UC-09 A4: no account
+- The import now requires a guardian email. The SRS allows importing a guardian without email (UC-10 A4: no account
   until an email is added). Decide whether the import keeps email required.

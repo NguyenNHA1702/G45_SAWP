@@ -8,27 +8,27 @@ public interface ILunchService
     Task<ApiResponse<MealHeadcountDto>> GetMealHeadcountAsync(DateTime date, int? userId = null, IReadOnlyList<UserRoles>? roles = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// UC-32: Lấy cấu hình ngày phục vụ trong khoảng ngày
+    /// UC-33: Lấy cấu hình ngày phục vụ trong khoảng ngày
     /// </summary>
     Task<ApiResponse<List<LunchServiceDayConfigDto>>> GetServiceDaysAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// UC-32: Nhân viên bán trú cấu hình ngày phục vụ, hạn đăng ký/hủy và ghi chú hoặc thực đơn
+    /// UC-33: Nhân viên bán trú cấu hình ngày phục vụ, hạn đăng ký/hủy và ghi chú hoặc thực đơn
     /// </summary>
     Task<ApiResponse<List<LunchServiceDayConfigDto>>> UpsertServiceDaysAsync(int userId, UpsertLunchServiceDaysRequestDto request, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// UC-31: Phụ huynh (hoặc nhân sự có quyền) xem lịch và trạng thái đăng ký bán trú của học sinh theo tháng
+    /// UC-32: Phụ huynh (hoặc nhân sự có quyền) xem lịch và trạng thái đăng ký bán trú của học sinh theo tháng
     /// </summary>
     Task<ApiResponse<StudentLunchScheduleDto>> GetStudentScheduleAsync(int studentId, string month, int userId, IReadOnlyList<UserRoles> roles, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// UC-29: Phụ huynh chọn một hoặc nhiều ngày còn mở và xác nhận đăng ký độc lập cho từng ngày
+    /// UC-30: Phụ huynh chọn một hoặc nhiều ngày còn mở và xác nhận đăng ký độc lập cho từng ngày
     /// </summary>
     Task<ApiResponse<BatchLunchRegistrationResultDto>> RegisterLunchBatchAsync(int userId, IReadOnlyList<UserRoles> roles, BatchLunchRegistrationRequestDto request, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// UC-30: Phụ huynh hủy đăng ký còn hiệu lực trước hạn hủy
+    /// UC-31: Phụ huynh hủy đăng ký còn hiệu lực trước hạn hủy
     /// </summary>
     Task<ApiResponse<bool>> CancelRegistrationByParentAsync(int userId, IReadOnlyList<UserRoles> roles, CancelLunchRegistrationRequestDto request, CancellationToken cancellationToken = default);
 
@@ -49,7 +49,7 @@ public interface ILunchService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// UC-33: Lấy bảng vận hành & báo cáo bán trú theo ngày (phân quyền theo role và lọc lớp)
+    /// UC-34: Lấy bảng vận hành & báo cáo bán trú theo ngày (phân quyền theo role và lọc lớp)
     /// </summary>
     Task<ApiResponse<DailyMealBoardDto>> GetDailyMealBoardAsync(
         DateTime date,

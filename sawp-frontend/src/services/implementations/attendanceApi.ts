@@ -15,7 +15,7 @@ export const attendanceApi: IAttendanceApi = {
   correctRecord: (recordId, payload) =>
     unwrap(apiClient.patch(`/attendance/records/${recordId}/correction`, payload)),
 
-  // OVR-10 (UC-23 A1, A2): contact notes on unexcused absences
+  // OVR-10 (UC-24 A1, A2): contact notes on unexcused absences
   getContactNotes: (recordId) =>
     unwrapData(apiClient.get(`/attendance/records/${recordId}/contact-notes`)),
 

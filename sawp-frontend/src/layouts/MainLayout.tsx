@@ -136,7 +136,7 @@ const NAV_ITEMS: NavItem[] = [
         icon: CalendarCheck2,
       },
       {
-        // OVR-44 (UC-62 A3, UC-63 A5): read the contact book of any class
+        // OVR-44 (UC-57 A3, UC-58 A5): read the contact book of any class
         id: 'office-contact-book',
         label: 'Sổ liên lạc lớp',
         path: '/contact-book',
@@ -200,7 +200,7 @@ const NAV_ITEMS: NavItem[] = [
         icon: CalendarCheck2,
       },
       {
-        // OVR-44 (UC-62 A3, UC-63 A5): read the contact book of any class
+        // OVR-44 (UC-57 A3, UC-58 A5): read the contact book of any class
         id: 'board-contact-book',
         label: 'Sổ liên lạc lớp',
         path: '/contact-book',

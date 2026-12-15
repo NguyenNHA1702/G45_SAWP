@@ -109,7 +109,7 @@ public class AttendanceSheetEntryDto
     public LeaveIndicatorDto? Leave { get; set; }
     public bool HasLunch { get; set; }                             // đang có suất ăn active
     public LunchCancellationSource? LunchCancelledBy { get; set; }
-    // OVR-10 (UC-23 A1): contact notes of the record, newest first; empty for roles that may not see them
+    // OVR-10 (UC-24 A1): contact notes of the record, newest first; empty for roles that may not see them
     public List<AbsenceContactNoteDto> ContactNotes { get; set; } = new();
 }
 
@@ -201,7 +201,7 @@ public class StudentAttendanceRowDto
     public int NotMarked { get; set; }
 }
 
-// ===== OVR-10: contact notes on unexcused absences (UC-23 A1, A2; BR-62) =====
+// ===== OVR-10: contact notes on unexcused absences (UC-24 A1, A2; BR-62) =====
 public class CreateAbsenceContactNoteDto
 {
     public DateTime? ContactedAt { get; set; }                      // required; not in the future
@@ -234,7 +234,7 @@ public class AbsenceContactNoteDto
     public bool CanSupersede { get; set; }
 }
 
-/// <summary>One unexcused absence with no contact note in effect (UC-23 A2).</summary>
+/// <summary>One unexcused absence with no contact note in effect (UC-24 A2).</summary>
 public class AbsenceWithoutContactNoteDto
 {
     public int RecordId { get; set; }

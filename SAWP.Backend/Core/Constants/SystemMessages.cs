@@ -695,8 +695,8 @@ public static class SystemMessages
     /// <summary>[Toast (Error)] Transfer only allowed within the same grade: Chỉ được xin chuyển lớp trong cùng khối (Khối {khối}). Lớp đích '{tên lớp}' thuộc Khối {khối đích}.</summary>
     public static readonly SystemMessage MSG215 = new("MSG215", "Toast (Error)", "Transfer only allowed within the same grade", "Chỉ được xin chuyển lớp trong cùng khối (Khối {khối}). Lớp đích '{tên lớp}' thuộc Khối {khối đích}.");
 
-    /// <summary>[Toast (Error)] Student already has a transfer request in progress (UC-36 E1): Học sinh hiện đang có một đơn xin chuyển lớp đang trong quá trình xử lý (UC-36 E1).</summary>
-    public static readonly SystemMessage MSG216 = new("MSG216", "Toast (Error)", "Student already has a transfer request in progress (UC-36 E1)", "Học sinh hiện đang có một đơn xin chuyển lớp đang trong quá trình xử lý.");
+    /// <summary>[Toast (Error)] Student already has a transfer request in progress (UC-37 E1): Học sinh hiện đang có một đơn xin chuyển lớp đang trong quá trình xử lý (UC-37 E1).</summary>
+    public static readonly SystemMessage MSG216 = new("MSG216", "Toast (Error)", "Student already has a transfer request in progress (UC-37 E1)", "Học sinh hiện đang có một đơn xin chuyển lớp đang trong quá trình xử lý.");
 
     /// <summary>[Inline / Toast (Error)] Transfer effective date in the past: Ngày mong muốn chuyển lớp không được là ngày trong quá khứ.</summary>
     public static readonly SystemMessage MSG217 = new("MSG217", "Inline / Toast (Error)", "Transfer effective date in the past", "Ngày mong muốn chuyển lớp không được là ngày trong quá khứ.");
@@ -1023,20 +1023,20 @@ public static class SystemMessages
     public static readonly SystemMessage MSG332 = new("MSG332", "Toast (Error)", "Too many failed sign-ins (BR-82)", "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.");
 
     // Placeholders: {editor} = SRS {người sửa}, {date} = SRS {ngày}
-    /// <summary>[Inline (Warning)] Record changed in SAWP after its last import (UC-09 A6): Hồ sơ đã được {editor} sửa ngày {date}, sau lần nhập trước; tệp có thể là dữ liệu cũ.</summary>
-    public static readonly SystemMessage MSG336 = new("MSG336", "Inline (Warning)", "Record changed in SAWP after its last import (UC-09 A6)", "Hồ sơ đã được {editor} sửa ngày {date}, sau lần nhập trước; tệp có thể là dữ liệu cũ.");
+    /// <summary>[Inline (Warning)] Record changed in SAWP after its last import (UC-10 A6): Hồ sơ đã được {editor} sửa ngày {date}, sau lần nhập trước; tệp có thể là dữ liệu cũ.</summary>
+    public static readonly SystemMessage MSG336 = new("MSG336", "Inline (Warning)", "Record changed in SAWP after its last import (UC-10 A6)", "Hồ sơ đã được {editor} sửa ngày {date}, sau lần nhập trước; tệp có thể là dữ liệu cũ.");
 
-    /// <summary>[Inline (Warning)] Primary guardian's name changed by the update import (UC-09 A6): Đổi họ tên người giám hộ chỉ để sửa lỗi gõ; người giám hộ khác thì liên kết ở mục Người giám hộ.</summary>
-    public static readonly SystemMessage MSG337 = new("MSG337", "Inline (Warning)", "Primary guardian's name changed by the update import (UC-09 A6)", "Đổi họ tên người giám hộ chỉ để sửa lỗi gõ; người giám hộ khác thì liên kết ở mục Người giám hộ.");
+    /// <summary>[Inline (Warning)] Primary guardian's name changed by the update import (UC-10 A6): Đổi họ tên người giám hộ chỉ để sửa lỗi gõ; người giám hộ khác thì liên kết ở mục Người giám hộ.</summary>
+    public static readonly SystemMessage MSG337 = new("MSG337", "Inline (Warning)", "Primary guardian's name changed by the update import (UC-10 A6)", "Đổi họ tên người giám hộ chỉ để sửa lỗi gõ; người giám hộ khác thì liên kết ở mục Người giám hộ.");
 
-    /// <summary>[Inline (Warning)] Staff email used by a guardian record (UC-53 A6, BR-68): Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.</summary>
-    public static readonly SystemMessage MSG338 = new("MSG338", "Inline (Warning)", "Staff email used by a guardian record (UC-53 A6, BR-68)", "Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.");
+    /// <summary>[Inline (Warning)] Staff email used by a guardian record (UC-54 A6, BR-68): Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.</summary>
+    public static readonly SystemMessage MSG338 = new("MSG338", "Inline (Warning)", "Staff email used by a guardian record (UC-54 A6, BR-68)", "Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.");
 
     /// <summary>[Email] Notice to the old address after the school changed an account's email (OVR-63): Tiêu đề: SAWP - Email đăng nhập đã được thay đổi<br>Nội dung: Xin chào {họ tên}, email đăng nhập của tài khoản SAWP của bạn đã được nhà trường thay đổi lúc {thời gian}. Từ nay bạn đăng nhập bằng email mới. Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.</summary>
     public static readonly SystemMessage MSG340 = new("MSG340", "Email", "Notice to the old address after the school changed an account's email", "Tiêu đề: SAWP - Email đăng nhập đã được thay đổi<br>Nội dung: Xin chào {họ tên}, email đăng nhập của tài khoản SAWP của bạn đã được nhà trường thay đổi lúc {thời gian}. Từ nay bạn đăng nhập bằng email mới. Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.");
 
-    /// <summary>[Inline (Warning)] Unlinking a guardian who has a Parent account (UC-10 A2): Người giám hộ {họ tên người giám hộ} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}.</summary>
-    public static readonly SystemMessage MSG341 = new("MSG341", "Inline (Warning)", "Unlinking a guardian who has a Parent account (UC-10 A2)", "Người giám hộ {họ tên người giám hộ} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}.");
+    /// <summary>[Inline (Warning)] Unlinking a guardian who has a Parent account (UC-11 A2): Người giám hộ {họ tên người giám hộ} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}.</summary>
+    public static readonly SystemMessage MSG341 = new("MSG341", "Inline (Warning)", "Unlinking a guardian who has a Parent account (UC-11 A2)", "Người giám hộ {họ tên người giám hộ} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}.");
     /// <summary>[Inline / Toast (Error)] Staff code format invalid (BR-83): Mã nhân viên phải bắt đầu bằng chữ cái in hoa, chỉ gồm chữ cái in hoa không dấu, chữ số, dấu gạch ngang (-) và gạch dưới (_), từ 3 đến 30 ký tự.</summary>
     public static readonly SystemMessage MSG342 = new("MSG342", "Inline / Toast (Error)", "Staff code format invalid (BR-83)", "Mã nhân viên phải bắt đầu bằng chữ cái in hoa, chỉ gồm chữ cái in hoa không dấu, chữ số, dấu gạch ngang (-) và gạch dưới (_), từ 3 đến 30 ký tự.");
 
@@ -1044,12 +1044,12 @@ public static class SystemMessages
     public static readonly SystemMessage MSG343 = new("MSG343", "Inline / Toast (Error)", "Teacher account without a staff code (BR-83)", "Tài khoản Giáo viên cần có mã nhân viên.");
 
     // Placeholder: {guardianName} = SRS {họ tên người giám hộ}
-    /// <summary>[Inline / Toast (Error)] Guardian email of another guardian record with a different name (UC-07, UC-09, UC-10, OVR-67): Email này thuộc về hồ sơ người giám hộ "{họ tên người giám hộ}". Nếu là cùng một người, hãy nhập đúng họ tên này; nếu là người khác, hãy dùng email khác hoặc để trống email và nhập số điện thoại.</summary>
-    public static readonly SystemMessage MSG347 = new("MSG347", "Inline / Toast (Error)", "Guardian email of another guardian record with a different name (UC-07, UC-09, UC-10, OVR-67)", "Email này thuộc về hồ sơ người giám hộ \"{guardianName}\". Nếu là cùng một người, hãy nhập đúng họ tên này; nếu là người khác, hãy dùng email khác hoặc để trống email và nhập số điện thoại.");
+    /// <summary>[Inline / Toast (Error)] Guardian email of another guardian record with a different name (UC-08, UC-10, UC-11, OVR-67): Email này thuộc về hồ sơ người giám hộ "{họ tên người giám hộ}". Nếu là cùng một người, hãy nhập đúng họ tên này; nếu là người khác, hãy dùng email khác hoặc để trống email và nhập số điện thoại.</summary>
+    public static readonly SystemMessage MSG347 = new("MSG347", "Inline / Toast (Error)", "Guardian email of another guardian record with a different name (UC-08, UC-10, UC-11, OVR-67)", "Email này thuộc về hồ sơ người giám hộ \"{guardianName}\". Nếu là cùng một người, hãy nhập đúng họ tên này; nếu là người khác, hãy dùng email khác hoặc để trống email và nhập số điện thoại.");
 
     // Placeholders: {fieldName} = SRS {tên trường}, {guardianName} = SRS {họ tên người giám hộ}, {storedValue} = SRS {giá trị đã lưu}
-    /// <summary>[Inline / Toast (Error)] Guardian data differs from the stored record with the same email (UC-07, UC-09, UC-10, OVR-67): {tên trường} khác với hồ sơ đã có của người giám hộ "{họ tên người giám hộ}" ("{giá trị đã lưu}"). Nếu là cùng một người, hãy ghi đúng giá trị đã có hoặc cập nhật hồ sơ đó trước; nếu là người khác, hãy dùng email khác.</summary>
-    public static readonly SystemMessage MSG348 = new("MSG348", "Inline / Toast (Error)", "Guardian data differs from the stored record with the same email (UC-07, UC-09, UC-10, OVR-67)", "{fieldName} khác với hồ sơ đã có của người giám hộ \"{guardianName}\" (\"{storedValue}\"). Nếu là cùng một người, hãy ghi đúng giá trị đã có hoặc cập nhật hồ sơ đó trước; nếu là người khác, hãy dùng email khác.");
+    /// <summary>[Inline / Toast (Error)] Guardian data differs from the stored record with the same email (UC-08, UC-10, UC-11, OVR-67): {tên trường} khác với hồ sơ đã có của người giám hộ "{họ tên người giám hộ}" ("{giá trị đã lưu}"). Nếu là cùng một người, hãy ghi đúng giá trị đã có hoặc cập nhật hồ sơ đó trước; nếu là người khác, hãy dùng email khác.</summary>
+    public static readonly SystemMessage MSG348 = new("MSG348", "Inline / Toast (Error)", "Guardian data differs from the stored record with the same email (UC-08, UC-10, UC-11, OVR-67)", "{fieldName} khác với hồ sơ đã có của người giám hộ \"{guardianName}\" (\"{storedValue}\"). Nếu là cùng một người, hãy ghi đúng giá trị đã có hoặc cập nhật hồ sơ đó trước; nếu là người khác, hãy dùng email khác.");
 
     /// <summary>Map of all system messages by code</summary>
     public static readonly IReadOnlyDictionary<string, SystemMessage> All = new Dictionary<string, SystemMessage>(System.StringComparer.OrdinalIgnoreCase)

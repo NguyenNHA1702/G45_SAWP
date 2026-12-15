@@ -73,11 +73,11 @@ export default function ParentLunchPage() {
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedDates, setSelectedDates] = useState<string[]>([]);
 
-  // UC-29 register modal: one standard lunch for the selected days (OVR-14), no meal type or diet note
+  // UC-30 register modal: one standard lunch for the selected days (OVR-14), no meal type or diet note
   const [showRegisterModal, setShowRegisterModal] = useState<boolean>(false);
   const [submittingRegister, setSubmittingRegister] = useState<boolean>(false);
 
-  // UC-30 cancel modal
+  // UC-31 cancel modal
   const [cancelTargetDay, setCancelTargetDay] = useState<StudentLunchDay | null>(null);
   const [cancelReason, setCancelReason] = useState<string>('');
   const [submittingCancel, setSubmittingCancel] = useState<boolean>(false);
@@ -799,7 +799,7 @@ export default function ParentLunchPage() {
         </div>
       )}
 
-      {/* Calendar Grid (UC-29, UC-30, UC-31) - Refactored for clean scannability */}
+      {/* Calendar Grid (UC-30, UC-31, UC-32) - Refactored for clean scannability */}
       <div
         className="card"
         style={{
@@ -1633,7 +1633,7 @@ export default function ParentLunchPage() {
         )}
       </div>
 
-      {/* MODAL UC-29: Xác nhận Đăng ký suất ăn bán trú */}
+      {/* MODAL UC-30: Xác nhận Đăng ký suất ăn bán trú */}
       <GeometricModal
         open={showRegisterModal}
         onClose={() => setShowRegisterModal(false)}
@@ -1739,7 +1739,7 @@ export default function ParentLunchPage() {
         </div>
       </GeometricModal>
 
-      {/* MODAL UC-30: Xác nhận Hủy suất ăn trực tiếp */}
+      {/* MODAL UC-31: Xác nhận Hủy suất ăn trực tiếp */}
       <GeometricModal
         open={Boolean(cancelTargetDay)}
         onClose={() => setCancelTargetDay(null)}

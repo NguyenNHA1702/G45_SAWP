@@ -14,7 +14,7 @@ import type {
 } from '../../types/contactBook.types';
 
 export const contactBookApi = {
-  // --- Bảng tin lớp học (UC-61, UC-62) ---
+  // --- Bảng tin lớp học (UC-56, UC-57) ---
   getClassPosts: async (classId: number): Promise<ApiResponse<ClassPostDto[]>> => {
     const res = await apiClient.get<ApiResponse<ClassPostDto[]>>(`/contact-book/classes/${classId}/posts`);
     return res.data;
@@ -75,7 +75,7 @@ export const contactBookApi = {
     return res.data;
   },
 
-  // --- Sổ nhận xét học sinh (UC-63, UC-64) ---
+  // --- Sổ nhận xét học sinh (UC-58, UC-59) ---
   getClassEvaluationsRoster: async (classId: number, weekNumber = 1): Promise<ApiResponse<StudentEvaluationRosterItemDto[]>> => {
     const res = await apiClient.get<ApiResponse<StudentEvaluationRosterItemDto[]>>(`/contact-book/classes/${classId}/evaluations/roster`, {
       params: { weekNumber },

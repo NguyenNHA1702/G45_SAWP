@@ -16,7 +16,7 @@ using Xunit;
 
 namespace SAWP.UnitTests;
 
-/// <summary>UC-69 Import Class Assignments (BR-09, BR-10, BR-15, BR-16, BR-17, BR-70, BR-72; MSG41, MSG48, MSG49, MSG62).</summary>
+/// <summary>UC-21 Import Class Assignments (BR-09, BR-10, BR-15, BR-16, BR-17, BR-70, BR-72; MSG41, MSG48, MSG49, MSG62).</summary>
 public class ClassImporterTests : TestBase
 {
     private const int YearId = 5;

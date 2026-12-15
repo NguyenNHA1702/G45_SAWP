@@ -19,7 +19,7 @@ using Xunit;
 namespace SAWP.UnitTests;
 
 /// <summary>
-/// UC-09 A6 "Update Students": the primary guardian is updated from the same row, with its refusals (BR-68, BR-69,
+/// UC-10 A6 "Update Students": the primary guardian is updated from the same row, with its refusals (BR-68, BR-69,
 /// siblings), the warnings MSG336 and MSG337, the age check against the class grade and the audit entries.
 /// </summary>
 public class StudentUpdateImportTests : TestBase

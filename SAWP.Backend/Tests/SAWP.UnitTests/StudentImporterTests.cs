@@ -285,7 +285,7 @@ public class StudentImporterTests : TestBase
 
     #endregion
 
-    #region SSAWP-152: guardian records only, matched by guardian-record email (UC-09 A3, BR-66)
+    #region SSAWP-152: guardian records only, matched by guardian-record email (UC-10 A3, BR-66)
 
     private (List<User> Users, List<Guardian> Guardians, List<StudentGuardian> Links) SetupImport(params Guardian[] existing)
     {
@@ -326,7 +326,7 @@ public class StudentImporterTests : TestBase
         }, 10);
 
         result.Success.Should().BeTrue();
-        users.Should().BeEmpty("UC-09: no user accounts are created");
+        users.Should().BeEmpty("UC-10: no user accounts are created");
         guardians.Should().HaveCount(2);
         guardians.Should().OnlyContain(g => g.UserId == null);
         links.Should().HaveCount(2).And.OnlyContain(l => l.IsPrimaryContact);

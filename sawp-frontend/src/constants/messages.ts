@@ -1230,7 +1230,7 @@ export const SYSTEM_MESSAGES = {
   MSG216: {
     code: "MSG216",
     messageType: "Toast (Error)",
-    context: "Student already has a transfer request in progress (UC-36 E1)",
+    context: "Student already has a transfer request in progress (UC-37 E1)",
     content: "Học sinh hiện đang có một đơn xin chuyển lớp đang trong quá trình xử lý.",
   },
   MSG217: {
@@ -1870,7 +1870,7 @@ export const SYSTEM_MESSAGES = {
   MSG338: {
     code: "MSG338",
     messageType: "Inline (Warning)",
-    context: "Staff email used by a guardian record (UC-53 A6, BR-68)",
+    context: "Staff email used by a guardian record (UC-54 A6, BR-68)",
     content: "Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.",
   },
   MSG340: {
@@ -1882,7 +1882,7 @@ export const SYSTEM_MESSAGES = {
   MSG341: {
     code: "MSG341",
     messageType: "Inline (Warning)",
-    context: "Unlinking a guardian who has a Parent account (UC-10 A2)",
+    context: "Unlinking a guardian who has a Parent account (UC-11 A2)",
     content: "Người giám hộ {họ tên người giám hộ} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}.",
   },
   MSG342: {

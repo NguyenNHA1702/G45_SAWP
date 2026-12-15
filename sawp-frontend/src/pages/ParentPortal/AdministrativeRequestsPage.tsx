@@ -313,7 +313,7 @@ export default function AdministrativeRequestsPage() {
     }
   };
 
-  // Kiểm tra học sinh có đang có đơn chuyển lớp đang xử lý không (BUG7 / UC-36 E1)
+  // Kiểm tra học sinh có đang có đơn chuyển lớp đang xử lý không (BUG7 / UC-37 E1)
   const hasPendingTransfer = useMemo(() => {
     if (serverHasPendingTransfer) return true;
     return requests.some(

@@ -49,7 +49,7 @@ export const classApi = {
     return res.data;
   },
 
-  // UC-69 Import Class Assignments into a Draft school year
+  // UC-21 Import Class Assignments into a Draft school year
   // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
   // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
   async previewClassImport(schoolYearId: number, file: File, mode: ClassImportMode): Promise<ApiResponse<ClassImportPreviewDto>> {
@@ -93,7 +93,7 @@ export const classApi = {
     return res.data;
   },
 
-  // UC-14 A2: mark a class of a Draft school year as Reviewed
+  // UC-16 A2: mark a class of a Draft school year as Reviewed
   async markClassReviewed(classId: number): Promise<ApiResponse<ClassSummaryDto>> {
     const res = await apiClient.post<ApiResponse<ClassSummaryDto>>(`/classes/${classId}/mark-reviewed`);
     return res.data;
@@ -153,7 +153,7 @@ export const classApi = {
     return res.data;
   },
 
-  // Student class assignment (UC-16)
+  // Student class assignment (UC-18)
   async getEligibleStudentsPaged(
     classId: number,
     search?: string,
@@ -167,7 +167,7 @@ export const classApi = {
     return res.data;
   },
 
-  /** UC-16. ageWarningsAcknowledged: Office Staff ticked the age warnings of an earlier answer (OVR-23, BR-79). */
+  /** UC-18. ageWarningsAcknowledged: Office Staff ticked the age warnings of an earlier answer (OVR-23, BR-79). */
   async assignStudents(classId: number, studentIds: number[], ageWarningsAcknowledged = false): Promise<ApiResponse<boolean>> {
     const payload: AssignStudentsDto = { studentIds, ageWarningsAcknowledged };
     const res = await apiClient.post<ApiResponse<boolean>>(`/classes/${classId}/assign-students`, payload);

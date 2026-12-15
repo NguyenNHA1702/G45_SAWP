@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Services.Implementations;
 
-// UC-09 A6 "Update Students": the checks, preview and confirm of the update-only import. A row changes an existing
+// UC-10 A6 "Update Students": the checks, preview and confirm of the update-only import. A row changes an existing
 // student and that student's primary guardian; an empty cell means "no change". The preview and the confirm step run the
 // same checks (CheckUpdateRowsAsync) on all rows together, because rows of siblings change the same guardian record.
 public partial class StudentImporter
@@ -60,7 +60,7 @@ public partial class StudentImporter
 
     #region Preview and confirm
 
-    /// <summary>Fills the preview of every row of an update file (UC-09 step 3).</summary>
+    /// <summary>Fills the preview of every row of an update file (UC-10 step 3).</summary>
     private async Task PreviewUpdateRowsAsync(
         List<ImportStudentRowDto> rows, int schoolYearStartYear, HashSet<int> phoneNumberCellRows, CancellationToken ct)
     {
@@ -487,7 +487,7 @@ public partial class StudentImporter
             }
             else if (!sameEmail && guardian.UserId != null)
             {
-                // BR-69: the account's email changes only through the confirmation link (UC-11 A2)
+                // BR-69: the account's email changes only through the confirmation link (UC-12 A2)
                 plan.Messages.Add(ImportMessageDto.Error(ColGuardianEmail, email,
                     "Phụ huynh đã có tài khoản: không đổi email bằng tệp. Hãy dùng chức năng đổi email phụ huynh ở trang Tài khoản phụ huynh."));
             }
@@ -805,7 +805,7 @@ public partial class StudentImporter
     }
 
     /// <summary>
-    /// Whether an entry on an account records an email that did change: a confirmed change (UC-11 A2), or an activation
+    /// Whether an entry on an account records an email that did change: a confirmed change (UC-12 A2), or an activation
     /// link sent again to a corrected address. A change that only waits for its confirmation link does not count.
     /// </summary>
     private static bool ChangedAccountEmail(AuditLog entry)

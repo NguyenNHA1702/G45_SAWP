@@ -23,8 +23,8 @@ gaps, and it is uneven across the three imports:
 
 | Import | Who | Today |
 |---|---|---|
-| Students and guardians (UC-09) – `StudentImporter` | Office Staff | Preview lists every error per row; confirm skips the rows with errors and returns counts plus a list of skipped rows. Nothing is kept after the dialog closes. |
-| Class placement (UC-69) – `ClassImporter` | Office Staff | Preview with a change summary (classes and students added, removed, moved), row errors and warnings; the rows can be checked again when the mode changes (`import/preview-rows`), but no cell can be edited in the preview. Result: counts and errors. |
+| Students and guardians (UC-10) – `StudentImporter` | Office Staff | Preview lists every error per row; confirm skips the rows with errors and returns counts plus a list of skipped rows. Nothing is kept after the dialog closes. |
+| Class placement (UC-21) – `ClassImporter` | Office Staff | Preview with a change summary (classes and students added, removed, moved), row errors and warnings; the rows can be checked again when the mode changes (`import/preview-rows`), but no cell can be edited in the preview. Result: counts and errors. |
 | Staff accounts – `StaffImporter` | System Administrator | *Before 06/12:* no preview, rows skipped **silently**, an unknown role became Teacher, the result was only a count. *Now (design C):* preview with every row's result, confirm, Disabled accounts. |
 
 What users and reviewers cannot see today:
@@ -146,7 +146,7 @@ messages as "Column: 'value' – text".
 ### (C) Staff import: preview, confirm, no silent skips
 
 Today: no preview, rows skipped without a reason, an unknown role silently becomes Teacher, activation links sent at
-once. New flow, following the single-account rules of UC-53 and OVR-07:
+once. New flow, following the single-account rules of UC-54 and OVR-07:
 
 | Step | API | What happens |
 |---|---|---|
@@ -161,7 +161,7 @@ once. New flow, following the single-account rules of UC-53 and OVR-07:
 Row rules: full name and email required, checked as typed (same rules as the account form); phone
 optional; email unique in the system and in the file; **role exactly one of the labels the app shows** –
 "Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu"; Parent accounts are created only by
-Office Staff from guardian records (UC-67, OVR-25) and System Administrator accounts are created one by one, so neither is accepted; staff
+Office Staff from guardian records (UC-14, OVR-25) and System Administrator accounts are created one by one, so neither is accepted; staff
 code, position and department optional (≤ 50 / 100 / 100 characters, no HTML), staff code unique.
 
 The old `POST /api/admin/staff/import` is removed with its silent path.

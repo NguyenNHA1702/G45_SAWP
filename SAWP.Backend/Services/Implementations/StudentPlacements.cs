@@ -7,7 +7,7 @@ using Core.Interfaces;
 namespace Services.Implementations;
 
 /// <summary>
-/// The classes a student's age is checked against when the date of birth changes (OVR-23, BR-79; UC-08 and the
+/// The classes a student's age is checked against when the date of birth changes (OVR-23, BR-79; UC-09 and the
 /// update-only student import): the student's class in the active school year and the student's class in a Draft
 /// school year, if any. A student with neither is checked against the standard primary-school ages instead (MSG98).
 /// </summary>
@@ -41,7 +41,7 @@ internal static class StudentPlacements
             return placementsByStudentId;
         }
 
-        // IsActive: the class of the active school year; IsDraft: the class of a Draft school year (UC-16 A1, BR-72)
+        // IsActive: the class of the active school year; IsDraft: the class of a Draft school year (UC-18 A1, BR-72)
         var assignments = await assignmentRepository.FindAsync(
             assignment => (assignment.IsActive || assignment.IsDraft) && studentIdList.Contains(assignment.StudentId),
             cancellationToken);

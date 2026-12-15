@@ -130,7 +130,7 @@ public static class StudentValidationHelper
     }
 
     /// <summary>
-    /// The relationship labels an import file may use, exactly as the app shows them (UC-10). One guardian per
+    /// The relationship labels an import file may use, exactly as the app shows them (UC-11). One guardian per
     /// student, so the father, the mother or a legal guardian.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, Enums.RelationshipTypes> ImportRelationships =

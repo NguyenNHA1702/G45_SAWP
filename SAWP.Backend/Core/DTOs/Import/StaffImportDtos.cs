@@ -30,7 +30,7 @@ public class StaffImportConfirmDto
 {
     public List<StaffImportRowDto> Rows { get; set; } = new();
 
-    /// <summary>"Bật tài khoản ngay": Pending Activation with an activation link instead of Disabled (UC-53, OVR-07).</summary>
+    /// <summary>"Bật tài khoản ngay": Pending Activation with an activation link instead of Disabled (UC-54, OVR-07).</summary>
     public bool EnableNow { get; set; }
 
     /// <summary>

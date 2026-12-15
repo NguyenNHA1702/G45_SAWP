@@ -488,7 +488,7 @@ public class AuthServiceTests : TestBase
         UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    // ===================== SSAWP-98: UC-66, UC-60 A1, BR-03 =====================
+    // ===================== SSAWP-98: UC-06, UC-04, BR-03 =====================
 
     private static User UserWithRole(int id, string email, string role, AccountStatus status, string passwordHash = "") => new()
     {

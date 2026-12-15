@@ -208,7 +208,7 @@ public class AuthService : IAuthService
             return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG02);
         }
 
-        // A temporary password must really be replaced (BR-02, UC-60 A1, BUG-AUTH-07)
+        // A temporary password must really be replaced (BR-02, UC-04, BUG-AUTH-07)
         if (request.NewPassword == request.CurrentPassword)
         {
             return ApiResponse<LoginResponseDto>.Fail(SystemMessages.MSG89);
@@ -331,7 +331,7 @@ public class AuthService : IAuthService
         return ApiResponse<bool>.Ok(true, SystemMessages.MSG56);
     }
 
-    /// <summary>Background part of UC-66 step 4: reloads the account (it may have changed) and emails the right link.</summary>
+    /// <summary>Background part of UC-06 step 4: reloads the account (it may have changed) and emails the right link.</summary>
     public static async Task SendPasswordLinkAsync(IServiceProvider services, int userId, CancellationToken ct)
     {
         var unitOfWork = services.GetRequiredService<IUnitOfWork>();
@@ -346,7 +346,7 @@ public class AuthService : IAuthService
 
         if (user.Status == AccountStatus.PendingActivation)
         {
-            await links.SendActivationLinkAsync(user, ct); // UC-66 A3, BR-63
+            await links.SendActivationLinkAsync(user, ct); // UC-06 A3, BR-63
         }
         else if (user.Status == AccountStatus.Active)
         {
@@ -363,7 +363,7 @@ public class AuthService : IAuthService
             return ApiResponse<PasswordLinkCheckResultDto>.Fail(SystemMessages.MSG57); // E3
         }
 
-        // Opening the page does not use the link (UC-66 step 6)
+        // Opening the page does not use the link (UC-06 step 6)
         return ApiResponse<PasswordLinkCheckResultDto>.Ok(new PasswordLinkCheckResultDto { Purpose = token.Purpose.ToString() });
     }
 
@@ -885,7 +885,7 @@ public class AuthService : IAuthService
             if (request.Address != null) user.Guardian.Address = request.Address.Trim();
             if (request.Occupation != null) user.Guardian.Occupation = request.Occupation.Trim();
 
-            // BR-11: a Parent's change of their guardian record is audited like the school's (UC-09 A6 reads it)
+            // BR-11: a Parent's change of their guardian record is audited like the school's (UC-10 A6 reads it)
             var newGuardianValues = GuardianContactValues.Of(user.Guardian);
             if (newGuardianValues != oldGuardianValues)
             {

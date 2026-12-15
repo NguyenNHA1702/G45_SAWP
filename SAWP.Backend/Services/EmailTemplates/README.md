@@ -13,6 +13,6 @@ One file per email, compiled into `Services.dll` as embedded resources (no file 
 
 | Template | Sent by | Values |
 | --- | --- | --- |
-| `Activation.html` | `AccountLinkService.SendActivationLinkAsync` (BR-63, UC-66 A3) | FullName, Email (the sign-in name, OVR-09), Link, Hours |
-| `PasswordRecovery.html` | `AccountLinkService.SendRecoveryLinkAsync` (UC-66) | FullName, Link, Minutes |
+| `Activation.html` | `AccountLinkService.SendActivationLinkAsync` (BR-63, UC-06 A3) | FullName, Email (the sign-in name, OVR-09), Link, Hours |
+| `PasswordRecovery.html` | `AccountLinkService.SendRecoveryLinkAsync` (UC-06) | FullName, Link, Minutes |
 | `EmailChangedNotice.html` | `AccountLinkService.SendEmailChangedNoticeAsync` (MSG340, OVR-63), to the old address | FullName, ChangedAt (school time) |

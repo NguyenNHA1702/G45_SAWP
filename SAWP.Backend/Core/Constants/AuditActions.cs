@@ -9,15 +9,15 @@ public static class AuditActions
     public const string UserCreate = "USER_CREATE";
     public const string UserDelete = "USER_DELETE";
     public const string UserUpdateRoles = "USER_UPDATE_ROLES";
-    public const string StaffProfileUpdate = "STAFF_PROFILE_UPDATE"; // staff code, position or department corrected (UC-53 A8); old and new values
+    public const string StaffProfileUpdate = "STAFF_PROFILE_UPDATE"; // staff code, position or department corrected (UC-54 A8); old and new values
     public const string UserActivate = "USER_ACTIVATE";
     public const string UserDeactivate = "USER_DEACTIVATE";
     public const string UserChangePassword = "USER_CHANGE_PASSWORD";
     public const string UserChangePasswordFailed = "USER_CHANGE_PASSWORD_FAILED"; // refused own password change; reason in the new values
-    public const string UserRecoverPassword = "USER_RECOVER_PASSWORD"; // new password set through an emailed link (UC-66)
-    public const string UserActivateByLink = "USER_ACTIVATE_BY_LINK"; // first password set through the activation link (UC-66 A3)
+    public const string UserRecoverPassword = "USER_RECOVER_PASSWORD"; // new password set through an emailed link (UC-06)
+    public const string UserActivateByLink = "USER_ACTIVATE_BY_LINK"; // first password set through the activation link (UC-06 A3)
     public const string UserActivationLinkSent = "USER_ACTIVATION_LINK_SENT";
-    public const string UserPasswordLinkRequest = "USER_PASSWORD_LINK_REQUEST"; // "forgot password" form sent (UC-66); result in the new values
+    public const string UserPasswordLinkRequest = "USER_PASSWORD_LINK_REQUEST"; // "forgot password" form sent (UC-06); result in the new values
     public const string UserLinkRejected = "USER_LINK_REJECTED"; // an activation, recovery or email-change link that cannot be used (MSG57)
     public const string UserLogin = "USER_LOGIN";
     public const string UserLoginFailed = "USER_LOGIN_FAILED"; // refused sign-in; the reason is in the new values
@@ -54,7 +54,7 @@ public static class AuditActions
     public const string StudentGuardianUpdate = "STUDENT_GUARDIAN_UPDATE";
     public const string StudentGuardianUnlink = "STUDENT_GUARDIAN_UNLINK";
     public const string GuardianContactUpdate = "GUARDIAN_CONTACT_UPDATE";
-    // UC-67 (OVR-25): Office Staff create a Parent account from a guardian record, one entry per account
+    // UC-14 (OVR-25): Office Staff create a Parent account from a guardian record, one entry per account
     public const string ParentAccountCreate = "PARENT_ACCOUNT_CREATE";
     public const string AccountRequestResendActivation = "ACCOUNT_REQUEST_RESEND_ACTIVATION";
 

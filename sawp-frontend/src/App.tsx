@@ -60,7 +60,7 @@ function isTokenUnreadable(token: string): boolean {
   }
 }
 
-/** True when the signed-in account still has to replace a temporary password (UC-60 A1). */
+/** True when the signed-in account still has to replace a temporary password (UC-04). */
 function mustChangePassword(): boolean {
   try {
     return JSON.parse(getAuthUser() ?? '{}')?.mustChangePassword === true;
@@ -132,7 +132,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />
-        {/* UC-66: public pages opened from the Login page or from emailed links */}
+        {/* UC-06: public pages opened from the Login page or from emailed links */}
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<SetPasswordPage />} />
         <Route path="/activate" element={<SetPasswordPage />} />
@@ -379,7 +379,7 @@ export default function App() {
               </RequireRole>
             }
           />
-          {/* OVR-44 (UC-62 A3, UC-63 A5): the read-only Class Contact Book of any class */}
+          {/* OVR-44 (UC-57 A3, UC-58 A5): the read-only Class Contact Book of any class */}
           <Route
             path="/contact-book"
             element={

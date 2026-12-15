@@ -1,7 +1,7 @@
 import { schoolNow } from './date';
 
 /**
- * The study weeks of a school year, for the week pickers of the contact book (UC-63: "Tuần 1..N").
+ * The study weeks of a school year, for the week pickers of the contact book (UC-58: "Tuần 1..N").
  * Week 1 starts on the Monday of the week that holds the school year's first day; a week runs Monday to Sunday.
  * Without dates (no active school year loaded yet) the year 01/09/2026 – 30/06/2027 is assumed.
  */

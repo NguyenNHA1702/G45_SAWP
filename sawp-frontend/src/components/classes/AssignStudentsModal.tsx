@@ -31,7 +31,7 @@ export const AssignStudentsModal: React.FC<AssignStudentsModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  // OVR-23 (BR-79, UC-16 E2): the age warnings the last assignment answered with, and their acknowledgement
+  // OVR-23 (BR-79, UC-18 E2): the age warnings the last assignment answered with, and their acknowledgement
   const [ageWarnings, setAgeWarnings] = useState<string[]>([]);
   const [ageWarningsAcknowledged, setAgeWarningsAcknowledged] = useState(false);
 

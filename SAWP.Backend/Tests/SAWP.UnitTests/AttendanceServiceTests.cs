@@ -1044,7 +1044,7 @@ public class AttendanceServiceTests : TestBase
         pastRec.Status.Should().Be(AttendanceStatus.Present);
     }
 
-    // ==================== OVR-20: a past unexcused absence with a contact note may become excused (UC-22 A3, E2; BR-23) ====================
+    // ==================== OVR-20: a past unexcused absence with a contact note may become excused (UC-23 A3, E2; BR-23) ====================
 
     private static readonly DateTime Ovr20Today = new(2026, 11, 24);
     private static readonly DateTime Ovr20PastDay = new(2026, 11, 23);
@@ -1173,7 +1173,7 @@ public class AttendanceServiceTests : TestBase
         record.Status.Should().Be(AttendanceStatus.UnexcusedAbsence);
     }
 
-    // ==================== 58. Contact notes (OVR-10, UC-23 A1 / A2, BR-62) [SSAWP-155] ====================
+    // ==================== 58. Contact notes (OVR-10, UC-24 A1 / A2, BR-62) [SSAWP-155] ====================
 
     private AttendanceRecord UnexcusedRecord(int id = 10) => new()
     {
@@ -1272,7 +1272,7 @@ public class AttendanceServiceTests : TestBase
 
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG09.Code);
-        // UC-23 E2 shows the SRS text of MSG09, not a text of its own
+        // UC-24 E2 shows the SRS text of MSG09, not a text of its own
         result.Message.Should().Be(SystemMessages.MSG09.Content);
         result.Errors.Should().BeNullOrEmpty();
         notes.Should().BeEmpty();
@@ -1604,7 +1604,7 @@ public class AttendanceServiceTests : TestBase
 
         teacher.Data!.Entries[0].ContactNotes.Should().ContainSingle(n => n.Id == 5);
         admin.Data!.Entries[0].ContactNotes.Should().BeEmpty();
-        admin.Data.CanEdit.Should().BeFalse(); // UC-22: the System Administrator does not edit attendance
+        admin.Data.CanEdit.Should().BeFalse(); // UC-23: the System Administrator does not edit attendance
     }
 
     [Fact]
@@ -2753,7 +2753,7 @@ public class AttendanceServiceTests : TestBase
 
         var result = await _service.AddContactNoteAsync(10, ValidNote(), 30, new[] { UserRoles.Teacher });
 
-        // UC-23 E2: the SRS text of MSG09, not a text of the app's own (it used to say the record must be "Vắng không phép")
+        // UC-24 E2: the SRS text of MSG09, not a text of the app's own (it used to say the record must be "Vắng không phép")
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG09.Code);
         result.Message.Should().Be(SystemMessages.MSG09.Content);

@@ -155,7 +155,7 @@ export default function MealHeadcountPage() {
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-  // Bộ lọc & Tìm kiếm danh sách học sinh (UC-33)
+  // Bộ lọc & Tìm kiếm danh sách học sinh (UC-34)
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'CANCELLED'>('ACTIVE');
@@ -182,7 +182,7 @@ export default function MealHeadcountPage() {
     `Đã kiểm tra đối chiếu danh sách điểm danh và đơn nghỉ lúc ${LUNCH_CUTOFF_LABEL}`
   );
 
-  // Modal UC-32: Cấu hình ngày phục vụ, hạn đăng ký/hủy & chọn Thực đơn tuần
+  // Modal UC-33: Cấu hình ngày phục vụ, hạn đăng ký/hủy & chọn Thực đơn tuần
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
   const [showDishLibrary, setShowDishLibrary] = useState<boolean>(false);
   const [showTemplateModal, setShowTemplateModal] = useState<boolean>(false);
@@ -346,7 +346,7 @@ export default function MealHeadcountPage() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    // UC-31 A1: the operation list export confirms with the SRS text MSG198
+    // UC-32 A1: the operation list export confirms with the SRS text MSG198
     toast.success(SYSTEM_MESSAGES.MSG198.content);
   };
 
@@ -2238,7 +2238,7 @@ export default function MealHeadcountPage() {
       </GeometricModal>
 
       {/* ===================================================================== */}
-      {/* MODAL UC-32: Cấu hình Ngày phục vụ, Hạn đăng ký/hủy & Thực đơn        */}
+      {/* MODAL UC-33: Cấu hình Ngày phục vụ, Hạn đăng ký/hủy & Thực đơn        */}
       {/* ===================================================================== */}
       <GeometricModal
         open={showConfigModal}

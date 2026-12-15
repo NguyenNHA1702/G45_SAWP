@@ -2,7 +2,7 @@ namespace Core.Enums;
 
 // The numbers of these enums are stored in the database. Numbers of removed values are never reused.
 
-/// <summary>Where the guardian rows of a creation of Parent accounts came from (UC-67 step 1).</summary>
+/// <summary>Where the guardian rows of a creation of Parent accounts came from (UC-14 step 1).</summary>
 public enum AccountRequestSource
 {
     Manual = 1,
@@ -10,7 +10,7 @@ public enum AccountRequestSource
 }
 
 /// <summary>
-/// Outcome of one guardian row of a creation of Parent accounts (UC-67, BR-67).
+/// Outcome of one guardian row of a creation of Parent accounts (UC-14, BR-67).
 /// Numbers 1 (Waiting), 4 (Rejected) and 6 (Closed) belonged to the removed approval step (OVR-25).
 /// </summary>
 public enum AccountRequestItemStatus
@@ -24,12 +24,12 @@ public enum AccountRequestItemStatus
     /// <summary>No account was created for this row; <see cref="Entities.AccountRequestItem.Reason"/> says why.</summary>
     NotCreated = 5,
 
-    /// <summary>The account was created but its activation email could not be sent (UC-67 E3).</summary>
+    /// <summary>The account was created but its activation email could not be sent (UC-14 E3).</summary>
     EmailFailed = 7
 }
 
 /// <summary>
-/// Result of the automatic checks on one guardian row (UC-67 step 3, E1, BR-64, BR-68, BR-76).
+/// Result of the automatic checks on one guardian row (UC-14 step 3, E1, BR-64, BR-68, BR-76).
 /// Number 3 (in an unprocessed request) belonged to the removed approval step (OVR-25).
 /// </summary>
 public enum AccountRequestCheckResult

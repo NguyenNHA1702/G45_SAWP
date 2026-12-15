@@ -11,7 +11,7 @@ import { meetsPasswordPolicy, PASSWORD_POLICY_HINT } from '../../utils/passwordP
 import './LoginPage.css';
 
 /**
- * UC-60 A1, BR-02: after an administrator-assisted reset the temporary password must be changed before the
+ * UC-04, BR-02, BR-80: after the deployment operator sets the first password of a System Administrator account the temporary password must be changed before the
  * user can do anything else (the API refuses other requests until then).
  */
 export default function ChangeTemporaryPasswordPage() {

@@ -220,7 +220,7 @@ export const CreateSchoolYearModal: React.FC<CreateSchoolYearModalProps> = ({
           </div>
         </div>
 
-        {/* UC-13 step 2, BR-72: a new school year is always created as a Draft */}
+        {/* UC-15 step 2, BR-72: a new school year is always created as a Draft */}
         <div
           style={{
             backgroundColor: '#F8FAFC',

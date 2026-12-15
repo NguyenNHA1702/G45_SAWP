@@ -3,7 +3,7 @@ using Core.Enums;
 namespace Core.Entities;
 
 /// <summary>
-/// One creation of Parent accounts by Office Staff (UC-67, OVR-25): who created them, when, and where the guardian rows
+/// One creation of Parent accounts by Office Staff (UC-14, OVR-25): who created them, when, and where the guardian rows
 /// came from. There is no request and no approval; each row records the outcome for one guardian record.
 /// </summary>
 public class AccountRequest

@@ -15,10 +15,10 @@ Status: **built** (08/12/2026, Jira SSAWP-589; OVR-14 in [srs-overrides.md](srs-
 | 2 | **The kitchen sees counts only**: one number per class and the total. It sees the day's menu, never a note about a student. | shioko, 08/12/2026 |
 | 3 | **The kitchen does not change the menu for one student.** The per-student dish substitution ("đổi món") on the meal board is removed. | shioko, 08/12/2026 |
 | 4 | **Allergies, diets and other needs are a note only**, acted on by people outside SAWP. There is one note: the special-support note of the student record (`Student.IsSpecialNeeds`, `Student.SpecialNeedsNotes`, 250 characters). | shioko, 08/12/2026 |
-| 5 | **Office Staff keep that note** (student record, UC-08), as before. The **homeroom Teacher reads it on the class roster**. No lunch screen shows it, and Parents do not edit it. | shioko, 08/12/2026 |
+| 5 | **Office Staff keep that note** (student record, UC-09), as before. The **homeroom Teacher reads it on the class roster**. No lunch screen shows it, and Parents do not edit it. | shioko, 08/12/2026 |
 | 6 | **Old data is dropped, not copied**: stored meal types, meal profiles, allergy notes, diet remarks and the vegetarian / special menus. | shioko, 08/12/2026 |
 
-If a student cannot eat what is served, the parents cancel that day's lunch before the cutoff (UC-30) or send the
+If a student cannot eat what is served, the parents cancel that day's lunch before the cutoff (UC-31) or send the
 student with a meal from home. The parent lunch page says so, and tells parents to tell the homeroom Teacher or the
 school office about an allergy.
 
@@ -78,12 +78,12 @@ Lunch service days, registration and cancellation per day before the cutoff, the
 daily counts (one number per class and in total), the monthly registration window, leave and attendance sync, and
 staff corrections with a reason and an audit entry.
 
-**Restoring a cancelled meal (UC-34) is unchanged**: before the cutoff, and after it with a reason and an audit entry
-(BR-31, SSAWP-135). Only the meal-type update and the allergy note of UC-34 went away.
+**Restoring a cancelled meal (UC-35) is unchanged**: before the cutoff, and after it with a reason and an audit entry
+(BR-31, SSAWP-135). Only the meal-type update and the allergy note of UC-35 went away.
 
 ## Open question (not changed here)
 
-Why do staff restore a cancelled meal after the cutoff? The SRS describes how (UC-34, BR-31), not why. The code and its
+Why do staff restore a cancelled meal after the cutoff? The SRS describes how (UC-35, BR-31), not why. The code and its
 tests show it corrects automatic cancellations from attendance and leave (for example a leave that was approved and then
 withdrawn). Before anyone changes restore, ask the owner of part 11 and record the reason here.
 

@@ -3,7 +3,7 @@ namespace Core.DTOs;
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
-/// <summary>Re-import choices of UC-69 A2.</summary>
+/// <summary>Re-import choices of UC-21 A2.</summary>
 public static class ClassImportModes
 {
     /// <summary>
@@ -16,7 +16,7 @@ public static class ClassImportModes
     public const string Merge = "Merge";
 }
 
-/// <summary>A row of sheet "Classes": one class and its optional homeroom teacher (UC-69 step 1).</summary>
+/// <summary>A row of sheet "Classes": one class and its optional homeroom teacher (UC-21 step 1).</summary>
 public class ClassImportClassRowDto
 {
     public int RowNumber { get; set; }
@@ -32,7 +32,7 @@ public class ClassImportClassRowDto
     public List<string> Errors { get; set; } = new();
 }
 
-/// <summary>A row of sheet "Students": one student and the class the school placed them in (UC-69 step 1).</summary>
+/// <summary>A row of sheet "Students": one student and the class the school placed them in (UC-21 step 1).</summary>
 public class ClassImportStudentRowDto
 {
     public int RowNumber { get; set; }
@@ -71,7 +71,7 @@ public class ClassImportClassSummaryDto
     public string? HomeroomTeacherCode { get; set; }
     public string? HomeroomTeacherName { get; set; }
 
-    /// <summary>The import changes this class, so it is (or returns to) Not reviewed (UC-69 A2, BR-72).</summary>
+    /// <summary>The import changes this class, so it is (or returns to) Not reviewed (UC-21 A2, BR-72).</summary>
     public bool IsChanged { get; set; }
 
     /// <summary>Replace mode: the class is not in the file and is removed with its assignments.</summary>
@@ -96,7 +96,7 @@ public class ClassImportTeacherChangeDto
     public string? ToTeacher { get; set; }
 }
 
-/// <summary>Differences between the file and the current Draft (UC-69 A2).</summary>
+/// <summary>Differences between the file and the current Draft (UC-21 A2).</summary>
 public class ClassImportDiffDto
 {
     public List<string> ClassesAdded { get; set; } = new();
@@ -107,14 +107,14 @@ public class ClassImportDiffDto
     public List<ClassImportTeacherChangeDto> TeacherChanges { get; set; } = new();
 }
 
-/// <summary>Preview of UC-69 step 3: classes, students per class, valid and invalid rows, warnings, differences.</summary>
+/// <summary>Preview of UC-21 step 3: classes, students per class, valid and invalid rows, warnings, differences.</summary>
 public class ClassImportPreviewDto
 {
     public int SchoolYearId { get; set; }
     public string SchoolYearName { get; set; } = string.Empty;
     public string Mode { get; set; } = ClassImportModes.Merge;
 
-    /// <summary>The Draft already has classes, so the import is a re-import (UC-69 A2).</summary>
+    /// <summary>The Draft already has classes, so the import is a re-import (UC-21 A2).</summary>
     public bool IsReimport { get; set; }
 
     public List<ClassImportClassRowDto> Classes { get; set; } = new();
@@ -129,7 +129,7 @@ public class ClassImportPreviewDto
     public int InvalidStudentRows { get; set; }
 }
 
-/// <summary>Import totals and error list (UC-69 step 6).</summary>
+/// <summary>Import totals and error list (UC-21 step 6).</summary>
 public class ClassImportResultDto
 {
     public int ClassesCreated { get; set; }

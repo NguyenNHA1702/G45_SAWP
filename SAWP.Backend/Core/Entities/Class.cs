@@ -14,7 +14,7 @@ public class Class
     public int Capacity { get; set; } = 35;
     public string Status { get; set; } = "Active";
 
-    /// <summary>Review mark of a class of a Draft school year (UC-14 A2, BR-72); any later change resets it.</summary>
+    /// <summary>Review mark of a class of a Draft school year (UC-16 A2, BR-72); any later change resets it.</summary>
     public bool IsReviewed { get; set; }
     public DateTime? ReviewedAt { get; set; }
     public int? ReviewedByUserId { get; set; }

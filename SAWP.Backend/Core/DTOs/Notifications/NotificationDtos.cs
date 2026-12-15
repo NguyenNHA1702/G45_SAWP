@@ -18,7 +18,7 @@ public class UnreadCountDto
 }
 
 /// <summary>
-/// GAP-03 (UC-47 / UC-65): Office Staff or School Board broadcasts a notification to All/Role/Grade/Class.
+/// GAP-03 (UC-48): Office Staff or School Board broadcasts a notification to All/Role/Grade/Class.
 /// </summary>
 public class BroadcastNotificationRequestDto
 {

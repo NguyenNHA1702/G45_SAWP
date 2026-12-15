@@ -149,7 +149,7 @@ export interface RestoreMealPayload {
   reason: string;
 }
 
-// ---- UC-32: service days, the registration/cancellation cut-off, remarks and the menu ----
+// ---- UC-33: service days, the registration/cancellation cut-off, remarks and the menu ----
 export interface LunchServiceDayConfig {
   date: string;
   isServing: boolean;
@@ -170,7 +170,7 @@ export interface UpsertLunchServiceDaysPayload {
   dishIds?: number[];
 }
 
-// ---- UC-31: the Parent views the child's lunch calendar and registration state ----
+// ---- UC-32: the Parent views the child's lunch calendar and registration state ----
 export interface StudentLunchDay {
   date: string;
   isServing: boolean;
@@ -214,7 +214,7 @@ export interface NotifyLunchRegistrationWindowResult {
   notificationTitle: string;
 }
 
-// ---- UC-29: the Parent registers lunch for one or more service days ----
+// ---- UC-30: the Parent registers lunch for one or more service days ----
 export interface BatchLunchRegistrationPayload {
   studentId: number;
   dates: string[];
@@ -226,7 +226,7 @@ export interface BatchLunchRegistrationResult {
   skippedDuplicateDates: string[];
 }
 
-// ---- UC-30: the Parent cancels an active registration ----
+// ---- UC-31: the Parent cancels an active registration ----
 export interface CancelLunchRegistrationPayload {
   studentId: number;
   date: string;

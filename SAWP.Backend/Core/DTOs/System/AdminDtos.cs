@@ -47,7 +47,7 @@ public class AdminChangeEmailRequestDto
     public string NewEmail { get; set; } = string.Empty;
 }
 
-/// <summary>UC-53 A8 (OVR-66): the staff fields the System Administrator adds or corrects; an empty field becomes empty.</summary>
+/// <summary>UC-54 A8 (OVR-66): the staff fields the System Administrator adds or corrects; an empty field becomes empty.</summary>
 public class UpdateStaffProfileRequestDto
 {
     public string? StaffCode { get; set; }

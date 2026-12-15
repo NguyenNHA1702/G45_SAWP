@@ -53,7 +53,7 @@ Rules for code changes:
 | [OVR-37](#ovr-37) | No maximum number of guardians per student; SAWP records no custody decision | 09/12/2026 | Not built (the app still allows one guardian) |
 | [OVR-38](#ovr-38) | A change of homeroom Teacher takes effect at once; no dated assignments | 09/12/2026 | Built |
 | [OVR-39](#ovr-39) | Student import in two dialogs: new students, and updates of students with their primary guardian | 09/12/2026 | Partly built |
-| [OVR-40](#ovr-40) | No temporary passwords; Reset User Password (UC-60) is removed | 09/12/2026 | Built |
+| [OVR-40](#ovr-40) | No temporary passwords; Reset User Password (former UC-60) is removed | 09/12/2026 | Built |
 | [OVR-41](#ovr-41) | No boarding incident records | 09/12/2026 | Built |
 | [OVR-42](#ovr-42) | Contact book: an acknowledged weekly evaluation is final; the homeroom Teacher can remove comments | 09/12/2026 | Built |
 | [OVR-43](#ovr-43) | Weekly evaluations: finalize, end-of-week lock and unlock, as built | 09/12/2026 | Built |
@@ -71,17 +71,18 @@ Rules for code changes:
 | [OVR-55](#ovr-55) | The "other request" is a fourth parent request type | 10/12/2026 | Built (one text fix) |
 | [OVR-56](#ovr-56) | Class import: one mode, the file replaces the Draft school year | 10/12/2026 | Not built (Merge to remove) |
 | [OVR-57](#ovr-57) | Saving an unlocked attendance sheet is an exception to the past-day rules (settles the conflict of OVR-32) | 10/12/2026 | Built |
-| [OVR-58](#ovr-58) | Service Staff own the lunch cutoff; Manage System Settings (UC-59) is removed | 10/12/2026 | Built |
+| [OVR-58](#ovr-58) | Service Staff own the lunch cutoff; Manage System Settings (former UC-59) is removed | 10/12/2026 | Built |
 | [OVR-59](#ovr-59) | Parents are notified when a day's lunch cutoff moves earlier | 10/12/2026 | Not built |
 | [OVR-60](#ovr-60) | Office Staff take no part in the leave review | 10/12/2026 | Built |
-| [OVR-61](#ovr-61) | Accounts are linked to their profile when created; the manual link tool (UC-55) is removed | 10/12/2026 | Built |
-| [OVR-62](#ovr-62) | Use case ids are never renumbered or reused | 10/12/2026 | Documents only |
+| [OVR-61](#ovr-61) | Accounts are linked to their profile when created; the manual link tool (former UC-55) is removed | 10/12/2026 | Built |
+| [OVR-62](#ovr-62) | Use case ids are never renumbered or reused | 10/12/2026 | Replaced by OVR-69 |
 | [OVR-63](#ovr-63) | The old email address is told when the school changes an account's email (MSG340) | 10/12/2026 | Built |
 | [OVR-64](#ovr-64) | Known limitation: no identity check when an emailed link is opened | 10/12/2026 | Documents only |
 | [OVR-65](#ovr-65) | Unlinking a guardian who has a Parent account shows a warning (MSG341) | 10/12/2026 | Built |
 | [OVR-66](#ovr-66) | A Teacher account has a staff code in a fixed format; the System Administrator can correct it (MSG342, MSG343) | 11/12/2026 | Built |
 | [OVR-67](#ovr-67) | Guardian data that differs from the stored record with the same email is refused, in the forms and the new-students import (MSG347, MSG348) | 13/12/2026 | Built |
 | [OVR-68](#ovr-68) | No role permissions: access is decided by the role of the account | 14/12/2026 | Built |
+| [OVR-69](#ovr-69) | Use cases are numbered UC-01 to UC-59 without gaps (replaces OVR-62) | 14/12/2026 | Comments converted |
 | [OVR-71](#ovr-71) | No monthly meal quota and no waiting list for lunch | 14/12/2026 | Built |
 
 ---
@@ -98,7 +99,7 @@ after checking it.
 ## OVR-02
 
 **No parent link request – the school links every guardian.** Parents cannot request to be linked to a child. Office
-Staff link guardian records to students (UC-10); a Parent account is linked to its guardian record by the school.
+Staff link guardian records to students (UC-11); a Parent account is linked to its guardian record by the school.
 A Parent with no linked child is told to contact the school office.
 
 - Why: the school enrolls the child and records the family, so the parent has nothing to do; a request path let
@@ -110,7 +111,7 @@ A Parent with no linked child is told to contact the school office.
 
 **Password recovery and account activation by emailed link.** Every account starts in Pending Activation with no
 usable password and becomes Active when its holder sets a password through a single-use, time-limited link sent to
-the account's email. Users other than the System Administrator recover a forgotten password the same way (UC-66).
+the account's email. Users other than the System Administrator recover a forgotten password the same way (UC-06).
 The same kind of link confirms an email change (OVR-05). The token is used only when the user confirms on the page,
 so email scanners that open links do not use it up. Defaults: 15 minutes for recovery, 72 hours for activation and
 email change.
@@ -125,8 +126,8 @@ email change.
 
 - Student import and the student forms create guardian records, never user accounts. A guardian record may exist
   without an email and without an account (BR-64).
-- Office Staff send an account request for guardians with an email and no account (UC-67); the System Administrator
-  approves or rejects each row with a reason (UC-68); an approved account is created already linked to its guardian
+- Office Staff send an account request for guardians with an email and no account (UC-14); the System Administrator
+  approves or rejects each row with a reason (former UC-68); an approved account is created already linked to its guardian
   record and is activated by email (OVR-03).
 - A staff account (any role other than Parent) is never a Parent account; a staff member who is also a guardian gets
   a separate Parent account with another email (BR-68).
@@ -140,7 +141,7 @@ email change.
 ## OVR-05
 
 **Only the school changes an email address.** Users cannot change the email of their own account. Office Staff
-change it for a Parent account (UC-11), the System Administrator for any other account (UC-53), after confirming the
+change it for a Parent account (UC-12), the System Administrator for any other account (UC-54), after confirming the
 person's identity outside SAWP. The new address replaces the old one only when the confirmation link sent to it is
 opened (no sign-in needed); until then the account keeps working. The change is audit logged (BR-69).
 
@@ -151,7 +152,7 @@ opened (no sign-in needed); until then the account keeps working. The change is 
 
 **Class setup by file import into a Draft school year; no automatic placement.** Placement is decided by the school
 outside SAWP (BR-70); each year's classes are independent, with no automatic promotion (BR-71). A new school year
-starts as a Draft; classes and class assignments are imported from a school-provided file (UC-69, with Replace or
+starts as a Draft; classes and class assignments are imported from a school-provided file (UC-21, with Replace or
 Merge re-import); each class is marked Reviewed; the year is activated only when all classes are Reviewed, or the
 Draft is discarded (BR-72).
 
@@ -201,17 +202,17 @@ personal email address for that person (no shared or placeholder addresses).
 
 **Contact note instead of the absence notice** (revises OVR-01). SAWP never notifies a Parent / Guardian of an
 absence. The homeroom Teacher contacts the family outside SAWP (phone, Zalo, in person) and records a **contact note**
-on the unexcused absence: when, channel, outcome (reached / not reached) and a short note (UC-23 A1, BR-62).
+on the unexcused absence: when, channel, outcome (reached / not reached) and a short note (UC-24 A1, BR-62).
 
 - Office Staff see the unexcused absences of a date range that have no contact note, follow them up and may record a
-  note themselves (UC-23 A2). There is no deadline.
+  note themselves (UC-24 A2). There is no deadline.
 - A saved note is never edited or deleted; a later contact is a new note. A wrong note is marked superseded by its
   author or by Office Staff, with a reason of 5–500 characters (MSG319); it stays visible as superseded.
 - Notes are visible to school staff with access to the class, never to Parents.
-- Editing an attendance record (UC-22) is for Office Staff only: the Teacher asks through a re-attendance request,
+- Editing an attendance record (UC-23) is for Office Staff only: the Teacher asks through a re-attendance request,
   and the System Administrator is not an actor.
 - Why: the homeroom Teacher is the one who contacts the family first; an Office Staff notice repeated what parents
-  already see in View Child Attendance (UC-24).
+  already see in View Child Attendance (UC-25).
 - Code: `AbsenceContactNote`, the contact-note endpoints of `AttendanceController`, `ContactNotesModal`,
   `AbsenceFollowUpPanel`; migration `RemoveAbsenceNoticeNotifications` (SSAWP-155).
 
@@ -257,7 +258,7 @@ any row is refused, nothing is saved; the user fixes the file with the feedback 
 refused-rows downloads) and imports the whole file again. There is no partial import and no "leave the refused rows out"
 confirmation. Warnings (e.g. age) do not refuse a row.
 
-- Changes UC-09 (modes, updates by import, all or nothing), UC-69 step 6 and the staff import; MSG49 is the code of a
+- Changes UC-10 (modes, updates by import, all or nothing), UC-21 step 6 and the staff import; MSG49 is the code of a
   refused file, with the text "Tệp có n dòng lỗi nên không có dòng nào được nhập …".
 - Code: `ImportModes`, `ImportTexts` (`Core/DTOs/Import/ImportResultDtos.cs`); `StudentImporter` (mode-aware preview,
   `CheckNewRows`, `ImportUpdatesAsync`, one audit entry per updated student), `StaffImporter.ImportAsync`,
@@ -272,12 +273,12 @@ SSAWP-589). Every registered student gets the menu the school serves that day. T
 (standard, vegetarian, special diet), no special-diet note, no student meal profile and no matching of dishes against
 allergies. The kitchen sees the counts (per class and in total) and the day's menu only, and does not change the menu
 for one student. A student's allergy, diet or other need is the special-support note of the student record: Office
-Staff keep it (UC-08), the homeroom Teacher reads it on the class roster, and the school acts on it outside SAWP. If a
-student cannot eat what is served, the parents cancel that day's lunch before the cutoff (UC-30) or send a meal from
+Staff keep it (UC-09), the homeroom Teacher reads it on the class roster, and the school acts on it outside SAWP. If a
+student cannot eat what is served, the parents cancel that day's lunch before the cutoff (UC-31) or send a meal from
 home.
 
-- Changes UC-17, UC-29 (meal type choice, special-diet note, A1, E2), UC-31 (dietary note), UC-33 (meal/diet
-  breakdown), UC-34 (meal-type update only; restore is unchanged), UC-35 and UC-51 (counts by class); MSG180 and MSG185
+- Changes UC-19, UC-30 (meal type choice, special-diet note, A1, E2), UC-32 (dietary note), UC-34 (meal/diet
+  breakdown), UC-35 (meal-type update only; restore is unchanged), UC-36 and UC-52 (counts by class); MSG180 and MSG185
   are retired. This entry takes precedence over those texts until the SRS is updated.
 - Code: built. Decisions, reasons, removed endpoints and the migration: [lunch-simplification.md](lunch-simplification.md).
 
@@ -290,7 +291,7 @@ guardian is refused. Every guardian record that is created or edited has a full 
 value that is given must still be valid (MSG122, MSG123). A guardian without an email is imported and can be called,
 but cannot receive a Parent account (BR-64) and is not matched to other rows (siblings then get separate records).
 
-- Changes UC-09 (phone and email each required before; now one of them), UC-10 (link a new guardian), UC-11 (the contact
+- Changes UC-10 (phone and email each required before; now one of them), UC-11 (link a new guardian), UC-12 (the contact
   update cannot remove the address or the last contact; an account holder's email counts) and the create-student form.
 - Student import: the template keeps its 9 columns; "Địa chỉ thường trú" is the student's address and is stored as the
   guardian's address too (a new record gets it; a reused record without an address is filled). Files made from the
@@ -394,13 +395,13 @@ OVR-16). Applies to every person name that OVR-16 covers, in every form, import 
 ## OVR-18
 
 **A student is created without a class** (decided 08/12/2026). The create-student form records the student only; it
-has no class field. A student is placed in a class by the class-assignment import (UC-69, OVR-06) or by assigning
-students to a class (UC-16), where the school year is always explicit.
+has no class field. A student is placed in a class by the class-assignment import (UC-21, OVR-06) or by assigning
+students to a class (UC-18), where the school year is always explicit.
 
 - Why: the old "Xếp lớp dự kiến" list showed only the active school year's classes without naming the year, and was
   empty when there was no active year, so a student enrolled for the coming (Draft) year could not be placed there.
   One placement path keeps the class-size and age checks in one place.
-- Changes UC-07 step 3 ("grade/initial class (optional)") and step 4 (class capacity).
+- Changes UC-08 step 3 ("grade/initial class (optional)") and step 4 (class capacity).
 - Code: built. `CreateStudentModal` / the create page has no class field; `CreateStudentDto` has no
   `InitialClassId`. MSG100 (class full on student create or update) is retired; the id is not reused.
 
@@ -409,13 +410,13 @@ students to a class (UC-16), where the school year is always explicit.
 **The System Administrator runs the system, not school operations** (decided 08/12/2026). The System Administrator
 keeps user accounts, roles and permissions, account links, reference data, notification templates, the audit log and
 password resets. School operations belong to the school's staff: Office Staff keep the school calendar (UC-20) and the
-student and class reports (UC-49, with the School Board read-only); Service Staff keep the lunch service days (UC-32)
-and restore meals (UC-34).
+student and class reports (UC-50, with the School Board read-only); Service Staff keep the lunch service days (UC-33)
+and restore meals (UC-35).
 
 - Why: least privilege and separation of duties. The System Administrator is IT staff; giving that role the calendar,
   the meal list and student reports gives it data and decisions it does not need.
-- Changes UC-20, UC-32, UC-34 and UC-49 (the System Administrator is no longer an actor) and MSG202 (only Service Staff
-  restore a meal after the cutoff). UC-59 Manage System Settings (calendar tab, lunch cutoff) is still to be settled.
+- Changes UC-20, UC-33, UC-35 and UC-50 (the System Administrator is no longer an actor) and MSG202 (only Service Staff
+  restore a meal after the cutoff). The former UC-59 Manage System Settings (calendar tab, lunch cutoff) is still to be settled.
 - Code: built (10/12/2026). The school calendar is the Office Staff page "Lịch năm học & Học bù" (`/office/calendar`,
   `SchoolCalendarPage`); `GET /api/admin/calendar` is for the school roles and `PUT calendar/day`, `PUT calendar/range`
   for Office Staff only. System Configuration (`/admin/config`) is for the System Administrator and keeps only the role
@@ -433,7 +434,7 @@ buổi vắng đó có ghi chú liên hệ gia đình còn hiệu lực."). The 
 
 - Why: a family that told the school about an absence (by phone, before or on the day) otherwise stayed "unexcused"
   for good, because the Teacher had forgotten to record it and a past day could not be excused.
-- Changes UC-22 (E2, new A3), BR-23, MSG79.
+- Changes UC-23 (E2, new A3), BR-23, MSG79.
 - Code: built (11/12/2026).
   - `AttendanceService.CorrectAttendanceAsync` lets Office Staff change a past day's Unexcused absence to Excused
     absence when the record has a contact note that is not superseded (`HasContactNoteInEffectAsync`). Any other past
@@ -449,7 +450,7 @@ buổi vắng đó có ghi chú liên hệ gia đình còn hiệu lực."). The 
 
 **No System Administrator review of an email change** (decided 08/12/2026, confirmed by OVR-25). Office Staff change
 a Parent account's email themselves after confirming the person's identity outside SAWP; the new address takes effect
-when the confirmation link sent to it is opened (BR-69, UC-11). There is no request to the System Administrator and no
+when the confirmation link sent to it is opened (BR-69, UC-12). There is no request to the System Administrator and no
 review step.
 
 - Why: the System Administrator has no way to check the person's identity; Office Staff do, and they also create the
@@ -465,7 +466,7 @@ review step.
 
 ## OVR-22
 
-**The staff Excel import is part of Manage User Accounts** (decided 08/12/2026; UC-53 A6). The System Administrator
+**The staff Excel import is part of Manage User Accounts** (decided 08/12/2026; UC-54 A6). The System Administrator
 imports staff accounts from the template: full name, email and role required; phone, staff code (unique), position and
 department optional. Roles are only Giáo viên, Giáo vụ / Văn phòng, Nhân viên Bếp / Bán trú and Ban Giám hiệu, never
 Parent or System Administrator. The import creates new accounts only and saves the whole file or nothing (OVR-13).
@@ -488,7 +489,7 @@ Grade 5: 10). Only a date of birth that is not a valid date or lies in the futur
   applies and keeps no documents for it.
 - Why: SAWP does no admissions (BR-10), and the school charter allows late entry, repeating and skipping, so an age
   band that refuses a student had no source.
-- Changes UC-07, UC-08, UC-16 (E2), MSG98 and MSG99 (now warnings), new MSG324.
+- Changes UC-08, UC-09, UC-18 (E2), MSG98 and MSG99 (now warnings), new MSG324.
 - Code: built 12/12/2026. `Core/Common/StudentAgeRule.cs` is the one shared rule (age, standard age, the three
   warnings, the date-of-birth error); the 5–15 band, the per-grade age band and the over-age exception are gone.
   - Student form (`StudentService`): a new student is compared with the standard ages of the active school year; a
@@ -510,7 +511,7 @@ Grade 5: 10). Only a date of birth that is not a valid date or lies in the futur
 ## OVR-24
 
 **System Administrator accounts are created only by the operator of the deployment** (decided 08/12/2026; BR-80 in the
-updated SRS). Within SAWP no one can create a System Administrator account or give an account that role (UC-53 step 3
+updated SRS). Within SAWP no one can create a System Administrator account or give an account that role (UC-54 step 3
 and A5). The operator creates it outside the user interface with a temporary password to change at the next sign-in,
 and the action is in the audit log. The email of a System Administrator account is for communication only: no
 activation or password link is ever sent to it.
@@ -522,7 +523,7 @@ activation or password link is ever sent to it.
 ## OVR-25
 
 **Office Staff create Parent accounts; there is no account request and no System Administrator approval** (decided
-08/12/2026; revises OVR-04). UC-67 becomes "Create Parent Accounts"; UC-68 Review Account Requests is removed.
+08/12/2026; revises OVR-04). UC-14 becomes "Create Parent Accounts"; the former UC-68 Review Account Requests is removed.
 
 1. Office Staff open Parent Accounts (directly, from a student's guardians, or from the student import result) and
    select guardians on "Phụ huynh chưa có tài khoản".
@@ -572,14 +573,14 @@ never see them. The audit entry of a note records who, when and which absence, b
 
 ## OVR-27
 
-**Student history and school notices are specified as built; UC-65 (acknowledgements) is removed** (decided
+**Student history and school notices are specified as built; the former UC-65 (acknowledgements) is removed** (decided
 09/12/2026).
 
-- UC-12 View Student Administrative History is the "Lịch sử học sinh" tab of the student detail: class assignments of
+- UC-13 View Student Administrative History is the "Lịch sử học sinh" tab of the student detail: class assignments of
   every school year, attendance counts, recent requests and lunch registrations; Office Staff and the School Board see
   any student and also the recent audit entries of the record; the homeroom Teacher sees the students of the class;
   the Parent sees the children they manage (MSG10 otherwise, MSG11 when the student does not exist).
-- UC-47 Publish School Announcement is the "Phát thông báo trường" page: Office Staff and the School Board send a notice
+- UC-48 Publish School Announcement is the "Phát thông báo trường" page: Office Staff and the School Board send a notice
   at once to the whole school, one role, a grade or a class (for a grade or a class: the homeroom Teacher and the
   managing Parents); title 5–150 and content 5–450 characters (MSG01), no recipients gives MSG43; no draft, no
   scheduling, no acknowledgement; the page shows the read count of each notice. MSG67 is the success text
@@ -591,9 +592,9 @@ never see them. The audit entry of a note records who, when and which absence, b
 
 ## OVR-28
 
-**SAWP keeps no class timetables** (decided 09/12/2026). UC-18 Manage Class Schedule and UC-19 View Child or Class
+**SAWP keeps no class timetables** (decided 09/12/2026). The former UC-18 Manage Class Schedule and former UC-19 View Child or Class
 Schedule are removed, with BR-19, MSG17 and the ClassSchedule entity. The school makes the timetable outside SAWP and
-the homeroom Teacher posts its picture as a pinned post on the class feed (UC-61), which works today.
+the homeroom Teacher posts its picture as a pinned post on the class feed (UC-56), which works today.
 
 - Why: the team chose to post the timetable picture; a timetable module would be built and tested for something a
   picture already covers.
@@ -602,7 +603,7 @@ the homeroom Teacher posts its picture as a pinned post on the class feed (UC-61
 
 ## OVR-29
 
-**No reference data or notification template use cases** (decided 09/12/2026). UC-56 Manage Reference Data and UC-57
+**No reference data or notification template use cases** (decided 09/12/2026). The former UC-56 Manage Reference Data and former UC-57
 Configure Notification Templates are removed, with the ReferenceItem and NotificationTemplate entities.
 
 - Why: nothing in the app reads these values (document types are fixed in the code, notification texts are written
@@ -613,7 +614,7 @@ Configure Notification Templates are removed, with the ReferenceItem and Notific
 
 ## OVR-30
 
-**Office Staff may delete a student created by mistake, only while it has no history** (decided 09/12/2026). UC-08
+**Office Staff may delete a student created by mistake, only while it has no history** (decided 09/12/2026). UC-09
 gets A2 (delete) and E2 (refused); new BR-81; MSG326 (confirm), MSG327 (deleted), MSG328 (refused, naming what the
 student already has).
 
@@ -632,7 +633,7 @@ student already has).
 
 ## OVR-31
 
-**A class has no room number** (decided 09/12/2026). The SRS never had it; UC-17 shows class name, grade and capacity.
+**A class has no room number** (decided 09/12/2026). The SRS never had it; UC-19 shows class name, grade and capacity.
 
 - Why: the values are invented by the code ("Phòng 10D"), nothing uses them except one Office Staff card, and a field
   nobody keeps becomes wrong data.
@@ -656,7 +657,7 @@ unlock the sheet of a past day** (decided 09/12/2026).
   - The Teacher saves the unlocked sheet once. That save, or Office Staff locking the sheet again, ends the unlock.
   - A request is Pending, Unlocked, Completed or Rejected. The notifications are MSG329 (unlocked), MSG330 (rejected)
     and MSG331 (completed).
-  - Office Staff still correct a single record with a reason of 5 to 500 characters (UC-22, BR-22).
+  - Office Staff still correct a single record with a reason of 5 to 500 characters (UC-23, BR-22).
 - Why: this is the design of the team member who owns the attendance code, the demo uses it, and it lets a Teacher
   fix a mistake the same day without asking anyone.
 - Settled by OVR-57 (10/12/2026): saving an unlocked sheet asks for no reason per record and is not bound by the rule
@@ -719,7 +720,7 @@ unlock the sheet of a past day** (decided 09/12/2026).
 - Context: the app gives the School Board a read-only staff list ("Danh sách nhân sự", `/staff`); the SRS gave the
   staff list to the System Administrator only.
 - Decision: the School Board reads the staff list: staff code, name, role, position, department, homeroom class,
-  contact details and account status. It cannot import, create, enable or change accounts (UC-53 A7).
+  contact details and account status. It cannot import, create, enable or change accounts (UC-54 A7).
 - Why: the Board manages the school's staff and needs to know who works there and how to reach them. Reading changes
   nothing, so least privilege still holds.
 - Code: built.
@@ -806,13 +807,13 @@ primary guardian** (decided 09/12/2026; follows OVR-13).
 
 ## OVR-40
 
-**There are no temporary passwords, and Reset User Password (UC-60) is removed** (decided 09/12/2026).
+**There are no temporary passwords, and Reset User Password (former UC-60) is removed** (decided 09/12/2026).
 
-- Context: OVR-03 replaced default passwords with emailed links, but UC-60 still let the System Administrator set a
+- Context: OVR-03 replaced default passwords with emailed links, but the former UC-60 still let the System Administrator set a
   temporary password for another user (the [MK] button in User Accounts).
 - Decision:
   - SAWP never issues a temporary password.
-  - A user who forgot the password uses the emailed reset link (UC-66). A user who lost access to their mailbox gets a
+  - A user who forgot the password uses the emailed reset link (UC-06). A user who lost access to their mailbox gets a
     new email address from the school after an identity check (BR-69), confirms it, then resets the password.
   - The only temporary password is the one the deployment operator sets for a System Administrator account (OVR-24,
     BR-80). It must be changed at the next sign-in, on the "Change Temporary Password" page, which stays for those
@@ -846,7 +847,7 @@ comments** (decided 09/12/2026).
 - Context: BR-59 asked for "a new follow-up weekly evaluation or note" after the Parent acknowledges an evaluation,
   while BR-61 allows one evaluation per student per week. The app refuses every change after the acknowledgement and
   has no follow-up. On the class feed, the app lets only a comment's author delete it (commit `208f681`), while BR-58,
-  UC-61 A3 and UC-62 A1 let the homeroom Teacher remove inappropriate comments.
+  UC-56 A3 and UC-57 A1 let the homeroom Teacher remove inappropriate comments.
 - Decision:
   - Once the Parent acknowledges a weekly evaluation, nobody changes it, and there is no follow-up evaluation or note.
     BR-59 loses its last sentence.
@@ -865,7 +866,7 @@ comments** (decided 09/12/2026).
 09/12/2026).
 
 - Context: the team built finalize, finalize-week and unlock on 29/11/2026 (commit `13944bc`, with unit tests), but
-  UC-63 described only the lock after the Parent's acknowledgement.
+  UC-58 described only the lock after the Parent's acknowledgement.
 - Decision:
   - The homeroom Teacher can finalize ("Chốt") one weekly evaluation, or every evaluation of the class for a week
     ("Chốt nhận xét Tuần n").
@@ -913,7 +914,7 @@ comments** (decided 09/12/2026).
   button is on the kitchen pages and shown to Service Staff only, and the Teacher's Class Boarding page is read only.
   The SRS said both "Service Staff restore" and "the Teacher restores".
 - Decision:
-  - Service Staff restore a cancelled meal (UC-34). After the cutoff they must give a reason, and every restore is
+  - Service Staff restore a cancelled meal (UC-35). After the cutoff they must give a reason, and every restore is
     written to the audit log (BR-31).
   - A locked meal day refuses a restore until Service Staff unlock it (MSG27).
   - A meal cancelled because of attendance comes back by itself when the attendance changes back (BR-74).
@@ -944,7 +945,7 @@ comments** (decided 09/12/2026).
 - Context: the SRS mixed "Parent / Guardian" and "Parent" for the same role.
 - Decision: documents call the role "Parent" (Phụ huynh). A parent may be a legal guardian. "Guardian record" (Người
   giám hộ) is the contact record of a parent or other guardian, and "Người giám hộ" stays one of the relationship types.
-  Names that are about records do not change, for example "Link or Unlink Guardian to Student" (UC-10).
+  Names that are about records do not change, for example "Link or Unlink Guardian to Student" (UC-11).
 - Why: the actor list, the terms table and the app's role label already say "Parent".
 - Code: none. UI texts do not change. Use "Parent" for the role in new code comments and documents.
 
@@ -980,7 +981,7 @@ code defect** (decided 10/12/2026).
   - Class assignment and the class import do not record an age warning that Office Staff acknowledged (BR-79). Check
     first that the class assignment shows the warning at all.
   - Nothing in the app updates or archives a school year, so neither is logged. Check what "updates and archives" in
-    UC-13 should mean.
+    UC-15 should mean.
   - Features still to build must write their entries: deleting a student created by mistake (OVR-30), Office Staff creating Parent accounts (OVR-25), and the Teacher removing
     a Parent's comment (OVR-42).
   - Unused audit actions of removed features can be deleted: `LunchRegistrationWaitlist`,
@@ -1119,7 +1120,7 @@ code defect** (decided 10/12/2026).
 
 - Context: BR-33 allowed three parent request types (leave, class transfer, school document) and required a formal
   scope decision for any other. The app has a fourth, "Loại đơn khác" (built 25/11/2026, commits `7d42b1a`,
-  `e7e9b6f`), and the SRS already described it in UC-40 A1, UC-41, UC-42 A1, UC-38 A1 and UC-52.
+  `e7e9b6f`), and the SRS already described it in UC-41 A1, UC-42, UC-43 A1, UC-39 A1 and UC-53.
 - Decision: the Other Request (đơn khác / kiến nghị) is the fourth type: a free-text request or proposal from a Parent
   to the school about a linked child. It follows the school document request workflow (review, School Board when
   needed, a written answer to complete it). This decision is the scope decision BR-33 asks for. Any further type needs a
@@ -1146,7 +1147,7 @@ the all-or-nothing rule of OVR-13 for the class import).
     in that school year. A class row without a teacher code leaves the class without a homeroom Teacher.
   - A class the file names that already exists keeps its capacity. Only classes that change go back to Not reviewed.
   - Each file must list every class and student of the year. Small corrections are made on Classes & Placement
-    (UC-14, UC-16). A completely new start is done by discarding the Draft school year (UC-13 A2).
+    (UC-16, UC-18). A completely new start is done by discarding the Draft school year (UC-15 A2).
   - All or nothing is confirmed: if any row is refused, nothing is saved.
 - Why: one rule that is easy to explain, with the file as the single source. The Draft is seen by no other role until
   it is activated (BR-72), so replacing it breaks nothing. Keeping same-named classes, instead of deleting and
@@ -1163,7 +1164,7 @@ conflict of OVR-32).
 
 - Context: OVR-32 kept the team's unlock flow: Office Staff unlock the sheet of a past day and the homeroom Teacher
   saves it once. Two rules of the SRS did not fit that save. A change to a past day needs a reason for each record
-  (BR-22, UC-22), and a past unexcused absence may become excused only when a contact note exists (OVR-20, BR-23).
+  (BR-22, UC-23), and a past unexcused absence may become excused only when a contact note exists (OVR-20, BR-23).
   The app asks for neither when the Teacher saves an unlocked sheet.
 - Decision:
   - The Teacher's single save of a sheet that Office Staff unlocked asks for no reason per record and is not bound by
@@ -1171,7 +1172,7 @@ conflict of OVR-32).
   - The unlock, with its request or note, is the authorisation. The save writes the old and new values to the audit
     log.
   - An excused absence without an approved leave request still needs its remark of at least 5 characters (BR-23).
-  - Office Staff corrections of single records (UC-22) keep their reason and the contact-note condition.
+  - Office Staff corrections of single records (UC-23) keep their reason and the contact-note condition.
 - Why: the unlock is itself a decision of Office Staff, taken for that one sheet, so asking again record by record adds
   nothing. The record-by-record checks belong to the corrections that Office Staff make without an unlock. This is how
   the app works.
@@ -1179,18 +1180,18 @@ conflict of OVR-32).
 
 ## OVR-58
 
-**Service Staff own the lunch cutoff, and Manage System Settings (UC-59) is removed** (decided 10/12/2026).
+**Service Staff own the lunch cutoff, and Manage System Settings (former UC-59) is removed** (decided 10/12/2026).
 
 - Context: two roles could set the lunch cutoff (the parents' deadline to register or cancel a meal). Service Staff
   set it in [Cấu hình ngày] on the kitchen page. The System Administrator also had a "Giờ chốt bán trú" tab in System
-  Configuration, for one day or a range of up to 90 days (UC-59). The Administrator runs no school operations
-  (OVR-19), and the other parts of UC-59 already had owners.
+  Configuration, for one day or a range of up to 90 days (former UC-59). The Administrator runs no school operations
+  (OVR-19), and the other parts of the former UC-59 already had owners.
 - Decision:
-  - Service Staff alone set a day's cutoff, for the selected day or for every school day of its week (UC-32). The
+  - Service Staff alone set a day's cutoff, for the selected day or for every school day of its week (UC-33). The
     default (08:15) stays a deployment setting.
-  - UC-59 is removed. Its calendar tab is UC-20 (Office Staff), the cutoff is UC-32, and the deployment settings
+  - The former UC-59 is removed. Its calendar tab is UC-20 (Office Staff), the cutoff is UC-33, and the deployment settings
     (password policy BR-03, attachment limits BR-50) have no screen: the deployment operator sets them.
-  - The Administrator's System Configuration keeps the role permissions only (UC-54).
+  - The Administrator's System Configuration keeps the role permissions only (former UC-54).
   - MSG285 (cutoff saved for a date range) is retired.
 - Why: one owner for the parents' daily deadline. The kitchen already opens and closes the lunch days, so it owns the
   deadline too. A use case with nothing of its own left would mislead readers.
@@ -1217,18 +1218,18 @@ OVR-58).
   - A later cutoff gives parents more time and sends nothing.
 - Why: moving the deadline earlier without notice could cost a family a meal or a cancellation it planned in time.
 - Code: not built. `LunchService.UpsertServiceDaysAsync` sends no notification when the cutoff changes. When it is
-  built, check the recipients and the text against UC-32 step 4.
+  built, check the recipients and the text against UC-33 step 4.
 
 ## OVR-60
 
 **Office Staff take no part in the leave review** (decided 10/12/2026).
 
-- Context: the SRS listed Office Staff in the review of leave requests (UC-26, UC-27). In the app the homeroom Teacher
+- Context: the SRS listed Office Staff in the review of leave requests (UC-27, UC-28). In the app the homeroom Teacher
   decides and the School Board decides escalated requests; Office Staff have no review screen.
 - Decision:
-  - The homeroom Teacher decides routine leave requests (UC-26). The School Board decides escalated requests, those
-    longer than the threshold of school days (UC-27).
-  - Office Staff are not an actor of UC-26 or UC-27. They follow attendance on their own screens.
+  - The homeroom Teacher decides routine leave requests (UC-27). The School Board decides escalated requests, those
+    longer than the threshold of school days (UC-28).
+  - Office Staff are not an actor of UC-27 or UC-28. They follow attendance on their own screens.
 - Why: this is how the app works, and leave decisions belong to the people who know the child (the Teacher) and to the
   school's management (the School Board).
 - Code: built. The branches of `LeaveRequestService` that treated the System Administrator like the School Board are
@@ -1237,18 +1238,18 @@ OVR-58).
 ## OVR-61
 
 **Accounts are linked to their guardian record or staff profile when they are created, and the manual link tool
-(UC-55) is removed** (decided 10/12/2026).
+(former UC-55) is removed** (decided 10/12/2026).
 
-- Context: Parent accounts are created from their guardian record (UC-67), and staff accounts with their staff profile
-  (UC-53, also by the staff import), so every account is linked when it is created. The app still has a manual tool:
+- Context: Parent accounts are created from their guardian record (UC-14), and staff accounts with their staff profile
+  (UC-54, also by the staff import), so every account is linked when it is created. The app still has a manual tool:
   [Hồ sơ] in User Account Management opens "Liên kết hồ sơ thủ công", where the System Administrator can link a
   Parent account to any guardian record, move a staff profile to another account, or unlink a Parent account.
 - Decision:
   - An account is linked to its guardian record or staff profile when it is created, and the link never changes.
-  - A Parent account made for the wrong person is disabled and created again from the right guardian record (UC-67). A
-    wrong email address is corrected by Office Staff (UC-11). A child missing from a parent's view is linked to that
-    parent's guardian record (UC-10).
-  - UC-55 is removed. The [Hồ sơ] window stays as a read-only view, because the account list does not show the linked
+  - A Parent account made for the wrong person is disabled and created again from the right guardian record (UC-14). A
+    wrong email address is corrected by Office Staff (UC-12). A child missing from a parent's view is linked to that
+    parent's guardian record (UC-11).
+  - The former UC-55 is removed. The [Hồ sơ] window stays as a read-only view, because the account list does not show the linked
     record.
 - Why: the tool is never needed. It would also let the System Administrator decide which children a Parent account
   sees, without the check against the enrolment forms that Office Staff make (OVR-25), and the Administrator runs no
@@ -1262,7 +1263,9 @@ OVR-58).
 
 **Use case ids are never renumbered or reused** (decided 10/12/2026).
 
-- Context: several use cases were removed (UC-18, UC-19, UC-55, UC-56, UC-57, UC-59, UC-60, UC-65, UC-68). Closing the
+> Replaced by [OVR-69](#ovr-69) on 14/12/2026: the use cases now have new ids.
+
+- Context: several use cases were removed (their ids before 14/12/2026: UC-18, UC-19, UC-55, UC-56, UC-57, UC-59, UC-60, UC-65, UC-68). Closing the
   gaps would change the number of most of the others.
 - Decision:
   - Ids are permanent labels: a use case keeps its id, and a removed id is never given to anything else.
@@ -1277,8 +1280,8 @@ OVR-58).
 **The old email address is told when the school changes an account's email** (decided 10/12/2026). When the new
 address of an email change is confirmed and replaces the old one, SAWP emails the old address MSG340: the school changed
 the sign-in email of the SAWP account at a given time, the holder now signs in with the new email, and should contact the
-school if they did not ask for the change. It applies to Parent accounts changed by Office Staff (UC-11 A2) and to other
-accounts changed by the System Administrator (UC-53 A2).
+school if they did not ask for the change. It applies to Parent accounts changed by Office Staff (UC-12 A2) and to other
+accounts changed by the System Administrator (UC-54 A2).
 
 - Why: one person confirms the identity and makes the change, so a wrong or misused change would hand the account, and a
   Parent account's view of the children, to the holder of the new address without the real holder knowing. The notice
@@ -1291,7 +1294,7 @@ accounts changed by the System Administrator (UC-53 A2).
 
 ## OVR-64
 
-**Known limitation: no identity check when an emailed link is opened** (decided 10/12/2026). An activation link (UC-67,
+**Known limitation: no identity check when an emailed link is opened** (decided 10/12/2026). An activation link (UC-14,
 BR-63) or an email-change confirmation link (BR-69) proves only that the person who opens it controls the mailbox; SAWP
 does not ask that person for a detail from the school's enrolment form. If an email address is entered wrongly and
 belongs to someone else, that person could set a password and see the student's data.
@@ -1305,7 +1308,7 @@ belongs to someone else, that person could set a password and see the student's 
 
 ## OVR-65
 
-**Unlinking a guardian who has a Parent account shows a warning** (decided 10/12/2026). In UC-10 A2 the confirmation
+**Unlinking a guardian who has a Parent account shows a warning** (decided 10/12/2026). In UC-11 A2 the confirmation
 (MSG118) also shows MSG341 when the guardian has a Parent account: "Người giám hộ {họ tên người giám hộ} có tài khoản
 phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}." Office
 Staff can still go on.
@@ -1322,16 +1325,16 @@ Staff can still go on.
 **A Teacher account has a staff code in a fixed format; the System Administrator can correct it** (decided
 11/12/2026, revises OVR-54 for Teachers).
 
-- Context: OVR-54 made the staff code optional. The class import (UC-69) names a homeroom Teacher only by staff code,
+- Context: OVR-54 made the staff code optional. The class import (UC-21) names a homeroom Teacher only by staff code,
   and nothing let anyone add a code later. A Teacher created without one could only be assigned by hand, and every
   re-import of the class file cleared that assignment again. Staff codes had no format check.
 - Decision:
-  - A Teacher account needs a staff code: in the account form (UC-53 step 3), the staff import (A6), and when a role
+  - A Teacher account needs a staff code: in the account form (UC-54 step 3), the staff import (A6), and when a role
     change makes an account a Teacher (A5). Otherwise MSG343: "Tài khoản Giáo viên cần có mã nhân viên." For the other
     staff roles the code stays optional, and SAWP never makes one up.
   - The code is checked as typed, like the student code: 3 to 30 characters, an upper-case letter A–Z first, then
     upper-case letters A–Z, digits, "-" or "_" (MSG342). It stays unique.
-  - UC-53 A8: the System Administrator adds or corrects the staff code, position and department of a staff account
+  - UC-54 A8: the System Administrator adds or corrects the staff code, position and department of a staff account
     ([Sửa hồ sơ nhân sự]), with the same checks; the audit entry `STAFF_PROFILE_UPDATE` holds the old and new values.
   - BR-83 states the rule. Known limitation (SRS 4.3): the student and staff code formats are fixed; a school cannot
     configure its own. Out of scope for this release because of the project schedule.
@@ -1346,7 +1349,7 @@ Staff can still go on.
 ## OVR-67
 
 **Guardian data that differs from the stored record with the same email is refused, in the forms and in the new-students
-import** (decided 13/12/2026; adds to OVR-11, replaces the warning MSG111 of UC-09 A2).
+import** (decided 13/12/2026; adds to OVR-11, replaces the warning MSG111 of UC-10 A2).
 
 - Context: guardian records are matched by email only. When the typed or imported data differed, the stored record was used
   and the difference was dropped: without a word in the forms, with a warning nobody had to acknowledge (and for the
@@ -1357,8 +1360,8 @@ import** (decided 13/12/2026; adds to OVR-11, replaces the warning MSG111 of UC-
   In the import the error refuses the whole file (OVR-13).
 - No difference: letter case, outer spaces and the Unicode form of a letter; an empty phone cell or field; a value the
   record does not have yet, which is filled in; the relationship, which belongs to each child.
-- Where: new student (UC-07), new guardian on the student page (UC-10), solving a duplicate student code, and the
-  new-students import (UC-09). The template has one address column for the student and the guardian, so a child who lives
+- Where: new student (UC-08), new guardian on the student page (UC-11), solving a duplicate student code, and the
+  new-students import (UC-10). The template has one address column for the student and the guardian, so a child who lives
   at another address than the stored guardian is added in the form.
 - Why: SAWP cannot tell a new value from an old one or from another person, and nobody reads many warnings in an import.
   Staff correct the cell, or the guardian record first. Correcting a wrong link takes several steps (set the student to
@@ -1380,6 +1383,22 @@ Permissions" (UC-54 in the numbering before 14/12/2026) is removed from the SRS.
 - Code: built (14/12/2026). Migration `RemoveRolePermissionsAndWaitingList` drops `Permissions` and `RolePermissions`; the page
   `/admin/config`, its menu entries and dashboard card, `GET api/admin/permissions` and `PUT api/admin/roles/{id}/permissions` are
   gone. Old audit entries `ROLE_PERMISSIONS_UPDATE` stay and the audit log page still names them.
+
+## OVR-69
+
+**Use cases are numbered UC-01 to UC-59 without gaps** (decided 14/12/2026; replaces OVR-62).
+
+- Context: after the removals the ids ran to UC-69 with gaps and out of order, and the SRS kept "Not used" rows for the
+  removed ones. Readers of Report 3 found that confusing.
+- Decision: the ids follow the order of the SRS, section 2.1.1 = UC-01 to section 2.10.4 = UC-59. The removed use cases
+  leave the use case table and get no new id. Names, texts, business rules (BR) and messages (MSG) do not change.
+- Warning: most numbers now mean another use case (UC-53 was Manage User Accounts, now UC-54). Check an id against its
+  name. The map of every old and new id, and a script that converts a file in one pass, are in
+  [use-case-ids/](use-case-ids/README.md).
+- Code: comments, region names, message contexts and this page are converted (15/12/2026). A removed use case is written
+  as "former UC-xx" with its name. Kept as they were:
+  - unit test method names such as `UC67_Create_…`, because Report 5.1 lists the tests by name;
+  - change notes and migrations, which are records of their day.
 
 ## OVR-71
 

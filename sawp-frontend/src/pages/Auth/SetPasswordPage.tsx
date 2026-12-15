@@ -13,7 +13,7 @@ import './LoginPage.css';
 type LinkState = 'checking' | 'valid' | 'invalid';
 
 /**
- * UC-66 steps 6-10 (Set New Password) and A3 (first activation). Opened from the emailed link
+ * UC-06 steps 6-10 (Set New Password) and A3 (first activation). Opened from the emailed link
  * (/reset-password?token=… or /activate?token=…). Opening the page only checks the link; it is used on submit.
  */
 export default function SetPasswordPage() {

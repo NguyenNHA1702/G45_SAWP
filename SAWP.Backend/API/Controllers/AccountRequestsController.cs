@@ -7,9 +7,9 @@ using Services.Interfaces;
 namespace API.Controllers;
 
 /// <summary>
-/// UC-67 Create Parent Accounts (OVR-25): Office Staff create Parent accounts directly from guardian records; there is
+/// UC-14 Create Parent Accounts (OVR-25): Office Staff create Parent accounts directly from guardian records; there is
 /// no request and no approval. The System Administrator reads the list of created accounts. Office Staff also change
-/// a Parent account's email, with no review (BR-69, UC-11 A2, OVR-21).
+/// a Parent account's email, with no review (BR-69, UC-12 A2, OVR-21).
 /// </summary>
 [ApiController]
 [Route("api/account-requests")]
@@ -23,9 +23,9 @@ public class AccountRequestsController : BaseApiController
         _service = service;
     }
 
-    // ---- Office Staff (UC-67) ----
+    // ---- Office Staff (UC-14) ----
 
-    /// <summary>Paged guardian records without an account, with the result of the checks (UC-67 step 2).</summary>
+    /// <summary>Paged guardian records without an account, with the result of the checks (UC-14 step 2).</summary>
     [HttpGet("guardians-without-account/paged")]
     [Authorize(Roles = "OfficeStaff")]
     public async Task<IActionResult> GuardiansWithoutAccountPaged(
@@ -35,27 +35,27 @@ public class AccountRequestsController : BaseApiController
         CancellationToken ct = default)
         => ToActionResult(await _service.GetGuardiansWithoutAccountPagedAsync(search, pageIndex, pageSize, ct));
 
-    /// <summary>Checks the selected guardians before Office Staff confirm (UC-67 step 3, E1).</summary>
+    /// <summary>Checks the selected guardians before Office Staff confirm (UC-14 step 3, E1).</summary>
     [HttpPost("check")]
     [Authorize(Roles = "OfficeStaff")]
     public async Task<IActionResult> Check([FromBody] CheckAccountRequestRowsDto request, CancellationToken ct)
         => ToActionResult(await _service.CheckRowsAsync(request.GuardianIds, ct));
 
-    /// <summary>Creates the Parent accounts, each row on its own (UC-67 steps 4-6, BR-67, MSG60).</summary>
+    /// <summary>Creates the Parent accounts, each row on its own (UC-14 steps 4-6, BR-67, MSG60).</summary>
     [HttpPost]
     [Authorize(Roles = "OfficeStaff")]
     public async Task<IActionResult> Create([FromBody] CreateParentAccountsDto request, CancellationToken ct)
         => ToActionResult(await _service.CreateParentAccountsAsync(User.GetRequiredUserId(), request, ct));
 
-    /// <summary>Resends the activation link, optionally to a corrected email (UC-67 A2, UC-11 A1).</summary>
+    /// <summary>Resends the activation link, optionally to a corrected email (UC-14 A2, UC-12 A1).</summary>
     [HttpPost("items/{itemId:int}/resend-activation")]
     [Authorize(Roles = "OfficeStaff")]
     public async Task<IActionResult> ResendActivation(int itemId, [FromBody] ResendActivationDto request, CancellationToken ct)
         => ToActionResult(await _service.ResendActivationAsync(User.GetRequiredUserId(), itemId, request, ct));
 
-    // ---- Created accounts: Office Staff see their own rows (UC-67 A1), the System Administrator every row ----
+    // ---- Created accounts: Office Staff see their own rows (UC-14 A1), the System Administrator every row ----
 
-    /// <summary>The Parent accounts created through UC-67, newest first. Read only for the System Administrator.</summary>
+    /// <summary>The Parent accounts created through UC-14, newest first. Read only for the System Administrator.</summary>
     [HttpGet("created/paged")]
     [Authorize(Roles = "OfficeStaff,Admin")]
     public async Task<IActionResult> CreatedPaged(
@@ -72,7 +72,7 @@ public class AccountRequestsController : BaseApiController
         return ToActionResult(await _service.GetCreatedAccountsPagedAsync(createdByUserId, search, pageIndex, pageSize, ct));
     }
 
-    // ---- Office Staff change a Parent account's email, with no review (UC-11 A2, BR-69, OVR-21) ----
+    // ---- Office Staff change a Parent account's email, with no review (UC-12 A2, BR-69, OVR-21) ----
 
     /// <summary>Parent accounts with their guardian record and a pending new email, if any.</summary>
     [HttpGet("guardians-with-account/paged")]

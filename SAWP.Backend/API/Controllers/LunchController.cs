@@ -22,7 +22,7 @@ public class LunchController : BaseApiController
     }
 
     /// <summary>
-    /// UC-32: Lấy cấu hình ngày phục vụ, hạn đăng ký/hủy và thực đơn/ghi chú trong khoảng ngày
+    /// UC-33: Lấy cấu hình ngày phục vụ, hạn đăng ký/hủy và thực đơn/ghi chú trong khoảng ngày
     /// </summary>
     [HttpGet("service-days")]
     [Authorize]
@@ -35,7 +35,7 @@ public class LunchController : BaseApiController
     }
 
     /// <summary>
-    /// UC-32: Nhân viên bán trú cấu hình ngày phục vụ, hạn đăng ký/hủy (08h15) và ghi chú/thực đơn
+    /// UC-33: Nhân viên bán trú cấu hình ngày phục vụ, hạn đăng ký/hủy (08h15) và ghi chú/thực đơn
     /// </summary>
     [HttpPut("service-days")]
     [Authorize(Roles = "ServiceStaff")]
@@ -47,7 +47,7 @@ public class LunchController : BaseApiController
     }
 
     /// <summary>
-    /// UC-31: Phụ huynh xem lịch bán trú và trạng thái đăng ký của con theo tháng
+    /// UC-32: Phụ huynh xem lịch bán trú và trạng thái đăng ký của con theo tháng
     /// </summary>
     [HttpGet("student-schedule")]
     [Authorize]
@@ -61,7 +61,7 @@ public class LunchController : BaseApiController
     }
 
     /// <summary>
-    /// UC-29: Phụ huynh chọn một hoặc nhiều ngày còn mở và xác nhận đăng ký độc lập cho từng ngày
+    /// UC-30: Phụ huynh chọn một hoặc nhiều ngày còn mở và xác nhận đăng ký độc lập cho từng ngày
     /// </summary>
     [HttpPost("register-batch")]
     [Authorize(Roles = "Parent,ServiceStaff")]
@@ -74,7 +74,7 @@ public class LunchController : BaseApiController
     }
 
     /// <summary>
-    /// UC-30: Phụ huynh chọn đăng ký còn hiệu lực và hủy trước hạn hủy (08h15)
+    /// UC-31: Phụ huynh chọn đăng ký còn hiệu lực và hủy trước hạn hủy (08h15)
     /// </summary>
     [HttpPost("cancel")]
     [Authorize(Roles = "Parent,ServiceStaff")]
@@ -116,7 +116,7 @@ public class LunchController : BaseApiController
     }
 
     /// <summary>
-    /// UC-33: Lấy bảng vận hành & báo cáo suất ăn bán trú theo ngày (hỗ trợ phân quyền theo role và lọc lớp)
+    /// UC-34: Lấy bảng vận hành & báo cáo suất ăn bán trú theo ngày (hỗ trợ phân quyền theo role và lọc lớp)
     /// </summary>
     [HttpGet("live-board")]
     [Authorize(Roles = "ServiceStaff,OfficeStaff,SchoolBoard,Teacher")]
@@ -168,7 +168,7 @@ public class LunchController : BaseApiController
     }
 
     /// <summary>
-    /// UC-34: restores a cancelled meal when a student on leave comes to school after all. Service Staff only (OVR-45):
+    /// UC-35: restores a cancelled meal when a student on leave comes to school after all. Service Staff only (OVR-45):
     /// they are the only role with a restore button, and the System Administrator runs no school operations (OVR-19).
     /// </summary>
     [HttpPost("restore-meal")]

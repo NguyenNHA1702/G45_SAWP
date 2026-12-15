@@ -1,10 +1,10 @@
 using Core.Common;
 namespace Core.DTOs;
 
-// UC-67 Create Parent Accounts (OVR-25): Office Staff create the accounts directly; the System Administrator reads the
-// list of created accounts. UC-11 A2 (OVR-21): Office Staff change a Parent account's email, with no review. Statuses and check results travel as enum names (e.g. "AccountCreated", "EmailOfStaffAccount").
+// UC-14 Create Parent Accounts (OVR-25): Office Staff create the accounts directly; the System Administrator reads the
+// list of created accounts. UC-12 A2 (OVR-21): Office Staff change a Parent account's email, with no review. Statuses and check results travel as enum names (e.g. "AccountCreated", "EmailOfStaffAccount").
 
-/// <summary>A guardian record without an account (UC-67 step 2, "Phụ huynh chưa có tài khoản").</summary>
+/// <summary>A guardian record without an account (UC-14 step 2, "Phụ huynh chưa có tài khoản").</summary>
 public class GuardianWithoutAccountDto
 {
     public int GuardianId { get; set; }
@@ -19,7 +19,7 @@ public class GuardianWithoutAccountDto
     public bool CanCreate { get; set; }
 }
 
-/// <summary>Result of the automatic checks on one guardian row (UC-67 step 3, E1).</summary>
+/// <summary>Result of the automatic checks on one guardian row (UC-14 step 3, E1).</summary>
 public class AccountRequestRowCheckDto
 {
     public int GuardianId { get; set; }
@@ -36,11 +36,11 @@ public class CheckAccountRequestRowsDto
     public List<int> GuardianIds { get; set; } = new();
 }
 
-/// <summary>UC-67 step 4: the guardians Office Staff confirmed, and where they were selected.</summary>
+/// <summary>UC-14 step 4: the guardians Office Staff confirmed, and where they were selected.</summary>
 public class CreateParentAccountsDto
 {
     public List<int> GuardianIds { get; set; } = new();
-    /// <summary>Manual or Import (UC-09 A4).</summary>
+    /// <summary>Manual or Import (UC-10 A4).</summary>
     public string Source { get; set; } = "Manual";
     /// <summary>Which import the rows came from (e.g. the file name).</summary>
     public string? SourceReference { get; set; }
@@ -56,7 +56,7 @@ public class ParentAccountRowDto
     public string GuardianName { get; set; } = string.Empty;
     /// <summary>The guardian record's email at creation time.</summary>
     public string? Email { get; set; }
-    /// <summary>The guardian record's email now (it may have been corrected, UC-11 A1).</summary>
+    /// <summary>The guardian record's email now (it may have been corrected, UC-12 A1).</summary>
     public string? CurrentEmail { get; set; }
     public List<string> Students { get; set; } = new();
     /// <summary>AccountCreated, Active, NotCreated or EmailFailed.</summary>
@@ -74,7 +74,7 @@ public class ParentAccountRowDto
     public string? SourceReference { get; set; }
 }
 
-/// <summary>UC-67 step 6: the counts and the result of every row.</summary>
+/// <summary>UC-14 step 6: the counts and the result of every row.</summary>
 public class CreateParentAccountsResultDto
 {
     public int CreationId { get; set; }
@@ -85,13 +85,13 @@ public class CreateParentAccountsResultDto
     public List<ParentAccountRowDto> Rows { get; set; } = new();
 }
 
-/// <summary>UC-67 A2 / UC-11 A1: resend the activation link, optionally to a corrected email address.</summary>
+/// <summary>UC-14 A2 / UC-12 A1: resend the activation link, optionally to a corrected email address.</summary>
 public class ResendActivationDto
 {
     public string? Email { get; set; }
 }
 
-/// <summary>A Parent account with its guardian record (UC-11 A2), on the email change tab.</summary>
+/// <summary>A Parent account with its guardian record (UC-12 A2), on the email change tab.</summary>
 public class GuardianWithAccountDto
 {
     public int GuardianId { get; set; }
@@ -106,7 +106,7 @@ public class GuardianWithAccountDto
     public string? PendingNewEmail { get; set; }
 }
 
-/// <summary>UC-11 A2: the new email for the Parent account of a guardian record (BR-69).</summary>
+/// <summary>UC-12 A2: the new email for the Parent account of a guardian record (BR-69).</summary>
 public class ChangeParentEmailDto
 {
     public int GuardianId { get; set; }

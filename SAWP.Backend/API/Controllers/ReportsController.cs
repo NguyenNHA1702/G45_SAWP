@@ -8,7 +8,7 @@ using Services.Interfaces;
 namespace API.Controllers;
 
 /// <summary>
-/// GAP-04 (UC-49..UC-52): Standardized reporting endpoints for Students/Classes, Attendance, Lunch, and Requests.
+/// GAP-04 (UC-50..UC-53): Standardized reporting endpoints for Students/Classes, Attendance, Lunch, and Requests.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
@@ -38,7 +38,7 @@ public class ReportsController : BaseApiController
         _clock = clock;
     }
 
-    /// <summary>UC-49: Student & Class overview report for OfficeStaff / SchoolBoard.</summary>
+    /// <summary>UC-50: Student & Class overview report for OfficeStaff / SchoolBoard.</summary>
     [HttpGet("students")]
     [Authorize(Roles = "OfficeStaff,SchoolBoard")]
     public async Task<IActionResult> GetStudentAndClassReport([FromQuery] int? schoolYearId, CancellationToken ct)
@@ -63,7 +63,7 @@ public class ReportsController : BaseApiController
         }));
     }
 
-    /// <summary>UC-50: Attendance summary report for a class over a date range.</summary>
+    /// <summary>UC-51: Attendance summary report for a class over a date range.</summary>
     [HttpGet("attendance/summary")]
     [Authorize(Roles = "OfficeStaff,SchoolBoard,Teacher")]
     public async Task<IActionResult> GetAttendanceSummary(
@@ -78,7 +78,7 @@ public class ReportsController : BaseApiController
         return ToActionResult(res);
     }
 
-    /// <summary>UC-50: Attendance matrix report for a class over up to 31 days.</summary>
+    /// <summary>UC-51: Attendance matrix report for a class over up to 31 days.</summary>
     [HttpGet("attendance/matrix")]
     [Authorize(Roles = "OfficeStaff,SchoolBoard,Teacher")]
     public async Task<IActionResult> GetAttendanceMatrix(
@@ -93,7 +93,7 @@ public class ReportsController : BaseApiController
         return ToActionResult(res);
     }
 
-    /// <summary>UC-51: Boarding lunch period report.</summary>
+    /// <summary>UC-52: Boarding lunch period report.</summary>
     [HttpGet("lunch/period")]
     [Authorize(Roles = "ServiceStaff,OfficeStaff,SchoolBoard,Teacher")]
     public async Task<IActionResult> GetLunchPeriodReport(
@@ -108,7 +108,7 @@ public class ReportsController : BaseApiController
         return ToActionResult(res);
     }
 
-    /// <summary>UC-51: Daily boarding headcount report.</summary>
+    /// <summary>UC-52: Daily boarding headcount report.</summary>
     [HttpGet("lunch/daily")]
     [Authorize(Roles = "ServiceStaff,OfficeStaff,SchoolBoard,Teacher")]
     public async Task<IActionResult> GetLunchDailyReport([FromQuery] DateTime? date, CancellationToken ct)
@@ -118,7 +118,7 @@ public class ReportsController : BaseApiController
         return ToActionResult(res);
     }
 
-    /// <summary>UC-52: Administrative requests statistics report.</summary>
+    /// <summary>UC-53: Administrative requests statistics report.</summary>
     [HttpGet("requests")]
     [Authorize(Roles = "OfficeStaff,SchoolBoard")]
     public async Task<IActionResult> GetRequestsReport(CancellationToken ct)

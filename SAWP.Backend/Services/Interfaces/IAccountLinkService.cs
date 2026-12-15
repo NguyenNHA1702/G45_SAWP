@@ -9,7 +9,7 @@ namespace Services.Interfaces;
 /// </summary>
 public interface IAccountLinkService
 {
-    /// <summary>Creates a token for the account, ends the account's earlier unused tokens of the same purpose (UC-66 A1) and saves.</summary>
+    /// <summary>Creates a token for the account, ends the account's earlier unused tokens of the same purpose (UC-06 A1) and saves.</summary>
     Task<string> IssueAsync(User user, VerificationTokenPurpose purpose, string? newEmail = null, CancellationToken ct = default);
 
     /// <summary>The unused, unexpired token for the raw value from a link, with its user; null otherwise.</summary>

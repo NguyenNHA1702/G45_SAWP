@@ -43,7 +43,7 @@ export const studentApi = {
     return res.data;
   },
 
-  /** UC-08 A2 (BR-81): deletes a student created by mistake, only while it has no history. */
+  /** UC-09 A2 (BR-81): deletes a student created by mistake, only while it has no history. */
   async deleteStudent(id: number): Promise<ApiResponse<boolean>> {
     const res = await apiClient.delete<ApiResponse<boolean>>(`/students/${id}`);
     return res.data;
@@ -81,7 +81,7 @@ export const studentApi = {
     return res.data;
   },
 
-  // UC-10 Link or Unlink Guardian to Student
+  // UC-11 Link or Unlink Guardian to Student
   async searchGuardianRecords(search: string): Promise<ApiResponse<GuardianRecordDto[]>> {
     const res = await apiClient.get<ApiResponse<GuardianRecordDto[]>>('/students/guardian-records', { params: { search } });
     return res.data;

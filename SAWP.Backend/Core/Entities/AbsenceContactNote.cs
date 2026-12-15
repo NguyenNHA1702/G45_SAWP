@@ -3,7 +3,7 @@ using Core.Enums;
 namespace Core.Entities;
 
 /// <summary>
-/// OVR-10 (UC-23 A1, BR-62): a contact with the family about one unexcused absence. A saved note is never
+/// OVR-10 (UC-24 A1, BR-62): a contact with the family about one unexcused absence. A saved note is never
 /// edited or deleted; a wrong note is marked superseded (who, when, why) and no longer counts as a contact.
 /// Visible only to school staff with access to the class, never to Parents / Guardians.
 /// </summary>

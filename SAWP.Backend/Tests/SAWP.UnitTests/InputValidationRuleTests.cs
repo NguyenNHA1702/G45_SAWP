@@ -6,7 +6,7 @@ namespace SAWP.UnitTests;
 
 /// <summary>
 /// Input rules: values are checked as typed, only leading/trailing spaces ignored, never changed to pass (team decision,
-/// 05/12/2026); MSG122 (UC-09, UC-11) and the optional-text length check. Unit level.
+/// 05/12/2026); MSG122 (UC-10, UC-12) and the optional-text length check. Unit level.
 /// </summary>
 public class InputValidationRuleTests
 {

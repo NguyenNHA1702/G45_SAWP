@@ -70,7 +70,7 @@ public class NotificationsController : BaseApiController
     }
 
     /// <summary>
-    /// GAP-03 (UC-47 / UC-65): Phát thông báo chung của nhà trường (Giáo vụ & BGH)
+    /// GAP-03 (UC-48): Phát thông báo chung của nhà trường (Giáo vụ & BGH)
     /// </summary>
     [HttpPost("broadcast")]
     [Authorize(Roles = "OfficeStaff,SchoolBoard")]

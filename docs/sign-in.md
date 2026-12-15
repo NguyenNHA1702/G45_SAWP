@@ -102,7 +102,7 @@ The password and link pages write audit entries too (same constants file, each f
 | --- | --- | --- | --- | --- |
 | `USER_CHANGE_PASSWORD` | own password changed | the user | `User`, its id | `ChangedAt` |
 | `USER_CHANGE_PASSWORD_FAILED` | own password change refused: wrong current password (`WrongCurrentPassword`) or account no longer Active (`AccountNotActive`) | the user | `User`, its id | `Reason` |
-| `USER_PASSWORD_LINK_REQUEST` | "forgot password" form sent (UC-66) | none | `User`, its id when an account uses the email | `Email`, `Result` |
+| `USER_PASSWORD_LINK_REQUEST` | "forgot password" form sent (UC-06) | none | `User`, its id when an account uses the email | `Email`, `Result` |
 | `USER_LINK_REJECTED` | an activation, recovery or email-change link refused with MSG57, on opening its page (`Open`) or on submitting it (`Use`) | none | `User`, its id when the link exists | `Purpose`, `Step`, `Reason` |
 | `USER_RECOVER_PASSWORD`, `USER_ACTIVATE_BY_LINK`, `USER_CHANGE_EMAIL` | a link used successfully | the account | `User`, its id | time, old and new email |
 | `USER_EMAIL_CHANGE_NOTICE` | after a confirmed email change, the notice to the old address (MSG340, OVR-63) | the account | `User`, its id | `To` (the old address), `Sent` |

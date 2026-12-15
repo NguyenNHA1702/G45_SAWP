@@ -12,7 +12,7 @@ interface Props {
   onStatusChange: (studentId: number, status: AttendanceStatus) => void;
   onRemarksChange: (studentId: number, remarks: string) => void;
   onCorrect?: (entry: AttendanceSheetEntry) => void;
-  /** School staff (OVR-10, UC-23 A1): shows the family contact column and opens the contact notes of a record. */
+  /** School staff (OVR-10, UC-24 A1): shows the family contact column and opens the contact notes of a record. */
   onOpenContactNotes?: (entry: AttendanceSheetEntry) => void;
   /** Disables the contact note buttons, e.g. while the sheet has unsaved changes. */
   contactNotesDisabled?: boolean;

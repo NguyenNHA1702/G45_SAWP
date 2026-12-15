@@ -80,7 +80,7 @@ students:
     address: { mul: 1, add: 1 }       # pools.areas
     relationship_cycle: [1, 2, 3]     # relationship = cycle[n % 3]
     email_format: "guardian{0:000}@example.test"
-    no_email_every: 10                # no email: UC-67 has guardians without an address
+    no_email_every: 10                # no email: UC-14 has guardians without an address
   # Student 1 is the child of the parent1 demo account.
   parent1_student: { n: 1, guardian_name: "Trần Văn Nam", relationship: 1 }
   # Existing guardian linked to one more child: `student` also belongs to the guardian of student `guardian_of`.

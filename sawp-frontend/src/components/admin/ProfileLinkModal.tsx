@@ -11,7 +11,7 @@ interface ProfileLinkModalProps {
 
 /**
  * [Hồ sơ] in User Account Management, read only (OVR-61): the guardian record or staff profile an account is linked to.
- * The link is made when the account is created (UC-53, UC-67) and never changes; a wrong Parent account is disabled and
+ * The link is made when the account is created (UC-54, UC-14) and never changes; a wrong Parent account is disabled and
  * created again from the right guardian record.
  */
 export function ProfileLinkModal({ user, onClose }: ProfileLinkModalProps) {

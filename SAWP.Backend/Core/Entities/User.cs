@@ -14,7 +14,7 @@ public class User
     /// <summary>BCrypt hash; empty while the account has no usable password (Pending Activation, BR-63).</summary>
     public string PasswordHash { get; set; } = string.Empty;
 
-    /// <summary>Set by an administrator-assisted reset (UC-60 A1): the temporary password must be changed at the next sign-in.</summary>
+    /// <summary>Set when the deployment operator gives a System Administrator account its first password (UC-04, BR-80): the temporary password must be changed at the next sign-in.</summary>
     public bool MustChangePassword { get; set; }
 
     /// <summary>

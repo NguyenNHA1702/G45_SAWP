@@ -51,7 +51,7 @@ export const adminApi: IAdminApi = {
     return res.data;
   },
 
-  /** UC-53 A8 (OVR-66): add or correct the staff code, position and department of a staff account. */
+  /** UC-54 A8 (OVR-66): add or correct the staff code, position and department of a staff account. */
   updateStaffProfile: async (
     userId: number,
     fields: { staffCode?: string; position?: string; department?: string },

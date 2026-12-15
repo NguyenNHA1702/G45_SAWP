@@ -9,7 +9,7 @@ import type { DailyMealBoard, StudentMealOperationItem } from '../../types/lunch
 import { CustomSelect } from '../../components/common/CustomSelect';
 import { todayIso } from '../../utils/date';
 
-// The homeroom Teacher's class lunch list (UC-33 A2). Every registered student gets the same lunch (OVR-14):
+// The homeroom Teacher's class lunch list (UC-34 A2). Every registered student gets the same lunch (OVR-14):
 // the page shows who eats, who cancelled and the day's one menu. It shows no diet or allergy data; a student's
 // special needs are in the special-support note of the class roster.
 
