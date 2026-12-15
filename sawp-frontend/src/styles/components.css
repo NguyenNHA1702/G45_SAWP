@@ -41,6 +41,32 @@
 .btn--outline { background: transparent; color: var(--text-primary); border-color: var(--text-primary); }
 .btn--outline:not(:disabled):hover { background: var(--color-tertiary-soft); }
 
+/*
+ * Clear button kinds, after IBM Carbon's button guideline: a filled primary for the main action, a filled secondary,
+ * an outlined tertiary, at least 40 px high, and a square icon-only button with a label for screen readers.
+ * .btn--secondary (white on white with a light border) reads like a field, so new screens use these instead.
+ */
+/* Filled secondary: dark fill, white text (Carbon "secondary") */
+.btn--filled {
+  background: var(--color-fg);
+  color: var(--text-inverse);
+  border-color: var(--color-fg);
+  box-shadow: 2px 2px 0 0 var(--color-accent);
+  min-height: 44px;
+}
+.btn--filled:not(:disabled):hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 0 var(--color-accent); }
+/* Icon-only button: a 44 px square (touch target); give it an aria-label and a title */
+.btn--icon-only { padding: 0; width: 44px; height: 44px; border-radius: var(--radius-sm); }
+/* Zalo: the Zalo brand blue, white text 4.9:1 */
+.btn--zalo {
+  background: #0068ff;
+  color: #ffffff;
+  border-color: var(--color-fg);
+  box-shadow: 2px 2px 0 0 var(--color-fg);
+  min-height: 44px;
+}
+.btn--zalo:not(:disabled):hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 0 var(--color-fg); }
+
 .btn--sm { padding: 6px 14px; font-size: var(--type-helper); }
 .btn--full { width: 100%; }
 

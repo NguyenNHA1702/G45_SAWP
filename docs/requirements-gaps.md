@@ -35,7 +35,9 @@ Size: S = under half a day, M = one or two days, L = more.
 | GAP-07 | Free text of requests is stored with its spaces changed | OVR-55 | S | Open |
 | GAP-08 | Demo data: guardians and students without an address | OVR-15 | S | Open |
 | GAP-09 | Screen layout faults found in the user guide review | UI guidelines | S each | Open |
-| GAP-10 | A leave request takes effect when it is sent; quick link to it on the attendance sheet | UC-22, UC-26–UC-28; OVR-74 | L | Open |
+| GAP-10 | A leave request takes effect when it is sent; quick link to it on the attendance sheet | UC-22, UC-26–UC-28; OVR-74 | L | Built (branch `feature/leave-takes-effect-on-submit`) |
+| GAP-11 | Keep-lunch option for a half-day leave (morning or afternoon), and its label | UC-26, MSG165, MSG166, BR-74 | S–M | Research, decision needed |
+| GAP-12 | Does a leave request count as the family contact for an unexcused absence? | OVR-10, OVR-74; UC-24, BR-62 | S | Question for the team |
 
 ## GAP-01 Several guardians per student
 
@@ -191,8 +193,15 @@ Found while taking the screenshots for the user guide. Each one is a small chang
 | GAP-09f | Account management (`UsersManagementPage.tsx`) | Up to six buttons per row; keep one or two and move the others to a detail view or a "more" menu |
 | GAP-09g | Staff list (`StaffListPage.tsx`) | A row cannot be opened; there is no detail view |
 | GAP-09h | Admin parent accounts table | The table scrolls without a focusable wrapper, so it cannot be scrolled with the keyboard (spec 23 fails on larger data) |
+| GAP-09i | Parent screens, child picker (top bar and the forms that choose a child) | Not phone friendly: a small custom combobox. On a phone use a full-width list or the native picker, with large touch targets (see also GAP-09c) |
+| GAP-09j | Leave request page, one request (`/teacher/leave-requests/:requestId`, `LeaveApprovalPage` one-request mode) | Works, but reuses the list card: the request number shows twice (title and badge), the details sit in a dense grey box, the status history is cramped, and the actions are small buttons at the bottom right. Design it as a detail page: a summary block (student, class, dates, session, lunch), the reason and attachments, the Parent with `PhoneContact`, the status history as a timeline, and the actions in a footer that stays on screen on a phone, one filled primary (Carbon button kinds, `ui-guidelines.md`). Found in the review of GAP-10 (15/12/2026) |
 
 ## Not gaps
+
+- **Known limitation, Zalo link:** the Zalo button of a phone number (`components/common/PhoneContact.tsx`) opens
+  `zalo.me/<the number>`. SAWP cannot store another Zalo profile link for a user, for example a Zalo account under a
+  different number; that was left out for lack of time. To be listed with the known limitations of the SRS (4.3) in its
+  next update.
 
 - **MSG347 and MSG348** (guardian data that differs from the stored record, OVR-67) are built but not yet in section 4.2
   of the SRS. This is a document gap; the app needs no change.
@@ -239,3 +248,58 @@ Found while taking the screenshots for the user guide. Each one is a small chang
     - the Teacher opens the request, closes it, and the other students' choices are still there;
     - the Teacher reloads the page and the draft is restored;
     - an approval turns the absence into Vắng có phép.
+
+## GAP-11 Keep-lunch option for a half-day leave (research)
+
+Raised by the user on 15/12/2026. **Status: research, decision needed.** Do not build before the team decides; the change
+touches the SRS.
+
+- **Idea:** a half-day leave should be able to keep or give up the lunch, whichever half is missed. Only a full-day leave
+  always cancels it.
+  - Morning leave: the child comes at noon, eats and stays for the afternoon.
+  - Afternoon leave: the child may still eat at school before going home.
+- **SRS today:**
+  - **UC-26 step 1:** the option [Giữ suất ăn trưa] exists "for morning leave when the child attends lunch".
+  - **MSG165** refuses the option on any other leave: "Tùy chọn giữ suất ăn bán trú chỉ áp dụng cho đơn nghỉ buổi sáng
+    (trưa học sinh vào trường ăn để học buổi chiều)".
+  - **MSG166** refuses it without a lunch registration.
+  - **Section 1.4.4** cancels the lunch of a leave unless it keeps the meal.
+  - **BR-74:** the afternoon session never changes the meal list.
+- **App today:**
+  - The checkbox shows only for "Buổi sáng" (`LeaveRequestPage.tsx`, the default session is "Cả ngày"). The API refuses it
+    otherwise with the MSG165 text, and without lunch with the MSG166 text, both under code MSG01
+    (`LeaveRequestService.ValidateLeaveInputAsync`).
+  - An afternoon leave never cancels the lunch: `LeaveCancelsLunch` returns false for it, so today the child of an
+    afternoon leave always keeps the meal.
+- **Questions to settle:**
+  1. **Afternoon leave default:** should it cancel the lunch unless kept, like a morning one, so that it gets the option?
+     Or keep the lunch unless the Parent says the child goes home before lunch, so that the option is "give up the
+     lunch"? Each choice changes what happens to Parents who do nothing.
+  2. **Wording:** the option's text for an afternoon leave. The meaning differs: eat at school, then go home.
+  3. **SRS changes:** MSG165 (drop it, or change it to "full day"), UC-26 step 1, section 1.4.4 and BR-74 (an afternoon
+     leave would then change the meal).
+  4. **Label:** the SRS names the option **[Giữ suất ăn trưa]**, but the app shows "Vẫn giữ suất ăn bán trú (nghỉ sáng,
+     trưa vào trường ăn và học chiều)". The Parent's rules card (`LEAVE_RULES`) and `leave-flow.md` use the app's
+     wording. UI texts follow the SRS, so either the label changes or the SRS does.
+  5. **Kitchen count:** the cutoff (08:15) is before the afternoon. An afternoon leave sent before the cutoff would
+     change that day's count, one sent after it would not.
+- **When decided:**
+  - record the decision as an OVR in `srs-overrides.md`;
+  - change `LeaveCancelsLunch` and the validation, the form, the rules card and `leave-flow.md` 4.3;
+  - unit tests for the morning, afternoon and full-day cases, before and after the cutoff;
+  - extend system spec 38.
+
+## GAP-12 Does a leave request count as the family contact? (question for the team)
+
+- **Case:** a Parent sends a leave request; the Teacher rejects it, or saves the sheet while it still waits. Since OVR-74
+  the day is then an unexcused absence (Vắng không phép). Under OVR-10 every unexcused absence needs a contact note from
+  the homeroom Teacher, and Office Staff follow up the absences that have none.
+- **Today:** the request does not count. The sheet shows the "Ghi chú liên hệ" button next to the request button, and the
+  absence stays on the Office Staff follow-up list until the Teacher writes a note, although the family did tell the
+  school through the request.
+- **Questions:**
+  1. Should a sent request (waiting or rejected) count as the family's contact, so no contact note is needed?
+  2. Or should the contact note stay, because a rejected request still needs a talk with the family?
+  3. If it counts: should the follow-up list show the request instead, and should the contact column say so?
+- **When decided:** record it in OVR-10 (or a new OVR), then change the follow-up query, the sheet's contact column and
+  their tests.

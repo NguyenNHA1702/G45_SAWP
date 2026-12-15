@@ -87,8 +87,13 @@ public class TeacherClassOptionDto
 public class LeaveIndicatorDto
 {
     public int LeaveRequestId { get; set; }
+
+    /// <summary>The id of the request itself, used to open it from the attendance sheet (OVR-74).</summary>
+    public int AdministrativeRequestId { get; set; }
     public string RequestNumber { get; set; } = string.Empty;
-    public RequestStatus Status { get; set; }                      // Submitted | UnderReview | Approved
+
+    /// <summary>Submitted, UnderReview, NeedMoreInfo, Approved or Rejected (OVR-74: every one of them covers the day).</summary>
+    public RequestStatus Status { get; set; }
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
     public LeaveSession Session { get; set; }                      // Morning | Afternoon | FullDay

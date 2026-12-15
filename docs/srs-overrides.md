@@ -85,7 +85,7 @@ Rules for code changes:
 | [OVR-69](#ovr-69) | Use cases are numbered UC-01 to UC-59 without gaps (replaces OVR-62) | 14/12/2026 | Comments converted |
 | [OVR-71](#ovr-71) | No monthly meal quota and no waiting list for lunch | 14/12/2026 | Built |
 | [OVR-73](#ovr-73) | Import template sheets have ASCII names (class import: "Lop", "HocSinh") | 15/12/2026 | Built |
-| [OVR-74](#ovr-74) | A leave request takes effect when it is sent: meal cancelled, days Vắng không phép until approved | 15/12/2026 | Not built |
+| [OVR-74](#ovr-74) | A leave request takes effect when it is sent: meal cancelled, days Vắng không phép until approved | 15/12/2026 | Built |
 
 ---
 
@@ -1444,4 +1444,11 @@ to UC-28).
     the Teacher has chosen but not saved, also when the page is left and opened again on the same phone.
 - Why: the Parent's notice is the school's best information before the cutoff; the kitchen count must not wait for a
   review.
-- Code: not built; see [requirements-gaps.md](requirements-gaps.md) GAP-10. The SRS text changes in its next update.
+- Code: built (15/12/2026).
+  - `LeaveRequestService` cancels the meals at submission and on an edit, and gives them back when a waiting request is
+    cancelled or edited (before the cutoff).
+  - The attendance sheet suggests the status from the request (`AttendanceService.SuggestedStatusForLeave`): the
+    repository query now includes waiting and rejected requests. No record is written before the Teacher saves (BR-26).
+  - The leave badge opens the request (`LeaveRequestQuickView`), and `useAttendanceSheet` keeps unsaved choices in the
+    browser.
+  - The SRS text changes in its next update.

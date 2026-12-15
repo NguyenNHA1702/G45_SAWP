@@ -171,6 +171,15 @@ export default function App() {
               </RequireRole>
             }
           />
+          {/* OVR-74: one leave request on its own page (from the attendance sheet or a notification) */}
+          <Route
+            path="/teacher/leave-requests/:requestId"
+            element={
+              <RequireRole roles={['Teacher', 'SchoolBoard']}>
+                <LeaveApprovalPage />
+              </RequireRole>
+            }
+          />
           <Route
             path="/teacher/contact-book"
             element={

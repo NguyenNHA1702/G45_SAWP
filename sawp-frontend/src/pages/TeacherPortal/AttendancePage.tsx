@@ -18,6 +18,7 @@ import type {
   AttendanceSubmitResult,
   ClassAttendanceMatrix,
   ClassAttendanceSummary,
+  LeaveIndicator,
   ReattendanceRequest,
   StudentAttendanceHistory,
   TeacherClassOption,
@@ -35,6 +36,7 @@ import { GeometricModal } from '../../components/common/GeometricModal';
 import { PaginationBar } from '../../components/common/PaginationBar';
 import { ContactNotesModal } from '../../components/attendance/ContactNotesModal';
 import { AbsenceFollowUpPanel } from '../../components/attendance/AbsenceFollowUpPanel';
+import { LeaveRequestQuickView } from '../../components/attendance/LeaveRequestQuickView';
 
 const formatDashDate = (iso: string): string => {
   const [y, m, d] = iso.slice(0, 10).split('-');
@@ -60,6 +62,32 @@ const currentRoles = (): string[] => {
   }
 };
 
+/**
+ * The save state of the sheet. A sheet nobody has saved yet is "not saved", although it may already show statuses: since
+ * OVR-74 a student with a leave request starts as Vắng không phép, and that is not in the records until the Teacher saves.
+ */
+function SaveStateBadge({ isDirty, isSaved }: { isDirty: boolean; isSaved: boolean }) {
+  if (isDirty) {
+    return (
+      <span className="badge badge--pink" style={{ fontWeight: 700 }}>
+        ● Chưa lưu thay đổi
+      </span>
+    );
+  }
+  if (!isSaved) {
+    return (
+      <span className="badge badge--amber" data-testid="attendance-not-saved" style={{ fontWeight: 700 }}>
+        ● Chưa lưu điểm danh
+      </span>
+    );
+  }
+  return (
+    <span className="badge badge--mint" style={{ fontWeight: 700 }}>
+      ✓ Đã lưu khớp sổ
+    </span>
+  );
+}
+
 export default function AttendancePage() {
   const [searchParams] = useSearchParams();
   const [roles] = useState(() => currentRoles());
@@ -74,6 +102,8 @@ export default function AttendancePage() {
   const isSchoolBoardOnly = hasRole('SchoolBoard') && !hasRole('Teacher') && !isOfficeStaff;
   const [activeTab, setActiveTab] = useState<'sheet' | 'summary' | 'followup'>(() => (isSchoolBoardOnly ? 'summary' : 'sheet'));
   const [contactEntry, setContactEntry] = useState<AttendanceSheetEntry | null>(null);
+  // OVR-74: the leave request opened from a student's badge on the sheet (a dialog, so the sheet keeps its choices)
+  const [openedLeave, setOpenedLeave] = useState<LeaveIndicator | null>(null);
   const [correctEntry, setCorrectEntry] = useState<AttendanceSheetEntry | null>(null);
   const [correctStatus, setCorrectStatus] = useState<AttendanceStatus>(ATTENDANCE_STATUS.Present);
   const [correctRemarks, setCorrectRemarks] = useState('');
@@ -1255,6 +1285,12 @@ export default function AttendancePage() {
             </div>
           )}
 
+          {!vm.loading && !vm.error && vm.sheet && vm.sheet.entries.length > 0 && vm.restoredCount > 0 && vm.isDirty && (
+            <div className="banner banner--info" data-testid="attendance-draft-restored" role="status" style={{ fontSize: 'var(--type-helper)' }}>
+              Đã khôi phục điểm danh chưa lưu của {vm.restoredCount} học sinh. Kiểm tra lại rồi bấm Lưu.
+            </div>
+          )}
+
           {!vm.loading && !vm.error && vm.sheet && vm.sheet.entries.length > 0 && (
             <>
               <AttendanceRosterTable
@@ -1267,6 +1303,7 @@ export default function AttendancePage() {
                 onOpenContactNotes={canViewContactNotes ? setContactEntry : undefined}
                 contactNotesDisabled={vm.saving || vm.isDirty}
                 rowOffset={(sheetPage - 1) * sheetPageSize}
+                onOpenLeave={setOpenedLeave}
               />
               <PaginationBar
                 pageIndex={sheetPage}
@@ -1331,15 +1368,7 @@ export default function AttendancePage() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                {vm.isDirty ? (
-                  <span className="badge badge--pink" style={{ fontWeight: 700 }}>
-                    ● Chưa lưu thay đổi
-                  </span>
-                ) : (
-                  <span className="badge badge--mint" style={{ fontWeight: 700 }}>
-                    ✓ Đã lưu khớp sổ
-                  </span>
-                )}
+                <SaveStateBadge isDirty={vm.isDirty} isSaved={Boolean(vm.sheet?.submittedAt)} />
                 <span style={{ fontWeight: 600, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                   {session === 'Morning' ? 'Buổi sáng' : 'Buổi chiều'} · {formatDashDate(date)}
                 </span>
@@ -1512,6 +1541,12 @@ export default function AttendancePage() {
           </div>
         </div>
       </GeometricModal>
+
+      <LeaveRequestQuickView
+        leave={openedLeave}
+        onClose={() => setOpenedLeave(null)}
+        canHandle={hasRole('Teacher') || hasRole('SchoolBoard')}
+      />
 
       <ContactNotesModal
         open={contactEntry !== null}

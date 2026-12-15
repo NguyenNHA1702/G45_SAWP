@@ -32,6 +32,15 @@ public class LeaveRequestServiceTests : TestBase
         _fileStorageMock = new Mock<Infrastructure.ExternalServices.IFileStorageService>();
         _clockMock.Setup(c => c.Today).Returns(DefaultTestDate);
         _clockMock.Setup(c => c.Now).Returns(DefaultTestDate.AddHours(7).AddMinutes(45));
+        // OVR-74: submitting, editing and cancelling a request now cancel or give back meals. By default nothing is cancelled
+        // or restored; a test that checks the lunch sets up its own answer, which wins over these.
+        _lunchServiceMock
+            .Setup(l => l.CancelMealForLeaveAsync(It.IsAny<int>(), It.IsAny<DateTime>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResponse<bool>.Ok(false));
+        _lunchServiceMock
+            .Setup(l => l.RestoreMealForStudentAsync(It.IsAny<int>(), It.IsAny<DateTime>(), It.IsAny<string>(), It.IsAny<int>(),
+                It.IsAny<IReadOnlyList<UserRoles>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ApiResponse<bool>.Ok(false));
 
         var options = Options.Create(new SchoolOptions
         {

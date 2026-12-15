@@ -484,7 +484,7 @@ export default function ParentLunchPage() {
             </div>
             <p style={{ margin: '4px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
               • Phụ huynh có thể đăng ký hoặc hủy suất ăn trước mốc <strong>{LUNCH_CUTOFF_LABEL}</strong> của ngày phục vụ.<br />
-              • Đơn xin nghỉ học có bữa trưa được duyệt trước giờ chốt (không chọn &ldquo;Vẫn giữ suất ăn&rdquo;) sẽ tự động hủy suất ăn ngày đó.
+              • Gửi đơn xin nghỉ học trước giờ chốt (không chọn &ldquo;Vẫn giữ suất ăn&rdquo;) sẽ tự động hủy suất ăn ngày đó, không cần chờ duyệt.
             </p>
           </div>
         </div>

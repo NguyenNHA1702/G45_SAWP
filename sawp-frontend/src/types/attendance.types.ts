@@ -44,6 +44,8 @@ export interface TeacherClassOption {
 
 export interface LeaveIndicator {
   leaveRequestId: number;
+  /** The id of the request itself, to open it from the attendance sheet (OVR-74). */
+  administrativeRequestId: number;
   requestNumber: string;
   status: RequestStatus;
   startDate: string;

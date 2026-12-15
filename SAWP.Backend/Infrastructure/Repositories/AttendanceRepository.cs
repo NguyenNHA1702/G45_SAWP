@@ -78,6 +78,8 @@ public class AttendanceRepository : Repository<AttendanceRecord>, IAttendanceRep
         // Đơn nghỉ phủ buổi này: nghỉ cả ngày hoặc đúng buổi Sáng/Chiều
         var matchingSession = session == AttendanceSession.Morning ? LeaveSession.Morning : LeaveSession.Afternoon;
 
+        // OVR-74: a leave request takes effect when it is sent, so a waiting request (Submitted, UnderReview,
+        // NeedMoreInfo) and a rejected one cover the day too. Only a cancelled or withdrawn request does not.
         var leaves = await _context.LeaveRequests
             .AsNoTracking()
             .Where(lr => lr.AdministrativeRequest.StudentId != null
@@ -85,7 +87,9 @@ public class AttendanceRepository : Repository<AttendanceRecord>, IAttendanceRep
                       && lr.AdministrativeRequest.RequestType == RequestTypes.Leave
                       && (lr.AdministrativeRequest.Status == RequestStatus.Submitted
                           || lr.AdministrativeRequest.Status == RequestStatus.UnderReview
-                          || lr.AdministrativeRequest.Status == RequestStatus.Approved)
+                          || lr.AdministrativeRequest.Status == RequestStatus.NeedMoreInfo
+                          || lr.AdministrativeRequest.Status == RequestStatus.Approved
+                          || lr.AdministrativeRequest.Status == RequestStatus.Rejected)
                       && lr.StartDate <= date && lr.EndDate >= date
                       && (lr.Session == LeaveSession.FullDay || lr.Session == matchingSession))
             .Select(lr => new 
@@ -95,6 +99,7 @@ public class AttendanceRepository : Repository<AttendanceRecord>, IAttendanceRep
                 Dto = new LeaveIndicatorDto
                 {
                     LeaveRequestId = lr.Id,
+                    AdministrativeRequestId = lr.AdministrativeRequestId,
                     RequestNumber  = lr.AdministrativeRequest.RequestNumber,
                     Status         = lr.AdministrativeRequest.Status,
                     StartDate      = lr.StartDate,
@@ -109,7 +114,10 @@ public class AttendanceRepository : Repository<AttendanceRecord>, IAttendanceRep
             .GroupBy(x => x.StudentId)
             .ToDictionary(
                 g => g.Key,
+                // Several requests for one day (e.g. a rejected one and a new one): an approved request first,
+                // then a waiting one, and a rejected request only when there is nothing else
                 g => g.OrderByDescending(x => x.Dto.Status == RequestStatus.Approved)
+                      .ThenByDescending(x => x.Dto.Status != RequestStatus.Rejected)
                       .ThenByDescending(x => x.SubmissionDate)
                       .First().Dto
             );

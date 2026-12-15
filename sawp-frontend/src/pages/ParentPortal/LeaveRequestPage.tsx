@@ -38,6 +38,46 @@ interface AttachedFileItem {
   uploading: boolean;
 }
 
+/**
+ * OVR-74: the rules a Parent needs before sending a leave request, one short point each (shown in the rules card).
+ */
+const LEAVE_RULES: { title: string; text: string }[] = [
+  { title: `Giờ chốt ${LUNCH_CUTOFF_LABEL}`, text: 'Bếp chốt suất ăn theo giờ chốt của từng ngày.' },
+  { title: 'Gửi đơn trước giờ chốt', text: 'Suất ăn của con được hủy ngay, con được ghi vắng không phép.' },
+  { title: 'Đơn được duyệt', text: 'Các buổi nghỉ chuyển thành vắng có phép.' },
+  { title: 'Hủy đơn trước giờ chốt', text: 'Suất ăn được khôi phục.' },
+  { title: 'Nghỉ sáng, trưa vẫn ăn ở trường', text: 'Tích ô "Vẫn giữ suất ăn bán trú" khi gửi đơn.' },
+];
+
+/**
+ * OVR-74: what happened to the lunch of a leave request that does not keep it. The meal is cancelled when the request
+ * is sent (before each day's cutoff), not when it is approved; a cancelled request gives it back before the cutoff.
+ */
+function lunchStateOf(r: LeaveRequestItem, todayStr: string): { text: string; isDone: boolean } {
+  if (r.session === 'Afternoon') {
+    return { text: 'Nghỉ buổi chiều (không ảnh hưởng bữa trưa)', isDone: false };
+  }
+  if (r.status === 'Cancelled') {
+    return { text: 'Không áp dụng (đơn đã hủy)', isDone: false };
+  }
+  if (r.isLunchCancelled) {
+    return { text: `✓ Đã tự động hủy trước ${LUNCH_CUTOFF_LABEL}`, isDone: true };
+  }
+  const startsLater = r.startDate.slice(0, 10) > todayStr;
+  if (startsLater) {
+    return { text: 'Không đăng ký bán trú ngày này', isDone: false };
+  }
+  return { text: `Không hủy suất (sau ${LUNCH_CUTOFF_LABEL} hoặc không đăng ký)`, isDone: false };
+}
+
+/** The lunch state of a request in its colour: green once the meal is cancelled, grey otherwise. */
+function LunchStateText({ request, todayStr }: { request: LeaveRequestItem; todayStr: string }) {
+  const state = lunchStateOf(request, todayStr);
+  const color = state.isDone ? 'var(--text-success)' : 'var(--text-secondary)';
+  const fontWeight = state.isDone ? 700 : 400;
+  return <span style={{ color, fontWeight }}>{state.text}</span>;
+}
+
 export default function LeaveRequestPage() {
   const { children: contextChildren, activeChild } = useParentChild();
   const [requests, setRequests] = useState<LeaveRequestItem[]>([]);
@@ -551,31 +591,43 @@ export default function LeaveRequestPage() {
           borderColor: 'var(--color-fg)',
         }}
       >
-        <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-          <div
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10 }}>
+          <span
+            aria-hidden="true"
             style={{
-              width: 40,
-              height: 40,
+              width: 28,
+              height: 28,
               borderRadius: '50%',
               background: 'var(--color-tertiary)',
               border: 'var(--border)',
-              boxShadow: 'var(--shadow-pop-active)',
               display: 'grid',
               placeItems: 'center',
               flexShrink: 0,
             }}
           >
-            <Clock size={20} color="var(--color-fg)" />
-          </div>
-          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', lineHeight: 1.6 }}>
-            <strong style={{ fontSize: 'var(--type-body)' }}>Quy tắc đồng bộ bán trú & điểm danh:</strong>
-            <p style={{ margin: '4px 0 0' }}>
-              Nhà bếp thực hiện chốt thực phẩm theo <strong>mốc giờ chốt từng ngày phục vụ</strong> (mặc định <strong>{LUNCH_CUTOFF_LABEL}</strong>, có thể thay đổi theo cấu hình nhà trường). 
-              Các đơn nghỉ được phê duyệt trước giờ chốt của ngày áp dụng sẽ được hệ thống <strong>tự động hủy suất ăn</strong> để không tính phí bán trú. 
-              Trường hợp học sinh chỉ nghỉ học buổi sáng nhưng trưa vẫn vào trường ăn bán trú, phụ huynh vui lòng tích chọn ô <em>"Vẫn giữ suất ăn bán trú"</em>.
-            </p>
-          </div>
+            <Clock size={15} color="var(--color-fg)" />
+          </span>
+          <strong style={{ fontSize: 'var(--type-body)', color: 'var(--text-primary)' }}>Quy tắc bán trú & điểm danh</strong>
         </div>
+        <ul data-testid="leave-rules" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+          {LEAVE_RULES.map((rule) => (
+            <li
+              key={rule.title}
+              style={{
+                padding: '8px 10px',
+                borderRadius: 10,
+                background: 'var(--color-card)',
+                border: 'var(--border-subtle)',
+                fontSize: 'var(--type-helper)',
+                color: 'var(--text-primary)',
+                lineHeight: 1.5,
+              }}
+            >
+              <strong style={{ display: 'block' }}>{rule.title}</strong>
+              <span>{rule.text}</span>
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* List of Requests */}
@@ -711,30 +763,8 @@ export default function LeaveRequestPage() {
                         <UtensilsCrossed size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} />
                         Giữ suất ăn theo yêu cầu
                       </span>
-                    ) : r.session === 'Afternoon' ? (
-                      <span style={{ color: 'var(--text-secondary)' }}>
-                        Nghỉ buổi chiều (không ảnh hưởng bữa trưa)
-                      </span>
-                    ) : r.status === 'Submitted' || r.status === 'UnderReview' || r.status === 'NeedMoreInfo' ? (
-                      <span style={{ color: 'var(--text-secondary)' }}>
-                        Chờ duyệt (tự động hủy nếu duyệt trước {LUNCH_CUTOFF_LABEL})
-                      </span>
-                    ) : r.status === 'Rejected' || r.status === 'Cancelled' ? (
-                      <span style={{ color: 'var(--text-secondary)' }}>
-                        Không áp dụng
-                      </span>
-                    ) : r.isLunchCancelled ? (
-                      <span style={{ color: 'var(--text-success)', fontWeight: 700 }}>
-                        ✓ Đã tự động hủy trước {LUNCH_CUTOFF_LABEL}
-                      </span>
-                    ) : r.startDate.slice(0, 10) > todayStr ? (
-                      <span style={{ color: 'var(--text-secondary)' }}>
-                        Không đăng ký bán trú ngày này
-                      </span>
                     ) : (
-                      <span style={{ color: 'var(--text-secondary)' }}>
-                        Không hủy suất (sau {LUNCH_CUTOFF_LABEL} hoặc không đăng ký)
-                      </span>
+                      <LunchStateText request={r} todayStr={todayStr} />
                     )}
                   </div>
                 </div>

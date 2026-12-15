@@ -389,6 +389,98 @@ public class LeaveRequestService : ILeaveRequestService
         await _unitOfWork.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// OVR-74: whether a leave request takes the lunch away: a morning or full-day leave without
+    /// [Vẫn giữ suất ăn bán trú]. An afternoon leave keeps the lunch (the child eats before going home).
+    /// </summary>
+    private static bool LeaveCancelsLunch(LeaveRequest leave)
+    {
+        if (leave.KeepLunchService)
+        {
+            return false;
+        }
+
+        return leave.Session == LeaveSession.FullDay || leave.Session == LeaveSession.Morning;
+    }
+
+    /// <summary>
+    /// OVR-74: cancels the meal of each school day of the leave whose cutoff has not passed (CancelMealForLeaveAsync checks
+    /// the cutoff itself). Returns the days whose meal was cancelled now.
+    /// </summary>
+    private async Task<List<DateTime>> CancelMealsForLeaveAsync(int studentId, LeaveRequest leave, string requestNumber,
+        IEnumerable<DateTime> schoolDays, CancellationToken ct)
+    {
+        var cancelledDates = new List<DateTime>();
+        if (!LeaveCancelsLunch(leave))
+        {
+            return cancelledDates;
+        }
+
+        foreach (var day in schoolDays)
+        {
+            var cancelResult = await _lunchService.CancelMealForLeaveAsync(studentId, day, $"Đơn nghỉ {requestNumber}", ct);
+            if (cancelResult.Data)
+            {
+                cancelledDates.Add(day);
+            }
+        }
+
+        return cancelledDates;
+    }
+
+    /// <summary>
+    /// OVR-74: gives back the meals a leave cancelled, for the given days whose cutoff has not passed: used when a Parent
+    /// cancels or changes a request that waits. RestoreMealForStudentAsync without roles works before the cutoff only,
+    /// so a day after the cutoff keeps its cancelled meal (Service Staff can still restore it, OVR-45).
+    /// </summary>
+    private async Task<List<DateTime>> RestoreMealsCancelledByLeaveAsync(int studentId, IEnumerable<DateTime> days,
+        string reason, int actorUserId, CancellationToken ct)
+    {
+        var restoredDates = new List<DateTime>();
+        var lunchRegRepo = _unitOfWork.Repository<LunchRegistration>();
+        if (lunchRegRepo == null)
+        {
+            return restoredDates;
+        }
+
+        foreach (var day in days)
+        {
+            var registration = await lunchRegRepo.Query()
+                .FirstOrDefaultAsync(r => r.StudentId == studentId && r.Date == day, ct);
+            var cancelledByLeave = registration != null
+                                   && !registration.IsActive
+                                   && registration.CancellationSource == LunchCancellationSource.Leave;
+            if (!cancelledByLeave)
+            {
+                continue;
+            }
+
+            var restoreResult = await _lunchService.RestoreMealForStudentAsync(studentId, day, reason, actorUserId, null, ct);
+            if (restoreResult.Success && restoreResult.Data)
+            {
+                restoredDates.Add(day);
+            }
+        }
+
+        return restoredDates;
+    }
+
+    /// <summary>Whether any of the given days of the student still has a meal cancelled by a leave request.</summary>
+    private async Task<bool> HasMealCancelledByLeaveAsync(int studentId, IReadOnlyCollection<DateTime> days, CancellationToken ct)
+    {
+        var lunchRegRepo = _unitOfWork.Repository<LunchRegistration>();
+        if (lunchRegRepo == null)
+        {
+            return false;
+        }
+
+        return await lunchRegRepo.Query()
+            .AnyAsync(r => r.StudentId == studentId
+                        && days.Contains(r.Date)
+                        && !r.IsActive
+                        && r.CancellationSource == LunchCancellationSource.Leave, ct);
+    }
+
     public async Task<ApiResponse<LeaveRequestItemDto>> SubmitLeaveRequestAsync(int parentUserId, CreateLeaveRequestDto request, CancellationToken cancellationToken = default)
     {
         var guardian = await _unitOfWork.Repository<Guardian>()
@@ -451,6 +543,12 @@ public class LeaveRequestService : ILeaveRequestService
         };
 
         await _unitOfWork.Repository<LeaveRequest>().AddAsync(leaveDetail, cancellationToken);
+
+        // OVR-74: the request takes effect when it is sent. The meals of its days are cancelled now (before each day's
+        // cutoff); the attendance sheet suggests Vắng không phép for its sessions until the request is approved.
+        var cancelledMealDates = await CancelMealsForLeaveAsync(request.StudentId, leaveDetail, requestNumber, validation.SchoolDays, cancellationToken);
+        leaveDetail.IsLunchCancelled = cancelledMealDates.Count > 0;
+
         await _auditService.LogActionAsync(
             parentUserId,
             AuditActions.LeaveRequestSubmit,
@@ -465,7 +563,8 @@ public class LeaveRequestService : ILeaveRequestService
                 EndDate = request.EndDate.Date,
                 SchoolDaysCount = validation.SchoolDays.Count,
                 request.Session,
-                request.KeepLunchService
+                request.KeepLunchService,
+                CancelledMealDates = cancelledMealDates.Select(d => d.ToString("yyyy-MM-dd")).ToList()
             },
             null,
             cancellationToken);
@@ -567,6 +666,15 @@ public class LeaveRequestService : ILeaveRequestService
             req.LeaveRequest.Reason
         };
 
+        // OVR-74: the request already took effect when it was sent. Give back the meals of its old days (before their
+        // cutoff); the meals of the new days are cancelled below.
+        if (req.StudentId.HasValue)
+        {
+            var oldSchoolDays = await GetSchoolDaysInRangeAsync(req.LeaveRequest.StartDate, req.LeaveRequest.EndDate, cancellationToken);
+            await RestoreMealsCancelledByLeaveAsync(req.StudentId.Value, oldSchoolDays,
+                $"Phụ huynh sửa đơn {req.RequestNumber}", parentUserId, cancellationToken);
+        }
+
         req.LeaveRequest.StartDate = request.StartDate.Date;
         req.LeaveRequest.EndDate = request.EndDate.Date;
         req.LeaveRequest.Session = request.Session;
@@ -575,6 +683,14 @@ public class LeaveRequestService : ILeaveRequestService
         req.LeaveRequest.DoctorNoteAttachmentUrl = normalizedAttachment;
         req.Status = RequestStatus.Submitted;
         req.RequiresAmendment = false;
+
+        if (req.StudentId.HasValue)
+        {
+            var newlyCancelledDates = await CancelMealsForLeaveAsync(req.StudentId.Value, req.LeaveRequest, req.RequestNumber,
+                validation.SchoolDays, cancellationToken);
+            req.LeaveRequest.IsLunchCancelled = newlyCancelledDates.Count > 0
+                                                || await HasMealCancelledByLeaveAsync(req.StudentId.Value, validation.SchoolDays, cancellationToken);
+        }
 
         await _auditService.LogActionAsync(
             parentUserId,
@@ -1298,7 +1414,8 @@ public class LeaveRequestService : ILeaveRequestService
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             syncResult.Status = RequestStatus.Rejected;
-            syncResult.MealSyncMessage = "Đơn bị từ chối. Trạng thái điểm danh và suất ăn giữ nguyên.";
+            // OVR-74: a rejected request still counts: its days stay Vắng không phép and its cancelled meals stay cancelled
+            syncResult.MealSyncMessage = "Đơn bị từ chối. Các buổi nghỉ vẫn ghi nhận vắng không phép; suất ăn đã hủy giữ nguyên.";
             return ApiResponse<SyncLeaveResultDto>.Ok(syncResult, SystemMessages.MSG23);
         }
 
@@ -1388,7 +1505,9 @@ public class LeaveRequestService : ILeaveRequestService
             }
         }
 
-        // 4. Handshake với Bán trú: chỉ hủy các NGÀY HỌC thực tế và không bị đánh dấu đã đi học buổi sáng
+        // Lunch: since OVR-74 the meals are cancelled when the request is sent. This loop still cancels the days a request
+        // sent before OVR-74 left untouched; for the others CancelMealForLeaveAsync finds nothing left to cancel.
+        // Only real school days, and not a day the Teacher already marked present in the morning.
         var cancelledDates = new List<DateTime>();
         var shouldCheckLunch = !req.LeaveRequest.KeepLunchService &&
                                (req.LeaveRequest.Session == LeaveSession.FullDay || req.LeaveRequest.Session == LeaveSession.Morning);
@@ -1415,7 +1534,8 @@ public class LeaveRequestService : ILeaveRequestService
             }
         }
 
-        req.LeaveRequest.IsLunchCancelled = cancelledDates.Any();
+        var mealsCancelledWhenSent = req.LeaveRequest.IsLunchCancelled;
+        req.LeaveRequest.IsLunchCancelled = mealsCancelledWhenSent || cancelledDates.Any();
 
         await _auditService.LogActionAsync(
             reviewerUserId,
@@ -1436,6 +1556,8 @@ public class LeaveRequestService : ILeaveRequestService
         var allDaysBeforeCutoff = schoolDays.Count > 0 && schoolDays.All(d => !IsCutoffPassed(d, serviceDayMap));
         var mealNote = cancelledDates.Any()
             ? $"Suất ăn bán trú ngày ({string.Join(", ", cancelledDates.Select(d => d.ToString("dd/MM/yyyy")))}) đã được tự động ghi nhận hủy trước giờ chốt ({effectiveCutoffLabel})."
+            : mealsCancelledWhenSent
+            ? "Suất ăn bán trú đã được hủy khi phụ huynh gửi đơn."
             : (req.LeaveRequest.KeepLunchService
                 ? "Suất ăn bán trú được giữ nguyên theo yêu cầu trên đơn."
                 : (req.LeaveRequest.Session == LeaveSession.Afternoon
@@ -1475,6 +1597,7 @@ public class LeaveRequestService : ILeaveRequestService
     {
         var req = await _unitOfWork.Repository<AdministrativeRequest>()
             .Query()
+            .Include(ar => ar.LeaveRequest)
             .Include(ar => ar.Student)
                 .ThenInclude(s => s!.ClassAssignments.Where(ca => ca.IsActive))
                     .ThenInclude(ca => ca.Class)
@@ -1495,6 +1618,17 @@ public class LeaveRequestService : ILeaveRequestService
         req.Status = RequestStatus.Cancelled;
         req.ProcessedDate = DateTime.UtcNow;
         req.ReviewerNotes = "Phụ huynh tự hủy đơn.";
+
+        // OVR-74: the request took effect when it was sent; cancelling it gives back the meals of the days whose cutoff
+        // has not passed. The attendance sheet stops suggesting an absence, because a cancelled request covers no day.
+        var restoredMealDates = new List<DateTime>();
+        if (req.StudentId.HasValue && req.LeaveRequest != null)
+        {
+            var schoolDays = await GetSchoolDaysInRangeAsync(req.LeaveRequest.StartDate, req.LeaveRequest.EndDate, cancellationToken);
+            restoredMealDates = await RestoreMealsCancelledByLeaveAsync(req.StudentId.Value, schoolDays,
+                $"Phụ huynh hủy đơn {req.RequestNumber}", parentUserId, cancellationToken);
+            req.LeaveRequest.IsLunchCancelled = await HasMealCancelledByLeaveAsync(req.StudentId.Value, schoolDays, cancellationToken);
+        }
 
         var homeroomTeacherUserId = req.Student?.ClassAssignments
             .FirstOrDefault(ca => ca.IsActive)?
@@ -1545,12 +1679,14 @@ public class LeaveRequestService : ILeaveRequestService
             nameof(AdministrativeRequest),
             req.Id.ToString(),
             new { Status = oldStatus },
-            new { req.Status, Notes = req.ReviewerNotes },
+            new { req.Status, Notes = req.ReviewerNotes, RestoredMealDates = restoredMealDates.Select(d => d.ToString("yyyy-MM-dd")).ToList() },
             null,
             cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return ApiResponse<bool>.Ok(true, "Đã hủy đơn xin nghỉ học thành công.");
+        return ApiResponse<bool>.Ok(true, restoredMealDates.Count > 0
+            ? "Đã hủy đơn xin nghỉ học và khôi phục suất ăn bán trú của các ngày chưa qua giờ chốt."
+            : "Đã hủy đơn xin nghỉ học thành công.");
     }
 
     public async Task<ApiResponse<bool>> WithdrawLeaveRequestAsync(int requestId, int parentUserId, string? reason = null, CancellationToken cancellationToken = default)
