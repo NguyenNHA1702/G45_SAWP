@@ -223,7 +223,7 @@ builder.Services.AddCors(options =>
         policy.AllowAnyOrigin()
               .AllowAnyHeader()
               .AllowAnyMethod()
-              .WithExposedHeaders(PasswordChangeGate.HeaderName); // read by the web client (UC-60 A1)
+              .WithExposedHeaders(PasswordChangeGate.HeaderName); // read by the web client (UC-04)
     });
 });
 

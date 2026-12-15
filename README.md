@@ -118,7 +118,7 @@ Nothing reaches real recipients. The settings are in `appsettings.Development.js
    SMTP listens on port `1025`, the web inbox on port `8025`.
 3. Open `http://localhost:8025` to read the emails the API sent.
 
-Activation and password recovery emails (UC-66) contain a link to the web client. The link uses the address the
+Activation and password recovery emails (UC-06) contain a link to the web client. The link uses the address the
 user is on (the request's `Origin`, `X-Forwarded-Host` or `Host`) only if it is listed in
 `AccountLinks:FrontendOrigins`; otherwise the first entry (`http://localhost:5173` in `appsettings.Development.json`).
 A request can name any host, so an unlisted address is never put in a link (password-reset poisoning). New staff accounts
@@ -250,8 +250,8 @@ In `Development` (or when `Seed:DemoData` is `true`), `DbInitializer.SeedFullDem
   - `admin2` (`admin2@sawp.edu.vn`) as a second active Admin (`BR-65`).
   - `teacher2` (`teacher2@sawp.edu.vn`, GVCN `1B`) and `teacher3` (`teacher3@sawp.edu.vn`, GVCN `1C`).
   - Dual-role teacher + parent (`BR-68`): `parent_gv1b` (`parent.gv1b@gmail.com`) linked to `HS059`.
-  - Multi-child parent (`UC-48 A1`): `parent1` linked to both `HS001` (`1A`) and `HS031` (`1B`).
-  - Unprovisioned guardians (`UC-67`) linked to `HS081`–`HS086` for Account Request demos.
+  - Multi-child parent (`UC-49 A1`): `parent1` linked to both `HS001` (`1A`) and `HS031` (`1B`).
+  - Unprovisioned guardians (`UC-14`) linked to `HS081`–`HS086` for Account Request demos.
   - All seeded demo accounts use `Password@123`.
 - **School Years, Calendars & Schedules:** `Archived` (`2025-2026`), `Active` (`2026-2027` with 60-day past + 14-day ahead `SchoolCalendarDay` entries including 1 holiday and 1 Saturday makeup day), `Draft` (`2027-2028` with 2 reviewed + 1 unreviewed classes), and `ClassSchedule` entries for `1A`, `1B`, `1C`.
 - **8-Week Attendance, Leave & Lunch Sync:** Past ~40 school days (up to yesterday; `Today` in `1A` is left editable) with Morning/Afternoon `AttendanceRecord`s, `Approved` `LeaveRequest`s (`DON-DEMO-*`, including morning keep-lunch), `StudentMealProfile`s, `LunchServiceDay`s (past `Locked`, `Today` `Unlocked`), synced `LunchRegistration`s, `AbsenceContactNote`s (with 2 `Superseded` notes and 3 open unexcused absences), 3 Office Staff attendance corrections, and `AttendanceReattendanceRequest`s.
@@ -340,7 +340,7 @@ Instead, commit the **source** and the **script** that generates the file:
 - Review the generated files before you commit: check `git status` and `git diff --cached` for files you did not mean
   to add (an AI agent may create test files on its own).
 
-Example – the student import test files (UC-09):
+Example – the student import test files (UC-10):
 
 | File | Role |
 |---|---|

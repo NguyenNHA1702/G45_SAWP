@@ -19,7 +19,7 @@ namespace SAWP.UnitTests;
 
 /// <summary>
 /// Staff account import (docs/import-workflow-redesign.md, design C): preview with every row's result, no silent skip,
-/// the single-account rules of UC-53, accounts Disabled until enabled (OVR-07).
+/// the single-account rules of UC-54, accounts Disabled until enabled (OVR-07).
 /// </summary>
 public class StaffImporterTests : TestBase
 {

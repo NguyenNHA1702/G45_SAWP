@@ -44,7 +44,7 @@ interface Props {
 }
 
 /**
- * OVR-10 (UC-23 A1, BR-62): the contact notes of one unexcused absence. A saved note is never edited;
+ * OVR-10 (UC-24 A1, BR-62): the contact notes of one unexcused absence. A saved note is never edited;
  * a wrong note is marked superseded with a reason and stays visible.
  */
 export function ContactNotesModal({ open, recordId, studentName, absenceLabel, canRecord, onClose, onChanged }: Props) {

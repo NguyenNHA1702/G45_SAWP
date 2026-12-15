@@ -69,7 +69,7 @@ public class AdminController : BaseApiController
         return ToActionResult(result);
     }
 
-    /// <summary>UC-53 A8 (OVR-66): the System Administrator adds or corrects the staff code, position and department.</summary>
+    /// <summary>UC-54 A8 (OVR-66): the System Administrator adds or corrects the staff code, position and department.</summary>
     [HttpPut("users/{id}/staff-profile")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> UpdateStaffProfile(int id, [FromBody] UpdateStaffProfileRequestDto request, CancellationToken ct = default)

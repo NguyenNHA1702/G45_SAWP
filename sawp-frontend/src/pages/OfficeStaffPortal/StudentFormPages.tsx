@@ -13,7 +13,7 @@ import type { CreateStudentDto, StudentProfileDto } from '../../types/student.ty
 /** Where every student form page goes back to. */
 const STUDENT_LIST_PATH = '/students';
 
-/** /students/new – create a student record (UC-07). */
+/** /students/new – create a student record (UC-08). */
 export function StudentCreatePage() {
   const navigate = useNavigate();
   const [pendingStudent, setPendingStudent] = useState<CreateStudentDto | null>(null);
@@ -45,7 +45,7 @@ export function StudentCreatePage() {
   );
 }
 
-/** /students/import – import student records from Excel (UC-09), with the result table. */
+/** /students/import – import student records from Excel (UC-10), with the result table. */
 export function StudentImportPage() {
   const navigate = useNavigate();
   return (
@@ -57,7 +57,7 @@ export function StudentImportPage() {
   );
 }
 
-/** /students/:studentId – view and update one student record (UC-06, UC-08). */
+/** /students/:studentId – view and update one student record (UC-07, UC-09). */
 export function StudentDetailPage() {
   const navigate = useNavigate();
   const params = useParams();

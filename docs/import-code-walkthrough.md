@@ -23,7 +23,7 @@ line numbers, so the page stays true when lines move.
 | Row results | `Core/DTOs/Import/ImportResultDtos.cs`, `Services/Implementations/ImportResultWorkbook.cs`, `components/import/ImportResultParts.tsx`, `utils/importResult.ts` | The shared outcome and message model (`ImportMessageDto`), the invalid-rows workbook, the counters / badges / message list used by every import dialog |
 | Messages | `Core/Constants/SystemMessages.cs`, `constants/messages.ts` | SRS message texts, the same ids on both sides |
 
-## 1. Student and guardian import (UC-09) – Office Staff
+## 1. Student and guardian import (UC-10) – Office Staff
 
 **Screen:** menu **Hồ sơ học sinh** (`/students`) → **Nhập Excel**.
 
@@ -44,7 +44,7 @@ StudentsPage ─► ExcelImportModal ─► studentApi ─► StudentsController
 Key rules to point at: values checked as typed (`StudentValidationHelper`), guardians matched by email only (OVR-11,
 `GuardianMatcher`), no user accounts created by the import (OVR-04), everything rolled back if a row fails at save.
 
-## 2. Class placement import (UC-69) – Office Staff
+## 2. Class placement import (UC-21) – Office Staff
 
 **Screen:** menu **Lớp học** (`/classes`), Draft school year → **Nhập xếp lớp từ tệp**.
 
@@ -59,7 +59,7 @@ ClassesPage ─► ImportClassAssignmentsModal ─► classApi ─► ClassesCon
 | Change mode / re-check | Switch Replace ↔ Merge | `handleModeChange` → `classApi.previewClassImportRows(...)` | `POST /api/classes/school-years/{id}/import/preview-rows` | `ClassesController.PreviewClassImportRows` | `ClassImporter.PreviewAsync` | Reads only |
 | Confirm | "Xác nhận nhập N dòng hợp lệ" | `handleConfirm` → `classApi.confirmClassImport(yearId, rows)` | `POST /api/classes/school-years/{id}/import/confirm` | `ClassesController.ConfirmClassImport` | `ClassImporter.ImportAsync`: plan built again, one transaction | **Writes:** `Classes` (add / update / remove in Replace mode), `StaffProfiles` (homeroom teacher), `ClassAssignments`, `AuditLogs` (`ClassImportAssignments`) |
 
-Key rules: only a Draft school year (OVR-06, BR-72), no automatic placement (BR-70), Replace vs Merge (UC-69 A2).
+Key rules: only a Draft school year (OVR-06, BR-72), no automatic placement (BR-70), Replace vs Merge (UC-21 A2).
 
 ## 3. Staff account import – System Administrator
 
@@ -72,7 +72,7 @@ UsersManagementPage ─► StaffImportModal ─► adminApi ─► AdminControll
 | Step | UI | UI code | API call | Controller | Service | Database |
 |---|---|---|---|---|---|---|
 | Template | "Tải tệp mẫu" | `StaffImportModal.handleTemplate` → `adminApi.downloadStaffImportTemplate()` | `GET /api/admin/staff/import/template` | `AdminController.DownloadStaffImportTemplate` | `StaffImporter.GenerateTemplate` (8 columns; sheet "HuongDan" lists the accepted role labels) | – |
-| Preview | "Chọn tệp Excel (.xlsx)" | `StaffImportModal.handleFile` → `adminApi.previewStaffImport(file)` | `POST /api/admin/staff/import/preview` (≤ 10 MB) | `AdminController.PreviewStaffImport` | `StaffImporter.PreviewAsync` → `ReadRows`, `CheckRowsAsync`: the account-form rules (UC-53) as typed, role exactly one of "Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu" (no Parent, no System Administrator), email / staff code unique in the system and in the file; a file in the old layout (with a Tên đăng nhập column) is refused with its own reason; outcome Create / Duplicate / Error with messages | **Reads only:** `Users`, `StaffProfiles`, `Roles` |
+| Preview | "Chọn tệp Excel (.xlsx)" | `StaffImportModal.handleFile` → `adminApi.previewStaffImport(file)` | `POST /api/admin/staff/import/preview` (≤ 10 MB) | `AdminController.PreviewStaffImport` | `StaffImporter.PreviewAsync` → `ReadRows`, `CheckRowsAsync`: the account-form rules (UC-54) as typed, role exactly one of "Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu" (no Parent, no System Administrator), email / staff code unique in the system and in the file; a file in the old layout (with a Tên đăng nhập column) is refused with its own reason; outcome Create / Duplicate / Error with messages | **Reads only:** `Users`, `StaffProfiles`, `Roles` |
 | Invalid rows | "Tải các dòng lỗi (.xlsx)" | `handleDownloadInvalid` → `adminApi.downloadStaffInvalidRows(rows)` | `POST /api/admin/staff/import/invalid-rows` | `AdminController.DownloadStaffInvalidRows` | `StaffImporter.BuildInvalidRowsWorkbook` → `ImportResultWorkbook.Build` | – |
 | Confirm | "Bật tài khoản ngay" (optional), "Xác nhận nhập N tài khoản hợp lệ" (asks first if rows will be left out) | `handleConfirm` → `adminApi.confirmStaffImport({ rows, enableNow })` | `POST /api/admin/staff/import/confirm` | `AdminController.ConfirmStaffImport` (passes the user id) | `StaffImporter.ImportAsync`: checks every row again, creates the valid accounts in one save – **Disabled** (OVR-07), or Pending Activation with an activation link when "enable now" | **Writes:** `Users`, `UserRoles`, `StaffProfiles`, `AuditLogs` (`StaffBulkImport`); `VerificationTokens` only with "enable now" |
 | Result | "Kết quả nhập dữ liệu" card | `StaffImportModal` (`result`) | – | – | – | – |

@@ -12,8 +12,8 @@ import type {
 } from '../../types/accountRequest.types';
 
 /**
- * UC-67 Create Parent Accounts (Office Staff) and the read-only list of created accounts (System Administrator), plus
- * the Office Staff change of a Parent account's email (UC-11 A2). Errors are thrown with the API's message (asApiError).
+ * UC-14 Create Parent Accounts (Office Staff) and the read-only list of created accounts (System Administrator), plus
+ * the Office Staff change of a Parent account's email (UC-12 A2). Errors are thrown with the API's message (asApiError).
  */
 export const accountRequestApi = {
   guardiansWithoutAccountPaged: (search?: string, pageIndex = 1, pageSize = 25): Promise<ApiResponse<PaginatedResult<GuardianWithoutAccountDto>>> =>

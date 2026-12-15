@@ -60,7 +60,7 @@ export default function UsersManagementPage() {
   const [newFullName, setNewFullName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newPhone, setNewPhone] = useState('');
-  // UC-53 step 3: one initial role per new account, EnableNow unchecked by default
+  // UC-54 step 3: one initial role per new account, EnableNow unchecked by default
   const [newRole, setNewRole] = useState<string>(UserRole.Teacher);
   const [enableNow, setEnableNow] = useState<boolean>(false);
   // OVR-54: optional staff profile fields, as in the staff import; empty fields stay empty
@@ -68,7 +68,7 @@ export default function UsersManagementPage() {
   const [newPosition, setNewPosition] = useState('');
   const [newDepartment, setNewDepartment] = useState('');
 
-  // UC-53 A8 (OVR-66): the staff profile edit of one staff account
+  // UC-54 A8 (OVR-66): the staff profile edit of one staff account
   const [staffEditUser, setStaffEditUser] = useState<AdminUserDto | null>(null);
   const [staffEditCode, setStaffEditCode] = useState('');
   const [staffEditPosition, setStaffEditPosition] = useState('');
@@ -80,11 +80,11 @@ export default function UsersManagementPage() {
 
   // Reset password modal
 
-  // Change email modal (BR-69, UC-53 A2: staff only, excluding self & Parents)
+  // Change email modal (BR-69, UC-54 A2: staff only, excluding self & Parents)
   const [emailChangeUser, setEmailChangeUser] = useState<AdminUserDto | null>(null);
   const [emailChangeVal, setEmailChangeVal] = useState('');
 
-  // Profile link modal (UC-55)
+  // Profile link window, read only (OVR-61)
   const [linkingUser, setLinkingUser] = useState<AdminUserDto | null>(null);
 
   // The email address of the signed-in administrator (OVR-09: the email is the sign-in name).
@@ -218,7 +218,7 @@ export default function UsersManagementPage() {
     setStaffEditDepartment(user.department ?? '');
   };
 
-  // UC-53 A8 (OVR-66): the same checks as at creation; an empty field becomes empty
+  // UC-54 A8 (OVR-66): the same checks as at creation; an empty field becomes empty
   const handleSaveStaffProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!staffEditUser) return;
@@ -676,7 +676,7 @@ export default function UsersManagementPage() {
             </div>
             <input className="input" type="email" placeholder="Email *" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
             <input className="input" placeholder="Số điện thoại" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
-            {/* OVR-66: required for a Teacher (the class import names a homeroom Teacher by it, UC-69), optional otherwise */}
+            {/* OVR-66: required for a Teacher (the class import names a homeroom Teacher by it, UC-21), optional otherwise */}
             <input
               className="input"
               aria-label="Mã nhân viên"
@@ -714,7 +714,7 @@ export default function UsersManagementPage() {
             <div>
               <div style={{ fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>Vai trò:</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {/* Never Parent (UC-67) or System Administrator (BR-80, OVR-24) */}
+                {/* Never Parent (UC-14) or System Administrator (BR-80, OVR-24) */}
                 {roles.filter((r) => r.name !== UserRole.Parent && r.name !== UserRole.Admin).map((r) => (
                   <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--type-helper)', cursor: 'pointer' }}>
                     <input
@@ -782,7 +782,7 @@ export default function UsersManagementPage() {
         </div>
       )}
 
-      {/* Change Staff Email Modal (BR-69, UC-53 A2) */}
+      {/* Change Staff Email Modal (BR-69, UC-54 A2) */}
       {emailChangeUser && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', display: 'grid', placeItems: 'center', zIndex: 1000, padding: 16 }}>
           <form
@@ -833,7 +833,7 @@ export default function UsersManagementPage() {
         </div>
       )}
 
-      {/* UC-53 A8 (OVR-66): Sửa hồ sơ nhân sự */}
+      {/* UC-54 A8 (OVR-66): Sửa hồ sơ nhân sự */}
       {staffEditUser && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', display: 'grid', placeItems: 'center', zIndex: 1000, padding: 16 }}>
           <form

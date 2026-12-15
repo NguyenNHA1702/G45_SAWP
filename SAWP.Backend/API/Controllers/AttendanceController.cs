@@ -57,7 +57,7 @@ public class AttendanceController : BaseApiController
 
     /// <summary>
     /// API-3: submit / save the attendance of a class for a date and session (idempotent).
-    /// Teacher (UC-21) or Office Staff (UC-22 A1); the System Administrator is not an actor (OVR-10).
+    /// Teacher (UC-22) or Office Staff (UC-23 A1); the System Administrator is not an actor (OVR-10).
     /// </summary>
     [HttpPut("classes/{classId}/sheet")]
     [Authorize(Roles = "Teacher,OfficeStaff")]
@@ -70,7 +70,7 @@ public class AttendanceController : BaseApiController
     }
 
     /// <summary>
-    /// API-4: Office Staff correct an attendance record with a mandatory reason (UC-22; Office Staff only, OVR-10)
+    /// API-4: Office Staff correct an attendance record with a mandatory reason (UC-23; Office Staff only, OVR-10)
     /// </summary>
     [HttpPatch("records/{recordId}/correction")]
     [Authorize(Roles = "OfficeStaff")]
@@ -82,7 +82,7 @@ public class AttendanceController : BaseApiController
     }
 
     /// <summary>
-    /// OVR-10 (UC-23 A1, BR-62): contact notes of one attendance record; school staff with access to the class only, never Parents
+    /// OVR-10 (UC-24 A1, BR-62): contact notes of one attendance record; school staff with access to the class only, never Parents
     /// </summary>
     [HttpGet("records/{recordId}/contact-notes")]
     [Authorize(Roles = "Teacher,OfficeStaff,SchoolBoard")]
@@ -95,7 +95,7 @@ public class AttendanceController : BaseApiController
     }
 
     /// <summary>
-    /// OVR-10 (UC-23 A1): the homeroom Teacher or Office Staff record a contact note on an unexcused absence (MSG55; MSG09 / MSG01 if not allowed)
+    /// OVR-10 (UC-24 A1): the homeroom Teacher or Office Staff record a contact note on an unexcused absence (MSG55; MSG09 / MSG01 if not allowed)
     /// </summary>
     [HttpPost("records/{recordId}/contact-notes")]
     [Authorize(Roles = "Teacher,OfficeStaff")]
@@ -108,7 +108,7 @@ public class AttendanceController : BaseApiController
     }
 
     /// <summary>
-    /// OVR-10 (UC-23 A1): the note's author or Office Staff mark a wrong contact note superseded, with a reason (MSG319)
+    /// OVR-10 (UC-24 A1): the note's author or Office Staff mark a wrong contact note superseded, with a reason (MSG319)
     /// </summary>
     [HttpPost("contact-notes/{noteId}/supersede")]
     [Authorize(Roles = "Teacher,OfficeStaff")]
@@ -121,7 +121,7 @@ public class AttendanceController : BaseApiController
     }
 
     /// <summary>
-    /// OVR-10 (UC-23 A2): unexcused absences of a date range with no contact note in effect, optionally of one class
+    /// OVR-10 (UC-24 A2): unexcused absences of a date range with no contact note in effect, optionally of one class
     /// </summary>
     [HttpGet("absences-without-contact-note")]
     [Authorize(Roles = "OfficeStaff")]

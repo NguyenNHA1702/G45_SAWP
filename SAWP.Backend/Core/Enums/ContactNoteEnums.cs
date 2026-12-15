@@ -1,6 +1,6 @@
 namespace Core.Enums;
 
-/// <summary>How school staff contacted the family about an unexcused absence (OVR-10, UC-23 A1).</summary>
+/// <summary>How school staff contacted the family about an unexcused absence (OVR-10, UC-24 A1).</summary>
 public enum ContactChannel
 {
     Phone = 1,
@@ -9,7 +9,7 @@ public enum ContactChannel
     Other = 4
 }
 
-/// <summary>Whether the family was reached (OVR-10, UC-23 A1).</summary>
+/// <summary>Whether the family was reached (OVR-10, UC-24 A1).</summary>
 public enum ContactOutcome
 {
     Reached = 1,

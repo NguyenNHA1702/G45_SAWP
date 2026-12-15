@@ -101,7 +101,7 @@ public class ClassService : IClassService
                 new List<string> { $"Khoảng thời gian năm học bị chồng lấn với năm học '{overlappingYear.YearName}' ({overlappingYear.StartDate:dd/MM/yyyy} - {overlappingYear.EndDate:dd/MM/yyyy})." });
         }
 
-        // UC-13 step 2, BR-72: a new school year is saved in Draft state; it does not affect the active year (BR-14)
+        // UC-15 step 2, BR-72: a new school year is saved in Draft state; it does not affect the active year (BR-14)
         var schoolYear = new SchoolYear
         {
             YearName = request.YearName.Trim(),
@@ -199,7 +199,7 @@ public class ClassService : IClassService
             return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Không tìm thấy năm học." });
         }
 
-        // UC-13 step 4 / E2, BR-72: only a Draft school year all of whose classes are Reviewed can be activated
+        // UC-15 step 4 / E2, BR-72: only a Draft school year all of whose classes are Reviewed can be activated
         var targetClasses = await _unitOfWork.Classes.GetClassesBySchoolYearAsync(schoolYearId, null, null, cancellationToken)
                             ?? new List<Class>();
         if (target.Status != SchoolYearStatuses.Draft)
@@ -258,7 +258,7 @@ public class ClassService : IClassService
             target.Status = SchoolYearStatuses.Active;
             await _unitOfWork.Repository<SchoolYear>().UpdateAsync(target, cancellationToken);
 
-            // UC-15 step 5: homeroom teachers of a Draft year are notified at activation
+            // UC-17 step 5: homeroom teachers of a Draft year are notified at activation
             foreach (var cls in targetClasses.Where(c => c.HomeroomTeacherId.HasValue))
             {
                 var teacher = cls.HomeroomTeacher
@@ -303,7 +303,7 @@ public class ClassService : IClassService
             return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Không thể xóa năm học đang hoạt động (Active). Vui lòng chuyển trạng thái hoạt động sang năm học khác trước khi xóa." });
         }
 
-        // UC-13 A2, BR-52: only a Draft school year can be discarded; an archived year stays for history
+        // UC-15 A2, BR-52: only a Draft school year can be discarded; an archived year stays for history
         if (schoolYear.Status != SchoolYearStatuses.Draft)
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Chỉ có thể xóa năm học ở trạng thái Bản nháp. Năm học đã lưu trữ được giữ lại để tra cứu." });
@@ -688,7 +688,7 @@ public class ClassService : IClassService
 
     #endregion
 
-    #region Homeroom Teacher Assignment (UC-15)
+    #region Homeroom Teacher Assignment (UC-17)
 
     public async Task<ApiResponse<List<TeacherOptionDto>>> GetEligibleTeachersAsync(int? schoolYearId = null, CancellationToken cancellationToken = default)
     {
@@ -769,7 +769,7 @@ public class ClassService : IClassService
             return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Không tìm thấy hồ sơ giáo viên." });
         }
 
-        // BR-16: only an enabled Teacher account can be a homeroom Teacher, the same rule as the class import (UC-69).
+        // BR-16: only an enabled Teacher account can be a homeroom Teacher, the same rule as the class import (UC-21).
         // The picker lists only these, but the request is checked here too.
         var teacherAccount = await _unitOfWork.Repository<User>().Query()
             .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
@@ -827,7 +827,7 @@ public class ClassService : IClassService
         await _unitOfWork.Repository<StaffProfile>().UpdateAsync(teacherProfile, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Notify teacher of homeroom assignment (BR-42); for a Draft school year at activation (UC-15 step 5)
+        // Notify teacher of homeroom assignment (BR-42); for a Draft school year at activation (UC-17 step 5)
         if (!IsDraftYear(targetClass.SchoolYear))
         {
             var notification = BuildHomeroomNotification(teacherProfile.UserId, targetClass, targetClass.SchoolYear?.YearName);
@@ -903,7 +903,7 @@ public class ClassService : IClassService
 
     #endregion
 
-    #region Student Class Assignment (UC-16)
+    #region Student Class Assignment (UC-18)
 
     public async Task<ApiResponse<List<RosterStudentItemDto>>> GetEligibleStudentsForAssignmentAsync(int classId, CancellationToken cancellationToken = default)
     {
@@ -1028,7 +1028,7 @@ public class ClassService : IClassService
             return ApiResponse<bool>.Fail(SystemMessages.MSG15, new List<string> { "Một hoặc nhiều học sinh đã được phân vào lớp khác trong năm học này." });
         }
 
-        // OVR-23 (BR-79, UC-16 E2): a student whose age differs from the standard age of the class's grade is a
+        // OVR-23 (BR-79, UC-18 E2): a student whose age differs from the standard age of the class's grade is a
         // warning (MSG99 older, MSG324 younger), never a refusal. Nothing is assigned until Office Staff acknowledge
         // every warning; the audit entry then records them.
         var distinctStudentIds = request.StudentIds.Distinct().ToList();
@@ -1068,7 +1068,7 @@ public class ClassService : IClassService
         }
 
         var academicYearName = targetClass.SchoolYear?.YearName ?? _clock.Now.Year.ToString();
-        // UC-16 A1, BR-72: in a Draft school year the assignment does not change the student's current class
+        // UC-18 A1, BR-72: in a Draft school year the assignment does not change the student's current class
         var isDraftYear = IsDraftYear(targetClass.SchoolYear);
 
         foreach (var studentId in distinctStudentIds)
@@ -1179,7 +1179,7 @@ public class ClassService : IClassService
 
     #endregion
 
-    #region Class Roster (UC-17)
+    #region Class Roster (UC-19)
 
     public async Task<ApiResponse<ClassRosterDto>> GetClassRosterAsync(int classId, int? requestingUserId = null, string? requestingUserRole = null, bool includeDraft = true, CancellationToken cancellationToken = default)
     {
@@ -1291,7 +1291,7 @@ public class ClassService : IClassService
         return await GetClassRosterAsync(homeroomClass.Id, teacherUserId, UserRoles.Teacher.ToString(), includeDraft: false, cancellationToken: cancellationToken);
     }
 
-    #region Draft School Year Review (UC-14 A2, BR-72)
+    #region Draft School Year Review (UC-16 A2, BR-72)
 
     public async Task<ApiResponse<ClassSummaryDto>> MarkClassReviewedAsync(int classId, int? actorUserId = null, CancellationToken cancellationToken = default)
     {

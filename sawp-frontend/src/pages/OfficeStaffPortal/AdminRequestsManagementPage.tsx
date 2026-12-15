@@ -1011,7 +1011,7 @@ export default function AdminRequestsManagementPage() {
         onSuccess={fetchRequests}
       />
 
-      {/* Modal xem lịch sử tiến trình đơn (BR-35 / UC-43) */}
+      {/* Modal xem lịch sử tiến trình đơn (BR-35 / UC-44) */}
       <RequestHistoryModal
         isOpen={historyModalOpen}
         onClose={() => setHistoryModalOpen(false)}

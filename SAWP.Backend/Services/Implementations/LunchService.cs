@@ -146,7 +146,7 @@ public class LunchService : ILunchService
     }
 
     /// <summary>
-    /// UC-32: Lấy cấu hình ngày phục vụ trong khoảng ngày
+    /// UC-33: Lấy cấu hình ngày phục vụ trong khoảng ngày
     /// </summary>
     public async Task<ApiResponse<List<LunchServiceDayConfigDto>>> GetServiceDaysAsync(DateTime fromDate, DateTime toDate, CancellationToken cancellationToken = default)
     {
@@ -197,7 +197,7 @@ public class LunchService : ILunchService
     }
 
     /// <summary>
-    /// UC-32: Nhân viên bán trú cấu hình ngày phục vụ, hạn đăng ký/hủy và ghi chú hoặc thực đơn
+    /// UC-33: Nhân viên bán trú cấu hình ngày phục vụ, hạn đăng ký/hủy và ghi chú hoặc thực đơn
     /// </summary>
     public async Task<ApiResponse<List<LunchServiceDayConfigDto>>> UpsertServiceDaysAsync(int userId, UpsertLunchServiceDaysRequestDto request, CancellationToken cancellationToken = default)
     {
@@ -516,7 +516,7 @@ public class LunchService : ILunchService
     }
 
     /// <summary>
-    /// UC-31: Phụ huynh xem lịch và trạng thái đăng ký của con theo tháng
+    /// UC-32: Phụ huynh xem lịch và trạng thái đăng ký của con theo tháng
     /// </summary>
     public async Task<ApiResponse<StudentLunchScheduleDto>> GetStudentScheduleAsync(
         int studentId,
@@ -674,7 +674,7 @@ public class LunchService : ILunchService
     }
 
     /// <summary>
-    /// UC-29: Phụ huynh chọn một hoặc nhiều ngày còn mở và xác nhận đăng ký độc lập cho từng ngày
+    /// UC-30: Phụ huynh chọn một hoặc nhiều ngày còn mở và xác nhận đăng ký độc lập cho từng ngày
     /// </summary>
     public async Task<ApiResponse<BatchLunchRegistrationResultDto>> RegisterLunchBatchAsync(
         int userId,
@@ -853,7 +853,7 @@ public class LunchService : ILunchService
             }
         }
 
-        // Gửi thông báo xác nhận (UC-29) & thông báo cho GVCN nắm danh sách lớp
+        // Gửi thông báo xác nhận (UC-30) & thông báo cho GVCN nắm danh sách lớp
         if (registeredDates.Count > 0)
         {
             var dateListStr = string.Join(", ", registeredDates.Take(5).Select(d => d.ToString("dd/MM/yyyy"))) +
@@ -914,7 +914,7 @@ public class LunchService : ILunchService
     }
 
     /// <summary>
-    /// UC-30: Phụ huynh chọn đăng ký còn hiệu lực và hủy trước hạn hủy
+    /// UC-31: Phụ huynh chọn đăng ký còn hiệu lực và hủy trước hạn hủy
     /// </summary>
     public async Task<ApiResponse<bool>> CancelRegistrationByParentAsync(
         int userId,
@@ -964,7 +964,7 @@ public class LunchService : ILunchService
 
         var resolved = ResolveServiceDay(targetDate, serviceDay, await GetCalendarSchoolDayFlagAsync(targetDate, cancellationToken));
 
-        // Kiểm tra hạn hủy (UC-30): nếu quá hạn chốt hoặc đã khóa ngày -> thông báo MSG27 và giữ nguyên đăng ký hiện tại
+        // Kiểm tra hạn hủy (UC-31): nếu quá hạn chốt hoặc đã khóa ngày -> thông báo MSG27 và giữ nguyên đăng ký hiện tại
         if (IsCutoffPassed(targetDate, resolved.Cutoff, resolved.IsLocked))
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG27);
@@ -1231,14 +1231,14 @@ public class LunchService : ILunchService
     {
         var targetDate = date.Date;
 
-        // 1. Kiểm tra trạng thái cấu hình và chốt ngày (UC-32)
+        // 1. Kiểm tra trạng thái cấu hình và chốt ngày (UC-33)
         var serviceDay = await _unitOfWork.Repository<LunchServiceDay>()
             .Query()
             .FirstOrDefaultAsync(d => d.Date == targetDate, cancellationToken);
 
         var resolved = ResolveServiceDay(targetDate, serviceDay, await GetCalendarSchoolDayFlagAsync(targetDate, cancellationToken));
 
-        // Xác định phạm vi quyền (UC-33: Nhân viên bán trú vận hành; BGH & Giáo vụ xem toàn trường; Giáo viên xem lớp mình phụ trách)
+        // Xác định phạm vi quyền (UC-34: Nhân viên bán trú vận hành; BGH & Giáo vụ xem toàn trường; Giáo viên xem lớp mình phụ trách)
         if (roles != null &&
             !roles.Contains(UserRoles.ServiceStaff) &&
             !roles.Contains(UserRoles.OfficeStaff) &&
@@ -1346,7 +1346,7 @@ public class LunchService : ILunchService
             }
         }
 
-        // 4. The plain student list for the kitchen (UC-33) and the day's one menu. No diet, allergy or note data:
+        // 4. The plain student list for the kitchen (UC-34) and the day's one menu. No diet, allergy or note data:
         //    every registered student gets the same lunch, and the kitchen only needs the counts.
         var dayDishesMap = await GetServiceDayDishesMapAsync(targetDate, targetDate, cancellationToken);
         dayDishesMap.TryGetValue(targetDate, out var todayDishes);
@@ -1382,7 +1382,7 @@ public class LunchService : ILunchService
             .ThenBy(s => s.StudentName)
             .ToList();
 
-        // 5. Danh sách nhật ký biến động suất ăn (Audit Log): hủy bởi PH (UC-30), tự hủy do đơn nghỉ (WFL 1.2.3), hoặc khôi phục
+        // 5. Danh sách nhật ký biến động suất ăn (Audit Log): hủy bởi PH (UC-31), tự hủy do đơn nghỉ (WFL 1.2.3), hoặc khôi phục
         var cutoffAt = targetDate.Add(resolved.Cutoff);
         var logs = new List<MealAuditLogDto>();
         foreach (var reg in scopedRegistrations.Where(r => !r.IsActive || (r.Remarks != null && r.Remarks.Contains("Khôi phục"))))

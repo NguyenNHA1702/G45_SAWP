@@ -21,7 +21,7 @@ interface ExcelImportModalProps {
   onImportCompleted: (result: ImportStudentsResultDto) => void;
 }
 
-/** UC-09 step 3: whether a new guardian record is created or an existing one reused, and account eligibility (A4). */
+/** UC-10 step 3: whether a new guardian record is created or an existing one reused, and account eligibility (A4). */
 /** The row's outcome from the server; rows from an older server are derived from their flags. */
 const outcomeOf = (r: ImportStudentRowDto): ImportRowOutcome =>
   r.outcome ?? (r.isDuplicate ? 'Duplicate' : !r.isValid ? 'Error' : r.hasAgeWarning ? 'Warning' : 'Create');
@@ -115,7 +115,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   const [confirming, setConfirming] = useState(false);
   // OVR-23 (BR-79): Office Staff ticked that they checked every age warning of the file against the school's records
   const [ageWarningsAcknowledged, setAgeWarningsAcknowledged] = useState(false);
-  // UC-09 A6: Office Staff ticked that they checked every warning about a changed record (MSG336, MSG337)
+  // UC-10 A6: Office Staff ticked that they checked every warning about a changed record (MSG336, MSG337)
   const [recordWarningsAcknowledged, setRecordWarningsAcknowledged] = useState(false);
   const [importResult, setImportResult] = useState<ImportStudentsResultDto | null>(null);
   const [filter, setFilter] = useState<OutcomeFilter>('All');
@@ -234,7 +234,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   const ageWarningRows = parsedRows.filter((r) => r.isValid && !r.isDuplicate && r.hasAgeWarning);
   const hasAgeWarningRows = ageWarningRows.length > 0;
   const rowsWithErrors = parsedRows.filter((r) => isRefused(outcomeOf(r)));
-  // UC-09 A6: MSG336 and MSG337 are acknowledged separately from the age warnings; counted per warning
+  // UC-10 A6: MSG336 and MSG337 are acknowledged separately from the age warnings; counted per warning
   const recordWarningCount = parsedRows
     .filter((r) => r.hasRecordWarning)
     .flatMap((r) => messagesOf(r))
@@ -345,7 +345,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
       });
       if (res.success && res.data) {
         toast.success(res.message || `Nhập thành công ${res.data.successCount} học sinh mới vào hệ thống!`);
-        // UC-09 step 6: show the totals and the error list before closing
+        // UC-10 step 6: show the totals and the error list before closing
         setImportResult(res.data);
         onImportCompleted(res.data);
       } else {
@@ -724,7 +724,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
             )}
             {importResult.guardiansEligibleForAccountIds.length > 0 && (
               <div>
-                {/* UC-09 A4: open Create Parent Accounts (UC-67) with these guardians, linked to this import */}
+                {/* UC-10 A4: open Create Parent Accounts (UC-14) with these guardians, linked to this import */}
                 <button
                   id="btn-request-accounts"
                   type="button"

@@ -16,7 +16,7 @@ using Xunit;
 
 namespace SAWP.UnitTests;
 
-/// <summary>SSAWP-98: account creation (UC-53, BR-63), status changes (BR-48) and administrator-assisted reset (UC-60, BR-65).</summary>
+/// <summary>SSAWP-98: account creation (UC-54, BR-63), status changes (BR-48).</summary>
 public class AdminServiceTests : TestBase
 {
     private readonly Mock<IAccountLinkService> _linksMock = new();
@@ -306,7 +306,7 @@ public class AdminServiceTests : TestBase
         _users.Should().BeEmpty();
     }
 
-    // BR-64, UC-53 A5: a Disabled account does not reserve its email, so an account disabled for a wrong role can be
+    // BR-64, UC-54 A5: a Disabled account does not reserve its email, so an account disabled for a wrong role can be
     // created again with the same address
     [Theory]
     [InlineData(true)]
@@ -326,7 +326,7 @@ public class AdminServiceTests : TestBase
         _users.Should().HaveCount(2);
     }
 
-    // BR-64: an enabled account keeps its email; enabling the new account at once is refused with MSG66 (UC-53 E2)
+    // BR-64: an enabled account keeps its email; enabling the new account at once is refused with MSG66 (UC-54 E2)
     [Theory]
     [InlineData(AccountStatus.Active, true)]
     [InlineData(AccountStatus.PendingActivation, true)]

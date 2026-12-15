@@ -108,7 +108,7 @@ public class StudentsController : BaseApiController
     }
 
     /// <summary>
-    /// UC-08 A2 (OVR-30, BR-81): deletes a student created by mistake, only while it has no history (MSG327);
+    /// UC-09 A2 (OVR-30, BR-81): deletes a student created by mistake, only while it has no history (MSG327);
     /// otherwise nothing is deleted (MSG328).
     /// </summary>
     [HttpDelete("{id:int}")]
@@ -136,7 +136,7 @@ public class StudentsController : BaseApiController
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
-    #region Excel Bulk Import (UC-09)
+    #region Excel Bulk Import (UC-10)
 
     // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
     // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
@@ -241,9 +241,9 @@ public class StudentsController : BaseApiController
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
-    #region UC-10 Link or Unlink Guardian to Student (SSAWP-152)
+    #region UC-11 Link or Unlink Guardian to Student (SSAWP-152)
 
-    /// <summary>Guardian records by name, email, identity card number or phone, for linking (UC-10 step 2).</summary>
+    /// <summary>Guardian records by name, email, identity card number or phone, for linking (UC-11 step 2).</summary>
     [HttpGet("guardian-records")]
     [Authorize(Roles = "OfficeStaff")]
     public async Task<IActionResult> SearchGuardianRecords([FromQuery] string? search, CancellationToken cancellationToken)
@@ -267,13 +267,13 @@ public class StudentsController : BaseApiController
     public async Task<IActionResult> UnlinkGuardian(int id, int guardianId, CancellationToken cancellationToken)
         => ToActionResult(await _studentService.UnlinkGuardianAsync(id, guardianId, User.GetUserId(), cancellationToken));
 
-    /// <summary>Updates a guardian record's contact details (UC-11).</summary>
+    /// <summary>Updates a guardian record's contact details (UC-12).</summary>
     [HttpPut("guardians/{guardianId:int}")]
     [Authorize(Roles = "OfficeStaff")]
     public async Task<IActionResult> UpdateGuardianContact(int guardianId, [FromBody] UpdateGuardianContactDto request, CancellationToken cancellationToken)
         => ToActionResult(await _studentService.UpdateGuardianContactAsync(guardianId, request, User.GetUserId(), cancellationToken));
 
-    /// <summary>Aggregated student history timeline (GAP-02, UC-12).</summary>
+    /// <summary>Aggregated student history timeline (GAP-02, UC-13).</summary>
     [HttpGet("{id:int}/history")]
     [Authorize(Roles = "Parent,Teacher,OfficeStaff,SchoolBoard")]
     public async Task<IActionResult> GetStudentHistory(int id, CancellationToken cancellationToken)

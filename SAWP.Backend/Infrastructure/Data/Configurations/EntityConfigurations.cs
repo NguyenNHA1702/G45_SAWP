@@ -302,7 +302,7 @@ public class AttendanceRecordConfiguration : IEntityTypeConfiguration<Attendance
     }
 }
 
-// OVR-10 (UC-23 A1, BR-62): contact notes on an unexcused absence
+// OVR-10 (UC-24 A1, BR-62): contact notes on an unexcused absence
 public class AbsenceContactNoteConfiguration : IEntityTypeConfiguration<AbsenceContactNote>
 {
     public void Configure(EntityTypeBuilder<AbsenceContactNote> builder)

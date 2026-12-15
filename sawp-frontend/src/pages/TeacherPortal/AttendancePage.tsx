@@ -65,7 +65,7 @@ export default function AttendancePage() {
   const [roles] = useState(() => currentRoles());
   const hasRole = (...targets: string[]) =>
     roles.some((r) => targets.some((t) => t.toLowerCase() === r.toLowerCase()));
-  // OVR-10 (UC-23 A1, BR-62): the homeroom Teacher and Office Staff record contact notes; School Board only
+  // OVR-10 (UC-24 A1, BR-62): the homeroom Teacher and Office Staff record contact notes; School Board only
   // views them; the System Administrator and Parents never see them. The API checks the role too.
   const isOfficeStaff = hasRole('OfficeStaff');
   const canRecordContactNote = isOfficeStaff || hasRole('Teacher');
@@ -117,7 +117,7 @@ export default function AttendancePage() {
     if (Number.isFinite(qClassId) && qClassId > 0) setClassId(qClassId);
   }, [searchParams]);
 
-  // ATT-14: Tab Tổng hợp chuyên cần lớp (UC-23, UC-28, UC-50)
+  // ATT-14: Tab Tổng hợp chuyên cần lớp (UC-24, UC-29, UC-51)
   const [summaryFrom, setSummaryFrom] = useState<string>(defaultSummaryFromIso);
   const [summaryTo, setSummaryTo] = useState<string>(todayIso);
   const [classSummary, setClassSummary] = useState<ClassAttendanceSummary | null>(null);

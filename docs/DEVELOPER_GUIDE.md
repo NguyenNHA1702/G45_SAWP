@@ -842,11 +842,11 @@ sawp-frontend/src/
 │   ├── Auth/LoginPage.tsx        # Login page with demo role pills
 │   ├── Dashboard/DashboardPage.tsx # Overview dashboard with role-based action cards
 │   ├── OfficeStaffPortal/
-│   │   ├── StudentsPage.tsx      # UC-08 & UC-09 Student master profile CRUD & Excel bulk import
-│   │   ├── ClassesPage.tsx       # UC-13 to UC-16 Class management, homeroom & student placement
+│   │   ├── StudentsPage.tsx      # UC-09 & UC-10 Student master profile CRUD & Excel bulk import
+│   │   ├── ClassesPage.tsx       # UC-15 to UC-18 Class management, homeroom & student placement
 │   │   └── LinkRequestsPage.tsx  # Step 8 & 9 Parent-child linkage verification queue
 │   ├── TeacherPortal/
-│   │   └── HomeroomRosterPage.tsx # UC-17 Official homeroom class roster (BR-07, BR-20)
+│   │   └── HomeroomRosterPage.tsx # UC-19 Official homeroom class roster (BR-07, BR-20)
 │   └── ParentPortal/
 │       └── ChildDashboardPage.tsx # Step 10 Linked children dashboard & placement result
 ├── services/

@@ -20,7 +20,7 @@ interface Props {
 }
 
 /**
- * OVR-10 (UC-23 A2): Office Staff list the unexcused absences of a date range that have no contact note
+ * OVR-10 (UC-24 A2): Office Staff list the unexcused absences of a date range that have no contact note
  * in effect (superseded notes do not count), by class, and may record a note themselves.
  */
 export function AbsenceFollowUpPanel({ classes, defaultFrom, defaultTo }: Props) {

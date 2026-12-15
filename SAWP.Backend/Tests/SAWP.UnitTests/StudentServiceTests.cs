@@ -1091,7 +1091,7 @@ public class StudentServiceTests : TestBase
 
     #endregion
 
-    #region Method 09: guardian records and UC-10 (SSAWP-152, UC-09 A3, BR-13, BR-66) (UTCID01 - UTCID09)
+    #region Method 09: guardian records and UC-11 (SSAWP-152, UC-10 A3, BR-13, BR-66) (UTCID01 - UTCID09)
 
     /// <summary>A guardian with every field OVR-15 requires (name, relationship, address, phone).</summary>
     private static GuardianInputDto ValidGuardian() => new()

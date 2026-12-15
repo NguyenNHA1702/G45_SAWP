@@ -54,7 +54,7 @@ export default function ClassesPage() {
   const [confirmDeleteYear, setConfirmDeleteYear] = useState(false);
   const [deletingYear, setDeletingYear] = useState(false);
 
-  // Draft school year (UC-13, UC-14 A2, UC-69, BR-72)
+  // Draft school year (UC-15, UC-16 A2, UC-21, BR-72)
   const [confirmActivateYear, setConfirmActivateYear] = useState(false);
   const [activatingYear, setActivatingYear] = useState(false);
   const [reviewingClassId, setReviewingClassId] = useState<number | null>(null);
@@ -172,7 +172,7 @@ export default function ClassesPage() {
 
   const handleDeleteSchoolYear = () => {
     if (!selectedYearId || !activeSchoolYear) return;
-    // UC-13 A2: only a Draft school year can be discarded, with its classes and class assignments
+    // UC-15 A2: only a Draft school year can be discarded, with its classes and class assignments
     if (activeSchoolYear.status !== 'Draft') {
       toast.error('Chỉ có thể xóa năm học ở trạng thái Bản nháp.');
       return;
@@ -233,7 +233,7 @@ export default function ClassesPage() {
         toast.error([SYSTEM_MESSAGES.MSG63.content, ...(res.errors ?? [])].join(' '));
       }
     } catch (err: any) {
-      // MSG63 (UC-13 E2) with the reason, e.g. the classes that are not reviewed yet
+      // MSG63 (UC-15 E2) with the reason, e.g. the classes that are not reviewed yet
       const data = err.response?.data;
       const srs = data?.code ? getSystemMessage(data.code)?.content : undefined;
       toast.error([srs ?? data?.message ?? SYSTEM_MESSAGES.MSG63.content, ...(srs ? data?.errors ?? [] : [])].join(' '));
@@ -548,7 +548,7 @@ export default function ClassesPage() {
                     justifyContent: 'space-between',
                   }}
                 >
-                  {/* Header row 1: class name, grade and review status (UC-14 A2) */}
+                  {/* Header row 1: class name, grade and review status (UC-16 A2) */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8 }}>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'nowrap' }}>
                       <span

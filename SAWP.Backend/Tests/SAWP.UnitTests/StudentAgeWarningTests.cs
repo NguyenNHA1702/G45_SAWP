@@ -16,7 +16,7 @@ namespace SAWP.UnitTests;
 
 /// <summary>
 /// OVR-23 (BR-79): a student's age is a warning, never a refusal. The shared rule (StudentAgeRule), and the student
-/// form, class assignment (UC-16), the student import (UC-09) and the class import (UC-69) that use it: nothing is
+/// form, class assignment (UC-18), the student import (UC-10) and the class import (UC-21) that use it: nothing is
 /// saved until Office Staff acknowledge the warning, and the audit entry records the acknowledged warnings.
 /// </summary>
 public class StudentAgeWarningTests : TestBase
@@ -118,7 +118,7 @@ public class StudentAgeWarningTests : TestBase
 
     #endregion
 
-    #region Student form (UC-07, UC-08)
+    #region Student form (UC-08, UC-09)
 
     [Fact]
     public async Task OVR23_05_CreateStudent_Acknowledged_IsSaved_AndTheAuditEntryRecordsTheWarning()
@@ -218,7 +218,7 @@ public class StudentAgeWarningTests : TestBase
 
     #endregion
 
-    #region Class assignment (UC-16)
+    #region Class assignment (UC-18)
 
     [Fact]
     public async Task OVR23_08_AssignStudents_AgeWarning_NothingAssignedUntilAcknowledged_ThenAudited()
@@ -256,7 +256,7 @@ public class StudentAgeWarningTests : TestBase
 
     #endregion
 
-    #region Student import (UC-09) and class import (UC-69)
+    #region Student import (UC-10) and class import (UC-21)
 
     [Fact]
     public async Task OVR23_09_StudentImport_AgeWarningRow_RefusedWithoutAcknowledgement_ImportedAndAuditedWithIt()

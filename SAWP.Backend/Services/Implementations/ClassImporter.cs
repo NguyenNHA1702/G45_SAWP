@@ -16,7 +16,7 @@ namespace Services.Implementations;
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
 /// <summary>
-/// UC-69 Import Class Assignments: creates the classes of a Draft school year, their homeroom teachers and the
+/// UC-21 Import Class Assignments: creates the classes of a Draft school year, their homeroom teachers and the
 /// students' class assignments from a school-provided Excel file (sheets "Classes" and "Students"), with a preview
 /// and the Replace / Merge re-import of A2. Placement itself is decided by the school (BR-70).
 /// </summary>
@@ -32,7 +32,7 @@ public class ClassImporter : IClassImporter
     public const string StudentCodeHeader = "Student code";
     public const string FullNameHeader = "Full name";
 
-    /// <summary>Capacity of a class created by the import; Office Staff change it during review (UC-14).</summary>
+    /// <summary>Capacity of a class created by the import; Office Staff change it during review (UC-16).</summary>
     public const int DefaultCapacity = 35;
 
     private const int MaxRowsPerSheet = 5000;
@@ -46,7 +46,7 @@ public class ClassImporter : IClassImporter
         _auditService = auditService;
     }
 
-    #region Parse (UC-69 step 2, E1)
+    #region Parse (UC-21 step 2, E1)
 
     public ApiResponse<ClassImportRowsDto> ParseWorkbook(Stream fileStream)
     {
@@ -154,7 +154,7 @@ public class ClassImporter : IClassImporter
 
     #endregion
 
-    #region Preview (UC-69 step 3, A2)
+    #region Preview (UC-21 step 3, A2)
 
     public async Task<ApiResponse<ClassImportPreviewDto>> PreviewAsync(int schoolYearId, ClassImportRowsDto rows, CancellationToken cancellationToken = default)
     {
@@ -169,7 +169,7 @@ public class ClassImporter : IClassImporter
 
     #endregion
 
-    #region Import (UC-69 steps 4-6)
+    #region Import (UC-21 steps 4-6)
 
     public async Task<ApiResponse<ClassImportResultDto>> ImportAsync(int schoolYearId, ClassImportRowsDto rows, int? actorUserId = null, CancellationToken cancellationToken = default)
     {
@@ -210,7 +210,7 @@ public class ClassImporter : IClassImporter
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
-            // Classes: create new ones, update homeroom teachers (UC-15 A2) and reset changed ones to Not reviewed
+            // Classes: create new ones, update homeroom teachers (UC-17 A2) and reset changed ones to Not reviewed
             var classByName = new Dictionary<string, Class>(p.ExistingClasses, StringComparer.OrdinalIgnoreCase);
             foreach (var target in p.FinalClasses.Values.Where(c => c.Existing == null))
             {
@@ -702,7 +702,7 @@ public class ClassImporter : IClassImporter
             }
             else if (!students.TryGetValue(row.StudentCode, out var student))
             {
-                // BR-10: students must already exist in SAWP (UC-07, UC-09)
+                // BR-10: students must already exist in SAWP (UC-08, UC-10)
                 row.Errors.Add($"Không tìm thấy học sinh có mã {row.StudentCode}.");
             }
             else if (!string.Equals(student.Status, "Active", StringComparison.OrdinalIgnoreCase))

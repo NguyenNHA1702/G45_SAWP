@@ -14,7 +14,7 @@ namespace Services.Implementations;
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
 /// <summary>
 /// Staff account import (design C): the System Administrator previews the file, sees every row's result, and confirms.
-/// Every row follows the single-account rules (UC-53): checked as typed, one role, never Parent or System
+/// Every row follows the single-account rules (UC-54): checked as typed, one role, never Parent or System
 /// Administrator, accounts Disabled until enabled (OVR-07) unless "Bật tài khoản ngay" is ticked. No row is skipped
 /// without a reason.
 /// </summary>
@@ -188,7 +188,7 @@ public class StaffImporter : IStaffImporter
                 FullName = row.FullName,
                 Email = row.Email,
                 PhoneNumber = string.IsNullOrWhiteSpace(row.PhoneNumber) ? null : row.PhoneNumber.Trim(),
-                // BR-63, UC-53 step 5: no password; Disabled until enabled (OVR-07) unless "enable now"
+                // BR-63, UC-54 step 5: no password; Disabled until enabled (OVR-07) unless "enable now"
                 PasswordHash = string.Empty,
                 Status = request.EnableNow ? AccountStatus.PendingActivation : AccountStatus.Deactivated,
                 CreatedAt = stamp,
@@ -251,7 +251,7 @@ public class StaffImporter : IStaffImporter
         var response = ApiResponse<StaffImportResultDto>.Ok(result, result.SkippedCount == 0 ? SystemMessages.MSG48 : SystemMessages.MSG49);
         if (result.ActivationLinksNotSent.Count > 0)
         {
-            // The accounts exist; each holder can ask for a new link with "Quên mật khẩu" (UC-66 A3)
+            // The accounts exist; each holder can ask for a new link with "Quên mật khẩu" (UC-06 A3)
             response.Errors = new List<string>
             {
                 $"{SystemMessages.MSG59.Content} ({result.ActivationLinksNotSent.Count} tài khoản chưa nhận được email kích hoạt)"
@@ -346,7 +346,7 @@ public class StaffImporter : IStaffImporter
     }
 
     /// <summary>
-    /// The rules of one row (UC-53), checked as typed, every failure reported; then duplicates in the file and in the
+    /// The rules of one row (UC-54), checked as typed, every failure reported; then duplicates in the file and in the
     /// system. Sets each row's messages, validity and outcome.
     /// </summary>
     private async Task CheckRowsAsync(List<StaffImportRowDto> rows, CancellationToken ct)

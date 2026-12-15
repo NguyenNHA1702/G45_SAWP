@@ -36,13 +36,13 @@ function relationshipLabel(relationshipValue: number): string {
 
 interface Props {
   student: StudentProfileDto;
-  /** Office Staff / Admin may add, change and remove links (UC-10); others only see the list. */
+  /** Office Staff / Admin may add, change and remove links (UC-11); others only see the list. */
   canManage: boolean;
   onChanged: (student: StudentProfileDto) => void;
 }
 
 /**
- * UC-10 Link or Unlink Guardian to Student. Guardian records need no user account (BR-64); a new record is matched to
+ * UC-11 Link or Unlink Guardian to Student. Guardian records need no user account (BR-64); a new record is matched to
  * an existing one only by identity card number or the record's email, never by phone (BR-66).
  */
 export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, onChanged }) => {
@@ -59,7 +59,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
   const [relationship, setRelationship] = useState(3);
   const [isPrimary, setIsPrimary] = useState(false);
 
-  // UC-11: Inline edit contact details of an existing Guardian record
+  // UC-12: Inline edit contact details of an existing Guardian record
   const [editingGuardian, setEditingGuardian] = useState<StudentGuardianItemDto | null>(null);
   const [editContact, setEditContact] = useState({
     fullName: '',
@@ -205,7 +205,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
     run(() => studentApi.updateGuardianLink(student.id, g.guardianId, { relationship: value, isPrimaryContact: g.isPrimaryContact }));
 
   /**
-   * UC-10 A2: confirm the unlink (MSG118). When the guardian has a Parent account, the confirmation also warns that the
+   * UC-11 A2: confirm the unlink (MSG118). When the guardian has a Parent account, the confirmation also warns that the
    * account will no longer see this student (MSG341, OVR-65); Office Staff may still go on.
    */
   const handleUnlink = async (g: StudentGuardianItemDto) => {

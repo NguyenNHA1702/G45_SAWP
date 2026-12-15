@@ -4,7 +4,7 @@ export interface SchoolYearDto {
   startDate: string;
   endDate: string;
   isActive: boolean;
-  /** Draft, Active or Archived (UC-13, BR-72). */
+  /** Draft, Active or Archived (UC-15, BR-72). */
   status: SchoolYearStatus;
   totalClasses: number;
 }
@@ -34,7 +34,7 @@ export interface ClassSummaryDto {
   homeroomTeacherEmail?: string;
   homeroomTeacherPhone?: string;
   homeroomTeacherStaffCode?: string;
-  /** Review mark of a class of a Draft school year (UC-14 A2, BR-72). */
+  /** Review mark of a class of a Draft school year (UC-16 A2, BR-72). */
   isReviewed?: boolean;
   reviewedAt?: string;
 }

@@ -167,7 +167,7 @@ public class RequestsController : ControllerBase
     }
 
     /// <summary>
-    /// Xem lịch sử tiến trình xử lý đơn hành chính (UC-43 / BR-35)
+    /// Xem lịch sử tiến trình xử lý đơn hành chính (UC-44 / BR-35)
     /// </summary>
     [HttpGet("{id:int}/history")]
     public async Task<IActionResult> GetRequestHistory(int id, CancellationToken cancellationToken)
@@ -181,7 +181,7 @@ public class RequestsController : ControllerBase
     }
 
     /// <summary>
-    /// Báo cáo thống kê đơn từ hành chính (UC-52)
+    /// Báo cáo thống kê đơn từ hành chính (UC-53)
     /// </summary>
     [HttpGet("statistics")]
     [Authorize(Roles = "OfficeStaff,SchoolBoard")]

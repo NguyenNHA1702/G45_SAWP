@@ -6,9 +6,9 @@ works today, layer by layer: [import-code-walkthrough.md](import-code-walkthroug
 
 Contents: [How to use](#how-to-use-this-document) · [Terms](#terms) · [1 General](#1-general-rules-every-import) ·
 [2 File](#2-file-rules-every-import) · [3 Preview and result](#3-preview-review-confirm-and-result-every-import) ·
-[4 Student import today](#4-student-import-today-uc-09) · [5 Age](#5-student-age-proposed) ·
+[4 Student import today](#4-student-import-today-uc-10) · [5 Age](#5-student-age-proposed) ·
 [6 Split student import](#6-split-student-import-proposed) · [7 Guardian import](#7-guardian-import-proposed) ·
-[8 Removing a student](#8-removing-a-student-created-by-mistake-proposed) · [9 Class import](#9-class-import-uc-69) ·
+[8 Removing a student](#8-removing-a-student-created-by-mistake-proposed) · [9 Class import](#9-class-import-uc-21) ·
 [10 Staff import](#10-staff-account-import) · [11 Messages](#11-new-messages-draft-texts) · [12 Audit](#12-audit-entries) ·
 [Open decisions](#open-decisions) · [SRS changes](#srs-changes-needed) · [Findings](#findings-code-vs-rules) ·
 [Tests](#tests) · [References](#references)
@@ -33,8 +33,8 @@ wrong is raised with the team, never changed in passing. Rule ids are never reus
 *Not built* (agreed, not implemented) · *Proposed* (needs agreement) · *Open* (depends on an open decision) ·
 *Withdrawn*.
 
-**Sources:** SRS use cases and business rules (UC-08 Update Student Record, UC-09 Import Student Records, UC-53
-Manage User Accounts, UC-69 Import Class Assignments, BR-xx), the decided overrides OVR-xx
+**Sources:** SRS use cases and business rules (UC-09 Update Student Record, UC-10 Import Student Records, UC-54
+Manage User Accounts, UC-21 Import Class Assignments, BR-xx), the decided overrides OVR-xx
 ([srs-overrides.md](srs-overrides.md)), the team decisions of 05–06/12/2026 (the redesign document's "Rules that
 already apply"), and the Ministry of Education's school charter for the age rules ([References](#references)).
 
@@ -56,14 +56,14 @@ already apply"), and the Ministry of Education's school charter for the age rule
 |---|---|---|---|
 | IMP-G01 | Values are checked as typed: only leading and trailing spaces are removed. No value is changed so that it passes a check (no upper-casing codes, no re-capitalising names, no collapsing spaces, no mapping "nam" to "Nam"). The one exception: the name and address cells are read in the composed Unicode form (NFC), which does not change how they look (OVR-16); every other cell is read exactly as typed. | Team decision 05/12 | Built (student, staff); class: Not built – upper-cases class names and codes (see Findings) |
 | IMP-G02 | Every failing check of a row is reported, not only the first. | Team decision 05/12 | Built (student, staff); class: Partly built |
-| IMP-G03 | No row is left out silently: every row that is not imported is listed with its reason, in the preview and in the result. | Team decision 05/12; UC-09 step 3; UC-69 step 3 | Built |
+| IMP-G03 | No row is left out silently: every row that is not imported is listed with its reason, in the preview and in the result. | Team decision 05/12; UC-10 step 3; UC-21 step 3 | Built |
 | IMP-G04 | Every message names the column and the value as typed; a whole-row message has no column. | Design A | Partly built: the value is sent but not shown in the page (student, staff); class: Not built |
 | IMP-G05 | A message that matches an SRS message carries its id (e.g. MSG122) and uses its exact text. A new message gets an id in SRS section 4.2 before it is built (section 11). | SRS 4.2 | Partly built: MSG12, MSG114–MSG117 texts are sent under MSG41 / MSG49 or as free text |
 | IMP-G06 | UI texts, column headers, sheet names and messages are Vietnamese. | Project rule | Built (student, staff); class: Not built (IMP-C12) |
-| IMP-G07 | The preview writes nothing. Closing the dialog before confirming creates and changes nothing. | UC-09 A1 | Built |
+| IMP-G07 | The preview writes nothing. Closing the dialog before confirming creates and changes nothing. | UC-10 A1 | Built |
 | IMP-G08 | The confirm step checks every row again on the server, against the data as it is at that moment; the preview rows sent by the client are never trusted. A row whose result changed since the preview (e.g. someone created the same code meanwhile) is refused with its new reason. | Design C; security | Built (08/12: the student confirm checks every row sent, whatever its flags, and never takes the special-needs fields from the client) |
-| IMP-G09 | An import is saved in one transaction: either everything it accepted is saved or nothing. | UC-69 step 5 | Built |
-| IMP-G10 | Each confirmed import writes one audit entry (section 12). | BR-11; BR-72; UC-09 step 5 | Built |
+| IMP-G09 | An import is saved in one transaction: either everything it accepted is saved or nothing. | UC-21 step 5 | Built |
+| IMP-G10 | Each confirmed import writes one audit entry (section 12). | BR-11; BR-72; UC-10 step 5 | Built |
 | IMP-G11 | Only the owning role may run an import: Office Staff for students, guardians and classes; System Administrator for staff accounts. The server checks the role on every import endpoint. | BR-05 | Built, no test |
 | IMP-G12 | No binary Excel file is stored in the repository; test files are generated from YAML. | Team decision 06/12 | Built |
 | IMP-G13 | The same rule is checked by the same code in the import and in the form that edits the same field (e.g. the phone rule in the import and in the guardian form), so an import never accepts what a form refuses, or the reverse. | Consistency | Partly built |
@@ -72,13 +72,13 @@ already apply"), and the Ministry of Education's school charter for the age rule
 
 | ID | Rule | Source | Status |
 |---|---|---|---|
-| IMP-F01 | Only `.xlsx` files are accepted; any other file is refused with MSG116 / MSG41. | UC-09 E1 | Partly built: MSG116 never used by the server; class and staff skip the file-content check |
-| IMP-F02 | A file larger than 5 MB is refused with MSG41. | UC-09 E1 | Built (student, class); staff: see Findings |
-| IMP-F03 | A file with no worksheet is refused with MSG114; a file with no data row with MSG115. | UC-09 E1 | Partly built: the texts are sent under MSG41 / MSG49 |
+| IMP-F01 | Only `.xlsx` files are accepted; any other file is refused with MSG116 / MSG41. | UC-10 E1 | Partly built: MSG116 never used by the server; class and staff skip the file-content check |
+| IMP-F02 | A file larger than 5 MB is refused with MSG41. | UC-10 E1 | Built (student, class); staff: see Findings |
+| IMP-F03 | A file with no worksheet is refused with MSG114; a file with no data row with MSG115. | UC-10 E1 | Partly built: the texts are sent under MSG41 / MSG49 |
 | IMP-F04 | The header row must be the template's. A missing, renamed or reordered column refuses the file with the reason (which column is missing or unexpected). An older template (e.g. with the guardian ID number column) is refused and names the current template. | Team decision; OVR-11 | Built (student and staff 08/12: `ImportTemplateHeader`; the header matches the template text or the short column name, ignoring case; the "Kết quả" column of a downloaded file is allowed; class: its own check) |
 | IMP-F05 | Row limits: 5,000 rows per sheet for students, guardians and classes, 1,000 rows for staff accounts. A larger file is refused as a whole with the limit in the message. | Code | Built, no test – the student import also counts blank rows; limits to confirm (D6) |
 | IMP-F06 | Empty rows are ignored and not counted. | Code | Built |
-| IMP-F07 | The template download has the columns in the order the import reads them, text-formatted cells for codes and phone numbers, required columns marked "(*)", and a help sheet listing every column's rule and accepted values. | UC-09 step 1; MSG105 | Partly built: the student template has no help sheet and no text date column; the staff help sheet lists only the roles; both templates carry sample rows |
+| IMP-F07 | The template download has the columns in the order the import reads them, text-formatted cells for codes and phone numbers, required columns marked "(*)", and a help sheet listing every column's rule and accepted values. | UC-10 step 1; MSG105 | Partly built: the student template has no help sheet and no text date column; the staff help sheet lists only the roles; both templates carry sample rows |
 | IMP-F08 | A column after the template's last column is ignored (e.g. "Kết quả" from the invalid-rows file). | Design B | Built (student, staff) |
 | IMP-F09 | A file for one import uploaded to another (e.g. the guardian file in the student import) is refused by its header with the name of the import it belongs to. | IMP-F04 | Proposed |
 | IMP-F10 | Each mode has its own template (section 6): the new-only template marks every required column "(*)"; the update-only template marks only the key column. | IMP-M01 | Proposed |
@@ -92,7 +92,7 @@ already apply"), and the Ministry of Education's school charter for the age rule
 | IMP-R03 | The confirm button states how many rows will be imported (MSG107 for students). | MSG107 | Built |
 | IMP-R04 | When rows are refused, the user can download them as the import template with the values as typed (dates as dd/MM/yyyy, all cells text), a last "Kết quả" column listing every message, and each named cell highlighted (red for an error, yellow for a warning). Nothing is stored on the server. | Design B | Built (student, staff; class 08/12 – its messages name no column, so no cell is highlighted) |
 | IMP-R05 | The downloaded file can be fixed and imported again without changing its layout. | Design B | Built (student, staff; class 08/12 – its messages name no column, so no cell is highlighted) |
-| IMP-R06 | The result lists the totals (MSG48 / MSG49 / MSG108) and every row that was not imported with its reason. | UC-09 step 5; UC-69 step 6 | Partly built: after confirming, the student dialog hides the reasons of rows refused in the preview on screen; they are in the result file (IMP-R14) |
+| IMP-R06 | The result lists the totals (MSG48 / MSG49 / MSG108) and every row that was not imported with its reason. | UC-10 step 5; UC-21 step 6 | Partly built: after confirming, the student dialog hides the reasons of rows refused in the preview on screen; they are in the result file (IMP-R14) |
 | IMP-R07 | Import record: the result is kept after the dialog closes (who, when, file name, mode, counts, rows with outcomes and messages) and can be opened again by the role that ran it. | Redesign step 5; D3 | Open |
 | IMP-R08 | Fix in the preview: the user edits a refused cell in the table and checks the row again. | Redesign option (b); D2 | Not planned (D2: fix the file and import it again) |
 | IMP-R09 | **All or nothing** (every import, no way to turn it off): the import is saved only when no row is refused; otherwise nothing is saved, the preview lists every reason (new message N10), and the user fixes the file with that feedback (error list, check-result and refused-rows downloads) and imports the whole file again. There is no partial import. | Team decision 08/12 | **Built** 08/12 (student, staff, class: the confirm saves nothing when a row is refused; the dialogs disable confirming) |
@@ -103,7 +103,7 @@ already apply"), and the Ministry of Education's school charter for the age rule
 | IMP-R14 | After confirming, the user can download the result: every row of the file in the import template, with a "Kết quả" column saying what was done (imported, with the guardian record created or reused; or not imported, with every reason). Rows refused in the preview keep their preview messages. Nothing is stored (the stored import record is IMP-R07). | Team request 08/12; design B | Built 08/12 (student, staff, class) |
 | IMP-R15 | Before confirming, the user can download the check result: every row of the file in the import template, with a "Kết quả" column holding its errors and warnings and what the import will do if confirmed now (imported, with the guardian record created or reused; not imported; over-age rows only with the exception confirmed). The refused-rows file (IMP-R04) stays for fixing and importing again. | Team request 08/12; design B | Built 08/12 (student, staff, class) |
 
-## 4. Student import today (UC-09)
+## 4. Student import today (UC-10)
 
 One file with the student and one guardian per row. Columns, in order: Mã học sinh, Họ và tên, Ngày sinh, Giới tính,
 Họ tên phụ huynh, SĐT phụ huynh, Quan hệ, Email phụ huynh, Địa chỉ thường trú. All required except that SĐT and Email
@@ -119,17 +119,17 @@ proposes to replace it with two imports; the column rules below carry over.
 | IMP-S05 | Ngày sinh is a date cell or text in dd/MM/yyyy; any other form (dd-MM-yyyy, words) is an error. Not in the future. | Team rule | Built, no test for date cells; also accepts d/M/yyyy |
 | IMP-S06 | *Withdrawn* – age 5–15 with an over-age exception above 15. The band and the exception had no source. Replaced by section 5 (IMP-Y01…IMP-Y09). | – | Withdrawn (removed from the code 12/12) |
 | IMP-S07 | Giới tính is exactly "Nam" or "Nữ". | Team rule | Built |
-| IMP-S08 | Họ tên phụ huynh follows IMP-S04. | UC-09 step 2 | Built |
+| IMP-S08 | Họ tên phụ huynh follows IMP-S04. | UC-10 step 2 | Built |
 | IMP-S09 | Quan hệ is exactly "Bố", "Mẹ" or "Người giám hộ". | BR-12 | Built |
-| IMP-S10 | SĐT phụ huynh, when given, is 10 digits starting with 0 (MSG122). If Excel stored the cell as a number, the message says that the leading zero was probably lost and how to fix the column. SĐT and Email may not both be empty (OVR-15). | UC-09 step 2; OVR-15 | Built 08/12 (phone or email) |
-| IMP-S11 | Email phụ huynh, when given, is a valid email address (MSG123). Optional when SĐT is given (UC-09 A3, OVR-15); a guardian without email gets no account offer. | UC-09 A3; OVR-15 | Built 08/12 |
+| IMP-S10 | SĐT phụ huynh, when given, is 10 digits starting with 0 (MSG122). If Excel stored the cell as a number, the message says that the leading zero was probably lost and how to fix the column. SĐT and Email may not both be empty (OVR-15). | UC-10 step 2; OVR-15 | Built 08/12 (phone or email) |
+| IMP-S11 | Email phụ huynh, when given, is a valid email address (MSG123). Optional when SĐT is given (UC-10 A3, OVR-15); a guardian without email gets no account offer. | UC-10 A3; OVR-15 | Built 08/12 |
 | IMP-S12 | Địa chỉ thường trú: required, at most 200 characters (the column length), no HTML. Stored on the student and as the guardian's address (OVR-15). | Team change 06/12; OVR-15 | Built 08/12 with **200** characters, the database column length (`StudentValidationHelper.ResidentialAreaMaxLength`), in the import and the student forms; 250 needs a column change (D4) |
 | IMP-S13 | The import has no guardian ID number; guardian records are matched by email only, never by phone, name or user-account fields. | OVR-11; BR-66 | Built |
-| IMP-S14 | Guardian matching per row: no record with the email → Create; one record → Reuse; the same email on more than one record → Error MSG112. Rows earlier in the same file count as records (siblings share one record). | OVR-11; UC-09 A2 | Built |
+| IMP-S14 | Guardian matching per row: no record with the email → Create; one record → Reuse; the same email on more than one record → Error MSG112. Rows earlier in the same file count as records (siblings share one record). | OVR-11; UC-10 A2 | Built |
 | IMP-S15 | The email is on a guardian record already in SAWP and Họ tên phụ huynh, SĐT phụ huynh or Địa chỉ thường trú differs from that record → Error (MSG347 for the name, MSG348 for the others), so the whole file is refused. Letter case and outer spaces are no difference; an empty phone cell says nothing; a value the record does not have is filled in; Quan hệ may differ. | OVR-67 | Built |
-| IMP-S16 | The import creates student and guardian records only, never user accounts. Guardians with an email and no account are offered for Create Parent Accounts (UC-67) after the import. | OVR-04; OVR-25; BR-66; UC-09 A4 | Built; the offer skips the creation's own checks (e.g. an email of a staff account), so some offered guardians are refused there |
-| IMP-S17 | Each imported student is linked to the row's guardian as the primary guardian. | BR-13; UC-09 step 5 | Built |
-| IMP-S18 | The import places no student in a class; placement is UC-69. | BR-70 | Built |
+| IMP-S16 | The import creates student and guardian records only, never user accounts. Guardians with an email and no account are offered for Create Parent Accounts (UC-14) after the import. | OVR-04; OVR-25; BR-66; UC-10 A4 | Built; the offer skips the creation's own checks (e.g. an email of a staff account), so some offered guardians are refused there |
+| IMP-S17 | Each imported student is linked to the row's guardian as the primary guardian. | BR-13; UC-10 step 5 | Built |
+| IMP-S18 | The import places no student in a class; placement is UC-21. | BR-70 | Built |
 | IMP-S19 | *Withdrawn* – students are not tied to a school year; the check only applies to a year id the dialog never sends. | – | Withdrawn |
 | IMP-S20 | Name capitalisation: each word starts with a capital letter, the rest lower case; a row that breaks it is an error whose message gives the suggested form ("Nguyễn Văn An"). Never capitalised silently (IMP-G01). | OVR-17 (D7) | Built |
 | IMP-S21 | Name capitalisation option ("Tự động chuẩn hóa viết hoa họ tên", off by default): when the user ticks it before choosing the file, SAWP re-cases every student and guardian name that breaks only the capital-letter rule, checks the file as usual and returns the **whole file** for review instead of a preview. Each re-cased cell is light blue (`#DBEAFE`, red wins when the cell still has an error) and its row's "Kết quả" says "from 'old' to 'new'". Names with another error are left as typed. Nothing is stored; the user reviews the file, fixes any other error and imports it again with the option off. This is the one case where SAWP writes a changed value, and only into a file the user reviews (IMP-G01 still holds for the import itself). `POST /api/students/import/normalize-names`. | OVR-17 option, user 08/12/2026 | Built |
@@ -170,7 +170,7 @@ has the reason on file.
 | IMP-Y06 | With a grade: an age below *g* + 5 is a Warning naming the gap and the only possible reason, skipping a grade by the principal's decision (N6). | Charter | **Built** 12/12 |
 | IMP-Y07 | Age warnings are acknowledged like every warning (IMP-R10); the audit entry records each acknowledged row (student code, age, grade if any, gap). | IMP-R10; BR-11 | **Built** 12/12 |
 | IMP-Y08 | SAWP does not record which exception applies and stores no exception documents (they stay with the school). | BR-10 | **Built** 12/12 (nothing is recorded; D11 still open) |
-| IMP-Y09 | One shared function computes the age and the warning for the imports, the student forms (UC-07, UC-08) and the class assignment (UC-16); the frontend shows the same warning text. | IMP-G13 | **Built** 12/12 |
+| IMP-Y09 | One shared function computes the age and the warning for the imports, the student forms (UC-08, UC-09) and the class assignment (UC-18); the frontend shows the same warning text. | IMP-G13 | **Built** 12/12 |
 
 ## 6. Split student import (modes agreed, split proposed)
 
@@ -183,7 +183,7 @@ explicit modes:
 2. **Guardian file** (section 7) – Mã học sinh plus the guardian data, most of it optional, so that it can be sent
    again later to complete or correct the data.
 
-Updates through an import are not in the SRS (UC-09 only creates): this section needs the SRS change listed in
+Updates through an import are not in the SRS (UC-10 only creates): this section needs the SRS change listed in
 [SRS changes needed](#srs-changes-needed).
 
 | ID | Rule | Source | Status |
@@ -202,7 +202,7 @@ Updates through an import are not in the SRS (UC-09 only creates): this section 
 | IMP-M12 | A student created without a guardian starts as **Draft** (a status the code already has) and becomes Active when a primary guardian is linked, by the guardian import or by hand; a Draft student cannot be placed in a class and is listed under "Học sinh chưa có người giám hộ chính". | BR-13 | Not needed – OVR-15 makes the guardian required, so no student is created without one |
 | IMP-M13 | *Moved* to section 8 (IMP-D01…IMP-D06). | – | Withdrawn |
 | IMP-M14 | *Moved* to IMP-D05 (undo an import). | – | Withdrawn |
-| IMP-M15 | Update only: a row may change Họ và tên, Ngày sinh, Giới tính and Địa chỉ thường trú, each checked by the rules of section 4 and section 5. The status is never changed by an import. | UC-08 | **Built** 08/12 (student import; the split guardian file is not built) |
+| IMP-M15 | Update only: a row may change Họ và tên, Ngày sinh, Giới tính and Địa chỉ thường trú, each checked by the rules of section 4 and section 5. The status is never changed by an import. | UC-09 | **Built** 08/12 (student import; the split guardian file is not built) |
 | IMP-M16 | Update only: changing Ngày sinh of a student with a class assignment re-checks the age against that class's grade (IMP-Y05, IMP-Y06). | Section 5 | **Built** |
 | IMP-M17 | Update only: a row also changes the student's primary guardian (name, relationship, phone, email, address), with the refusals and warnings of OVR-39 and OVR-52. | OVR-39, OVR-52 | **Built** |
 
@@ -227,8 +227,8 @@ import becomes slow (D12).
 | ID | Rule | Source | Status |
 |---|---|---|---|
 | IMP-P01 | Mã học sinh must be a student in SAWP that is not archived (N1). | BR-10 | Proposed |
-| IMP-P02 | Họ tên phụ huynh, Quan hệ, Email and SĐT follow IMP-S08, IMP-S09, IMP-S11 and IMP-S10 (SĐT or Email, OVR-15). Nghề nghiệp ≤ 100 characters; Địa chỉ required, ≤ 250 characters, no HTML. Người liên hệ chính is exactly "Có" or "Không"; empty means "Không" in new only and "no change" in update only. | UC-09; IMP-G13 | Proposed |
-| IMP-P03 | Matching by email follows IMP-S13–IMP-S15 (email only; several records with one email → MSG112; another name → MSG347). | OVR-11; UC-09 A2 | Proposed |
+| IMP-P02 | Họ tên phụ huynh, Quan hệ, Email and SĐT follow IMP-S08, IMP-S09, IMP-S11 and IMP-S10 (SĐT or Email, OVR-15). Nghề nghiệp ≤ 100 characters; Địa chỉ required, ≤ 250 characters, no HTML. Người liên hệ chính is exactly "Có" or "Không"; empty means "Không" in new only and "no change" in update only. | UC-10; IMP-G13 | Proposed |
+| IMP-P03 | Matching by email follows IMP-S13–IMP-S15 (email only; several records with one email → MSG112; another name → MSG347). | OVR-11; UC-10 A2 | Proposed |
 | IMP-P04 | New only: a row whose student is already linked to the same guardian record is Duplicate. | BR-12 | Proposed |
 | IMP-P05 | After the import each student has exactly one primary guardian (BR-13): if a student would end with none or with several, every row of that student is an Error naming the conflict. A student with no guardian yet and one row in the file gets that guardian as primary. A Draft student that gets a primary guardian becomes Active (IMP-M12). | BR-13 | Proposed |
 | IMP-P06 | Two rows that change the same guardian record (e.g. siblings) to different values are both an Error naming each other's rows. Rows with the same values are accepted, and the preview notes the record is shared ("Dùng chung cho n học sinh"). | Consistency | Proposed |
@@ -238,24 +238,24 @@ import becomes slow (D12).
 | IMP-P10 | A row without an email in update only, or whose email matches no record, never changes another guardian's email: a different email means a different guardian. When the student already has a guardian with the same Quan hệ and Họ tên but another email, the row is a Warning ("có thể là cùng một người"). | OVR-11 | Proposed |
 | IMP-P11 | The import never unlinks a guardian and never deletes a guardian record. | BR-52 | Proposed |
 | IMP-P12 | Every changed guardian field is written to the audit log with the old and the new value, per record, as the form does (`GuardianContactUpdate`), plus the import's own entry (section 12). | BR-11 | Proposed |
-| IMP-P13 | The import creates no user account. After it, guardians with an email and no account are offered for Create Parent Accounts (as IMP-S16). | OVR-04; BR-66; UC-09 A4 | Proposed |
+| IMP-P13 | The import creates no user account. After it, guardians with an email and no account are offered for Create Parent Accounts (as IMP-S16). | OVR-04; BR-66; UC-10 A4 | Proposed |
 
 ## 8. Removing a student created by mistake (proposed)
 
 Proposal P5 of 06/12/2026. Today a student record can never be removed: the only change is the status, and a wrong
 student code stays reserved (BR-09). BR-52 forbids deleting records that history already refers to; it says nothing
-against deleting a record nothing refers to yet. This is a new function (an alternative flow of UC-08).
+against deleting a record nothing refers to yet. This is a new function (an alternative flow of UC-09).
 
 | ID | Rule | Source | Status |
 |---|---|---|---|
 | IMP-D01 | Office Staff may delete a student only while the student has no history (see [Terms](#terms)). | BR-52 | Proposed |
-| IMP-D02 | A student with history cannot be deleted; the message lists what refers to the student (N11) and offers the status change instead (UC-08 A1). | BR-52; UC-08 A1 | Proposed |
+| IMP-D02 | A student with history cannot be deleted; the message lists what refers to the student (N11) and offers the status change instead (UC-09 A1). | BR-52; UC-09 A1 | Proposed |
 | IMP-D03 | Deleting asks for a reason (required, ≤ 250 characters) and a confirmation naming the student code and name. | BR-11 | Proposed |
 | IMP-D04 | The delete writes an audit entry with the reason and every deleted value (the student, the guardian links); a guardian record left with no student and no account is deleted with it, and one still linked to another student or to an account is kept. | BR-11; BR-66 | Proposed |
 | IMP-D05 | After an import, Office Staff can list the students that import created and delete, in one step, those that still have no history (the others are listed with their history). Needs the import record (IMP-R07). | IMP-D01; D3 | Proposed |
 | IMP-D06 | The history check runs again inside the delete's transaction, so a record added meanwhile (e.g. attendance) stops the delete. | IMP-G08 | Proposed |
 
-## 9. Class import (UC-69)
+## 9. Class import (UC-21)
 
 Two sheets: classes (class name, grade, homeroom teacher code – optional) and students (student code, class name,
 full name – optional, for cross-check only). Modes: Merge (default) and Replace. Replace is safe here because it
@@ -263,16 +263,16 @@ only works on a Draft school year, which nothing refers to yet (BR-72).
 
 | ID | Rule | Source | Status |
 |---|---|---|---|
-| IMP-C01 | The school year is in Draft state; otherwise the import is refused. | UC-69; BR-72 | Built |
+| IMP-C01 | The school year is in Draft state; otherwise the import is refused. | UC-21; BR-72 | Built |
 | IMP-C02 | A class name appears once on the classes sheet; the grade is a whole number 1–5; the class name is the grade digit plus one letter (e.g. 3A). | BR-15 | Built |
 | IMP-C03 | A class already in the year keeps its grade; a row giving another grade is an error. | BR-15 | Built |
-| IMP-C04 | A homeroom teacher code, when given, belongs to an enabled Teacher account, appears once on the sheet, and the teacher is homeroom teacher of no other class of the year after the import. | BR-16; UC-15 A2 | Built |
+| IMP-C04 | A homeroom teacher code, when given, belongs to an enabled Teacher account, appears once on the sheet, and the teacher is homeroom teacher of no other class of the year after the import. | BR-16; UC-17 A2 | Built |
 | IMP-C05 | A student code appears once on the students sheet; the student exists and is active. | BR-17; BR-10 | Built |
-| IMP-C06 | The full name, when given, matches the student record ignoring letter case and extra spaces but not accents; it is never written to the record. | UC-69 step 1 | Built |
-| IMP-C07 | A student's class is on the classes sheet or already in the year; in Replace mode it must be on the sheet. | UC-69 | Built, no test (Replace) |
+| IMP-C06 | The full name, when given, matches the student record ignoring letter case and extra spaces but not accents; it is never written to the record. | UC-21 step 1 | Built |
+| IMP-C07 | A student's class is on the classes sheet or already in the year; in Replace mode it must be on the sheet. | UC-21 | Built, no test (Replace) |
 | IMP-C08 | *Withdrawn* – age band per grade as an error, over 15 as an over-age warning. Replaced by IMP-Y05 and IMP-Y06. | – | Withdrawn (removed from the code 12/12) |
-| IMP-C09 | A class over its capacity, or with no student, is a Warning, not an error. | UC-69 step 2 | Built |
-| IMP-C10 | Merge keeps what the file does not name; Replace removes the classes and assignments the file does not name. A refused row changes nothing in either mode, except that Replace removes a class missing from the sheet together with its assignments, including those of refused rows. | UC-69 A2 | Built (wording corrected) |
+| IMP-C09 | A class over its capacity, or with no student, is a Warning, not an error. | UC-21 step 2 | Built |
+| IMP-C10 | Merge keeps what the file does not name; Replace removes the classes and assignments the file does not name. A refused row changes nothing in either mode, except that Replace removes a class missing from the sheet together with its assignments, including those of refused rows. | UC-21 A2 | Built (wording corrected) |
 | IMP-C11 | The import changes no student's current class until the year is activated; new and changed classes are Not reviewed. | BR-72 | Built |
 | IMP-C12 | Column headers and sheet names are Vietnamese, like the other templates. | IMP-G06 | Proposed |
 | IMP-C13 | The class import uses the shared result model (outcome and messages per row) and the invalid-rows download. | Design A, B | Proposed |
@@ -280,8 +280,8 @@ only works on a Draft school year, which nothing refers to yet (BR-72).
 
 ## 10. Staff account import
 
-The SRS has the staff import as UC-53 A6 (OVR-22); OVR-54 decided its email rules and that empty optional columns stay
-empty. Every row follows the rules of the single account form of UC-53, which checks the same fields the same way.
+The SRS has the staff import as UC-54 A6 (OVR-22); OVR-54 decided its email rules and that empty optional columns stay
+empty. Every row follows the rules of the single account form of UC-54, which checks the same fields the same way.
 
 Template columns: Họ và tên, Email, SĐT, Vai trò, Mã nhân viên, Chức vụ, Tổ / Bộ phận.
 
@@ -292,10 +292,10 @@ Template columns: Họ và tên, Email, SĐT, Vai trò, Mã nhân viên, Chức 
 | ID | Rule | Source | Status |
 |---|---|---|---|
 | IMP-A01 | *Withdrawn* (OVR-09, D9): there is no username column; a file that still has one is refused with the reason. | OVR-09 | Withdrawn (removed 08/12) |
-| IMP-A02 | Họ và tên follows IMP-S04. Email is required, valid and unique among enabled accounts (a Disabled account does not reserve it) and in the file. SĐT is optional; when given it follows IMP-S10. | UC-53; BR-64 | Built (OVR-54); the account form follows the same email rule (11/12) |
-| IMP-A03 | Vai trò is exactly one of the labels the app shows: "Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu". Any other value is an error; there is no default role. | UC-53 | Built |
-| IMP-A04 | Parent accounts are never imported (Office Staff create them from guardian records, UC-67); System Administrator accounts are created one at a time. | OVR-04; BR-66; BR-68 | Built |
-| IMP-A05 | Mã nhân viên is required for Giáo viên and optional for the other roles; when given it is unique and has the fixed format of BR-83 (3–30 characters, an upper-case letter first, then upper-case letters, digits, "-" or "_"; MSG342; a Teacher without one: MSG343). Chức vụ (≤ 100) and Tổ / Bộ phận (≤ 100) are optional, without HTML. | UC-53; OVR-66 | Built (11/12) |
+| IMP-A02 | Họ và tên follows IMP-S04. Email is required, valid and unique among enabled accounts (a Disabled account does not reserve it) and in the file. SĐT is optional; when given it follows IMP-S10. | UC-54; BR-64 | Built (OVR-54); the account form follows the same email rule (11/12) |
+| IMP-A03 | Vai trò is exactly one of the labels the app shows: "Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu". Any other value is an error; there is no default role. | UC-54 | Built |
+| IMP-A04 | Parent accounts are never imported (Office Staff create them from guardian records, UC-14); System Administrator accounts are created one at a time. | OVR-04; BR-66; BR-68 | Built |
+| IMP-A05 | Mã nhân viên is required for Giáo viên and optional for the other roles; when given it is unique and has the fixed format of BR-83 (3–30 characters, an upper-case letter first, then upper-case letters, digits, "-" or "_"; MSG342; a Teacher without one: MSG343). Chức vụ (≤ 100) and Tổ / Bộ phận (≤ 100) are optional, without HTML. | UC-54; OVR-66 | Built (11/12) |
 | IMP-A06 | Imported accounts are Disabled and send no email. With "Bật tài khoản ngay" ticked they are Pending Activation and each gets an activation link; a link that could not be sent is listed. Ticking it asks for the same confirmation naming the roles as enabling one account (MSG65). | OVR-07; BR-73; BR-63 | Built 08/12 (MSG65 confirmation names the roles; a failed link adds MSG59 to its row, unit-tested) |
 | IMP-A07 | No password is ever read from or written to an import file. | BR-63 | Built |
 | IMP-A08 | *Withdrawn* (team decision 08/12, IMP-R09): no row is ever left out, so there is no "leave the refused rows out" confirmation. | IMP-R09 | Withdrawn (removed 08/12) |
@@ -343,9 +343,9 @@ Texts for the proposed rules, as the user would read them. Each needs an id in S
 | D5 | *Proposed answer:* split into a student file and a guardian file (sections 6–7). | Sections 6, 7 |
 | D6 | Row and size limits: keep 5,000 / 1,000 rows and 5 MB, or one limit for all imports? | IMP-F02, IMP-F05 |
 | D7 | *Decided 08/12 (OVR-17):* each word starts with a capital letter; refused with the suggested form, which a form saves only when the user accepts it; never capitalised silently. | IMP-S20 |
-| D8 | Keep the staff import (and add it to the SRS under UC-53), or remove it? | Section 10 |
+| D8 | Keep the staff import (and add it to the SRS under UC-54), or remove it? | Section 10 |
 | D9 | *Decided 08/12:* the SRS has no username (OVR-09, BR-01); the Tên đăng nhập column was dropped with OVR-09. | IMP-A01 |
-| D10 | Add to the SRS: updates by import (UC-09) and deleting a student with no history (UC-08)? | Sections 6–8 |
+| D10 | Add to the SRS: updates by import (UC-10) and deleting a student with no history (UC-09)? | Sections 6–8 |
 | D11 | Age exceptions: record which exception applies (late entry, commune decision, repeating, skipping) on the student, or only acknowledge the warning (IMP-Y08)? | IMP-Y07, IMP-Y08 |
 | D12 | Contact history: read the audit log (proposed), or keep a separate history table if the import becomes slow? | IMP-P08, IMP-P09 |
 
@@ -355,12 +355,12 @@ What each group of proposed rules would change in the SRS, for the team to decid
 
 | Rules | SRS change |
 |---|---|
-| Section 5 (age) | New business rule: the standard age of Grade *g* is *g* + 5 counted by year; an age outside it is a warning acknowledged by Office Staff, never a refusal (school charter; BR-10). Referenced by UC-07, UC-08, UC-09, UC-16, UC-69. |
-| Section 6 (split, modes) | UC-09: the student file without guardian data, the two modes, all or nothing; Draft students until a primary guardian is linked (BR-13). |
-| Section 7 (guardian import) | A new use case or a UC-09 alternative flow "Import guardians", with the stale-data and old-value warnings and the BR-69 limit. |
-| Section 8 (delete) | UC-08: a new alternative flow "Delete a student created by mistake" (no history only), next to A1. |
-| Section 3 (IMP-R09…R13) | UC-09, UC-69: preview counters, warning acknowledgement, all or nothing. |
-| Section 10 (staff) | UC-53: an alternative flow "Import staff accounts", or remove the import (D8). |
+| Section 5 (age) | New business rule: the standard age of Grade *g* is *g* + 5 counted by year; an age outside it is a warning acknowledged by Office Staff, never a refusal (school charter; BR-10). Referenced by UC-08, UC-09, UC-10, UC-18, UC-21. |
+| Section 6 (split, modes) | UC-10: the student file without guardian data, the two modes, all or nothing; Draft students until a primary guardian is linked (BR-13). |
+| Section 7 (guardian import) | A new use case or a UC-10 alternative flow "Import guardians", with the stale-data and old-value warnings and the BR-69 limit. |
+| Section 8 (delete) | UC-09: a new alternative flow "Delete a student created by mistake" (no history only), next to A1. |
+| Section 3 (IMP-R09…R13) | UC-10, UC-21: preview counters, warning acknowledgement, all or nothing. |
+| Section 10 (staff) | UC-54: an alternative flow "Import staff accounts", or remove the import (D8). |
 | Section 11 | New messages N1…N11 in section 4.2. |
 
 ## Findings (code vs rules)

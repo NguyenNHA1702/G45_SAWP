@@ -59,7 +59,7 @@ apiClient.interceptors.response.use(
         window.location.href = '/login?expired=1';
       }
     }
-    // UC-60 A1: the temporary password must be changed before anything else
+    // UC-04: the temporary password must be changed before anything else
     if (
       axios.isAxiosError(error) &&
       error.response?.status === 403 &&

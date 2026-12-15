@@ -20,7 +20,7 @@ import {
 
 type Tab = 'guardians' | 'created' | 'email-change';
 
-/** Where the guardians of a creation were selected (UC-67 step 1). */
+/** Where the guardians of a creation were selected (UC-14 step 1). */
 type Source = 'Manual' | 'Import';
 
 /** The guardians being created, after the checks of step 3 and before the confirmation of step 4. */
@@ -61,10 +61,10 @@ function notCreatedMessage(fullName: string, reason?: string): string {
 }
 
 /**
- * UC-67 Create Parent Accounts (Office Staff, OVR-25): select guardians on "Phụ huynh chưa có tài khoản", check them,
+ * UC-14 Create Parent Accounts (Office Staff, OVR-25): select guardians on "Phụ huynh chưa có tài khoản", check them,
  * confirm against the enrolment form (MSG325) and create the accounts, each row on its own (BR-67). "Tài khoản đã tạo"
  * follows up the accounts created (A1) and resends activation links (A2). No request and no approval.
- * "Đổi email phụ huynh" changes a Parent account's email with no review (UC-11 A2, BR-69, OVR-21): the link goes to
+ * "Đổi email phụ huynh" changes a Parent account's email with no review (UC-12 A2, BR-69, OVR-21): the link goes to
  * the new address, and the old address is told once it is confirmed (MSG340, OVR-63).
  */
 export default function AccountRequestsPage() {
@@ -89,7 +89,7 @@ export default function AccountRequestsPage() {
   const [createdTotal, setCreatedTotal] = useState(0);
   const [createdPage, setCreatedPage] = useState(1);
 
-  // Email change tab (UC-11 A2, BR-69, OVR-21): Office Staff change the email; there is no review
+  // Email change tab (UC-12 A2, BR-69, OVR-21): Office Staff change the email; there is no review
   const [ecSearch, setEcSearch] = useState('');
   const [ecGuardians, setEcGuardians] = useState<GuardianWithAccountDto[]>([]);
   const [ecGuardiansTotal, setEcGuardiansTotal] = useState(0);
@@ -233,7 +233,7 @@ export default function AccountRequestsPage() {
     }
   };
 
-  /** A2: resend the activation link, to a corrected email if Office Staff change it (UC-11 A1). */
+  /** A2: resend the activation link, to a corrected email if Office Staff change it (UC-12 A1). */
   const resend = async (row: ParentAccountRowDto) => {
     const email = window.prompt('Email nhận liên kết kích hoạt (sửa nếu sai):', row.currentEmail ?? row.email ?? '');
     if (email === null) return;

@@ -68,19 +68,19 @@ public class AuthController : BaseApiController
         return Ok(result);
     }
 
-    /// <summary>UC-66 steps 2-5: request a recovery (or activation) link. Always MSG56 unless E1/E2/E5 applies.</summary>
+    /// <summary>UC-06 steps 2-5: request a recovery (or activation) link. Always MSG56 unless E1/E2/E5 applies.</summary>
     [HttpPost("forgot-password")]
     [AllowAnonymous]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request, CancellationToken cancellationToken)
         => ToActionResult(await _authService.RequestPasswordLinkAsync(request, cancellationToken));
 
-    /// <summary>UC-66 step 6: check a link when its page opens; the link is not used. MSG57 when unusable.</summary>
+    /// <summary>UC-06 step 6: check a link when its page opens; the link is not used. MSG57 when unusable.</summary>
     [HttpPost("password-link/check")]
     [AllowAnonymous]
     public async Task<IActionResult> CheckPasswordLink([FromBody] PasswordLinkCheckRequestDto request, CancellationToken cancellationToken)
         => ToActionResult(await _authService.CheckPasswordLinkAsync(request, cancellationToken));
 
-    /// <summary>UC-66 steps 7-10, A3: set the password with an activation or recovery link.</summary>
+    /// <summary>UC-06 steps 7-10, A3: set the password with an activation or recovery link.</summary>
     [HttpPost("password-link/set-password")]
     [AllowAnonymous]
     public async Task<IActionResult> SetPasswordWithLink([FromBody] SetPasswordWithLinkRequestDto request, CancellationToken cancellationToken)

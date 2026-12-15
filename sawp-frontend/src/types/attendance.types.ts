@@ -64,7 +64,7 @@ export interface AttendanceSheetEntry {
   leave: LeaveIndicator | null;
   hasLunch: boolean;
   lunchCancelledBy: LunchCancellationSource | null;
-  /** OVR-10 (UC-23 A1): contact notes of the record, newest first; empty for roles that may not see them. */
+  /** OVR-10 (UC-24 A1): contact notes of the record, newest first; empty for roles that may not see them. */
   contactNotes: AbsenceContactNote[];
 }
 
@@ -126,7 +126,7 @@ export interface AttendanceSubmitResult {
   warnings: string[];
 }
 
-// ===== OVR-10: contact notes on unexcused absences (UC-23 A1, A2; BR-62) =====
+// ===== OVR-10: contact notes on unexcused absences (UC-24 A1, A2; BR-62) =====
 export type ContactChannel = 'Phone' | 'Zalo' | 'InPerson' | 'Other';
 export type ContactOutcome = 'Reached' | 'NotReached';
 
@@ -155,7 +155,7 @@ export interface CreateContactNotePayload {
   note: string;
 }
 
-/** An unexcused absence with no contact note in effect (UC-23 A2). */
+/** An unexcused absence with no contact note in effect (UC-24 A2). */
 export interface AbsenceWithoutContactNote {
   recordId: number;
   studentId: number;

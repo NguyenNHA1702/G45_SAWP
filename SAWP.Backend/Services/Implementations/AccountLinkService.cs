@@ -82,7 +82,7 @@ public class AccountLinkService : IAccountLinkService
         var now = DateTime.UtcNow;
         var repo = _unitOfWork.Repository<VerificationToken>();
 
-        // A new link replaces the earlier ones of the same purpose (UC-66 A1)
+        // A new link replaces the earlier ones of the same purpose (UC-06 A1)
         var earlier = await repo.Query()
             .Where(t => t.UserId == user.Id && t.Purpose == purpose && t.UsedAt == null && t.ExpiresAt > now)
             .ToListAsync(ct);
@@ -216,7 +216,7 @@ public class AccountLinkService : IAccountLinkService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // A failed delivery of one message is only logged (UC-66 E2)
+            // A failed delivery of one message is only logged (UC-06 E2)
             _logger.LogError(ex, "Could not send the {Purpose} email to user {UserId}", purpose, user.Id);
             return false;
         }

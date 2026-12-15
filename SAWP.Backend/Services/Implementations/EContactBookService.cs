@@ -266,7 +266,7 @@ public class EContactBookService : IEContactBookService
         return null;
     }
 
-    #region 1. Bảng tin lớp học (UC-61 & UC-62)
+    #region 1. Bảng tin lớp học (UC-56 & UC-57)
 
     /// <summary>
     /// True when the user is the homeroom Teacher of the class, i.e. their staff profile is the class's homeroom
@@ -878,7 +878,7 @@ public class EContactBookService : IEContactBookService
             return ApiResponse<bool>.Fail(SystemMessages.MSG09, new List<string> { "Không thể xóa bình luận trong năm học không còn hoạt động." });
         }
 
-        // OVR-42 (BR-58, UC-62 A1): the author may delete their own comment, and the homeroom Teacher of the class may
+        // OVR-42 (BR-58, UC-57 A1): the author may delete their own comment, and the homeroom Teacher of the class may
         // remove any comment (moderation). Nobody else may delete it.
         var userIsAuthor = comment.UserId == currentUserId;
         var userIsHomeroomTeacher = await IsHomeroomTeacherAsync(currentUserId, comment.Post.Class.HomeroomTeacherId, cancellationToken);
@@ -963,7 +963,7 @@ public class EContactBookService : IEContactBookService
 
     #endregion
 
-    #region 2. Sổ nhận xét học sinh & Ký nhận 2 chiều (UC-63 & UC-64)
+    #region 2. Sổ nhận xét học sinh & Ký nhận 2 chiều (UC-58 & UC-59)
 
     public async Task<ApiResponse<List<StudentEvaluationRosterItemDto>>> GetClassEvaluationsRosterAsync(int teacherUserId, int classId, int weekNumber, CancellationToken cancellationToken = default)
     {

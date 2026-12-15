@@ -95,7 +95,7 @@ public class UnlockMealDayRequestDto
     public string Reason { get; set; } = string.Empty;
 }
 
-// ---- UC-32: service days, the registration/cancellation cut-off, remarks and the menu ----
+// ---- UC-33: service days, the registration/cancellation cut-off, remarks and the menu ----
 public class LunchServiceDayConfigDto
 {
     public DateTime Date { get; set; }
@@ -118,7 +118,7 @@ public class UpsertLunchServiceDaysRequestDto
     public List<int>? DishIds { get; set; }
 }
 
-// ---- UC-31: the Parent views the child's lunch calendar and registration state ----
+// ---- UC-32: the Parent views the child's lunch calendar and registration state ----
 public class StudentLunchDayDto
 {
     public DateTime Date { get; set; }
@@ -169,7 +169,7 @@ public class NotifyLunchRegistrationWindowResultDto
     public string NotificationTitle { get; set; } = string.Empty;
 }
 
-// ---- UC-29: the Parent registers lunch for one or more service days (one standard lunch) ----
+// ---- UC-30: the Parent registers lunch for one or more service days (one standard lunch) ----
 public class BatchLunchRegistrationRequestDto
 {
     public int StudentId { get; set; }
@@ -183,7 +183,7 @@ public class BatchLunchRegistrationResultDto
     public List<DateTime> SkippedDuplicateDates { get; set; } = new();
 }
 
-// ---- UC-30: Phụ huynh hủy đăng ký còn hiệu lực ----
+// ---- UC-31: Phụ huynh hủy đăng ký còn hiệu lực ----
 public class CancelLunchRegistrationRequestDto
 {
     public int StudentId { get; set; }

@@ -432,7 +432,7 @@ public class StudentService : IStudentService
         var currentActiveAssignments = student.ClassAssignments?.Where(ca => ca.IsActive).ToList() ?? new List<ClassAssignment>();
 
         // CurrentClassId moves the student to another class (an API path no screen uses: classes are assigned with
-        // UC-16 and UC-69); its target class is loaded once here and used below
+        // UC-18 and UC-21); its target class is loaded once here and used below
         var movesToAnotherClass = request.CurrentClassId.HasValue
             && (currentActiveAssignments.Count == 0 || currentActiveAssignments.Any(ca => ca.ClassId != request.CurrentClassId.Value));
         Class? moveTargetClass = null;
@@ -775,7 +775,7 @@ public class StudentService : IStudentService
     private const string HistoryPlaceholder = "{dữ liệu}";
 
     /// <summary>
-    /// UC-08 A2 (OVR-30, BR-81): deletes a student created by mistake. Only while the student has no history: no class
+    /// UC-09 A2 (OVR-30, BR-81): deletes a student created by mistake. Only while the student has no history: no class
     /// assignment (Draft school years included), attendance record, lunch registration, administrative request or
     /// evaluation, and no Parent account linked to this student only. The guardian links go with the student; guardian
     /// records linked to no other student are deleted too, unless a Parent account creation record refers to them. The
@@ -927,7 +927,7 @@ public class StudentService : IStudentService
         return ApiResponse<bool>.Ok(true, SystemMessages.MSG08);
     }
 
-    #region UC-10 Link or Unlink Guardian to Student (SSAWP-152)
+    #region UC-11 Link or Unlink Guardian to Student (SSAWP-152)
 
     public async Task<ApiResponse<List<GuardianRecordDto>>> SearchGuardianRecordsAsync(string? search, CancellationToken ct = default)
     {
@@ -1443,7 +1443,7 @@ public class StudentService : IStudentService
     }
 
     /// <summary>
-    /// UC-09 A3 / BR-66 for forms: checks the guardian fields, then finds the guardian record to reuse by exact
+    /// UC-10 A3 / BR-66 for forms: checks the guardian fields, then finds the guardian record to reuse by exact
     /// guardian-record email (never phone or name). Returns every field error, or the conflict. OVR-67: guardian
     /// data that differs from the record is refused, with one error per field.
     /// </summary>

@@ -16,7 +16,7 @@ public class SchoolYearDto
     public DateTime EndDate { get; set; }
     public bool IsActive { get; set; }
 
-    /// <summary>Draft, Active or Archived (UC-13, BR-72).</summary>
+    /// <summary>Draft, Active or Archived (UC-15, BR-72).</summary>
     public string Status { get; set; } = Core.Constants.SchoolYearStatuses.Active;
     public int ClassCount { get; set; }
 }
@@ -52,7 +52,7 @@ public class ClassSummaryDto
     public string? HomeroomTeacherName { get; set; }
     public string? HomeroomTeacherStaffCode { get; set; }
 
-    /// <summary>Review mark of a class of a Draft school year (UC-14 A2, BR-72).</summary>
+    /// <summary>Review mark of a class of a Draft school year (UC-16 A2, BR-72).</summary>
     public bool IsReviewed { get; set; }
     public DateTime? ReviewedAt { get; set; }
 }

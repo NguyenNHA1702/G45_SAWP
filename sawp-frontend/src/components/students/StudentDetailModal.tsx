@@ -49,13 +49,13 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   onUpdated,
 }) => {
   const [activating, setActivating] = useState(false);
-  // UC-08 A2: deleting a student created by mistake (BR-81)
+  // UC-09 A2: deleting a student created by mistake (BR-81)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [loadedStudent, setLoadedStudent] = useState<StudentProfileDto | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // GAP-02 (UC-12): Tabs & Student History state
+  // GAP-02 (UC-13): Tabs & Student History state
   const [activeTab, setActiveTab] = useState<'profile' | 'history'>('profile');
   const [history, setHistory] = useState<StudentHistoryDto | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -280,7 +280,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
     }
   };
 
-  /** UC-08 A2, E2 (BR-81): the server deletes only a student without history (MSG327) and says what it has (MSG328). */
+  /** UC-09 A2, E2 (BR-81): the server deletes only a student without history (MSG327) and says what it has (MSG328). */
   const handleDelete = async () => {
     if (!activeStudent) return;
     setDeleting(true);
@@ -386,7 +386,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
           </div>
         </div>
 
-        {/* GAP-02 (UC-12): Tabs */}
+        {/* GAP-02 (UC-13): Tabs */}
         <div style={{ display: 'flex', gap: 8, borderBottom: '2px solid var(--color-border)', paddingBottom: 10 }}>
           <button
             type="button"

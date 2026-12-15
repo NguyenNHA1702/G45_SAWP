@@ -31,17 +31,17 @@ public class LoginResponseDto
     public List<string> Roles { get; set; } = new();
     public DateTime ExpiresAt { get; set; }
 
-    /// <summary>True after an administrator-assisted reset: the client must open Change Password first (UC-60 A1).</summary>
+    /// <summary>True while the account still has the temporary password set by the deployment operator: the client must open Change Password first (UC-04, BR-80).</summary>
     public bool MustChangePassword { get; set; }
 }
 
-/// <summary>UC-66 step 2: request a recovery (or activation) link.</summary>
+/// <summary>UC-06 step 2: request a recovery (or activation) link.</summary>
 public class ForgotPasswordRequestDto
 {
     public string Email { get; set; } = string.Empty;
 }
 
-/// <summary>UC-66 step 6: check the link when its page opens; does not use it.</summary>
+/// <summary>UC-06 step 6: check the link when its page opens; does not use it.</summary>
 public class PasswordLinkCheckRequestDto
 {
     public string Token { get; set; } = string.Empty;
@@ -53,7 +53,7 @@ public class PasswordLinkCheckResultDto
     public string Purpose { get; set; } = string.Empty;
 }
 
-/// <summary>UC-66 steps 7-8: set a new password with the link.</summary>
+/// <summary>UC-06 steps 7-8: set a new password with the link.</summary>
 public class SetPasswordWithLinkRequestDto
 {
     public string Token { get; set; } = string.Empty;

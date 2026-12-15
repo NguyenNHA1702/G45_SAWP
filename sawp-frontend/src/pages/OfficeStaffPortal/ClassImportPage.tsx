@@ -1,4 +1,4 @@
-// /classes/import?schoolYearId=… – the class-assignment import (UC-69) as its own page (docs/ui-guidelines.md,
+// /classes/import?schoolYearId=… – the class-assignment import (UC-21) as its own page (docs/ui-guidelines.md,
 // "Modals and pages"): its preview table is too big for a popup, and a stray click must not lose the upload.
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';

@@ -35,7 +35,7 @@ hardware clock set to local time), so compare it with the internet every time be
 
 [docs/change_notes/README.md](docs/change_notes/README.md) has the commands (bash and PowerShell).
 
-**No requirement or message ids in user-facing text:** never put a use case, rule, decision or message id (`UC-53`,
+**No requirement or message ids in user-facing text:** never put a use case, rule, decision or message id (`UC-54`,
 `BR-80`, `OVR-24`, `MSG65`, …) in text the user sees: UI labels, toasts, dialogs, API error messages, import result
 texts and generated files. Code comments, test names and docs may cite them. When you change code whose user-facing
 text still carries such an id, remove the id in the same change and update the tests that check the text.

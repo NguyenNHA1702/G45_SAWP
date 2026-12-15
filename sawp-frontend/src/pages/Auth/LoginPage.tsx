@@ -118,7 +118,7 @@ export default function LoginPage() {
       const res = await authApi.login({ email: email.trim(), password });
       toast.success(res.message || SYSTEM_MESSAGES.MSG05.content);
 
-      // A temporary password from an administrator must be changed first (UC-60 A1); otherwise every role
+      // A temporary password set by the deployment operator must be changed first (UC-04); otherwise every role
       // goes to the Dashboard
       navigate(res.data?.mustChangePassword ? '/change-password' : '/dashboard');
     } catch (err) {

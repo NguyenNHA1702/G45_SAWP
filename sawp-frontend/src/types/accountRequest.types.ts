@@ -1,5 +1,5 @@
-// UC-67 Create Parent Accounts (OVR-25): Office Staff create the accounts directly; the System Administrator reads the
-// list of created accounts. UC-11 A2 (OVR-21): Office Staff change a Parent account's email, with no review.
+// UC-14 Create Parent Accounts (OVR-25): Office Staff create the accounts directly; the System Administrator reads the
+// list of created accounts. UC-12 A2 (OVR-21): Office Staff change a Parent account's email, with no review.
 
 /** Outcome of one guardian row; Active is shown once the holder has set the password. */
 export type ParentAccountRowStatus = 'AccountCreated' | 'Active' | 'NotCreated' | 'EmailFailed';
@@ -25,7 +25,7 @@ export interface AccountRequestRowCheckDto {
   passed: boolean;
 }
 
-/** UC-67 step 4: the guardians Office Staff confirmed, and where they were selected. */
+/** UC-14 step 4: the guardians Office Staff confirmed, and where they were selected. */
 export interface CreateParentAccountsDto {
   guardianIds: number[];
   source: 'Manual' | 'Import';
@@ -40,7 +40,7 @@ export interface ParentAccountRowDto {
   guardianName: string;
   /** The guardian record's email at creation time. */
   email?: string;
-  /** The guardian record's email now (it may have been corrected, UC-11 A1). */
+  /** The guardian record's email now (it may have been corrected, UC-12 A1). */
   currentEmail?: string;
   students: string[];
   status: ParentAccountRowStatus;
@@ -74,7 +74,7 @@ export const SOURCE_LABEL: Record<ParentAccountRowDto['source'], string> = {
   Import: 'Từ kết quả nhập Excel',
 };
 
-/** A Parent account with its guardian record, on the email change tab (UC-11 A2). */
+/** A Parent account with its guardian record, on the email change tab (UC-12 A2). */
 export interface GuardianWithAccountDto {
   guardianId: number;
   userId: number;
@@ -87,7 +87,7 @@ export interface GuardianWithAccountDto {
   pendingNewEmail?: string;
 }
 
-/** UC-11 A2: the new email for the Parent account of a guardian record (BR-69). */
+/** UC-12 A2: the new email for the Parent account of a guardian record (BR-69). */
 export interface ChangeParentEmailDto {
   guardianId: number;
   newEmail: string;

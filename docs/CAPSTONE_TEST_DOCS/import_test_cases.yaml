@@ -1,4 +1,4 @@
-# Manual test data for the student import (UC-09, Office Staff > Học sinh > Nhập Excel). The import workflow itself
+# Manual test data for the student import (UC-10, Office Staff > Học sinh > Nhập Excel). The import workflow itself
 # is due for a redesign: docs/import-workflow-redesign.md.
 #
 # This file is the source; the Excel files are generated from it and never committed:

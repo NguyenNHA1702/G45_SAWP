@@ -181,7 +181,7 @@ public class AttendanceService : IAttendanceService
         bool canEdit = false;
         string? lockReason = null;
 
-        // UC-22 (OVR-10): only Office Staff correct or fill in a sheet; the System Administrator only views it
+        // UC-23 (OVR-10): only Office Staff correct or fill in a sheet; the System Administrator only views it
         var isOfficeStaff = roles.Contains(UserRoles.OfficeStaff);
 
         if (isOfficeStaff)
@@ -385,7 +385,7 @@ public class AttendanceService : IAttendanceService
         var targetDate = dto.Date.Date;
         var session = dto.Session;
         var now = _clock.Now;
-        // UC-22 (OVR-10): only Office Staff (not the System Administrator) fill in a past day or edit any class
+        // UC-23 (OVR-10): only Office Staff (not the System Administrator) fill in a past day or edit any class
         var isOfficeStaff = roles.Contains(UserRoles.OfficeStaff);
         var (activeUnlock, _) = await GetActiveReattendanceStateAsync(classId, targetDate, session, ct, track: true);
 
@@ -795,7 +795,7 @@ public class AttendanceService : IAttendanceService
 
         if (dto.Status == AttendanceStatus.ExcusedAbsence)
         {
-            // OVR-20 (UC-22 A3 and E2, BR-23): on a past day only an Unexcused absence with a contact note in effect
+            // OVR-20 (UC-23 A3 and E2, BR-23): on a past day only an Unexcused absence with a contact note in effect
             // may become an Excused absence; the correction reason cites that contact. Anything else that would turn a
             // past record into an Excused absence (no note, only superseded notes, or a Present / Late record) is
             // refused with MSG79. The Teacher's save of an unlocked sheet does not come here (OVR-57).
@@ -936,7 +936,7 @@ public class AttendanceService : IAttendanceService
     }
     #endregion
 
-    #region OVR-10: contact notes on unexcused absences (UC-23 A1, A2; BR-62)
+    #region OVR-10: contact notes on unexcused absences (UC-24 A1, A2; BR-62)
     public async Task<ApiResponse<List<AbsenceContactNoteDto>>> GetContactNotesAsync(
         int recordId,
         int userId,
@@ -973,13 +973,13 @@ public class AttendanceService : IAttendanceService
             return ApiResponse<AbsenceContactNoteDto>.Fail(SystemMessages.MSG43);
         }
 
-        // UC-23 A1: the homeroom Teacher of the class, or Office Staff following the absence up
+        // UC-24 A1: the homeroom Teacher of the class, or Office Staff following the absence up
         if (!roles.Contains(UserRoles.OfficeStaff) && !await IsHomeroomTeacherAsync(rec.ClassId, userId, roles, ct))
         {
             return ApiResponse<AbsenceContactNoteDto>.Fail(SystemMessages.MSG10);
         }
 
-        // UC-23 E2: only a record of status Unexcused absence takes a contact note; any other record gets MSG09 with
+        // UC-24 E2: only a record of status Unexcused absence takes a contact note; any other record gets MSG09 with
         // its SRS text, nothing is saved
         if (rec.Status != AttendanceStatus.UnexcusedAbsence)
         {
@@ -1095,7 +1095,7 @@ public class AttendanceService : IAttendanceService
             return ApiResponse<AbsenceContactNoteDto>.Fail(SystemMessages.MSG43);
         }
 
-        // UC-23 E2: only the note's author or Office Staff, and only once (cannot be undone)
+        // UC-24 E2: only the note's author or Office Staff, and only once (cannot be undone)
         var isOfficeStaff = roles.Contains(UserRoles.OfficeStaff);
         if (note.SupersededAt != null || (note.CreatedByUserId != userId && !isOfficeStaff))
         {
@@ -1171,7 +1171,7 @@ public class AttendanceService : IAttendanceService
         IReadOnlyList<UserRoles> roles,
         CancellationToken ct = default)
     {
-        // UC-23 A2: Office Staff follow up the absences that have no contact note in effect
+        // UC-24 A2: Office Staff follow up the absences that have no contact note in effect
         if (!roles.Contains(UserRoles.OfficeStaff))
         {
             return ApiResponse<List<AbsenceWithoutContactNoteDto>>.Fail(SystemMessages.MSG10);
@@ -1267,7 +1267,7 @@ public class AttendanceService : IAttendanceService
             ? Array.Empty<StudentAttendanceRowDto>()
             : await _unitOfWork.Attendance.GetClassStatusCountsAsync(classId, fromDate, effectiveTo, ct);
 
-        // ATT-11 (UC-23 E1): Không có dữ liệu điểm danh trong khoảng thời gian -> trả 404 MSG43
+        // ATT-11 (UC-24 E1): Không có dữ liệu điểm danh trong khoảng thời gian -> trả 404 MSG43
         var markedTotalCheck = rows.Sum(r => r.Present + r.Late + r.ExcusedAbsence + r.UnexcusedAbsence);
         if (rows.Count == 0 || markedTotalCheck == 0)
         {

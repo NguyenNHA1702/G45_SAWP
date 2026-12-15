@@ -26,7 +26,7 @@ public class ClassesController : ControllerBase
     private bool CanViewDraftSchoolYears()
         => User.IsInRole("OfficeStaff") || User.IsInRole("SchoolBoard");
 
-    #region Academic Year (UC-13)
+    #region Academic Year (UC-15)
 
     [HttpPost("school-years")]
     [Authorize(Roles = "OfficeStaff")]
@@ -83,7 +83,7 @@ public class ClassesController : ControllerBase
 
     #endregion
 
-    #region Import Class Assignments (UC-69)
+    #region Import Class Assignments (UC-21)
 
     // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
     // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
@@ -164,7 +164,7 @@ public class ClassesController : ControllerBase
 
     #endregion
 
-    #region Classes Management (UC-14)
+    #region Classes Management (UC-16)
 
     [HttpPost]
     [Authorize(Roles = "OfficeStaff")]
@@ -213,7 +213,7 @@ public class ClassesController : ControllerBase
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
-    /// <summary>Marks a class of a Draft school year as Reviewed (UC-14 A2, BR-72).</summary>
+    /// <summary>Marks a class of a Draft school year as Reviewed (UC-16 A2, BR-72).</summary>
     [HttpPost("{id}/mark-reviewed")]
     [Authorize(Roles = "OfficeStaff")]
     [ProducesResponseType(typeof(ApiResponse<ClassSummaryDto>), StatusCodes.Status200OK)]
@@ -240,7 +240,7 @@ public class ClassesController : ControllerBase
 
     #endregion
 
-    #region Homeroom Teacher Assignment (UC-15)
+    #region Homeroom Teacher Assignment (UC-17)
 
     [HttpGet("eligible-teachers")]
     [Authorize(Roles = "OfficeStaff,SchoolBoard")]
@@ -273,7 +273,7 @@ public class ClassesController : ControllerBase
 
     #endregion
 
-    #region Student Class Assignment (UC-16)
+    #region Student Class Assignment (UC-18)
 
     [HttpGet("{id}/eligible-students/paged")]
     [Authorize(Roles = "OfficeStaff")]
@@ -321,7 +321,7 @@ public class ClassesController : ControllerBase
 
     #endregion
 
-    #region Class Roster (UC-17)
+    #region Class Roster (UC-19)
 
     [HttpGet("{id}/roster")]
     [Authorize(Roles = "Teacher,OfficeStaff,SchoolBoard")]

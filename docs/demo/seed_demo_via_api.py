@@ -308,7 +308,7 @@ def main():
             api.count("student")
             created[n] = (data["id"], row["class"], (data.get("guardians") or [{}])[0].get("guardianId"))
 
-    # Siblings: a student also belongs to the guardian of another student (UC-48 A1).
+    # Siblings: a student also belongs to the guardian of another student (UC-49 A1).
     print("Family links ...")
     for link in DATA["students"]["sibling_links"]:
         student, guardian = created.get(link["student"]), created.get(link["guardian_of"])
@@ -387,7 +387,7 @@ def main():
                 api.count("attendance_sheet", 1 if ok else 0)
 
         # Contact notes on the unexcused absences of the day (OVR-10). About 10% are left open for the
-        # Office follow-up (UC-23); none are left for the demo day itself.
+        # Office follow-up (UC-24); none are left for the demo day itself.
         api.set_clock(dt.datetime.combine(day, dt.time(16, 0)))
         ok, pending = api.call("GET", "/Attendance/absences-without-contact-note", office)
         cn = DATA["activity"]["contact_notes"]

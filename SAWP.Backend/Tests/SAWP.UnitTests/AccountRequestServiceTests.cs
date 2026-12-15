@@ -21,7 +21,7 @@ using Xunit;
 namespace SAWP.UnitTests;
 
 /// <summary>
-/// UC-67 Create Parent Accounts (OVR-25): Office Staff create the accounts directly, with no request and no approval
+/// UC-14 Create Parent Accounts (OVR-25): Office Staff create the accounts directly, with no request and no approval
 /// (BR-63, BR-64, BR-66, BR-67, BR-68, BR-76); the System Administrator reads the list of created accounts.
 /// </summary>
 public class AccountRequestServiceTests : TestBase
@@ -320,7 +320,7 @@ public class AccountRequestServiceTests : TestBase
         guardian.Email.Should().Be("old_ph@example.com");
     }
 
-    // ---- UC-11 A2, OVR-21: Office Staff change a Parent account's email, with no review ----
+    // ---- UC-12 A2, OVR-21: Office Staff change a Parent account's email, with no review ----
 
     /// <summary>A guardian record with an active Parent account.</summary>
     private (Guardian Guardian, User Account) AddGuardianWithAccount(int id, string email)

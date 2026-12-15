@@ -17,7 +17,7 @@ public class AccountLinkOptions
     public int ActivationHours { get; set; } = 72;
     public int EmailChangeHours { get; set; } = 72;
 
-    /// <summary>Link requests allowed per email address entered within <see cref="RequestWindowMinutes"/> (UC-66 E5).</summary>
+    /// <summary>Link requests allowed per email address entered within <see cref="RequestWindowMinutes"/> (UC-06 E5).</summary>
     public int MaxRequestsPerWindow { get; set; } = 3;
     public int RequestWindowMinutes { get; set; } = 15;
 

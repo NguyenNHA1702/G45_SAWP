@@ -16,11 +16,11 @@ export interface LoginResponse {
   fullName: string;
   roles: string[];
   expiresAt: string;
-  /** True after an administrator-assisted reset: Change Password must come first (UC-60 A1). */
+  /** True while the account still has the temporary password set by the deployment operator: Change Password must come first (UC-04, BR-80). */
   mustChangePassword: boolean;
 }
 
-/** UC-66: request a recovery or activation link. */
+/** UC-06: request a recovery or activation link. */
 export interface ForgotPasswordRequest {
   email: string;
 }

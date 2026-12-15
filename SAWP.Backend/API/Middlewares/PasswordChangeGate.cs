@@ -4,7 +4,7 @@ using Core.DTOs;
 namespace API.Middlewares;
 
 /// <summary>
-/// After an administrator-assisted reset (UC-60 A1, BR-02) the temporary password must be changed before anything
+/// After the deployment operator sets the first password of a System Administrator account (UC-04, BR-02, BR-80) the temporary password must be changed before anything
 /// else: until then only the requests below are allowed. Other requests get 403 with the header
 /// <c>X-Password-Change-Required: true</c>, which tells the web client to open Change Password.
 /// </summary>

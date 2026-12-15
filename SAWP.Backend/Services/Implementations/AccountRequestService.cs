@@ -12,11 +12,11 @@ using Services.Interfaces;
 namespace Services.Implementations;
 
 /// <summary>
-/// UC-67 Create Parent Accounts (OVR-25): Office Staff create Parent accounts directly from guardian records; there is
+/// UC-14 Create Parent Accounts (OVR-25): Office Staff create Parent accounts directly from guardian records; there is
 /// no request and no approval. Each row is checked and created on its own (BR-67), every account is linked to its
 /// guardian record at creation (BR-66), and a staff account is never a Parent account (BR-68). The System
 /// Administrator reads the list of created accounts.
-/// Also: Office Staff change a Parent account's email (BR-69, UC-11 A2), in the last region.
+/// Also: Office Staff change a Parent account's email (BR-69, UC-12 A2), in the last region.
 /// </summary>
 public class AccountRequestService : IAccountRequestService
 {
@@ -50,7 +50,7 @@ public class AccountRequestService : IAccountRequestService
         _logger = logger;
     }
 
-    #region Office Staff: guardians without an account and the checks (UC-67 steps 1-3)
+    #region Office Staff: guardians without an account and the checks (UC-14 steps 1-3)
 
     public async Task<ApiResponse<PaginatedResult<GuardianWithoutAccountDto>>> GetGuardiansWithoutAccountPagedAsync(
         string? search,
@@ -114,7 +114,7 @@ public class AccountRequestService : IAccountRequestService
             new PaginatedResult<GuardianWithoutAccountDto>(items, totalCount, pageIndex, pageSize));
     }
 
-    /// <summary>UC-67 step 3: the result of the checks for the selected guardians, before Office Staff confirm.</summary>
+    /// <summary>UC-14 step 3: the result of the checks for the selected guardians, before Office Staff confirm.</summary>
     public async Task<ApiResponse<List<AccountRequestRowCheckDto>>> CheckRowsAsync(List<int> guardianIds, CancellationToken ct = default)
     {
         var ids = guardianIds.Distinct().ToList();
@@ -131,7 +131,7 @@ public class AccountRequestService : IAccountRequestService
 
     #endregion
 
-    #region Office Staff: create the accounts (UC-67 steps 4-6, E1-E3)
+    #region Office Staff: create the accounts (UC-14 steps 4-6, E1-E3)
 
     public async Task<ApiResponse<CreateParentAccountsResultDto>> CreateParentAccountsAsync(
         int officeStaffUserId, CreateParentAccountsDto request, CancellationToken ct = default)
@@ -340,10 +340,10 @@ public class AccountRequestService : IAccountRequestService
 
     #endregion
 
-    #region Office Staff and System Administrator: created accounts (UC-67 A1, A2; OVR-25 oversight)
+    #region Office Staff and System Administrator: created accounts (UC-14 A1, A2; OVR-25 oversight)
 
     /// <summary>
-    /// The Parent accounts created through UC-67, newest first. Office Staff see the rows they created
+    /// The Parent accounts created through UC-14, newest first. Office Staff see the rows they created
     /// (<paramref name="createdByUserId"/>); the System Administrator sees every row (null), read only.
     /// </summary>
     public async Task<ApiResponse<PaginatedResult<ParentAccountRowDto>>> GetCreatedAccountsPagedAsync(
@@ -398,7 +398,7 @@ public class AccountRequestService : IAccountRequestService
             new PaginatedResult<ParentAccountRowDto>(items, totalCount, pageIndex, pageSize));
     }
 
-    /// <summary>UC-67 A2: resends the activation link, optionally to a corrected email (UC-11 A1).</summary>
+    /// <summary>UC-14 A2: resends the activation link, optionally to a corrected email (UC-12 A1).</summary>
     public async Task<ApiResponse<ParentAccountRowDto>> ResendActivationAsync(int userId, int itemId, ResendActivationDto request, CancellationToken ct = default)
     {
         var item = await _unitOfWork.Repository<AccountRequestItem>().Query()
@@ -417,7 +417,7 @@ public class AccountRequestService : IAccountRequestService
             return ApiResponse<ParentAccountRowDto>.Fail(SystemMessages.MSG127);
         }
 
-        // UC-11 A1: Office Staff may correct the email of an account that is still waiting for activation
+        // UC-12 A1: Office Staff may correct the email of an account that is still waiting for activation
         var newEmail = request.Email?.Trim();
         var emailChanged = !string.IsNullOrEmpty(newEmail)
                            && !string.Equals(newEmail, user.Email, StringComparison.OrdinalIgnoreCase);
@@ -477,7 +477,7 @@ public class AccountRequestService : IAccountRequestService
 
     #endregion
 
-    #region Checks (UC-67 step 3, E1; BR-64, BR-68, BR-76)
+    #region Checks (UC-14 step 3, E1; BR-64, BR-68, BR-76)
 
     private sealed record RowCheck(AccountRequestCheckResult Result, string? Message);
 
@@ -633,7 +633,7 @@ public class AccountRequestService : IAccountRequestService
         };
     }
 
-    /// <summary>A created account shows as Active once its holder has set the password (UC-67 A1).</summary>
+    /// <summary>A created account shows as Active once its holder has set the password (UC-14 A1).</summary>
     private static AccountRequestItemStatus ShownStatus(AccountRequestItem row, User? createdUser)
     {
         var rowHasAccount = row.Status == AccountRequestItemStatus.AccountCreated || row.Status == AccountRequestItemStatus.EmailFailed;
@@ -647,7 +647,7 @@ public class AccountRequestService : IAccountRequestService
     #endregion
 
 
-    #region Office Staff: change a Parent account's email (UC-11 A2, BR-69, OVR-21)
+    #region Office Staff: change a Parent account's email (UC-12 A2, BR-69, OVR-21)
 
     /// <summary>Parent accounts (not deactivated) with their guardian record, and the new email of a change not confirmed yet.</summary>
     public async Task<ApiResponse<PaginatedResult<GuardianWithAccountDto>>> GetGuardiansWithAccountPagedAsync(
@@ -738,7 +738,7 @@ public class AccountRequestService : IAccountRequestService
     }
 
     /// <summary>
-    /// UC-11 A2 (BR-69, OVR-21): after confirming the Parent's identity outside SAWP, Office Staff change the account's
+    /// UC-12 A2 (BR-69, OVR-21): after confirming the Parent's identity outside SAWP, Office Staff change the account's
     /// email; there is no System Administrator review. The confirmation link goes to the new address, which replaces the
     /// old one (in the guardian record too) only when the link is opened; the old address is then told (MSG340, OVR-63).
     /// Sending again, with the same or another address, replaces the earlier link.
@@ -793,7 +793,7 @@ public class AccountRequestService : IAccountRequestService
         return ApiResponse<bool>.Ok(true, EmailChangeLinkSentText.Replace(NewEmailPlaceholder, newEmail));
     }
 
-    /// <summary>Texts of the email change, the same as the System Administrator's change of a staff email (UC-53 A2).</summary>
+    /// <summary>Texts of the email change, the same as the System Administrator's change of a staff email (UC-54 A2).</summary>
     private const string ParentHasNoAccountReason = "Người giám hộ chưa có tài khoản đăng nhập.";
     private const string AccountDeactivatedReason = "Không thể đổi email của tài khoản đã bị vô hiệu hóa.";
     private const string SameEmailReason = "Email mới phải khác email hiện tại.";

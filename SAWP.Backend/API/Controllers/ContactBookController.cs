@@ -21,7 +21,7 @@ public class ContactBookController : BaseApiController
         _contactBookService = contactBookService;
     }
 
-    #region 1. Bảng tin lớp học (UC-61 & UC-62)
+    #region 1. Bảng tin lớp học (UC-56 & UC-57)
 
     /// <summary>
     /// Lấy danh sách bài đăng bảng tin lớp học
@@ -38,7 +38,7 @@ public class ContactBookController : BaseApiController
     }
 
     /// <summary>
-    /// Uploads an attachment (image or document) for a class feed post (UC-61, BR-50). Teachers only: only the
+    /// Uploads an attachment (image or document) for a class feed post (UC-56, BR-50). Teachers only: only the
     /// homeroom Teacher posts to the class feed, and Office Staff read the contact book without changing it
     /// (OVR-44, BR-57), so an Office Staff upload would attach to nothing.
     /// </summary>
@@ -155,7 +155,7 @@ public class ContactBookController : BaseApiController
     }
 
     /// <summary>
-    /// GVCN đăng bài viết mới lên bảng tin lớp (UC-61)
+    /// GVCN đăng bài viết mới lên bảng tin lớp (UC-56)
     /// </summary>
     [HttpPost("posts")]
     [Authorize(Roles = "Teacher")]
@@ -222,7 +222,7 @@ public class ContactBookController : BaseApiController
     }
 
     /// <summary>
-    /// Thêm bình luận tương tác vào bài viết lớp (UC-62)
+    /// Thêm bình luận tương tác vào bài viết lớp (UC-57)
     /// </summary>
     [HttpPost("posts/{postId}/comments")]
     [Authorize(Roles = "Teacher,Parent")]
@@ -265,10 +265,10 @@ public class ContactBookController : BaseApiController
 
     #endregion
 
-    #region 2. Sổ nhận xét học sinh & Ký nhận điện tử (UC-63 & UC-64)
+    #region 2. Sổ nhận xét học sinh & Ký nhận điện tử (UC-58 & UC-59)
 
     /// <summary>
-    /// GVCN lấy danh sách phiếu nhận xét của cả lớp theo tuần (UC-63)
+    /// GVCN lấy danh sách phiếu nhận xét của cả lớp theo tuần (UC-58)
     /// </summary>
     [HttpGet("classes/{classId}/evaluations/roster")]
     [Authorize(Roles = "Teacher,OfficeStaff,SchoolBoard")]
@@ -282,7 +282,7 @@ public class ContactBookController : BaseApiController
     }
 
     /// <summary>
-    /// Lấy lịch sử phiếu nhận xét của một học sinh cụ thể (UC-64)
+    /// Lấy lịch sử phiếu nhận xét của một học sinh cụ thể (UC-59)
     /// </summary>
     [HttpGet("students/{studentId}/evaluations")]
     [Authorize(Roles = "Teacher,Parent,OfficeStaff,SchoolBoard")]
@@ -296,7 +296,7 @@ public class ContactBookController : BaseApiController
     }
 
     /// <summary>
-    /// GVCN lưu hoặc cập nhật phiếu nhận xét rèn luyện nề nếp tuần (UC-63)
+    /// GVCN lưu hoặc cập nhật phiếu nhận xét rèn luyện nề nếp tuần (UC-58)
     /// </summary>
     [HttpPost("evaluations")]
     [Authorize(Roles = "Teacher")]
@@ -310,7 +310,7 @@ public class ContactBookController : BaseApiController
     }
 
     /// <summary>
-    /// Phụ huynh ký nhận "Đã đọc" và gửi phản hồi 2 chiều cho GVCN (UC-64)
+    /// Phụ huynh ký nhận "Đã đọc" và gửi phản hồi 2 chiều cho GVCN (UC-59)
     /// </summary>
     [HttpPost("evaluations/{id}/acknowledge")]
     [Authorize(Roles = "Parent")]

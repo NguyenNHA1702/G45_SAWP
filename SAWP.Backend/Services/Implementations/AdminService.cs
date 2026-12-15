@@ -18,7 +18,7 @@ public class AdminService : IAdminService
     /// <summary>Refusal when a new Disabled account would use the email address of an enabled account (BR-64).</summary>
     private const string EmailUsedByEnabledAccountText = "Email đã được một tài khoản đang hoạt động khác sử dụng.";
 
-    /// <summary>Refusal when the account to edit is not a staff account (UC-53 A8).</summary>
+    /// <summary>Refusal when the account to edit is not a staff account (UC-54 A8).</summary>
     private const string NotAStaffAccountText = "Chỉ sửa được hồ sơ nhân sự của tài khoản nhân sự.";
 
     /// <summary>Refusal when the staff code belongs to another staff profile (codes are unique, OVR-54).</summary>
@@ -270,7 +270,7 @@ public class AdminService : IAdminService
         }
 
 
-        // UC-53 step 3: the Administrator selects one initial role
+        // UC-54 step 3: the Administrator selects one initial role
         var requestedRoleNames = (request.Roles ?? new List<string>())
             .Where(r => !string.IsNullOrWhiteSpace(r))
             .Select(r => r.Trim().ToLower()).Distinct().ToList();
@@ -280,7 +280,7 @@ public class AdminService : IAdminService
         }
 
         // BR-64: an email address belongs to at most one enabled account; a Disabled account does not reserve it, so
-        // an account disabled for a wrong role can be created again with the same address (UC-53 A5)
+        // an account disabled for a wrong role can be created again with the same address (UC-54 A5)
         var emailUsedByEnabledAccount = await _unitOfWork.Repository<User>()
             .Query()
             .AnyAsync(u => u.Status != AccountStatus.Deactivated && u.Email.ToLower() == email.ToLower(), ct);
@@ -289,7 +289,7 @@ public class AdminService : IAdminService
         {
             if (request.EnableNow)
             {
-                // UC-53 E2: enabling is refused while another enabled account uses the address
+                // UC-54 E2: enabling is refused while another enabled account uses the address
                 return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG66);
             }
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { EmailUsedByEnabledAccountText });
@@ -305,7 +305,7 @@ public class AdminService : IAdminService
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Vai trò được chọn không hợp lệ." });
         }
 
-        // UC-53 A3, BR-66: Office Staff create Parent accounts from guardian records (UC-67), not from here
+        // UC-54 A3, BR-66: Office Staff create Parent accounts from guardian records (UC-14), not from here
         if (dbRoles.Any(r => r.Name.Equals(UserRoles.Parent.ToString(), StringComparison.OrdinalIgnoreCase)))
         {
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { "Tài khoản phụ huynh do Giáo vụ tạo từ hồ sơ người giám hộ." });
@@ -317,7 +317,7 @@ public class AdminService : IAdminService
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG01, new List<string> { SystemAdministratorRoleRefused });
         }
 
-        // OVR-54, OVR-66 (BR-83): the staff fields follow the same rules as the staff import (UC-53 A6); a Teacher
+        // OVR-54, OVR-66 (BR-83): the staff fields follow the same rules as the staff import (UC-54 A6); a Teacher
         // account needs a staff code
         var staffFieldError = await ValidateStaffProfileFieldsAsync(
             request.StaffCode, request.Position, request.Department, IsTeacherRole(dbRoles), null, ct);
@@ -331,7 +331,7 @@ public class AdminService : IAdminService
             Email = email,
             FullName = fullName,
             PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim(),
-            // BR-63, UC-53 step 5: no password; starts Disabled (Deactivated) unless EnableNow is checked
+            // BR-63, UC-54 step 5: no password; starts Disabled (Deactivated) unless EnableNow is checked
             PasswordHash = string.Empty,
             Status = request.EnableNow ? AccountStatus.PendingActivation : AccountStatus.Deactivated,
             CreatedAt = DateTime.UtcNow
@@ -476,8 +476,8 @@ public class AdminService : IAdminService
             return ApiResponse<AdminUserDto>.Fail(SystemMessages.MSG09, new List<string> { "Không thể tự gỡ vai trò Admin của tài khoản đang đăng nhập." });
         }
 
-        // OVR-66 (BR-83, UC-53 A5): an account becomes a Teacher only with a staff code; the Administrator adds it first
-        // with the staff profile edit (UC-53 A8)
+        // OVR-66 (BR-83, UC-54 A5): an account becomes a Teacher only with a staff code; the Administrator adds it first
+        // with the staff profile edit (UC-54 A8)
         if (IsTeacherRole(dbRoles))
         {
             var currentCode = user.StaffProfile?.StaffCode;
@@ -555,7 +555,7 @@ public class AdminService : IAdminService
 
         if (isActive)
         {
-            // BR-64 (UC-53 A4 E2): ensure no other non-deactivated account uses this email
+            // BR-64 (UC-54 A4 E2): ensure no other non-deactivated account uses this email
             var emailTaken = await _unitOfWork.Repository<User>().Query()
                 .AnyAsync(u => u.Id != user.Id && u.Status != AccountStatus.Deactivated && u.Email.ToLower() == user.Email.ToLower(), ct);
             if (emailTaken)
@@ -563,7 +563,7 @@ public class AdminService : IAdminService
                 return ApiResponse<bool>.Fail(SystemMessages.MSG66);
             }
 
-            // UC-53 A1 / A4: an account that never set a password becomes PendingActivation and receives an activation link
+            // UC-54 A1 / A4: an account that never set a password becomes PendingActivation and receives an activation link
             if (string.IsNullOrEmpty(user.PasswordHash))
             {
                 user.Status = AccountStatus.PendingActivation;
@@ -579,7 +579,7 @@ public class AdminService : IAdminService
             user.Status = AccountStatus.Deactivated;
             user.SessionVersion++; // BR-48: existing sessions end now
 
-            // UC-53 A4: disabling invalidates any unused links sent before
+            // UC-54 A4: disabling invalidates any unused links sent before
             var tokenRepo = _unitOfWork.Repository<VerificationToken>();
             if (tokenRepo != null)
             {
@@ -621,7 +621,7 @@ public class AdminService : IAdminService
     }
 
     /// <summary>
-    /// UC-53 A8 (OVR-66, BR-83): the System Administrator adds or corrects the staff code, position and department of a
+    /// UC-54 A8 (OVR-66, BR-83): the System Administrator adds or corrects the staff code, position and department of a
     /// staff account, with the same checks as at creation. Parent and System Administrator accounts have no staff
     /// profile to edit. The audit entry holds the old and new values.
     /// </summary>
@@ -1140,7 +1140,7 @@ public class AdminService : IAdminService
 
     /// <summary>
     /// The guardian record or staff profile an account is linked to. The link is made when the account is created
-    /// (UC-53, UC-67) and never changes (OVR-61), so this is read only.
+    /// (UC-54, UC-14) and never changes (OVR-61), so this is read only.
     /// </summary>
     public async Task<ApiResponse<AdminUserProfileLinkInfoDto>> GetUserProfileLinksAsync(int targetUserId, CancellationToken ct = default)
     {
@@ -1355,7 +1355,7 @@ public class AdminService : IAdminService
     }
 
     /// <summary>
-    /// Checks the staff fields as the staff import does (UC-53 A6, OVR-54, OVR-66): the staff code with the rule of
+    /// Checks the staff fields as the staff import does (UC-54 A6, OVR-54, OVR-66): the staff code with the rule of
     /// BR-83 (required for a Teacher, fixed format) and unique among the other staff profiles, the position and
     /// department without HTML and at most their column length. Returns the first error, or null when all are valid.
     /// </summary>

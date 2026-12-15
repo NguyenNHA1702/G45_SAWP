@@ -3,8 +3,8 @@ using Core.Constants;
 namespace Core.Common;
 
 /// <summary>
-/// The student age rule of OVR-23 (BR-79), shared by the student forms (UC-07, UC-08), the student import (UC-09),
-/// class assignment (UC-16) and the class import (UC-69), so that every screen gives the same answer.
+/// The student age rule of OVR-23 (BR-79), shared by the student forms (UC-08, UC-09), the student import (UC-10),
+/// class assignment (UC-18) and the class import (UC-21), so that every screen gives the same answer.
 ///
 /// No age refuses a record. The school charter allows late entry, repeating a year and skipping one, and SAWP cannot
 /// check the school's decisions behind an unusual age, so an age outside the standard is a warning that Office Staff

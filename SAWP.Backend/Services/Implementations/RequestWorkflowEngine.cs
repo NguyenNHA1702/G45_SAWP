@@ -129,7 +129,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             return ApiResponse<string>.Fail(SystemMessages.MSG01, new List<string> { "Chỉ được xin chuyển lớp giữa các lớp thuộc cùng một năm học." });
         }
 
-        // Check if student already has a pending or in-progress transfer request (UC-36 E1)
+        // Check if student already has a pending or in-progress transfer request (UC-37 E1)
         var hasPendingTransfer = await _unitOfWork.Repository<AdministrativeRequest>()
             .Query()
             .AnyAsync(r => r.StudentId == request.StudentId 
@@ -142,9 +142,8 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
 
         if (hasPendingTransfer)
         {
-            return ApiResponse<string>.Fail(SystemMessages.MSG09, new List<string> { 
-                "Học sinh hiện đang có một đơn xin chuyển lớp đang trong quá trình xử lý (UC-36 E1)." 
-            });
+            // UC-37 E1: the student already has a class transfer request in progress (MSG216, shown without the id)
+            return ApiResponse<string>.Fail(SystemMessages.MSG09, new List<string> { SystemMessages.MSG216.Content });
         }
 
         // Validate target class capacity at submit time (BR-37)

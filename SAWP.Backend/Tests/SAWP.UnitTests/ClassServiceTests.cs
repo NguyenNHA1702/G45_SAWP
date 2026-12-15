@@ -74,7 +74,7 @@ public class ClassServiceTests : TestBase
         // Act
         var result = await _service.CreateSchoolYearAsync(request, 10);
 
-        // Assert: UC-13 step 2, BR-14, BR-72 – a new year is a Draft and the active year stays active
+        // Assert: UC-15 step 2, BR-14, BR-72 – a new year is a Draft and the active year stays active
         result.Should().NotBeNull();
         result.Success.Should().BeTrue();
         result.Data!.IsActive.Should().BeFalse();
@@ -1371,7 +1371,7 @@ public class ClassServiceTests : TestBase
 
     #endregion
 
-    #region Method 28: Draft school year and class review (UC-13, UC-14 A2, UC-16 A1, BR-72)
+    #region Method 28: Draft school year and class review (UC-15, UC-16 A2, UC-18 A1, BR-72)
 
     private static SchoolYear DraftYear(int id = 2) => new()
     {
@@ -1393,7 +1393,7 @@ public class ClassServiceTests : TestBase
         // Act
         var result = await _service.ActivateSchoolYearAsync(3, 10);
 
-        // Assert: UC-13 E2
+        // Assert: UC-15 E2
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG63.Code);
         archived.IsActive.Should().BeFalse();
@@ -1446,7 +1446,7 @@ public class ClassServiceTests : TestBase
         // Act
         var result = await _service.ActivateSchoolYearAsync(2, 10);
 
-        // Assert: UC-13 step 4, BR-14, BR-17, UC-15 step 5
+        // Assert: UC-15 step 4, BR-14, BR-17, UC-17 step 5
         result.Success.Should().BeTrue();
         draft.IsActive.Should().BeTrue();
         draft.Status.Should().Be(SchoolYearStatuses.Active);
@@ -1470,7 +1470,7 @@ public class ClassServiceTests : TestBase
         // Act
         var result = await _service.MarkClassReviewedAsync(1, 10);
 
-        // Assert: UC-14 A2
+        // Assert: UC-16 A2
         result.Success.Should().BeTrue();
         result.Data!.IsReviewed.Should().BeTrue();
         cls.ReviewedByUserId.Should().Be(10);
@@ -1508,7 +1508,7 @@ public class ClassServiceTests : TestBase
         // Act
         var result = await _service.AssignStudentsToClassAsync(1, new AssignStudentsDto { StudentIds = new List<int> { 5 } }, 10);
 
-        // Assert: UC-16 A1, BR-72 – no student's current class changes
+        // Assert: UC-18 A1, BR-72 – no student's current class changes
         result.Success.Should().BeTrue();
         assignments.Should().ContainSingle(a => a.StudentId == 5 && a.IsDraft && !a.IsActive && a.StartDate == year.StartDate);
         cls.IsReviewed.Should().BeFalse();
@@ -1559,7 +1559,7 @@ public class ClassServiceTests : TestBase
         // Act
         var result = await _service.DeleteSchoolYearAsync(3, 10);
 
-        // Assert: UC-13 A2 – only a Draft year is discarded (BR-52)
+        // Assert: UC-15 A2 – only a Draft year is discarded (BR-52)
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG09.Code);
     }

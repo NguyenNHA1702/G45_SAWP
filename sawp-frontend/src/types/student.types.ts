@@ -106,14 +106,14 @@ export interface ImportStudentRowDto {
   guardianPhone?: string;
   guardianEmail?: string;
   relationship?: string;
-  /** Preview (UC-09 step 3): new guardian record, existing one reused, or a conflict to fix in the file. */
+  /** Preview (UC-10 step 3): new guardian record, existing one reused, or a conflict to fix in the file. */
   guardianMatch?: 'None' | 'New' | 'Reused' | 'Conflict';
   guardianMatchNote?: string;
   /** Has an email address and no account: an account can be requested later (BR-64). */
   guardianEligibleForAccount?: boolean;
   /** Preview: the row has an age warning (OVR-23, BR-79) to acknowledge before the import. */
   hasAgeWarning?: boolean;
-  /** Update preview only (UC-09 A6): the row has a warning about a record it changes (MSG336, MSG337). */
+  /** Update preview only (UC-10 A6): the row has a warning about a record it changes (MSG336, MSG337). */
   hasRecordWarning?: boolean;
   isValid: boolean;
   isDuplicate: boolean;
@@ -130,7 +130,7 @@ export interface ImportStudentsConfirmDto {
   schoolYearId?: number;
   /** OVR-23 (BR-79): Office Staff acknowledged every age warning of the preview. */
   ageWarningsAcknowledged?: boolean;
-  /** UC-09 A6: Office Staff ticked every MSG336 and MSG337 warning of the update preview. */
+  /** UC-10 A6: Office Staff ticked every MSG336 and MSG337 warning of the update preview. */
   recordWarningsAcknowledged?: boolean;
   /** Every row of the file (OVR-13: all or nothing). */
   validRows: ImportStudentRowDto[];
@@ -156,7 +156,7 @@ export interface ImportStudentsResultDto {
   rowResults?: ImportRowResultDto[];
 }
 
-/** UC-10: a guardian record found by search. */
+/** UC-11: a guardian record found by search. */
 export interface GuardianRecordDto {
   id: number;
   fullName: string;
@@ -179,7 +179,7 @@ export interface StudentGuardianItemDto {
   isPrimaryContact: boolean;
 }
 
-/** UC-10: link an existing record (guardianId) or a new one (newGuardian). */
+/** UC-11: link an existing record (guardianId) or a new one (newGuardian). */
 export interface LinkGuardianRequestDto {
   guardianId?: number;
   newGuardian?: GuardianInputDto;

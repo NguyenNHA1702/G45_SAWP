@@ -162,7 +162,7 @@ public class ImportStudentRowDto
     public string? GuardianEmail { get; set; }
     public string Relationship { get; set; } = string.Empty;
 
-    /// <summary>Preview only (UC-09 step 3): "New", "Reused", "Conflict" or "None"; recomputed when the import is confirmed.</summary>
+    /// <summary>Preview only (UC-10 step 3): "New", "Reused", "Conflict" or "None"; recomputed when the import is confirmed.</summary>
     public string GuardianMatch { get; set; } = "None";
     public string? GuardianMatchNote { get; set; }
 
@@ -172,7 +172,7 @@ public class ImportStudentRowDto
     /// <summary>Preview only: the row has an age warning (OVR-23, BR-79) that must be acknowledged before the import.</summary>
     public bool HasAgeWarning { get; set; } = false;
 
-    /// <summary>Update preview only (UC-09 A6): the row has a warning about the records it changes (MSG336, MSG337).</summary>
+    /// <summary>Update preview only (UC-10 A6): the row has a warning about the records it changes (MSG336, MSG337).</summary>
     public bool HasRecordWarning { get; set; } = false;
     public bool IsValid { get; set; } = true;
     public bool IsDuplicate { get; set; } = false;
@@ -199,7 +199,7 @@ public class ImportStudentsConfirmDto
     /// <summary>OVR-23 (BR-79): Office Staff acknowledged every age warning of the preview.</summary>
     public bool AgeWarningsAcknowledged { get; set; } = false;
 
-    /// <summary>UC-09 A6 (BR-77): Office Staff acknowledged every MSG336 and MSG337 warning of the update preview.</summary>
+    /// <summary>UC-10 A6 (BR-77): Office Staff acknowledged every MSG336 and MSG337 warning of the update preview.</summary>
     public bool RecordWarningsAcknowledged { get; set; } = false;
 }
 
@@ -224,14 +224,14 @@ public class ImportStudentsResultDto
     public int GuardiansCreated { get; set; }
     public int GuardiansReused { get; set; }
 
-    /// <summary>Imported guardians without an email address: not eligible for an account (UC-09 A4).</summary>
+    /// <summary>Imported guardians without an email address: not eligible for an account (UC-10 A4).</summary>
     public int GuardiansWithoutEmail { get; set; }
 
-    /// <summary>Guardian records from this import that have an email and no account (for an account request, UC-09 A5).</summary>
+    /// <summary>Guardian records from this import that have an email and no account (for an account request, UC-10 A5).</summary>
     public List<int> GuardiansEligibleForAccountIds { get; set; } = new();
 }
 
-/// <summary>A guardian record found by search (UC-10 step 2).</summary>
+/// <summary>A guardian record found by search (UC-11 step 2).</summary>
 public class GuardianRecordDto
 {
     public int Id { get; set; }
@@ -243,7 +243,7 @@ public class GuardianRecordDto
     public int LinkedStudentCount { get; set; }
 }
 
-/// <summary>UC-10: link an existing guardian record (GuardianId) or a new one (NewGuardian) to a student.</summary>
+/// <summary>UC-11: link an existing guardian record (GuardianId) or a new one (NewGuardian) to a student.</summary>
 public class LinkGuardianRequestDto
 {
     public int? GuardianId { get; set; }
@@ -252,14 +252,14 @@ public class LinkGuardianRequestDto
     public bool IsPrimaryContact { get; set; }
 }
 
-/// <summary>UC-10: change the relationship type or the primary contact of an existing link.</summary>
+/// <summary>UC-11: change the relationship type or the primary contact of an existing link.</summary>
 public class UpdateGuardianLinkRequestDto
 {
     public int Relationship { get; set; } = 3;
     public bool IsPrimaryContact { get; set; }
 }
 
-/// <summary>UC-11: Office Staff updates contact info of a Guardian record.</summary>
+/// <summary>UC-12: Office Staff updates contact info of a Guardian record.</summary>
 public class UpdateGuardianContactDto
 {
     [VietnameseText]
@@ -271,7 +271,7 @@ public class UpdateGuardianContactDto
     public string? Address { get; set; }
 }
 
-/// <summary>GAP-02 (UC-12): Aggregated chronological student history timeline.</summary>
+/// <summary>GAP-02 (UC-13): Aggregated chronological student history timeline.</summary>
 public class StudentHistoryDto
 {
     public int StudentId { get; set; }
