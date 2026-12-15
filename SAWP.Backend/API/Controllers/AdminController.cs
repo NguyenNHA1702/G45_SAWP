@@ -209,26 +209,6 @@ public class AdminController : BaseApiController
         return ToActionResult(result);
     }
 
-    // ---- UC-54: Phân quyền chi tiết theo vai trò ----
-
-    [HttpGet("permissions")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> GetPermissionsMatrix(CancellationToken ct = default)
-    {
-        var result = await _adminService.GetRolePermissionsMatrixAsync(ct);
-        return ToActionResult(result);
-    }
-
-    [HttpPut("roles/{roleId:int}/permissions")]
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> UpdateRolePermissions(int roleId, [FromBody] UpdateRolePermissionsDto request, CancellationToken ct = default)
-    {
-        var userId = User.GetUserId();
-        if (!userId.HasValue) return Unauthorized();
-        var result = await _adminService.UpdateRolePermissionsAsync(userId.Value, roleId, request, ct);
-        return ToActionResult(result);
-    }
-
     // ---- The profile an account is linked to (read only, OVR-61: linked at creation, never changed) ----
 
     [HttpGet("users/{id:int}/profile-links")]

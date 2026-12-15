@@ -10,7 +10,6 @@ public class LunchRegistration
 
     public DateTime Date { get; set; }
     public bool IsActive { get; set; } = true;
-    public bool IsWaitlisted { get; set; } = false;
     // Staff note on the registration, e.g. the reason of a restore after the cut-off. Not a diet note: SAWP serves
     // one standard lunch and keeps no diet or allergy data for lunch.
     public string? Remarks { get; set; }

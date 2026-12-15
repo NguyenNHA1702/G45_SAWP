@@ -272,8 +272,7 @@ public class LeaveRequestService : ILeaveRequestService
                 var hasActiveLunch = await lunchRegRepo.Query()
                     .AnyAsync(r => r.StudentId == studentId
                                 && schoolDays.Contains(r.Date)
-                                && r.IsActive
-                                && !r.IsWaitlisted, ct);
+                                && r.IsActive, ct);
                 if (!hasActiveLunch)
                 {
                     return (false, "Học sinh chưa đăng ký suất ăn bán trú trong các ngày xin nghỉ nên không thể chọn giữ suất ăn.", SystemMessages.MSG01, new List<DateTime>());

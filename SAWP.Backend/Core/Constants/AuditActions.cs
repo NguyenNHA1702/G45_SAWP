@@ -108,6 +108,6 @@ public static class AuditActions
     public const string PostCommentDelete = "POST_COMMENT_DELETE";
     public const string SchoolBroadcastSend = "SCHOOL_BROADCAST_SEND";
 
-    // Admin configuration (UC-54..UC-57)
-    public const string RolePermissionsUpdate = "ROLE_PERMISSIONS_UPDATE";
+    // ROLE_PERMISSIONS_UPDATE was written until role permissions were removed (OVR-68); old entries keep it and the
+    // audit log page still shows its name.
 }

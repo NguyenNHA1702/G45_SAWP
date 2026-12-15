@@ -132,15 +132,7 @@ export const adminApi: IAdminApi = {
     return res.data;
   },
 
-  // UC-54: role permissions; the profile links of an account
-  getPermissionsMatrix: async () => {
-    const res = await apiClient.get('/admin/permissions');
-    return res.data;
-  },
-  updateRolePermissions: async (roleId: number, grantedPermissionCodes: string[]) => {
-    const res = await apiClient.put(`/admin/roles/${roleId}/permissions`, { grantedPermissionCodes });
-    return res.data;
-  },
+  // The guardian record or staff profile an account is linked to
   getUserProfileLinks: async (userId: number) => {
     const res = await apiClient.get(`/admin/users/${userId}/profile-links`);
     return res.data;

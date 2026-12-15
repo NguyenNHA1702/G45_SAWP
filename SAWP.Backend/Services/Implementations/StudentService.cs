@@ -1302,14 +1302,12 @@ public class StudentService : IStudentService
 
         var lunchSummary = new StudentLunchHistorySummaryDto
         {
-            ActiveRegistrationsCount = lunchList.Count(l => l.IsActive && !l.IsWaitlisted),
+            ActiveRegistrationsCount = lunchList.Count(l => l.IsActive),
             CancelledCount = lunchList.Count(l => !l.IsActive && l.CancellationSource != null),
-            WaitlistedCount = lunchList.Count(l => l.IsWaitlisted),
             RecentRegistrations = lunchList.Take(15).Select(l => new StudentLunchHistoryItemDto
             {
                 Date = l.Date,
                 IsActive = l.IsActive,
-                IsWaitlisted = l.IsWaitlisted,
                 CancellationSource = l.CancellationSource?.ToString()
             }).ToList()
         };

@@ -348,12 +348,6 @@ const NAV_ITEMS: NavItem[] = [
         icon: UserPlus,
       },
       {
-        id: 'admin-config',
-        label: 'Cấu hình hệ thống',
-        path: '/admin/config',
-        icon: Settings,
-      },
-      {
         id: 'admin-audit-logs',
         label: 'Nhật ký hệ thống',
         path: '/system/audit-logs',
@@ -574,7 +568,7 @@ export function MainLayout() {
         ...base,
         { id: 'm-users', label: 'Tài khoản', path: '/admin/users', icon: UserCog },
         { id: 'm-acc-req', label: 'TK phụ huynh', path: '/admin/account-requests', icon: UserPlus },
-        { id: 'm-config', label: 'Cấu hình', path: '/admin/config', icon: Settings },
+        { id: 'm-audit', label: 'Nhật ký', path: '/system/audit-logs', icon: ShieldAlert },
       ];
     }
     return base;

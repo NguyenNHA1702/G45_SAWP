@@ -47,7 +47,7 @@ public class LunchRepository : Repository<LunchRegistration>, ILunchRepository
         // Lấy danh sách đăng ký không nằm trong hàng chờ, gom duy nhất 1 dòng / học sinh
         var regs = await _context.LunchRegistrations
             .AsNoTracking()
-            .Where(r => r.Date == targetDate && !r.IsWaitlisted)
+            .Where(r => r.Date == targetDate)
             .ToListAsync(ct);
 
         if (regs.Count == 0)

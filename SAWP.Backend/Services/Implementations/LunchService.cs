@@ -464,7 +464,6 @@ public class LunchService : ILunchService
                         }
 
                         reg.IsActive = false;
-                        reg.IsWaitlisted = false;
                         reg.CancellationSource = LunchCancellationSource.Staff;
                         reg.CancelledAt = utcNow;
                         reg.CancelledByUserId = userId > 0 ? userId : null;
@@ -833,7 +832,6 @@ public class LunchService : ILunchService
 
                 // Bản ghi trước đó đã hủy -> kích hoạt lại thành bản đăng ký hợp lệ
                 existing.IsActive = true;
-                existing.IsWaitlisted = false;
                 existing.Remarks = null;
                 existing.CancellationSource = null;
                 existing.CancelledAt = null;
@@ -848,7 +846,6 @@ public class LunchService : ILunchService
                     StudentId = request.StudentId,
                     Date = d,
                     IsActive = true,
-                    IsWaitlisted = false,
                     CreatedAt = DateTime.UtcNow
                 };
                 await _unitOfWork.Repository<LunchRegistration>().AddAsync(newReg, cancellationToken);
@@ -974,7 +971,6 @@ public class LunchService : ILunchService
         }
 
         reg.IsActive = false;
-        reg.IsWaitlisted = false;
         reg.CancellationSource = isServiceStaff && !roles.Contains(UserRoles.Parent)
             ? LunchCancellationSource.Staff
             : LunchCancellationSource.Parent;
@@ -1094,7 +1090,6 @@ public class LunchService : ILunchService
         {
             var cleanReason = reason?.Trim() ?? string.Empty;
             reg.IsActive = true;
-            reg.IsWaitlisted = false;
             reg.CancellationSource = null;
             reg.CancelledAt = null;
             reg.CancelledByUserId = null;
@@ -1311,9 +1306,9 @@ public class LunchService : ILunchService
             })
             .ToList();
 
-        var totalInitial = scopedRegistrations.Count(r => !r.IsWaitlisted);
-        var totalCancelled = scopedRegistrations.Count(r => !r.IsActive && !r.IsWaitlisted);
-        var totalActive = scopedRegistrations.Count(r => r.IsActive && !r.IsWaitlisted);
+        var totalInitial = scopedRegistrations.Count;
+        var totalCancelled = scopedRegistrations.Count(r => !r.IsActive);
+        var totalActive = scopedRegistrations.Count(r => r.IsActive);
 
         var classBreakdowns = new List<ClassMealSummaryDto>();
         foreach (var cls in allClasses)
@@ -1325,9 +1320,9 @@ public class LunchService : ILunchService
                 ClassId = cls.Id,
                 ClassName = cls.ClassName,
                 Grade = cls.Grade,
-                InitialRegistered = classRegs.Count(r => !r.IsWaitlisted),
-                CancelledCount = classRegs.Count(r => !r.IsActive && !r.IsWaitlisted),
-                ActualCount = classRegs.Count(r => r.IsActive && !r.IsWaitlisted)
+                InitialRegistered = classRegs.Count,
+                CancelledCount = classRegs.Count(r => !r.IsActive),
+                ActualCount = classRegs.Count(r => r.IsActive)
             });
         }
 
@@ -1344,9 +1339,9 @@ public class LunchService : ILunchService
                     ClassId = 0,
                     ClassName = "Chưa phân lớp",
                     Grade = 0,
-                    InitialRegistered = unassignedRegs.Count(r => !r.IsWaitlisted),
-                    CancelledCount = unassignedRegs.Count(r => !r.IsActive && !r.IsWaitlisted),
-                    ActualCount = unassignedRegs.Count(r => r.IsActive && !r.IsWaitlisted)
+                    InitialRegistered = unassignedRegs.Count,
+                    CancelledCount = unassignedRegs.Count(r => !r.IsActive),
+                    ActualCount = unassignedRegs.Count(r => r.IsActive)
                 });
             }
         }
@@ -1390,7 +1385,7 @@ public class LunchService : ILunchService
         // 5. Danh sách nhật ký biến động suất ăn (Audit Log): hủy bởi PH (UC-30), tự hủy do đơn nghỉ (WFL 1.2.3), hoặc khôi phục
         var cutoffAt = targetDate.Add(resolved.Cutoff);
         var logs = new List<MealAuditLogDto>();
-        foreach (var reg in scopedRegistrations.Where(r => (!r.IsActive && !r.IsWaitlisted) || (r.Remarks != null && r.Remarks.Contains("Khôi phục"))))
+        foreach (var reg in scopedRegistrations.Where(r => !r.IsActive || (r.Remarks != null && r.Remarks.Contains("Khôi phục"))))
         {
             var studentClass = GetPrimaryClassAssignment(reg)?.Class?.ClassName ?? "Chưa phân lớp";
             var isCancelled = !reg.IsActive;
@@ -1422,7 +1417,7 @@ public class LunchService : ILunchService
             .ToListAsync(cancellationToken);
 
         var totalAnomalies = scopedRegistrations.Count(r =>
-            !r.IsActive && !r.IsWaitlisted &&
+            !r.IsActive &&
             attendanceToday.Any(a => a.StudentId == r.StudentId && a.Status == AttendanceStatus.Present));
 
         // 7. Tra cứu người chốt sổ gần nhất từ AuditLog (nếu ngày đang khóa)
@@ -1755,7 +1750,7 @@ public class LunchService : ILunchService
             .Query()
             .Include(r => r.Student)
                 .ThenInclude(s => s.ClassAssignments.Where(ca => ca.IsActive))
-            .Where(r => r.Date >= start && r.Date <= end && !r.IsWaitlisted)
+            .Where(r => r.Date >= start && r.Date <= end)
             .ToListAsync(cancellationToken);
 
         var dedupedRegs = rawRegs
