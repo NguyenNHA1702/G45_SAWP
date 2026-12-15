@@ -444,6 +444,43 @@ public class StudentImporterTests : TestBase
         links.Select(l => l.GuardianId).Should().Contain(2);
     }
 
+    [Theory]
+    [InlineData("Bo Khac", "0901234567", "Hà Nội", "MSG347")]
+    [InlineData("Bo B", "0909999999", "Hà Nội", "MSG348")]
+    [InlineData("Bo B", "0901234567", "Đà Nẵng", "MSG348")]
+    public async Task OVR67_Import_GuardianDataDiffersFromTheStoredRecord_WholeFileRefused(string name, string phone, string address, string code)
+    {
+        var stored = new Guardian { Id = 2, FullName = "Bo B", Email = "bob@example.com", PhoneNumber = "0901234567", Address = "Hà Nội" };
+        var (students, guardians, _) = SetupImport(stored);
+        var row = Row("HS931", name, email: "bob@example.com", phone: phone);
+        row.ResidentialArea = address;
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            SchoolYearId = 1,
+            ValidRows = new List<ImportStudentRowDto> { row, Row("HS932", "Me Moi", phone: "0901111111") }
+        });
+
+        result.Success.Should().BeFalse();
+        students.Should().BeEmpty();
+        guardians.Should().ContainSingle();
+        var message = result.Data!.RowResults.First().Messages.Single(m => m.Severity == ImportSeverities.Error);
+        message.Code.Should().Be(code);
+        message.Text.Should().Contain("\"Bo B\"").And.NotContain("{");
+    }
+
+    [Theory]
+    [InlineData("bo b", "", "HÀ NỘI")]
+    [InlineData("Bo B", "0901234567", "Hà Nội ")]
+    public void OVR67_SameGuardianData_IgnoringCaseSpacesAndEmptyCells_IsNoDifference(string name, string phone, string address)
+    {
+        var stored = new Guardian { Id = 2, FullName = "Bo B", PhoneNumber = "0901234567", Address = "Hà Nội" };
+
+        GuardianDifferences.NameError(stored, name).Should().BeNull();
+        GuardianDifferences.ValueError(stored, "SĐT phụ huynh", stored.PhoneNumber, phone).Should().BeNull();
+        GuardianDifferences.ValueError(stored, "Địa chỉ thường trú", stored.Address, address).Should().BeNull();
+    }
+
     [Fact]
     public async Task UTCID12_Import_SiblingsInOneFile_ShareOneRecord()
     {
@@ -457,6 +494,36 @@ public class StudentImporterTests : TestBase
 
         guardians.Should().ContainSingle();
         links.Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData("name")]
+    [InlineData("phone")]
+    [InlineData("address")]
+    public async Task UC09_Import_SiblingsWithDifferentGuardianData_RefuseTheWholeFile(string differs)
+    {
+        var (_, guardians, links) = SetupImport();
+        var first = Row("HS921", "Tran Thi Me", "me@example.com");
+        var second = Row("HS922", "Tran Thi Me", "me@example.com");
+        first.RowNumber = 2;
+        second.RowNumber = 3;
+        var other = Row("HS923", "Le Van Bo");
+        other.RowNumber = 4;
+        if (differs == "name") second.GuardianName = "Tran Thi Khac";
+        if (differs == "phone") second.GuardianPhone = "0909999999";
+        if (differs == "address") second.ResidentialArea = "Da Nang";
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            SchoolYearId = 1,
+            ValidRows = new List<ImportStudentRowDto> { first, second, other }
+        });
+
+        result.Success.Should().BeFalse();
+        result.Data!.SuccessCount.Should().Be(0);
+        result.Data.Errors.Should().HaveCount(2);
+        guardians.Should().BeEmpty();
+        links.Should().BeEmpty();
     }
 
     [Fact]
@@ -477,6 +544,25 @@ public class StudentImporterTests : TestBase
         result.Data.Errors.Should().ContainSingle().Which.Should().Contain(SystemMessages.MSG112.Content);
         guardians.Should().HaveCount(2);
         StudentRepoMock.Verify(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UC09A2_Import_FillingTheEmptyPhoneOfAReusedGuardian_AlsoFillsTheAccount()
+    {
+        var guardian = new Guardian { Id = 2, UserId = 50, FullName = "Bo B", Email = "bob@example.com" };
+        var account = new User { Id = 50, FullName = "Bo B", Email = "bob@example.com" };
+        SetupImport(guardian);
+        UserRepoMock.Setup(r => r.GetByIdAsync(50, It.IsAny<CancellationToken>())).ReturnsAsync(account);
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            SchoolYearId = 1,
+            ValidRows = new List<ImportStudentRowDto> { Row("HS921", "Bo B", phone: "0901234567", email: "bob@example.com") }
+        });
+
+        result.Data!.GuardiansReused.Should().Be(1);
+        guardian.PhoneNumber.Should().Be("0901234567");
+        account.PhoneNumber.Should().Be("0901234567");
     }
 
     [Fact]
@@ -969,7 +1055,7 @@ public class StudentImporterTests : TestBase
             ws.Cell(2, 1).Value = "HS801"; ws.Cell(2, 2).Value = "Nguyễn Văn Bình"; ws.Cell(2, 9).Value = "Đà Nẵng";
             ws.Cell(3, 1).Value = "HS802";                                     // nothing filled: no change
             ws.Cell(4, 1).Value = "HS899"; ws.Cell(4, 2).Value = "Trần Thị Lan"; // not in SAWP
-            ws.Cell(5, 1).Value = "HS802"; ws.Cell(5, 5).Value = "Nguyễn Văn Nam"; // guardian columns are not used
+            ws.Cell(5, 1).Value = "HS802"; ws.Cell(5, 5).Value = "Nguyễn Văn Nam"; // the student has no guardian to change
         });
 
         var rows = (await _importer.ParseExcelAsync(stream, ImportModes.Update)).Data!;
@@ -981,7 +1067,7 @@ public class StudentImporterTests : TestBase
         rows[2].Outcome.Should().Be(ImportRowOutcomes.Error);
         rows[2].Errors.Should().ContainSingle().Which.Should().Contain("chưa có trong SAWP");
         rows[3].Outcome.Should().Be(ImportRowOutcomes.Error, "the same code twice in the file");
-        rows[3].Messages.Should().Contain(m => m.Severity == ImportSeverities.Warning && m.Text.Contains("không sửa thông tin phụ huynh"));
+        rows[3].Messages.Should().Contain(m => m.Severity == ImportSeverities.Error && m.Text.Contains("chưa có người giám hộ chính"));
     }
 
     [Fact]
@@ -1179,7 +1265,7 @@ public class StudentImporterTests : TestBase
                 ws.Cell(r, 8).Value = email; ws.Cell(r, 9).Value = "Hà Nội";
             }
             Put(2, "HS981", "15/05/2020", "Me Moi", "0901234567", "moi@example.com");          // Create
-            Put(3, "HS982", "15/05/2020", "Me Dung Lai", "0901234567", "reused@example.com");  // Reuse, another name: Warning
+            Put(3, "HS982", "15/05/2020", "Me Dung Lai", "0901234567", "reused@example.com");  // another name than the record: Error
             Put(4, "HS983", "15/05/2009", "Me Lon", "0901234567", "lon@example.com");          // age 17: Warning (MSG98)
             Put(5, "HS984", "15/05/2020", "Me Loi", "12345", "loi@example.com");               // Error
             Put(6, "HS981", "15/05/2020", "Me Trung", "0901234567", "trung@example.com");      // Duplicate in the file
@@ -1189,8 +1275,8 @@ public class StudentImporterTests : TestBase
 
         rows[0].Outcome.Should().Be(ImportRowOutcomes.Create);
         rows[0].Messages.Should().BeEmpty();
-        rows[1].Outcome.Should().Be(ImportRowOutcomes.Warning, "the guardian record is reused under another name");
-        rows[1].Messages.Single().Should().BeEquivalentTo(new { Severity = ImportSeverities.Warning, Column = "Họ tên phụ huynh", Code = "MSG111" },
+        rows[1].Outcome.Should().Be(ImportRowOutcomes.Error, "the email belongs to a guardian with another name (OVR-67)");
+        rows[1].Messages.Single().Should().BeEquivalentTo(new { Severity = ImportSeverities.Error, Column = "Họ tên phụ huynh", Code = "MSG347" },
             o => o.ExcludingMissingMembers());
         rows[2].Outcome.Should().Be(ImportRowOutcomes.Warning);
         rows[2].Messages.Single().Column.Should().Be("Ngày sinh");

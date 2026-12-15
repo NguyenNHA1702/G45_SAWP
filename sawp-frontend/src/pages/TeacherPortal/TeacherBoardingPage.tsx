@@ -7,6 +7,7 @@ import { getDishCategoryInfo } from '../../constants/dishCategories';
 import { DatePickerPill } from '../../components/common/DatePickerPill';
 import type { DailyMealBoard, StudentMealOperationItem } from '../../types/lunch.types';
 import { CustomSelect } from '../../components/common/CustomSelect';
+import { todayIso } from '../../utils/date';
 
 // The homeroom Teacher's class lunch list (UC-33 A2). Every registered student gets the same lunch (OVR-14):
 // the page shows who eats, who cancelled and the day's one menu. It shows no diet or allergy data; a student's
@@ -14,13 +15,6 @@ import { CustomSelect } from '../../components/common/CustomSelect';
 
 const CELL_STYLE = { padding: '10px 12px' };
 const HEADER_CELL_STYLE = { padding: '10px 12px', fontWeight: 700, fontSize: 'var(--type-label)' };
-
-function getTodayIso(): string {
-  const today = new Date();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return `${today.getFullYear()}-${month}-${day}`;
-}
 
 function formatCancelSource(source: StudentMealOperationItem['cancellationSource']): string {
   switch (source) {
@@ -91,7 +85,7 @@ function SummaryCard({ title, value, background }: { title: string; value: numbe
 }
 
 export default function TeacherBoardingPage() {
-  const [selectedDate, setSelectedDate] = useState<string>(getTodayIso);
+  const [selectedDate, setSelectedDate] = useState<string>(todayIso);
   const [selectedClassId, setSelectedClassId] = useState<number | undefined>(undefined);
   const [board, setBoard] = useState<DailyMealBoard | null>(null);
   const [loading, setLoading] = useState<boolean>(false);

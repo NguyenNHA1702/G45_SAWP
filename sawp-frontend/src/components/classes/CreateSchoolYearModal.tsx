@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
 import { classApi } from '../../services/implementations/classApi';
 import type { SchoolYearDto } from '../../types/class.types';
+import { schoolNow } from '../../utils/date';
 
 interface CreateSchoolYearModalProps {
   open: boolean;
@@ -18,7 +19,7 @@ export const CreateSchoolYearModal: React.FC<CreateSchoolYearModalProps> = ({
   onYearCreated,
   existingYears = [],
 }) => {
-  const currentYear = new Date().getFullYear();
+  const currentYear = schoolNow().getFullYear();
   const nextYear = currentYear + 1;
 
   const [yearName, setYearName] = useState(`${nextYear}-${nextYear + 1}`);

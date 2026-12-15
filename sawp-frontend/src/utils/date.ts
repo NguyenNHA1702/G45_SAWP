@@ -1,44 +1,64 @@
 const pad = (n: number) => String(n).padStart(2, '0');
 
-let clockOffsetMs = 0;
+const MILLISECONDS_PER_MINUTE = 60_000;
 
-/** Returns the current school Date, shifted by any active /api/dev/clock override. */
-export const schoolNow = (): Date => new Date(Date.now() + clockOffsetMs);
+/** How long to wait for the server's time before going on with the device's clock. */
+const SERVER_TIME_TIMEOUT_MS = 800;
+
+/** Server time minus device time, in milliseconds. 0 until the first answer of /api/clock. */
+let serverOffsetMs = 0;
+
+/** The school time zone as minutes ahead of UTC. Vietnam (UTC+7) until the server says otherwise. */
+let schoolUtcOffsetMinutes = 7 * 60;
+
+/** The current instant by the server's clock. Use it for timestamps sent to the server. */
+export const serverNow = (): Date => new Date(Date.now() + serverOffsetMs);
 
 /**
- * Syncs the frontend clock offset with the backend /api/dev/clock endpoint (dev only).
- * Silently no-ops if the endpoint is disabled (404) or unreachable.
+ * The same instant as a Date whose local parts (getFullYear, getHours, ...) show the school's wall-clock time, whatever
+ * time zone the device is in. Use it for calendar work only, never as a timestamp (no toISOString on it).
  */
-export const syncDevClock = async (): Promise<void> => {
+export const toSchoolWallTime = (instant: Date): Date => {
+  const minutesToShift = schoolUtcOffsetMinutes + instant.getTimezoneOffset();
+  return new Date(instant.getTime() + minutesToShift * MILLISECONDS_PER_MINUTE);
+};
+
+/** School wall-clock time now: "today", the current week, date limits. */
+export const schoolNow = (): Date => toSchoolWallTime(serverNow());
+
+/** The instant of a school wall-clock time typed by the user, e.g. "2026-12-14T09:00" from a datetime-local input. */
+export const schoolInputToInstant = (value: string): Date => {
+  const sameFieldsInUtc = new Date(`${value}Z`);
+  return new Date(sameFieldsInUtc.getTime() - schoolUtcOffsetMinutes * MILLISECONDS_PER_MINUTE);
+};
+
+/** Reads the server's time from /api/clock. On any failure the last known difference is kept. */
+export const syncServerClock = async (): Promise<void> => {
   try {
     const base = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
-    const url = `${base.replace(/\/$/, '')}/dev/clock`;
+    const url = `${base.replace(/\/$/, '')}/clock`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 800);
-    const res = await fetch(url, { signal: controller.signal });
+    const timer = setTimeout(() => controller.abort(), SERVER_TIME_TIMEOUT_MS);
+    const sentAt = Date.now();
+    const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
     clearTimeout(timer);
-    if (!res.ok) return;
-    const data = (await res.json()) as { schoolNow?: string; isOverridden?: boolean };
-    if (data.isOverridden && data.schoolNow) {
-      const targetMs = new Date(data.schoolNow).getTime();
-      if (!Number.isNaN(targetMs)) {
-        clockOffsetMs = targetMs - Date.now();
-        return;
-      }
-    }
-    clockOffsetMs = 0;
+    if (!response.ok) return;
+    const data = (await response.json()) as { utcNow?: string; utcOffsetMinutes?: number };
+    if (!data.utcNow || typeof data.utcOffsetMinutes !== 'number') return;
+    const serverTime = new Date(data.utcNow).getTime();
+    if (Number.isNaN(serverTime)) return;
+    // The server read its clock about half-way between sending the request and receiving the answer
+    const deviceTime = (sentAt + Date.now()) / 2;
+    serverOffsetMs = serverTime - deviceTime;
+    schoolUtcOffsetMinutes = data.utcOffsetMinutes;
   } catch {
-    // Ignore when backend is offline or dev clock is disabled
+    // Offline or the server is down: keep the last known difference
   }
 };
 
-/**
- * Keeps the frontend clock offset in step with runtime changes to /api/dev/clock (dev only).
- * Polls every few seconds, so a clock change in the backend reaches open pages without a reload.
- */
-export const startDevClockSync = (intervalMs = 5000): void => {
-  if (!import.meta.env.DEV) return;
-  setInterval(() => void syncDevClock(), intervalMs);
+/** Keeps the difference up to date: the device clock can be changed while the page is open. */
+export const startServerClockSync = (intervalMs: number): void => {
+  setInterval(() => void syncServerClock(), intervalMs);
 };
 
 /** Date -> "yyyy-MM-dd" theo giờ máy (không dùng toISOString vì bị lệch UTC) */
@@ -55,7 +75,7 @@ export const toLocalDateIso = (dateInput: string | Date | null | undefined): str
       return trimmed.slice(0, 10);
     }
   }
-  const d = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
+  const d = typeof dateInput === 'string' ? toSchoolWallTime(new Date(dateInput)) : dateInput;
   return isNaN(d.getTime()) ? '' : toIsoDate(d);
 };
 
@@ -79,7 +99,7 @@ export const formatDateDDMMYYYY = (dateInput: string | Date | null | undefined):
       return `${ddmmyyyy[1]}-${ddmmyyyy[2]}-${ddmmyyyy[3]}`;
     }
   }
-  const d = typeof dateInput === 'string' ? new Date(ensureUtcSuffix(dateInput)) : dateInput;
+  const d = typeof dateInput === 'string' ? toSchoolWallTime(new Date(ensureUtcSuffix(dateInput))) : dateInput;
   if (Number.isNaN(d.getTime())) return String(dateInput);
   return `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`;
 };
@@ -168,7 +188,7 @@ export const formatDDMMYYYY = (dateInput: string | Date | null | undefined): str
         return trimmed;
       }
     }
-    const d = typeof dateInput === 'string' ? new Date(ensureUtcSuffix(dateInput)) : dateInput;
+    const d = typeof dateInput === 'string' ? toSchoolWallTime(new Date(ensureUtcSuffix(dateInput))) : dateInput;
     if (isNaN(d.getTime())) {
       return String(dateInput);
     }
@@ -185,7 +205,7 @@ export const formatDDMMYYYY = (dateInput: string | Date | null | undefined): str
 export const formatDDMMYYYYHHMM = (dateInput: string | Date | null | undefined): string => {
   if (!dateInput) return 'N/A';
   try {
-    const d = typeof dateInput === 'string' ? new Date(ensureUtcSuffix(dateInput.trim())) : dateInput;
+    const d = typeof dateInput === 'string' ? toSchoolWallTime(new Date(ensureUtcSuffix(dateInput.trim()))) : dateInput;
     if (isNaN(d.getTime())) {
       return formatDDMMYYYY(dateInput);
     }

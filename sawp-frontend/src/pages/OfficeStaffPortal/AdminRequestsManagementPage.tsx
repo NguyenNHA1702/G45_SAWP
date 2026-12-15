@@ -19,7 +19,7 @@ import { StaffReviewDocumentModal } from '../../components/requests/StaffReviewD
 import { RequestHistoryModal } from '../../components/requests/RequestHistoryModal';
 import { PaginationBar } from '../../components/common/PaginationBar';
 import { openProtectedFile } from '../../utils/fileViewer';
-import { formatDDMMYYYY, formatDDMMYYYYHHMM } from '../../utils/date';
+import { formatDDMMYYYY, formatDDMMYYYYHHMM, schoolNow } from '../../utils/date';
 import type { AdministrativeRequestStats, AdministrativeRequestSummary } from '../../types/request.types';
 import { CustomSelect } from '../../components/common/CustomSelect';
 
@@ -85,7 +85,7 @@ export default function AdminRequestsManagementPage() {
   const isBeforeEffectiveDate = (effectiveDate?: string): boolean => {
     if (!effectiveDate) return false;
     const effDay = effectiveDate.slice(0, 10);
-    const now = new Date();
+    const now = schoolNow();
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     return effDay > todayStr;
   };

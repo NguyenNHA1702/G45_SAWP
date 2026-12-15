@@ -4,7 +4,7 @@ import { Ban, MessageSquareText, Save } from 'lucide-react';
 import { GeometricModal } from '../common/GeometricModal';
 import { attendanceApi } from '../../services/implementations/attendanceApi';
 import { asApiError } from '../../utils/apiError';
-import { formatViDateTime } from '../../utils/date';
+import { formatViDateTime, schoolNow, schoolInputToInstant } from '../../utils/date';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
 import type { AbsenceContactNote, ContactChannel, ContactOutcome } from '../../types/attendance.types';
 import { CustomSelect } from '../common/CustomSelect';
@@ -21,9 +21,9 @@ const CONTACT_OUTCOME_LABELS: Record<ContactOutcome, string> = {
   NotReached: 'Không liên hệ được',
 };
 
-/** Current local time as the value of an <input type="datetime-local">. */
+/** Current school time as the value of an <input type="datetime-local">. */
 const nowLocalInput = (): string => {
-  const d = new Date();
+  const d = schoolNow();
   d.setSeconds(0, 0);
   const offset = d.getTimezoneOffset() * 60000;
   return new Date(d.getTime() - offset).toISOString().slice(0, 16);
@@ -101,7 +101,7 @@ export function ContactNotesModal({ open, recordId, studentName, absenceLabel, c
     setSaving(true);
     try {
       const res = await attendanceApi.addContactNote(recordId, {
-        contactedAt: new Date(contactedAt).toISOString(),
+        contactedAt: schoolInputToInstant(contactedAt).toISOString(),
         channel,
         outcome,
         note: noteText.trim(),

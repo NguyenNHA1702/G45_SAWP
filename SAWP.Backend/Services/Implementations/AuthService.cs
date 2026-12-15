@@ -876,12 +876,22 @@ public class AuthService : IAuthService
 
         if (user.Guardian != null)
         {
+            var oldGuardianValues = GuardianContactValues.Of(user.Guardian);
+
             // Keep the linked guardian record's contact details in step with the Parent's own profile, as before
             // they moved to the guardian record. TODO SSAWP-154: decide whether Parents may still edit them.
             user.Guardian.FullName = user.FullName;
             user.Guardian.PhoneNumber = user.PhoneNumber;
             if (request.Address != null) user.Guardian.Address = request.Address.Trim();
             if (request.Occupation != null) user.Guardian.Occupation = request.Occupation.Trim();
+
+            // BR-11: a Parent's change of their guardian record is audited like the school's (UC-09 A6 reads it)
+            var newGuardianValues = GuardianContactValues.Of(user.Guardian);
+            if (newGuardianValues != oldGuardianValues)
+            {
+                await _auditService.LogActionAsync(user.Id, AuditActions.GuardianContactUpdate, nameof(Guardian), user.Guardian.Id.ToString(),
+                    oldGuardianValues, newGuardianValues, null, ct);
+            }
         }
 
         await _unitOfWork.SaveChangesAsync(ct);

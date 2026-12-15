@@ -1,3 +1,5 @@
+import { schoolNow } from './date';
+
 /**
  * The study weeks of a school year, for the week pickers of the contact book (UC-63: "Tuần 1..N").
  * Week 1 starts on the Monday of the week that holds the school year's first day; a week runs Monday to Sunday.
@@ -26,7 +28,7 @@ export function computeSchoolWeeks(startDateStr?: string, endDateStr?: string): 
   const totalDays = Math.max(7, Math.ceil((endDay.getTime() - week1Monday.getTime()) / msPerDay) + 1);
   const totalWeeks = Math.min(52, Math.max(1, Math.ceil(totalDays / 7)));
 
-  const now = new Date();
+  const now = schoolNow();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const daysSinceStart = Math.floor((today.getTime() - week1Monday.getTime()) / msPerDay);
   const currentWeek = Math.min(totalWeeks, Math.max(1, Math.floor(daysSinceStart / 7) + 1));

@@ -357,15 +357,15 @@ export default function ParentLunchPage() {
                 id="parent-lunch-month"
                 aria-label="Chọn tháng"
                 type="month"
-                min={`${new Date().getFullYear() - 1}-01`}
-                max={`${new Date().getFullYear() + 1}-12`}
+                min={`${schoolNow().getFullYear() - 1}-01`}
+                max={`${schoolNow().getFullYear() + 1}-12`}
                 value={month}
                 onChange={(e) => {
                   const next = e.target.value;
                   if (!next) return;
                   const [yrStr] = next.split('-');
                   const yr = Number(yrStr);
-                  const curYr = new Date().getFullYear();
+                  const curYr = schoolNow().getFullYear();
                   if (!Number.isFinite(yr) || yr < curYr - 1 || yr > curYr + 1) {
                     toast.error(`Chỉ có thể xem lịch bán trú trong khoảng năm ${curYr - 1} - ${curYr + 1}.`);
                     return;

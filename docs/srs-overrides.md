@@ -65,7 +65,7 @@ Rules for code changes:
 | [OVR-49](#ovr-49) | The requirements decide which actions are audit logged; a missing entry is a code gap | 10/12/2026 | Partly built |
 | [OVR-50](#ovr-50) | One role per account; the role changes only before the account is first activated | 10/12/2026 | Built |
 | [OVR-51](#ovr-51) | A whole-school notice goes to the five school roles, never to the sender | 10/12/2026 | Built |
-| [OVR-52](#ovr-52) | Student update import: three warnings | 10/12/2026 | Not built |
+| [OVR-52](#ovr-52) | Student update import: three warnings | 10/12/2026 | Built |
 | [OVR-53](#ovr-53) | Class import: Vietnamese sheet names, values checked as typed, age warnings | 10/12/2026 | Not built |
 | [OVR-54](#ovr-54) | Staff import: email rules and no invented default values | 10/12/2026 | Built |
 | [OVR-55](#ovr-55) | The "other request" is a fourth parent request type | 10/12/2026 | Built (one text fix) |
@@ -80,6 +80,7 @@ Rules for code changes:
 | [OVR-64](#ovr-64) | Known limitation: no identity check when an emailed link is opened | 10/12/2026 | Documents only |
 | [OVR-65](#ovr-65) | Unlinking a guardian who has a Parent account shows a warning (MSG341) | 10/12/2026 | Built |
 | [OVR-66](#ovr-66) | A Teacher account has a staff code in a fixed format; the System Administrator can correct it (MSG342, MSG343) | 11/12/2026 | Built |
+| [OVR-67](#ovr-67) | Guardian data that differs from the stored record with the same email is refused, in the forms and the new-students import (MSG347, MSG348) | 13/12/2026 | Built |
 
 ---
 
@@ -795,9 +796,11 @@ primary guardian** (decided 09/12/2026; follows OVR-13).
 - Why: each dialog has one job, so its template says exactly what it does. Most guardian data enters SAWP through the
   new-students import, so the update must be able to correct it, especially a wrong email, which blocks the family's
   Parent account.
-- Code: partly built. The update mode changes the four student fields and ignores the guardian columns. There is still
-  one dialog with a mode choice and one template. Suggested order: guardian correction in the update import, with
-  tests; then separate templates; then the two dialogs. OVR-52 adds three warnings to the update dialog.
+- Code: partly built. The update mode changes the student and the primary guardian, with the refusals above and the
+  warnings of OVR-52 (`StudentImporter.Updates.cs`; the guardian's address is shown and saved only for a filled address
+  cell). A changed name or phone is also copied to the guardian's Parent account (`GuardianAccountContact.cs`), as the
+  guardian form does. There is still one dialog with a mode choice and one template; the separate templates and the two dialogs are
+  not built.
 
 ## OVR-40
 
@@ -972,14 +975,11 @@ code defect** (decided 10/12/2026).
 - Why: the audit log must be complete where the school needs it (who changed a student's or guardian's data, who
   decided a request), and testers need to know which actions leave a trace.
 - Code: partly built. Every required entry is written today, except:
-  - A Parent's own profile change updates the guardian record (name, phone, address, occupation) without an audit entry
-    (`AuthService.UpdateProfileAsync`, BR-11). Write `GuardianContactUpdate` with the old and new values.
   - Class assignment and the class import do not record an age warning that Office Staff acknowledged (BR-79). Check
     first that the class assignment shows the warning at all.
   - Nothing in the app updates or archives a school year, so neither is logged. Check what "updates and archives" in
     UC-13 should mean.
-  - Features still to build must write their entries: deleting a student created by mistake (OVR-30), guardian
-    corrections in the update import (OVR-39), Office Staff creating Parent accounts (OVR-25), and the Teacher removing
+  - Features still to build must write their entries: deleting a student created by mistake (OVR-30), Office Staff creating Parent accounts (OVR-25), and the Teacher removing
     a Parent's comment (OVR-42).
   - Unused audit actions of removed features can be deleted: `LunchRegistrationWaitlist`,
     `LunchRegistrationUpdateMealType`, `LunchMonthlyQuotaConfigure`, `LunchMonthlyQuotaClear`,
@@ -1048,10 +1048,11 @@ code defect** (decided 10/12/2026).
      against the general range of 6–10 years (MSG98, BR-79).
 - Why: an old file must not undo a newer correction without anyone noticing. Fixing typos in bulk stays possible. The
   age rule is BR-79.
-- Code: not built. Warning 1 needs an audit entry for each record an import changes, and the missing audit entry for a
-  Parent's own profile change (OVR-49). If the audit query is too slow, store a "last changed by hand" time and person
-  on Student and Guardian. Build the warning acknowledgement (one tick box per kind of warning, written to the audit
-  entry) and OVR-23's age warnings at the same time.
+- Code: built. The update dialog has one tick box for the age warnings and one for warnings 1 and 2, and the audit
+  entries record what was acknowledged. Warning 1 reads the audit log: an update import writes an entry for each record
+  it changes, the new-students import lists the students and guardian records it created, and a Parent's own profile
+  change is audited. A record imported before the new-students import listed them gets no warning 1 until an update
+  import writes it.
 
 ## OVR-53
 
@@ -1339,3 +1340,26 @@ Staff can still go on.
   `StaffImporter`; the import template's help sheet states the rule. Frontend: `validateStaffCode`, the code field of
   the account form (required for a Teacher) and the [Sửa hồ sơ nhân sự] dialog on User Account Management. Codes stored
   before are not checked again until edited.
+
+## OVR-67
+
+**Guardian data that differs from the stored record with the same email is refused, in the forms and in the new-students
+import** (decided 13/12/2026; adds to OVR-11, replaces the warning MSG111 of UC-09 A2).
+
+- Context: guardian records are matched by email only. When the typed or imported data differed, the stored record was used
+  and the difference was dropped: without a word in the forms, with a warning nobody had to acknowledge (and for the
+  name only) in the import. A copied or mistyped email showed the child to another parent's account. Two parents may even
+  have the same name.
+- Decision: the email is on a guardian record, and a given value differs from the stored one: it is an error, never a
+  warning. Another name: MSG347. Another phone number, address or (forms) occupation: MSG348. Both name the stored guardian.
+  In the import the error refuses the whole file (OVR-13).
+- No difference: letter case, outer spaces and the Unicode form of a letter; an empty phone cell or field; a value the
+  record does not have yet, which is filled in; the relationship, which belongs to each child.
+- Where: new student (UC-07), new guardian on the student page (UC-10), solving a duplicate student code, and the
+  new-students import (UC-09). The template has one address column for the student and the guardian, so a child who lives
+  at another address than the stored guardian is added in the form.
+- Why: SAWP cannot tell a new value from an old one or from another person, and nobody reads many warnings in an import.
+  Staff correct the cell, or the guardian record first. Correcting a wrong link takes several steps (set the student to
+  Inactive, unlink, link the right guardian, activate again).
+- Code: built (13/12/2026). `GuardianDifferences`, used by `StudentService.MatchGuardianAsync` and
+  `StudentImporter.DifferencesFromStoredGuardian` (preview and confirm).

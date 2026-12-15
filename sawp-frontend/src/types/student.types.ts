@@ -113,6 +113,8 @@ export interface ImportStudentRowDto {
   guardianEligibleForAccount?: boolean;
   /** Preview: the row has an age warning (OVR-23, BR-79) to acknowledge before the import. */
   hasAgeWarning?: boolean;
+  /** Update preview only (UC-09 A6): the row has a warning about a record it changes (MSG336, MSG337). */
+  hasRecordWarning?: boolean;
   isValid: boolean;
   isDuplicate: boolean;
   errorMessage?: string;
@@ -128,6 +130,8 @@ export interface ImportStudentsConfirmDto {
   schoolYearId?: number;
   /** OVR-23 (BR-79): Office Staff acknowledged every age warning of the preview. */
   ageWarningsAcknowledged?: boolean;
+  /** UC-09 A6: Office Staff ticked every MSG336 and MSG337 warning of the update preview. */
+  recordWarningsAcknowledged?: boolean;
   /** Every row of the file (OVR-13: all or nothing). */
   validRows: ImportStudentRowDto[];
   mode: ImportMode;
@@ -146,6 +150,8 @@ export interface ImportStudentsResultDto {
   guardiansEligibleForAccountIds: number[];
   /** Update only: rows that matched the stored record. */
   unchangedCount?: number;
+  /** Update only: guardian records changed (siblings sharing one record count once). */
+  guardiansUpdated?: number;
   /** Every row sent to the confirm step with what was done with it (for the result file). */
   rowResults?: ImportRowResultDto[];
 }

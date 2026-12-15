@@ -1,3 +1,4 @@
+using Core.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -334,6 +335,34 @@ public class EContactBookServiceTests
     }
 
     [Fact]
+    public async Task CreateEvaluation_DateComesFromTheServerClock()
+    {
+        var serverUtcNow = new DateTime(2026, 12, 14, 2, 0, 0, DateTimeKind.Utc);
+        var clock = new Mock<ISchoolClock>();
+        clock.Setup(c => c.UtcNow).Returns(serverUtcNow);
+        clock.Setup(c => c.Today).Returns(new DateTime(2026, 12, 14));
+        var service = new EContactBookService(_context, _auditServiceMock.Object, null, clock.Object);
+        _context.StaffProfiles.Add(new StaffProfile { Id = 1, UserId = 10, StaffCode = "GV001" });
+        _context.Classes.Add(new Class { Id = 1, ClassName = "1A", HomeroomTeacherId = 1 });
+        _context.Students.Add(new Student { Id = 1, StudentCode = "HS001", FullName = "Bé An" });
+        _context.Set<ClassAssignment>().Add(new ClassAssignment { Id = 1, StudentId = 1, ClassId = 1, IsActive = true });
+        await _context.SaveChangesAsync();
+        var request = new CreateStudentEvaluationDto
+        {
+            StudentId = 1,
+            ClassId = 1,
+            WeekNumber = 1,
+            Rating = "Good",
+            TeacherNote = "Chăm ngoan"
+        };
+
+        var result = await service.CreateOrUpdateEvaluationAsync(10, request);
+
+        result.Success.Should().BeTrue(result.Message);
+        _context.StudentEvaluations.Single().EvaluationDate.Should().Be(serverUtcNow);
+    }
+
+    [Fact]
     public async Task GetStudentEvaluations_ByParent_ShouldIncludePrivateRemind()
     {
         var parentRole = new Role { Id = 6, Name = "Parent" };
@@ -515,7 +544,6 @@ public class EContactBookServiceTests
             StudentId = 1,
             ClassId = 1,
             WeekNumber = 9,
-            EvaluationDate = DateTime.UtcNow,
             Rating = "Good",
             TeacherNote = "Em chăm ngoan, hoàn thành tốt nhiệm vụ học tập."
         });
@@ -528,7 +556,6 @@ public class EContactBookServiceTests
             StudentId = 1,
             ClassId = 1,
             WeekNumber = 9,
-            EvaluationDate = DateTime.UtcNow,
             Rating = "Excellent",
             TeacherNote = "Cập nhật: Em rất tích cực phát biểu xây dựng bài."
         });
@@ -565,7 +592,6 @@ public class EContactBookServiceTests
             StudentId = 1,
             ClassId = 1,
             WeekNumber = 1,
-            EvaluationDate = DateTime.UtcNow,
             Rating = "Good",
             TeacherNote = "abc"
         });
@@ -810,7 +836,7 @@ public class EContactBookServiceTests
         // Creating Week 1 evaluation in new school year (SchoolYearId = 2) succeeds (BUG-CB-04)
         var newYearEval = await _service.CreateOrUpdateEvaluationAsync(11, new CreateStudentEvaluationDto
         {
-            StudentId = 1, ClassId = 2, WeekNumber = 1, EvaluationDate = new DateTime(2026, 9, 10),
+            StudentId = 1, ClassId = 2, WeekNumber = 1,
             Rating = "Excellent", TeacherNote = "Nhận xét tuần 1 năm học mới rất tốt."
         });
         newYearEval.Success.Should().BeTrue();
@@ -886,7 +912,7 @@ public class EContactBookServiceTests
         // #25a: Active year that hasn't started yet cannot evaluate future Week 1
         var preStartEval = await _service.CreateOrUpdateEvaluationAsync(10, new CreateStudentEvaluationDto
         {
-            StudentId = 1, ClassId = 2, WeekNumber = 1, EvaluationDate = vnToday,
+            StudentId = 1, ClassId = 2, WeekNumber = 1,
             Rating = "Good", TeacherNote = "Nhận xét trước ngày khai giảng năm học."
         });
         preStartEval.Success.Should().BeFalse();
@@ -928,7 +954,7 @@ public class EContactBookServiceTests
         _context.StudentEvaluations.Add(new StudentEvaluation
         {
             Id = 77, StudentId = 1, ClassId = 3, SchoolYearId = 3, TeacherUserId = 10,
-            WeekNumber = currentWeek, EvaluationDate = vnToday, Rating = "Good", TeacherNote = "GV lớp cũ đã nhận xét đầu tuần."
+            WeekNumber = currentWeek, Rating = "Good", TeacherNote = "GV lớp cũ đã nhận xét đầu tuần."
         });
         await _context.SaveChangesAsync();
 
@@ -939,7 +965,7 @@ public class EContactBookServiceTests
 
         var updateAfterTransfer = await _service.CreateOrUpdateEvaluationAsync(11, new CreateStudentEvaluationDto
         {
-            Id = 77, StudentId = 1, ClassId = 4, WeekNumber = currentWeek, EvaluationDate = vnToday,
+            Id = 77, StudentId = 1, ClassId = 4, WeekNumber = currentWeek,
             Rating = "Excellent", TeacherNote = "GV lớp mới cập nhật tiếp nhận xét tuần hiện tại."
         });
         updateAfterTransfer.Success.Should().BeTrue();
@@ -949,14 +975,14 @@ public class EContactBookServiceTests
         var pastEval = new StudentEvaluation
         {
             Id = 78, StudentId = 1, ClassId = 4, SchoolYearId = 3, TeacherUserId = 11,
-            WeekNumber = 1, EvaluationDate = vnToday.AddDays(-14), Rating = "Good", TeacherNote = "Nhận xét tuần 1 đã kết thúc."
+            WeekNumber = 1, Rating = "Good", TeacherNote = "Nhận xét tuần 1 đã kết thúc."
         };
         _context.StudentEvaluations.Add(pastEval);
         await _context.SaveChangesAsync();
 
         var blockedEdit = await _service.CreateOrUpdateEvaluationAsync(11, new CreateStudentEvaluationDto
         {
-            Id = 78, StudentId = 1, ClassId = 4, WeekNumber = 1, EvaluationDate = vnToday.AddDays(-14),
+            Id = 78, StudentId = 1, ClassId = 4, WeekNumber = 1,
             Rating = "Excellent", TeacherNote = "Sửa khi chưa mở khóa phải bị chặn."
         });
         blockedEdit.Success.Should().BeFalse();
@@ -967,7 +993,7 @@ public class EContactBookServiceTests
 
         var editedAfterUnlock = await _service.CreateOrUpdateEvaluationAsync(11, new CreateStudentEvaluationDto
         {
-            Id = 78, StudentId = 1, ClassId = 4, WeekNumber = 1, EvaluationDate = vnToday.AddDays(-14),
+            Id = 78, StudentId = 1, ClassId = 4, WeekNumber = 1,
             Rating = "Excellent", TeacherNote = "Đã mở khóa nên sửa thành công."
         });
         editedAfterUnlock.Success.Should().BeTrue();

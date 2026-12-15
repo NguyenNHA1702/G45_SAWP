@@ -77,6 +77,29 @@ async function readErrorsFromBlob(data: unknown): Promise<string[]> {
   return [];
 }
 
+/**
+ * How many guardian records a new-students file leads to. Rows with the same email share one record: the first of them is
+ * "New" (or "Reused" when SAWP already has the record) and the later ones are "Reused".
+ */
+function countGuardianRecords(rows: ImportStudentRowDto[]): { created: number; reused: number } {
+  let created = 0;
+  const createdEmails = new Set<string>();
+  for (const row of rows) {
+    if (row.guardianMatch === 'New') {
+      created += 1;
+      createdEmails.add((row.guardianEmail ?? '').trim().toLowerCase());
+    }
+  }
+  const reusedEmails = new Set<string>();
+  for (const row of rows) {
+    const email = (row.guardianEmail ?? '').trim().toLowerCase();
+    if (row.guardianMatch === 'Reused' && !createdEmails.has(email)) {
+      reusedEmails.add(email);
+    }
+  }
+  return { created, reused: reusedEmails.size };
+}
+
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
 export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
@@ -92,6 +115,8 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   const [confirming, setConfirming] = useState(false);
   // OVR-23 (BR-79): Office Staff ticked that they checked every age warning of the file against the school's records
   const [ageWarningsAcknowledged, setAgeWarningsAcknowledged] = useState(false);
+  // UC-09 A6: Office Staff ticked that they checked every warning about a changed record (MSG336, MSG337)
+  const [recordWarningsAcknowledged, setRecordWarningsAcknowledged] = useState(false);
   const [importResult, setImportResult] = useState<ImportStudentsResultDto | null>(null);
   const [filter, setFilter] = useState<OutcomeFilter>('All');
   const [downloading, setDownloading] = useState(false);
@@ -138,6 +163,8 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
     // A new file replaces the previous preview and result: nothing of the old file stays on the page
     setParsedRows([]);
+    setAgeWarningsAcknowledged(false);
+    setRecordWarningsAcknowledged(false);
     setImportResult(null);
     setFilter('All');
     setFileErrors([]);
@@ -193,6 +220,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
     setSelectedFile(null);
     setParsedRows([]);
     setAgeWarningsAcknowledged(false);
+    setRecordWarningsAcknowledged(false);
     setImportResult(null);
     setFileErrors([]);
     setConfirmErrors([]);
@@ -206,10 +234,21 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
   const ageWarningRows = parsedRows.filter((r) => r.isValid && !r.isDuplicate && r.hasAgeWarning);
   const hasAgeWarningRows = ageWarningRows.length > 0;
   const rowsWithErrors = parsedRows.filter((r) => isRefused(outcomeOf(r)));
+  // UC-09 A6: MSG336 and MSG337 are acknowledged separately from the age warnings; counted per warning
+  const recordWarningCount = parsedRows
+    .filter((r) => r.hasRecordWarning)
+    .flatMap((r) => messagesOf(r))
+    .filter((m) => m.code === 'MSG336' || m.code === 'MSG337').length;
+  const hasUnacknowledgedRecordWarning = recordWarningCount > 0 && !recordWarningsAcknowledged;
   // OVR-13 all or nothing: the whole file is sent; it can be confirmed only when no row is refused and the age
   // warnings are acknowledged (OVR-23, BR-79)
-  const canConfirm = parsedRows.length > 0 && rowsWithErrors.length === 0 && (!hasAgeWarningRows || ageWarningsAcknowledged);
+  const canConfirm =
+    parsedRows.length > 0 &&
+    rowsWithErrors.length === 0 &&
+    (!hasAgeWarningRows || ageWarningsAcknowledged) &&
+    !hasUnacknowledgedRecordWarning;
   const changedRows = parsedRows.filter((r) => outcomeOf(r) !== 'NoChange' && !isRefused(outcomeOf(r)));
+  const guardianRecords = countGuardianRecords(parsedRows);
   const shownRows = filter === 'All' ? parsedRows : parsedRows.filter((r) => outcomeOf(r) === filter);
   // Rows with something to say (errors and warnings), listed under the table with every message
   const rowsWithMessages = shownRows.filter((r) => messagesOf(r).length > 0);
@@ -225,10 +264,10 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         const kept = confirmed.imported ? preview.filter((m) => m.severity === 'Warning') : [];
         return { ...r, messages: [...kept, ...confirmed.messages] };
       }
-      const reason =
-        r.isValid && !r.isDuplicate && r.hasAgeWarning
-          ? 'Không nhập dòng này: chưa đánh dấu đã kiểm tra cảnh báo độ tuổi.'
-          : 'Không nhập dòng này.';
+      let reason = 'Không nhập dòng này.';
+      if (r.isValid && !r.isDuplicate && r.hasAgeWarning) {
+        reason = 'Không nhập dòng này: chưa đánh dấu đã kiểm tra cảnh báo độ tuổi.';
+      }
       return { ...r, messages: [...preview, { severity: 'Info', text: reason }] };
     });
   };
@@ -254,9 +293,12 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         const outcome = outcomeOf(r);
         const unacknowledgedAgeWarning = r.isValid && !r.isDuplicate && r.hasAgeWarning && !ageWarningsAcknowledged;
         const detail = r.guardianMatch === 'Reused' ? 'dùng hồ sơ phụ huynh có sẵn' : r.guardianMatch === 'New' ? 'tạo hồ sơ phụ huynh mới' : undefined;
-        const note = unacknowledgedAgeWarning
-          ? { severity: 'Info' as const, text: 'Kiểm tra: chỉ nhập khi đã đánh dấu kiểm tra cảnh báo độ tuổi.' }
-          : plannedNote(outcome, detail, rowsWithErrors.length > 0);
+        let note = plannedNote(outcome, detail, rowsWithErrors.length > 0);
+        if (unacknowledgedAgeWarning) {
+          note = { severity: 'Info', text: 'Kiểm tra: chỉ nhập khi đã đánh dấu kiểm tra cảnh báo độ tuổi.' };
+        } else if (r.hasRecordWarning && !recordWarningsAcknowledged) {
+          note = { severity: 'Info', text: 'Kiểm tra: chỉ cập nhật khi đã đánh dấu kiểm tra cảnh báo về hồ sơ.' };
+        }
         return { ...r, messages: [...messagesOf(r), note] };
       });
       saveBlob(await studentApi.downloadInvalidRows(rows), 'Kiem_tra_hoc_sinh.xlsx');
@@ -282,18 +324,25 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
   const handleConfirmImport = async () => {
     if (!canConfirm || !mode) {
-      toast.error(
-        rowsWithErrors.length > 0
-          ? `Tệp còn ${rowsWithErrors.length} dòng lỗi: sửa rồi nhập lại toàn bộ tệp.`
-          : 'Vui lòng đánh dấu đã kiểm tra cảnh báo độ tuổi trước khi nhập.',
-      );
+      let reason = 'Vui lòng đánh dấu đã kiểm tra cảnh báo độ tuổi trước khi nhập.';
+      if (rowsWithErrors.length > 0) {
+        reason = `Tệp còn ${rowsWithErrors.length} dòng lỗi: sửa rồi nhập lại toàn bộ tệp.`;
+      } else if (hasUnacknowledgedRecordWarning) {
+        reason = 'Vui lòng đánh dấu đã kiểm tra cảnh báo về hồ sơ trước khi nhập.';
+      }
+      toast.error(reason);
       return;
     }
 
     setConfirming(true);
     try {
       setConfirmErrors([]);
-      const res = await studentApi.confirmImport({ validRows: parsedRows, ageWarningsAcknowledged: ageWarningsAcknowledged, mode });
+      const res = await studentApi.confirmImport({
+        validRows: parsedRows,
+        ageWarningsAcknowledged,
+        recordWarningsAcknowledged,
+        mode,
+      });
       if (res.success && res.data) {
         toast.success(res.message || `Nhập thành công ${res.data.successCount} học sinh mới vào hệ thống!`);
         // UC-09 step 6: show the totals and the error list before closing
@@ -333,7 +382,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
           <legend style={{ fontWeight: 800, fontSize: 'var(--type-helper)' }}>Chế độ nhập (chọn trước khi chọn tệp)</legend>
           {([
             ['New', 'Chỉ thêm mới', 'tạo học sinh mới; mã học sinh đã có trong hệ thống là lỗi.'],
-            ['Update', 'Chỉ cập nhật', 'sửa học sinh đã có theo mã; ô để trống giữ nguyên, mã chưa có là lỗi.'],
+            ['Update', 'Chỉ cập nhật', 'sửa học sinh đã có theo mã và người giám hộ chính của học sinh; ô để trống giữ nguyên, mã chưa có là lỗi.'],
           ] as const).map(([value, label, hint]) => (
             <label key={value} style={{ display: 'flex', gap: 8, fontSize: 'var(--type-helper)', marginTop: 4 }}>
               <input
@@ -344,6 +393,8 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   setMode(value);
                   setSelectedFile(null);
                   setParsedRows([]);
+                  setAgeWarningsAcknowledged(false);
+                  setRecordWarningsAcknowledged(false);
                   setFileErrors([]);
                   setConfirmErrors([]);
                 }}
@@ -471,6 +522,13 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
             <OutcomeFilterBar outcomes={parsedRows.map(outcomeOf)} value={filter} onChange={setFilter} />
           </div>
         )}
+        {/* A new-students file: what it does to the guardian records; a refused file creates none */}
+        {mode === 'New' && parsedRows.length > 0 && rowsWithErrors.length === 0 && importResult === null && (
+          <p data-testid="import-guardian-summary" style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
+            Hồ sơ phụ huynh: sẽ tạo <strong>{guardianRecords.created}</strong> hồ sơ mới cho {parsedRows.length} học sinh, dùng
+            lại <strong>{guardianRecords.reused}</strong> hồ sơ có sẵn.
+          </p>
+        )}
         {parsedRows.length > 0 && (
           <ImportDownloads
             confirmed={importResult !== null}
@@ -494,7 +552,13 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
         {/* Parsed Preview Table (compact rows, color-coded by status) */}
         {parsedRows.length > 0 && (
-          <div className="data-table-wrapper" style={{ maxHeight: 300 }}>
+          <div
+            className="data-table-wrapper"
+            style={{ maxHeight: 300 }}
+            tabIndex={0}
+            role="region"
+            aria-label="Bảng xem trước dữ liệu nhập"
+          >
             <table className="data-table">
               <thead>
                 <tr>
@@ -571,6 +635,9 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         {rowsWithMessages.length > 0 && importResult === null && (
           <div
             className="card"
+            tabIndex={0}
+            role="region"
+            aria-label="Chi tiết lỗi và cảnh báo theo dòng"
             style={{
               padding: '10px 14px',
               backgroundColor: '#FFFBEB',
@@ -613,6 +680,21 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
           </label>
         )}
 
+        {recordWarningCount > 0 && importResult === null && (
+          <label
+            className="banner banner--warning"
+            style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 'var(--type-helper)' }}
+          >
+            <input
+              type="checkbox"
+              data-testid="import-record-warnings-acknowledged"
+              checked={recordWarningsAcknowledged}
+              onChange={(e) => setRecordWarningsAcknowledged(e.target.checked)}
+            />
+            <span>Tôi đã kiểm tra {recordWarningCount} cảnh báo về hồ sơ sẽ được sửa.</span>
+          </label>
+        )}
+
         {importResult && (
           <div className="card" role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <strong>Kết quả nhập dữ liệu</strong>
@@ -620,6 +702,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
               {mode === 'Update' ? (
                 <>
                   <span className="badge badge--mint">Học sinh đã cập nhật: {importResult.successCount}</span>
+                  <span className="badge badge--violet">Hồ sơ phụ huynh đã cập nhật: {importResult.guardiansUpdated ?? 0}</span>
                   <span className="badge badge--muted">Không thay đổi: {importResult.unchangedCount ?? 0}</span>
                 </>
               ) : (

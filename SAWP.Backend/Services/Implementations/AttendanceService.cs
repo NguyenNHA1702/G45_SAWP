@@ -13,6 +13,9 @@ namespace Services.Implementations;
 
 public class AttendanceService : IAttendanceService
 {
+    /// <summary>How far in the future a contact time may lie, in minutes, before it is refused.</summary>
+    private const int ContactTimeToleranceMinutes = 5;
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly ISchoolClock _clock;
     private readonly IAuditService _auditService;
@@ -992,7 +995,9 @@ public class AttendanceService : IAttendanceService
         else
         {
             contactedAtUtc = ToUtc(dto.ContactedAt.Value);
-            if (contactedAtUtc.Value > DateTime.UtcNow.AddMinutes(5))
+            // Compared on the school clock, which can be moved in Development; the tolerance covers a device that runs ahead
+            var latestAllowedContactTime = _clock.Now.AddMinutes(ContactTimeToleranceMinutes);
+            if (_clock.ToSchoolTime(contactedAtUtc.Value) > latestAllowedContactTime)
             {
                 errors.Add("Thời điểm liên hệ không được ở trong tương lai.");
             }

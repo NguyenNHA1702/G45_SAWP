@@ -72,10 +72,8 @@ function isJwtValid(token: string): boolean {
     const [, payload] = token.split('.');
     if (!payload) return false;
     const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-    const decoded = JSON.parse(atob(base64));
-    if (typeof decoded.exp === 'number' && decoded.exp * 1000 <= Date.now()) {
-      return false;
-    }
+    JSON.parse(atob(base64));
+    // Expiry is judged by the server (401), never by the device clock
     return true;
   } catch {
     return false;

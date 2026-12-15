@@ -39,7 +39,11 @@ import SystemConfigPage from './pages/AdminPortal/SystemConfigPage';
 import { MainLayout } from './layouts/MainLayout';
 import { clearAuthSession, getAuthUser, TOKEN_KEY } from './services/apiClient';
 
-function isTokenExpired(token: string): boolean {
+/**
+ * True when the stored token cannot be read at all. Whether it has expired is not judged here: the device clock can be
+ * wrong, and the server answers 401 for an expired token, which signs the user out (services/apiClient.ts).
+ */
+function isTokenUnreadable(token: string): boolean {
   try {
     const base64Url = token.split('.')[1];
     if (!base64Url) return true;
@@ -50,9 +54,8 @@ function isTokenExpired(token: string): boolean {
         .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
         .join('')
     );
-    const payload = JSON.parse(jsonPayload);
-    if (!payload.exp) return false;
-    return Date.now() >= payload.exp * 1000;
+    JSON.parse(jsonPayload);
+    return false;
   } catch {
     return true;
   }
@@ -69,7 +72,7 @@ function mustChangePassword(): boolean {
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const token = sessionStorage.getItem(TOKEN_KEY);
-  if (!token || isTokenExpired(token)) {
+  if (!token || isTokenUnreadable(token)) {
     clearAuthSession();
     return <Navigate to="/login" replace />;
   }
@@ -104,7 +107,7 @@ function RequireRole({ roles, children }: { roles: string[]; children: React.Rea
 /** Signed in, but without the temporary-password redirect (the Change Password page itself). */
 function RequireToken({ children }: { children: React.ReactNode }) {
   const token = sessionStorage.getItem(TOKEN_KEY);
-  if (!token || isTokenExpired(token)) {
+  if (!token || isTokenUnreadable(token)) {
     clearAuthSession();
     return <Navigate to="/login" replace />;
   }
