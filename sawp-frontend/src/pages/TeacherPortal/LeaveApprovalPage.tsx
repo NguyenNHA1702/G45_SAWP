@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   Check,
   X,
@@ -16,6 +17,7 @@ import {
   HelpCircle,
   Clock,
   RotateCcw,
+  ArrowLeft,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { leaveRequestApi, type LeaveRequestItem } from '../../services/implementations/leaveRequestApi';
@@ -27,6 +29,16 @@ import { GeometricModal } from '../../components/common/GeometricModal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { PaginationBar } from '../../components/common/PaginationBar';
 import { AttachmentPreviewModal } from '../../components/common/AttachmentPreviewModal';
+
+/**
+ * OVR-74: what happened to the lunch of a request that does not keep it. The meal is cancelled when the Parent sends the
+ * request (before each day's cutoff), not when it is approved.
+ */
+function teacherLunchTextOf(r: LeaveRequestItem): string {
+  if (r.session === 'Afternoon') return 'Nghỉ buổi chiều, giữ bữa trưa';
+  if (r.isLunchCancelled) return `Đã hủy khi phụ huynh gửi đơn (trước ${LUNCH_CUTOFF_LABEL})`;
+  return 'Không có suất ăn nào bị hủy';
+}
 
 export default function LeaveApprovalPage() {
   const [requests, setRequests] = useState<LeaveRequestItem[]>([]);
@@ -64,6 +76,77 @@ export default function LeaveApprovalPage() {
 
   const [processing, setProcessing] = useState(false);
 
+  // OVR-74: one leave request on its own page, "/teacher/leave-requests/:requestId" (opened from the attendance sheet or a
+  // notification). It shows that request with its actions and no filters, pagination or list.
+  const params = useParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const openedRequestId = Number(params.requestId);
+  const isOneRequestPage = Number.isFinite(openedRequestId) && openedRequestId > 0;
+  const [openedRequest, setOpenedRequest] = useState<LeaveRequestItem | null>(null);
+  const [openedLoading, setOpenedLoading] = useState(false);
+  const [openedReloadKey, setOpenedReloadKey] = useState(0);
+
+  // Older links (notifications) name the request in the query, "?requestId=…": they open its page
+  useEffect(() => {
+    const queryRequestId = Number(searchParams.get('requestId'));
+    const hasQueryRequest = Number.isFinite(queryRequestId) && queryRequestId > 0;
+    if (!isOneRequestPage && hasQueryRequest) {
+      navigate(`/teacher/leave-requests/${queryRequestId}`, { replace: true });
+    }
+  }, [isOneRequestPage, searchParams, navigate]);
+
+  useEffect(() => {
+    if (!isOneRequestPage) {
+      setOpenedRequest(null);
+      return;
+    }
+    let cancelled = false;
+    setOpenedLoading(true);
+    leaveRequestApi
+      .getDetails(openedRequestId)
+      .then((res) => {
+        if (!cancelled) setOpenedRequest(res.success && res.data ? res.data : null);
+      })
+      .catch(() => {
+        if (!cancelled) setOpenedRequest(null);
+      })
+      .finally(() => {
+        if (!cancelled) setOpenedLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOneRequestPage, openedRequestId, openedReloadKey]);
+
+  /** Back to where the Teacher came from (the attendance sheet), or to the list when the page was opened directly. */
+  const goBack = () => {
+    const historyIndex = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (historyIndex > 0) {
+      navigate(-1);
+    } else {
+      navigate('/teacher/leave-requests');
+    }
+  };
+
+  // The requests shown: the one request on its page, the filtered list otherwise
+  const shownRequests: LeaveRequestItem[] = [];
+  if (isOneRequestPage) {
+    if (openedRequest) shownRequests.push(openedRequest);
+  } else {
+    for (const r of requests) shownRequests.push(r);
+  }
+  const isLoading = isOneRequestPage ? openedLoading : loading;
+
+  /** Loads the list and the opened request again, after the Teacher acted on a request. */
+  const reloadAll = () => {
+    if (isOneRequestPage) {
+      setOpenedReloadKey((k) => k + 1);
+      return;
+    }
+    fetchRequests();
+  };
+
   const fetchRequests = async () => {
     try {
       setLoading(true);
@@ -85,8 +168,10 @@ export default function LeaveApprovalPage() {
   };
 
   useEffect(() => {
+    // The one-request page loads only its request
+    if (isOneRequestPage) return;
     fetchRequests();
-  }, [statusFilter, pageIndex, pageSize]);
+  }, [statusFilter, pageIndex, pageSize, isOneRequestPage]);
 
   // Xác nhận phê duyệt đơn (GVCN <= 3 ngày học, hoặc BGH cho đơn chuyển cấp / lớp chưa có GVCN)
   const handleConfirmApprove = async () => {
@@ -110,7 +195,7 @@ export default function LeaveApprovalPage() {
         if (res.data.attendanceWarnings && res.data.attendanceWarnings.length > 0) {
           toast(res.data.attendanceWarnings.join(' '), { icon: '⚠️', duration: 7000 });
         }
-        fetchRequests();
+        reloadAll();
       } else {
         toast.error(res.message);
       }
@@ -148,7 +233,7 @@ export default function LeaveApprovalPage() {
         );
         setMoreInfoItem(null);
         setMoreInfoNotes('');
-        fetchRequests();
+        reloadAll();
       } else {
         toast.error(res.message);
       }
@@ -184,7 +269,7 @@ export default function LeaveApprovalPage() {
         );
         setRejectingItem(null);
         setRejectReason('');
-        fetchRequests();
+        reloadAll();
       } else {
         toast.error(res.message);
       }
@@ -212,7 +297,7 @@ export default function LeaveApprovalPage() {
         toast.success('Đã xác nhận yêu cầu và chuyển lên Ban Giám Hiệu thành công!');
         setForwardingItem(null);
         setForwardNotes('');
-        fetchRequests();
+        reloadAll();
       } else {
         toast.error(res.message);
       }
@@ -256,10 +341,19 @@ export default function LeaveApprovalPage() {
             <span className={`badge ${isSchoolBoard ? 'badge--violet' : 'badge--pink'}`} style={{ marginBottom: 8 }}>
               <Sparkles size={14} /> {isSchoolBoard ? 'Ban Giám Hiệu' : 'Cổng Giáo Viên'}
             </span>
+            {isOneRequestPage && (
+              <button type="button" className="btn btn--outline btn--sm" onClick={goBack} style={{ minHeight: 40, marginBottom: 8 }}>
+                <ArrowLeft size={15} aria-hidden="true" /> Quay lại
+              </button>
+            )}
             <h1 style={{ margin: '4px 0 8px' }}>
-              Duyệt đơn xin <span className="squiggle">nghỉ học</span>
+              {isOneRequestPage ? (
+                <>Đơn xin nghỉ {openedRequest?.requestNumber ?? ''}</>
+              ) : (
+                <>Duyệt đơn xin <span className="squiggle">nghỉ học</span></>
+              )}
             </h1>
-            <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: 'var(--type-body)' }}>
+            <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: 'var(--type-body)', display: isOneRequestPage ? 'none' : undefined }}>
               {isSchoolBoard
                 ? 'Phê duyệt các đơn xin nghỉ trên 3 ngày học do Giáo viên chủ nhiệm chuyển tiếp và các đơn từ lớp chưa có GVCN. Tự động đồng bộ điểm danh và suất ăn bán trú.'
                 : 'Đơn từ 1 đến 3 ngày học do GVCN duyệt trực tiếp. Đơn trên 3 ngày học do GVCN xác nhận và chuyển Ban Giám Hiệu phê duyệt.'}
@@ -268,8 +362,8 @@ export default function LeaveApprovalPage() {
         </div>
       </header>
 
-      {/* Filter Tabs as Playful Pills */}
-      <div style={{ display: 'flex', gap: 10, marginBottom: 24, flexWrap: 'wrap' }}>
+      {/* Filter Tabs as Playful Pills (the list only) */}
+      <div style={{ display: isOneRequestPage ? 'none' : 'flex', gap: 10, marginBottom: 24, flexWrap: 'wrap' }}>
         {filterTabs.map((tab) => {
           const isActive = statusFilter === tab.key;
           return (
@@ -289,26 +383,29 @@ export default function LeaveApprovalPage() {
       </div>
 
       {/* List */}
-      {loading ? (
+      {isLoading ? (
         <div className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
           <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-body)', margin: 0 }}>Đang tải danh sách đơn xin nghỉ...</p>
         </div>
-      ) : requests.length === 0 ? (
+      ) : shownRequests.length === 0 ? (
         <div className="card empty-state">
           <UserCheck size={48} color="var(--color-muted-fg)" style={{ marginBottom: 12 }} />
-          <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)' }}>Không có đơn xin nghỉ nào trong mục này</h3>
+          <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)' }}>
+            {isOneRequestPage ? 'Không tìm thấy đơn xin nghỉ này' : 'Không có đơn xin nghỉ nào trong mục này'}
+          </h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', marginTop: 6 }}>
             Các đơn mới từ phụ huynh sẽ tự động xuất hiện tại đây khi được gửi.
           </p>
         </div>
       ) : (
         <div style={{ display: 'grid', gap: 18 }}>
-          {requests.map((r) => {
+          {shownRequests.map((r) => {
             const isEscalated = Boolean(r.isEscalated);
             const noHomeroom = r.hasHomeroomTeacher === false;
             return (
               <div
                 key={r.id}
+                data-testid={`leave-request-${r.id}`}
                 className="card card--hover"
                 style={{
                   border: isEscalated || noHomeroom ? '2px solid var(--color-accent)' : 'var(--border)',
@@ -479,7 +576,7 @@ export default function LeaveApprovalPage() {
                         Phụ huynh chọn GIỮ SUẤT ĂN
                       </span>
                     ) : (
-                      <span>Tự động hủy nếu duyệt trước {LUNCH_CUTOFF_LABEL}</span>
+                      <span>{teacherLunchTextOf(r)}</span>
                     )}
                   </div>
                 </div>
@@ -683,6 +780,7 @@ export default function LeaveApprovalPage() {
         </div>
       )}
 
+      {!isOneRequestPage && (
       <PaginationBar
         pageIndex={pageIndex}
         pageSize={pageSize}
@@ -694,6 +792,7 @@ export default function LeaveApprovalPage() {
         }}
         itemLabel="đơn xin nghỉ"
       />
+      )}
 
       {/* REJECT MODAL (GeometricModal) */}
       <GeometricModal

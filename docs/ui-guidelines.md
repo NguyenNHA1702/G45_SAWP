@@ -56,6 +56,7 @@ Whoever changes a screen's UI code makes that screen follow this guideline in th
 | Large number on a stat card, decorative emoji | `--type-display` (25 px) | 800–900 | as its role (e.g. `--text-success`) |
 | Text on the violet accent or a dark fill | as its role | as its role | `--text-inverse` (white, 5.7:1 on the accent) |
 | Button | `--type-body` (16 px) | 700–800 | the `.btn` classes (unchanged) |
+| Button kinds (15/12/2026) | – | – | after IBM Carbon: one filled primary per view (`.btn--primary`), filled secondary `.btn--filled`, outlined tertiary `.btn--outline`, icon only `.btn--icon-only` (44 px, with `aria-label`), Zalo `.btn--zalo`; at least 40 px high (44 px on phones). `.btn--secondary` (white on white) reads like a field: do not use it for new actions |
 | Link, small violet text | as the text around it | 600–700 | `--text-link` |
 | Toast | `--type-helper` (14 px) | 600 | `--text-primary` |
 | Disabled control | as its enabled form | as enabled | `--text-disabled` (WCAG exempts disabled controls) |

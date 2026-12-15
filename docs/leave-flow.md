@@ -56,9 +56,36 @@ stateDiagram-v2
   4. **Thu hồi một phần** (một số ngày đầu đã qua giờ chốt): rút ngắn `EndDate` về ngày cuối cùng đã qua giờ chốt và ghi nhật ký các ngày đã thu hồi.
   5. Ghi `AuditLog` (`LEAVE_REQUEST_WITHDRAW`) và thông báo tới GVCN.
 
-### 4.3. Đồng bộ Điểm danh & Bán trú khi phê duyệt
-- **Điểm danh**: Tự động tạo/cập nhật `ExcusedAbsence` cho các ngày học thực tế thuộc đơn. Không ghi đè nếu GVCN đã chấm `Present` hoặc `Late` (thay vào đó gửi cảnh báo xung đột cho GVCN).
-- **Bán trú**: Chỉ tự động hủy suất ăn cho buổi Sáng / Cả ngày khi `KeepLunchService == false`, học sinh có đăng ký bán trú active, chưa qua giờ chốt và ngày bếp chưa khóa. Thông báo kết quả phân biệt rõ: nghỉ buổi chiều / chưa đăng ký bán trú / đã qua giờ chốt.
+### 4.3. Attendance and lunch: a request takes effect when it is sent (OVR-74, 15/12/2026)
+
+- **Lunch, when the Parent sends the request** (no waiting for a review): the meal of each school day of the request is
+  cancelled for a morning or full-day leave when:
+  - `KeepLunchService == false`;
+  - the student has an active lunch registration;
+  - that day's cutoff has not passed and the kitchen day is not locked.
+
+  See `LeaveRequestService.SubmitLeaveRequestAsync`. [Vẫn giữ suất ăn bán trú] is offered only for a morning leave, and
+  only when the student has lunch on the leave days. An afternoon leave keeps the lunch.
+- **Attendance, a suggestion on the attendance sheet:** no `AttendanceRecord` is written before the Teacher saves the
+  sheet (BR-26).
+  - A waiting request (`Submitted`, `UnderReview`, `NeedMoreInfo`) or a rejected one is suggested as **Vắng không phép**.
+  - An approved request is suggested as **Vắng có phép**.
+  - The Teacher can still change it before saving, for example to Có mặt when the child came. No remark is filled in.
+- **Approval:** the days become Vắng có phép.
+  - The meals were already cancelled when the request was sent; approval cancels only those of a request sent before
+    OVR-74.
+  - A status the Teacher already saved (`Present`, `Late`) is not overwritten; the Teacher gets a conflict warning
+    instead.
+- **Rejection:** the days stay Vắng không phép, and the cancelled meals stay cancelled.
+- **Cancelling a waiting request, or editing it:**
+  - The meals the request cancelled come back for the days whose cutoff has not passed.
+  - An edit then cancels the meals of the new days.
+- **Attendance sheet (phone):**
+  - In the remark's place, a student with a request shows a button "Phụ huynh xin nghỉ – Chưa xem xét" (or another state
+    of the request). It opens the request on the same page.
+  - [Xử lý đơn] opens the request's own page, `/teacher/leave-requests/:requestId`.
+  - Statuses chosen but not saved are kept in the browser (per class, date and session). They are restored when the
+    Teacher comes back to the page and removed when the sheet is saved.
 
 ### 4.4. Lịch sử xử lý (`StatusHistory`)
 - Tổng hợp trực tiếp từ `AuditLogs` của `AdministrativeRequest` theo thứ tự thời gian, hiển thị chính xác vai trò người thao tác (`Ban Giám Hiệu` vs `GVCN` vs `Phụ huynh`), thời gian (`dd-MM-yyyy`) và ghi chú từng bước.

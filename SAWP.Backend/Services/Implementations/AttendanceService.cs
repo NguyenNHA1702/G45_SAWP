@@ -287,13 +287,14 @@ public class AttendanceService : IAttendanceService
             leaves.TryGetValue(s.Id, out var leave);
             lunches.TryGetValue(s.Id, out var lunch);
 
-            var isApprovedLeave = leave?.Status == RequestStatus.Approved;
-            var suggestedStatus = isApprovedLeave
-                ? AttendanceStatus.ExcusedAbsence
-                : AttendanceStatus.Present;
+            // OVR-74: a leave request takes effect when it is sent. Until the Teacher saves the sheet, a student whose
+            // approved request covers the session is suggested as Vắng có phép, and one whose request is waiting or was
+            // rejected as Vắng không phép. The Teacher can still change it (e.g. to Có mặt when the child came).
+            // No remark is suggested: the sheet shows the request itself (a button) in the remark's place.
+            var suggestedStatus = SuggestedStatusForLeave(leave);
 
-            var effectiveStatus = rec?.Status ?? (isApprovedLeave ? AttendanceStatus.ExcusedAbsence : (AttendanceStatus?)null);
-            var effectiveRemarks = rec?.Remarks ?? (isApprovedLeave ? $"Vắng có phép theo đơn {leave!.RequestNumber}" : null);
+            var effectiveStatus = rec?.Status ?? (leave != null ? suggestedStatus : (AttendanceStatus?)null);
+            var effectiveRemarks = rec?.Remarks;
 
             entries.Add(new AttendanceSheetEntryDto
             {
@@ -579,7 +580,7 @@ public class AttendanceService : IAttendanceService
                 if (existingRecords.TryGetValue(entry.StudentId, out var rec))
                 {
                     int? leaveRequestId = entry.Status == AttendanceStatus.ExcusedAbsence
-                        ? (leaves.TryGetValue(entry.StudentId, out var l) ? l.LeaveRequestId : rec.LeaveRequestId)
+                        ? (leaves.TryGetValue(entry.StudentId, out var l) && l.Status == RequestStatus.Approved ? l.LeaveRequestId : rec.LeaveRequestId)
                         : null;
 
                     var hasChanged = rec.ClassId != classId
@@ -605,7 +606,9 @@ public class AttendanceService : IAttendanceService
                 }
                 else
                 {
-                    int? leaveRequestId = (entry.Status == AttendanceStatus.ExcusedAbsence && leaves.TryGetValue(entry.StudentId, out var l))
+                    int? leaveRequestId = (entry.Status == AttendanceStatus.ExcusedAbsence
+                                           && leaves.TryGetValue(entry.StudentId, out var l)
+                                           && l.Status == RequestStatus.Approved)
                         ? l.LeaveRequestId : null;
 
                     var newRecord = new AttendanceRecord
@@ -854,7 +857,7 @@ public class AttendanceService : IAttendanceService
             if (dto.Status == AttendanceStatus.ExcusedAbsence)
             {
                 var leaves = await _unitOfWork.Attendance.GetActiveLeavesCoveringDateAsync(new[] { rec.StudentId }, rec.Date, rec.Session, ct);
-                if (leaves.TryGetValue(rec.StudentId, out var lv)) newLeaveId = lv.LeaveRequestId;
+                if (leaves.TryGetValue(rec.StudentId, out var lv) && lv.Status == RequestStatus.Approved) newLeaveId = lv.LeaveRequestId;
             }
 
             rec.Status = dto.Status;
@@ -2235,4 +2238,22 @@ public class AttendanceService : IAttendanceService
         UnlockedAt = UtcDateTimeHelper.Normalize(r.UnlockedAt),
         CompletedAt = UtcDateTimeHelper.Normalize(r.CompletedAt)
     };
+    /// <summary>
+    /// OVR-74: the status the sheet suggests for a student with a leave request covering the session: Vắng có phép when
+    /// the request is approved, Vắng không phép while it waits or after it was rejected. Có mặt without a request.
+    /// </summary>
+    private static AttendanceStatus SuggestedStatusForLeave(LeaveIndicatorDto? leave)
+    {
+        if (leave == null)
+        {
+            return AttendanceStatus.Present;
+        }
+
+        if (leave.Status == RequestStatus.Approved)
+        {
+            return AttendanceStatus.ExcusedAbsence;
+        }
+
+        return AttendanceStatus.UnexcusedAbsence;
+    }
 }

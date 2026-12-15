@@ -1,5 +1,5 @@
 import { MessageSquareText, PencilLine, Utensils } from 'lucide-react';
-import type { AttendanceSheetEntry, AttendanceStatus } from '../../types/attendance.types';
+import type { AttendanceSheetEntry, AttendanceStatus, LeaveIndicator } from '../../types/attendance.types';
 import type { DraftMap } from '../../hooks/useAttendanceSheet';
 import { AttendanceStatusToggle } from './AttendanceStatusToggle';
 import { LeaveBadge } from './LeaveBadge';
@@ -18,11 +18,20 @@ interface Props {
   contactNotesDisabled?: boolean;
   /** 0-based index offset for paginated STT (#) display. */
   rowOffset?: number;
+  /** OVR-74: opens a student's leave request on the same page from its badge. */
+  onOpenLeave?: (leave: LeaveIndicator) => void;
 }
 
 /** A saved unexcused absence, or a record that still has contact notes as history (BR-62). */
 const hasContactColumn = (e: AttendanceSheetEntry) =>
   e.recordId !== null && (e.status === ATTENDANCE_STATUS.UnexcusedAbsence || (e.contactNotes?.length ?? 0) > 0);
+
+/** Whether a phone card needs its row of actions (correct the record, contact notes). */
+function hasMobileActions(e: AttendanceSheetEntry, canCorrect: boolean, showContact: boolean): boolean {
+  const canCorrectThis = canCorrect && e.recordId != null;
+  const hasContactNotes = showContact && hasContactColumn(e);
+  return canCorrectThis || hasContactNotes;
+}
 
 const notesInEffect = (e: AttendanceSheetEntry) => (e.contactNotes ?? []).filter((n) => !n.isSuperseded).length;
 
@@ -97,6 +106,7 @@ export function AttendanceRosterTable({
   onOpenContactNotes,
   contactNotesDisabled = false,
   rowOffset = 0,
+  onOpenLeave,
 }: Props) {
   const showContact = onOpenContactNotes !== undefined;
   return (
@@ -119,10 +129,9 @@ export function AttendanceRosterTable({
             <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
               <th scope="col" style={{ padding: '10px 6px', textAlign: 'center', width: 34, fontWeight: 800 }}>#</th>
               <th scope="col" style={{ padding: '10px 8px', textAlign: 'left', minWidth: 160, fontWeight: 800 }}>Học sinh</th>
-              <th scope="col" style={{ padding: '10px 6px', textAlign: 'center', width: 82, fontWeight: 800 }}>Đơn nghỉ</th>
               <th scope="col" style={{ padding: '10px 6px', textAlign: 'center', width: 62, fontWeight: 800 }}>Ăn trưa</th>
-              <th scope="col" style={{ padding: '10px 8px', textAlign: 'center', minWidth: 340, fontWeight: 800 }}>Trạng thái buổi học</th>
-              <th scope="col" style={{ padding: '10px 8px', textAlign: 'left', minWidth: 190, fontWeight: 800 }}>Ghi chú</th>
+              <th scope="col" style={{ padding: '10px 8px', textAlign: 'center', minWidth: 216, fontWeight: 800 }}>Trạng thái buổi học</th>
+              <th scope="col" style={{ padding: '10px 8px', textAlign: 'left', minWidth: 210, fontWeight: 800 }}>Đơn nghỉ / Ghi chú</th>
               {onCorrect && (
                 <th scope="col" style={{ padding: '10px 6px', textAlign: 'center', width: 72, fontWeight: 800 }}>Sửa</th>
               )}
@@ -167,7 +176,6 @@ export function AttendanceRosterTable({
                       </div>
                     </div>
                   </td>
-                  <td style={{ padding: '10px 6px', textAlign: 'center' }}><LeaveBadge leave={e.leave} /></td>
                   <td style={{ padding: '10px 6px', textAlign: 'center' }}>{renderLunchBadge(e)}</td>
                   <td style={{ padding: '8px 6px', textAlign: 'center' }}>
                     <AttendanceStatusToggle
@@ -179,23 +187,28 @@ export function AttendanceRosterTable({
                     />
                   </td>
                   <td style={{ padding: '8px 8px' }}>
-                    <input
-                      id={`remarks-${e.studentId}`}
-                      className="input input--sm"
-                      maxLength={500}
-                      placeholder="Ghi chú thêm…"
-                      value={row?.remarks ?? ''}
-                      disabled={disabled}
-                      onChange={(ev) => onRemarksChange(e.studentId, ev.target.value)}
-                      aria-label={`Ghi chú cho ${e.fullName}`}
-                      style={{
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1.5px solid var(--color-input-border)',
-                        fontSize: 'var(--type-helper)',
-                        padding: '6px 8px',
-                        width: '100%',
-                      }}
-                    />
+                    {/* OVR-74: a student with a leave request shows the request (a button) above the remark; the remark stays */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {e.leave && <LeaveBadge leave={e.leave} onOpen={onOpenLeave} fullWidth />}
+                      <input
+                        id={`remarks-${e.studentId}`}
+                        className="input input--sm"
+                        maxLength={500}
+                        placeholder="Ghi chú thêm…"
+                        value={row?.remarks ?? ''}
+                        disabled={disabled}
+                        onChange={(ev) => onRemarksChange(e.studentId, ev.target.value)}
+                        aria-label={`Ghi chú cho ${e.fullName}`}
+                        style={{
+                          borderRadius: 'var(--radius-sm)',
+                          border: '1.5px solid var(--color-input-border)',
+                          fontSize: 'var(--type-helper)',
+                          padding: '6px 8px',
+                          width: '100%',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
                   </td>
                   {onCorrect && (
                     <td style={{ padding: '8px 6px', textAlign: 'center' }}>
@@ -286,7 +299,6 @@ export function AttendanceRosterTable({
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                <LeaveBadge leave={e.leave} />
                 {renderLunchBadge(e)}
               </div>
             </div>
@@ -299,46 +311,47 @@ export function AttendanceRosterTable({
               onChange={(s) => onStatusChange(e.studentId, s)}
             />
 
-            <div className="roster-mobile-card__foot">
-              <input
-                className="input input--sm"
-                maxLength={500}
-                placeholder="Ghi chú thêm…"
-                value={row?.remarks ?? ''}
-                disabled={disabled}
-                onChange={(ev) => onRemarksChange(e.studentId, ev.target.value)}
-                aria-label={`Ghi chú cho ${e.fullName}`}
-                style={{
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1.5px solid var(--color-input-border)',
-                  fontSize: 'var(--type-helper)',
-                  padding: '6px 10px',
-                  flex: 1,
-                }}
-              />
-              {onCorrect && e.recordId != null && (
-                <button
-                  type="button"
-                  className="btn btn--secondary btn--sm"
-                  onClick={() => onCorrect(e)}
-                  style={{ flexShrink: 0 }}
-                >
-                  <PencilLine size={13} /> Sửa
-                </button>
-              )}
-              {showContact && hasContactColumn(e) && (
-                <button
-                  type="button"
-                  className="btn btn--secondary btn--sm"
-                  onClick={() => onOpenContactNotes(e)}
-                  disabled={contactNotesDisabled}
-                  aria-label={`Ghi chú liên hệ của ${e.fullName}`}
-                  style={{ flexShrink: 0 }}
-                >
-                  <MessageSquareText size={13} /> Ghi chú liên hệ
-                </button>
-              )}
-            </div>
+            {/* OVR-74: a student with a leave request shows the request (a button) on its own row; the remark stays */}
+            {e.leave && <LeaveBadge leave={e.leave} onOpen={onOpenLeave} fullWidth />}
+
+            <input
+              className="input input--sm"
+              maxLength={500}
+              placeholder="Ghi chú thêm…"
+              value={row?.remarks ?? ''}
+              disabled={disabled}
+              onChange={(ev) => onRemarksChange(e.studentId, ev.target.value)}
+              aria-label={`Ghi chú cho ${e.fullName}`}
+              style={{
+                borderRadius: 'var(--radius-sm)',
+                border: '1.5px solid var(--color-input-border)',
+                fontSize: 'var(--type-helper)',
+                padding: '6px 10px',
+                width: '100%',
+                boxSizing: 'border-box',
+              }}
+            />
+
+            {hasMobileActions(e, onCorrect !== undefined, showContact) && (
+              <div className="roster-mobile-card__actions">
+                {onCorrect && e.recordId != null && (
+                  <button type="button" className="btn btn--secondary btn--sm" onClick={() => onCorrect(e)}>
+                    <PencilLine size={13} aria-hidden="true" /> Sửa
+                  </button>
+                )}
+                {showContact && hasContactColumn(e) && (
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm"
+                    onClick={() => onOpenContactNotes(e)}
+                    disabled={contactNotesDisabled}
+                    aria-label={`Ghi chú liên hệ của ${e.fullName}`}
+                  >
+                    <MessageSquareText size={13} aria-hidden="true" /> Ghi chú liên hệ
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         );
       })}

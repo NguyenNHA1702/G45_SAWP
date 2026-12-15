@@ -82,6 +82,18 @@
   display: none;
 }
 
+/* Desktop sheet: the four statuses as a 2 x 2 grid, so that the leave request, the remark and the
+   family contact column fit in the table at 1280 px without scrolling sideways */
+.roster-table .status-toggle {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: var(--radius-md) !important;
+}
+
+.roster-table .status-toggle__btn {
+  justify-content: center;
+}
+
 @media (max-width: 768px) {
   .roster-desktop-wrap {
     display: none;
@@ -135,8 +147,10 @@
     flex-shrink: 0;
   }
 
-  .roster-mobile-card__foot {
+  /* Correct the record, contact notes: their own row, wrapping on a narrow phone */
+  .roster-mobile-card__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
   }
