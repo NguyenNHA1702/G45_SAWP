@@ -6,6 +6,7 @@ import { ArrowLeft, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { authApi } from '../../services/implementations/authApi';
 import { asApiError } from '../../utils/apiError';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
+import { PasswordInput } from '../../components/common/PasswordInput';
 import { meetsPasswordPolicy, PASSWORD_POLICY_HINT } from '../../utils/passwordPolicy';
 import type { PasswordLinkPurpose } from '../../types/auth.types';
 import './LoginPage.css';
@@ -105,9 +106,8 @@ export default function SetPasswordPage() {
               <label className="label" htmlFor="new-password">
                 Mật khẩu mới
               </label>
-              <input
+              <PasswordInput
                 id="new-password"
-                type="password"
                 className="input"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -123,9 +123,8 @@ export default function SetPasswordPage() {
               <label className="label" htmlFor="confirm-password">
                 Xác nhận mật khẩu mới
               </label>
-              <input
+              <PasswordInput
                 id="confirm-password"
-                type="password"
                 className="input"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

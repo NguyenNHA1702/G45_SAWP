@@ -165,7 +165,10 @@ Rules for every layout you write or change:
 8. **Touch targets** are at least 24 x 24 px (WCAG 2.5.8, checked by axe), 44 x 44 px for main actions on touch
    screens (`@media (pointer: coarse)` in `components.css`).
 9. **Popups and form pages** are full width below 640 px; a footer with the action buttons stays reachable (the popup
-   body scrolls, not the page behind it).
+   body scrolls, not the page behind it). Since 16/12/2026 every `GeometricModal` popup fills the whole screen below
+   640 px (no margin, no rounded corners, the floating round icon left out): its header with the close button stays at
+   the top and only its body scrolls. Button rows inside a popup wrap (`flex-wrap: wrap`), because the popup body
+   hides what sticks out sideways.
 
 How to look at it by hand: Chrome DevTools, device toolbar (Ctrl+Shift+M), "Responsive", and type the smallest size
 of the screen's tier (360 x 640 for a phone screen, then 320 wide; 768 x 1024; 1024 x 768). Nothing may need a

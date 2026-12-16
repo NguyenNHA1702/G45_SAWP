@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import toast from 'react-hot-toast';
-import { Eye, EyeOff, KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { authApi } from '../../services/implementations/authApi';
 import { asApiError } from '../../utils/apiError';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
 import { GeometricModal } from '../common/GeometricModal';
+import { PasswordInput } from '../common/PasswordInput';
 
 interface Props {
   open: boolean;
@@ -17,11 +18,6 @@ export function ChangePasswordModal({ open, onClose }: Props) {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
-
-  // Show/Hide visibility states
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew, setShowNew] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
 
   // Password rules validation (BR-02: 4 required character groups + different from current)
   const hasMinLength = newPassword.length >= 8;
@@ -36,9 +32,6 @@ export function ChangePasswordModal({ open, onClose }: Props) {
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
-    setShowCurrent(false);
-    setShowNew(false);
-    setShowConfirm(false);
     onClose();
   };
 
@@ -120,47 +113,24 @@ export function ChangePasswordModal({ open, onClose }: Props) {
           <label className="label" htmlFor="cur-pass" style={{ fontSize: 'var(--type-helper)', fontWeight: 800, letterSpacing: '0.04em' }}>
             MẬT KHẨU HIỆN TẠI <span style={{ color: 'var(--text-error)' }}>*</span>
           </label>
-          <div style={{ position: 'relative', width: '100%' }}>
-            <input
-              id="cur-pass"
-              type={showCurrent ? 'text' : 'password'}
-              className="input"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              disabled={loading}
-              placeholder="Nhập mật khẩu bạn đang sử dụng"
-              style={{
-                width: '100%',
-                boxSizing: 'border-box',
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                padding: '10px 46px 10px 18px',
-                fontWeight: 600,
-                fontSize: 'var(--type-helper)',
-              }}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowCurrent(!showCurrent)}
-              aria-label={showCurrent ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              style={{
-                position: 'absolute',
-                right: 14,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--text-secondary)',
-                display: 'grid',
-                placeItems: 'center',
-                padding: 4,
-              }}
-            >
-              {showCurrent ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
+          <PasswordInput
+            id="cur-pass"
+            className="input"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            disabled={loading}
+            placeholder="Nhập mật khẩu bạn đang sử dụng"
+            style={{
+              width: '100%',
+              boxSizing: 'border-box',
+              borderRadius: 'var(--radius-full)',
+              border: '2px solid var(--color-fg)',
+              padding: '10px 46px 10px 18px',
+              fontWeight: 600,
+              fontSize: 'var(--type-helper)',
+            }}
+            required
+          />
         </div>
 
         {/* 2. Mật khẩu mới */}
@@ -168,47 +138,24 @@ export function ChangePasswordModal({ open, onClose }: Props) {
           <label className="label" htmlFor="new-pass" style={{ fontSize: 'var(--type-helper)', fontWeight: 800, letterSpacing: '0.04em' }}>
             MẬT KHẨU MỚI <span style={{ color: 'var(--text-error)' }}>*</span>
           </label>
-          <div style={{ position: 'relative', width: '100%' }}>
-            <input
-              id="new-pass"
-              type={showNew ? 'text' : 'password'}
-              className="input"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              disabled={loading}
-              placeholder="Tối thiểu 8 ký tự, gồm chữ hoa, thường, số, ký tự đặc biệt"
-              style={{
-                width: '100%',
-                boxSizing: 'border-box',
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                padding: '10px 46px 10px 18px',
-                fontWeight: 600,
-                fontSize: 'var(--type-helper)',
-              }}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowNew(!showNew)}
-              aria-label={showNew ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              style={{
-                position: 'absolute',
-                right: 14,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--text-secondary)',
-                display: 'grid',
-                placeItems: 'center',
-                padding: 4,
-              }}
-            >
-              {showNew ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
+          <PasswordInput
+            id="new-pass"
+            className="input"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            disabled={loading}
+            placeholder="Tối thiểu 8 ký tự, gồm chữ hoa, thường, số, ký tự đặc biệt"
+            style={{
+              width: '100%',
+              boxSizing: 'border-box',
+              borderRadius: 'var(--radius-full)',
+              border: '2px solid var(--color-fg)',
+              padding: '10px 46px 10px 18px',
+              fontWeight: 600,
+              fontSize: 'var(--type-helper)',
+            }}
+            required
+          />
 
           {/* Validation Chips */}
           {newPassword.length > 0 && (
@@ -242,47 +189,24 @@ export function ChangePasswordModal({ open, onClose }: Props) {
           <label className="label" htmlFor="cfm-pass" style={{ fontSize: 'var(--type-helper)', fontWeight: 800, letterSpacing: '0.04em' }}>
             XÁC NHẬN MẬT KHẨU MỚI <span style={{ color: 'var(--text-error)' }}>*</span>
           </label>
-          <div style={{ position: 'relative', width: '100%' }}>
-            <input
-              id="cfm-pass"
-              type={showConfirm ? 'text' : 'password'}
-              className="input"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              disabled={loading}
-              placeholder="Nhập lại chính xác mật khẩu mới"
-              style={{
-                width: '100%',
-                boxSizing: 'border-box',
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                padding: '10px 46px 10px 18px',
-                fontWeight: 600,
-                fontSize: 'var(--type-helper)',
-              }}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirm(!showConfirm)}
-              aria-label={showConfirm ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              style={{
-                position: 'absolute',
-                right: 14,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'var(--text-secondary)',
-                display: 'grid',
-                placeItems: 'center',
-                padding: 4,
-              }}
-            >
-              {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
+          <PasswordInput
+            id="cfm-pass"
+            className="input"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            disabled={loading}
+            placeholder="Nhập lại chính xác mật khẩu mới"
+            style={{
+              width: '100%',
+              boxSizing: 'border-box',
+              borderRadius: 'var(--radius-full)',
+              border: '2px solid var(--color-fg)',
+              padding: '10px 46px 10px 18px',
+              fontWeight: 600,
+              fontSize: 'var(--type-helper)',
+            }}
+            required
+          />
 
           {confirmPassword.length > 0 && (
             <div style={{ marginTop: 2 }}>
@@ -299,8 +223,8 @@ export function ChangePasswordModal({ open, onClose }: Props) {
           )}
         </div>
 
-        {/* Buttons */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 12, paddingTop: 14, borderTop: '1.5px dashed var(--color-border)' }}>
+        {/* Buttons: the row wraps on a narrow phone, so neither button is cut off */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 12, marginTop: 12, paddingTop: 14, borderTop: '1.5px dashed var(--color-border)' }}>
           <button
             type="button"
             className="btn btn--secondary"
