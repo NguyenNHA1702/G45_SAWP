@@ -7,6 +7,7 @@ import { getAuthToken, getAuthUser, clearAuthSession } from '../../services/apiC
 import { authApi } from '../../services/implementations/authApi';
 import { asApiError } from '../../utils/apiError';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
+import { PasswordInput } from '../../components/common/PasswordInput';
 import './LoginPage.css';
 
 /* =====================================================================
@@ -187,9 +188,8 @@ export default function LoginPage() {
             <label className="label" htmlFor="password">
               Mật khẩu
             </label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               className="input"
               placeholder="••••••••"
               value={password}

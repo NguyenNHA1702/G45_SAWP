@@ -7,6 +7,7 @@ import { authApi } from '../../services/implementations/authApi';
 import { clearAuthSession } from '../../services/apiClient';
 import { asApiError } from '../../utils/apiError';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
+import { PasswordInput } from '../../components/common/PasswordInput';
 import { meetsPasswordPolicy, PASSWORD_POLICY_HINT } from '../../utils/passwordPolicy';
 import './LoginPage.css';
 
@@ -78,14 +79,14 @@ export default function ChangeTemporaryPasswordPage() {
             <label className="label" htmlFor="temp-current">
               Mật khẩu tạm thời
             </label>
-            <input id="temp-current" type="password" className="input" value={currentPassword}
+            <PasswordInput id="temp-current" className="input" value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)} disabled={saving} autoComplete="current-password" />
           </div>
           <div className="field">
             <label className="label" htmlFor="temp-new">
               Mật khẩu mới
             </label>
-            <input id="temp-new" type="password" className="input" value={newPassword}
+            <PasswordInput id="temp-new" className="input" value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)} disabled={saving} autoComplete="new-password"
               aria-describedby="temp-new-hint" />
             <small id="temp-new-hint" className="login-desc">
@@ -96,7 +97,7 @@ export default function ChangeTemporaryPasswordPage() {
             <label className="label" htmlFor="temp-confirm">
               Xác nhận mật khẩu mới
             </label>
-            <input id="temp-confirm" type="password" className="input" value={confirmPassword}
+            <PasswordInput id="temp-confirm" className="input" value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)} disabled={saving} autoComplete="new-password" />
           </div>
           <button id="btn-change-temp-password" type="submit" className="btn btn--primary btn--full login-submit" disabled={saving}>

@@ -138,6 +138,31 @@
 .input:disabled, .select:disabled { background: var(--color-muted); cursor: not-allowed; }
 .input--sm { min-height: 36px; padding: 4px 10px; font-size: var(--type-helper); }
 
+/* ================= PASSWORD FIELD (PasswordInput) ================= */
+/* An eye button inside the input on the right shows or hides the password.
+   The input keeps 48 px free on the right, so the text never runs under the button. */
+.password-field { position: relative; width: 100%; min-width: 0; }
+.password-field .password-field__input { padding-right: 48px; }
+.password-field__toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary); /* icon 7.6:1 on the white input */
+  cursor: pointer;
+}
+.password-field__toggle:not(:disabled):hover { background: var(--color-muted); color: var(--text-primary); }
+.password-field__toggle:disabled { color: var(--text-disabled); cursor: not-allowed; }
+.password-field__toggle:focus-visible { outline-offset: -1px; }
+
 /* ================= BADGE / CHIP ================= */
 .badge {
   display: inline-flex; align-items: center; gap: 4px;
@@ -650,28 +675,38 @@
     font-weight: 700;
     margin-bottom: 8px;
   }
+  /* Phones: every GeometricModal popup fills the screen (UI guideline, "Modals and pages"). The header with the
+     close button stays at the top and only the body scrolls, so nothing is cut off at the bottom of a small screen.
+     !important: GeometricModal sets max-width, padding-top and overflow inline for the desktop popup. */
   .modal-overlay {
-    padding: 24px var(--space-3) env(safe-area-inset-bottom, 12px);
-    align-items: flex-end;
+    padding: 0;
+    align-items: stretch;
+    overflow: hidden;
   }
   .modal-box {
-    padding: 16px 16px 18px;
-    max-height: calc(100dvh - 36px);
     width: 100%;
-    border-radius: var(--radius-md);
-    border: 1.5px solid var(--color-input-border);
+    max-width: none !important;
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    margin: 0;
+    padding: 16px 16px max(12px, env(safe-area-inset-bottom)) !important;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden !important;
+  }
+  .modal-box--full {
+    width: 100%;
+    min-height: 0;
   }
   .modal-content-body {
-    max-height: calc(100dvh - 150px);
+    max-height: none;
+    overflow-y: auto;
   }
-  .modal-box--with-icon {
-    padding-top: 30px !important;
-  }
+  /* The round icon floats above the popup's top edge, which is now the top of the screen: leave it out */
   .modal-float-icon {
-    top: -20px !important;
-    left: 16px !important;
-    width: 42px !important;
-    height: 42px !important;
+    display: none !important;
   }
   .modal-title {
     font-size: var(--type-body) !important;
