@@ -12,7 +12,7 @@ namespace API.Controllers;
 [Route("api/[controller]")]
 public class ClassesController : ControllerBase
 {
-    private const long MaxImportFileBytes = 5 * 1024 * 1024;
+    private const long MaxImportFileBytes = ImportTexts.MaxImportFileBytes;
 
     private readonly IClassService _classService;
     private readonly IClassImporter _classImporter;
@@ -97,7 +97,7 @@ public class ClassesController : ControllerBase
         if (file == null || file.Length == 0 || file.Length > MaxImportFileBytes
             || !string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
         {
-            return BadRequest(ApiResponse<ClassImportPreviewDto>.Fail(SystemMessages.MSG41, new List<string> { "Chỉ hỗ trợ tệp Excel (.xlsx) không quá 5 MB." }));
+            return BadRequest(ApiResponse<ClassImportPreviewDto>.Fail(SystemMessages.MSG41, new List<string> { ImportTexts.FileTooLarge }));
         }
 
         using var stream = file.OpenReadStream();

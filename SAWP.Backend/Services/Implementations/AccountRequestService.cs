@@ -571,7 +571,7 @@ public class AccountRequestService : IAccountRequestService
     }
 
     /// <summary>The reason shown (in MSG139) for a guardian who manages no student in the app (BR-76).</summary>
-    private const string NoManagedStudentReason = "Người giám hộ không quản lý học sinh nào trên ứng dụng (BR-76).";
+    private const string NoManagedStudentReason = "Người giám hộ không quản lý học sinh nào trên ứng dụng.";
 
     /// <summary>A staff account is an account with any role other than Parent (BR-68).</summary>
     private static bool IsStaff(User user) =>

@@ -353,9 +353,9 @@ export default function ClassesPage() {
                     type="button"
                     className="btn btn--primary"
                     onClick={() => navigate(`/classes/import?schoolYearId=${activeSchoolYear?.id ?? ''}`)}
-                    title="Nhập danh sách lớp, giáo viên chủ nhiệm và xếp lớp học sinh từ tệp Excel"
+                    title="Nhập danh sách lớp, giáo viên chủ nhiệm và xếp lớp học sinh từ Excel file"
                   >
-                    <FileSpreadsheet size={18} /> Nhập xếp lớp từ tệp
+                    <FileSpreadsheet size={18} /> Nhập xếp lớp từ Excel file
                   </button>
                 </>
               )}
@@ -497,7 +497,7 @@ export default function ClassesPage() {
             <GraduationCap size={48} color="var(--color-muted-fg)" style={{ margin: '0 auto 12px' }} />
             <h3 style={{ margin: '0 0 6px' }}>Chưa có lớp học nào</h3>
             <p style={{ color: 'var(--text-secondary)', margin: '0 0 16px' }}>
-              Năm học này chưa có lớp học nào cho khối đã chọn. Bạn có thể thêm lớp học mới hoặc nhập xếp lớp từ tệp Excel.
+              Năm học này chưa có lớp học nào cho khối đã chọn. Bạn có thể thêm lớp học mới hoặc nhập xếp lớp từ Excel file.
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
               {canManage && isDraftYear && (
@@ -506,7 +506,7 @@ export default function ClassesPage() {
                   className="btn btn--secondary"
                   onClick={() => navigate(`/classes/import?schoolYearId=${activeSchoolYear?.id ?? ''}`)}
                 >
-                  <FileSpreadsheet size={18} /> Nhập xếp lớp từ tệp
+                  <FileSpreadsheet size={18} /> Nhập xếp lớp từ Excel file
                 </button>
               )}
               {canManage && !isArchivedYear && (

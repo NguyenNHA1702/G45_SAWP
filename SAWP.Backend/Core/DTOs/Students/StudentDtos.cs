@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Core.Common;
 namespace Core.DTOs;
 
@@ -176,8 +177,12 @@ public class ImportStudentRowDto
     public bool HasRecordWarning { get; set; } = false;
     public bool IsValid { get; set; } = true;
     public bool IsDuplicate { get; set; } = false;
+    // Not sent to the web client: the same texts are in Messages, with their column and value (the answer of a large
+    // file was several megabytes larger with them). The server still uses them while it checks the rows.
+    [JsonIgnore]
     public string? ErrorMessage { get; set; }
     /// <summary>Every check the row failed, one message each (ErrorMessage joins them); the texts of the error messages.</summary>
+    [JsonIgnore]
     public List<string> Errors { get; set; } = new();
 
     /// <summary>Preview only: what happens to the row (<see cref="ImportRowOutcomes"/>).</summary>

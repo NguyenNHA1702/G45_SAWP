@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 namespace Core.DTOs;
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
@@ -59,11 +60,39 @@ public static class ImportRowOutcomes
 /// </summary>
 public class ImportMessageDto
 {
+    private string _text = string.Empty;
+
     public string Severity { get; set; } = ImportSeverities.Error;
     public string? Column { get; set; }
     public string? Value { get; set; }
     public string? Code { get; set; }
-    public string Text { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The message as plain text, values in their quote marks (for the marked Excel file, toasts and logs). A text built
+    /// with <see cref="ImportText.Key"/> marks its values; setting it takes the marks out and records where each value
+    /// is in <see cref="Keys"/>.
+    /// </summary>
+    public string Text
+    {
+        get => _text;
+        set
+        {
+            var parsed = ImportText.Parse(value ?? string.Empty);
+            _text = parsed.Text;
+            // A text without marks (e.g. sent back by the web client) keeps the keys it came with
+            if (parsed.Keys.Count > 0)
+            {
+                Keys = parsed.Keys;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Where the values of the file are in <see cref="Text"/>, so the web client sets them apart without searching the
+    /// text. Positions count UTF-16 units, as JavaScript strings do. None when the text marks no value.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ImportTextKey>? Keys { get; set; }
 
     public static ImportMessageDto Error(string? column, string? value, string text, string? code = null) =>
         new() { Severity = ImportSeverities.Error, Column = column, Value = value, Text = text, Code = code };
@@ -79,15 +108,87 @@ public class ImportMessageDto
         new() { Severity = ImportSeverities.Info, Column = column, Value = value, Text = text };
 }
 
+/// <summary>One value of the file inside a message text: it starts at <see cref="Start"/> and has <see cref="Length"/> units.</summary>
+public class ImportTextKey
+{
+    public int Start { get; set; }
+    public int Length { get; set; }
+}
+
+/// <summary>
+/// Marks the values of the file inside an import message, so the web client shows them as keys (a framed word) without
+/// searching the text for them: <c>$"Giới tính '{ImportText.Key(gender)}' không hợp lệ."</c>.
+///
+/// <see cref="Key"/> wraps the value between two characters of Unicode's private use area, which never occur in a
+/// message. <see cref="ImportMessageDto.Text"/> takes them out again when the text is set, and records the place of
+/// each value; the quote marks of the template stay in the plain text. Use Key only in a text given to an
+/// <see cref="ImportMessageDto"/>: anywhere else the marks would stay in the text.
+/// </summary>
+public static class ImportText
+{
+    // The start and the end of a marked value (private use characters U+E000 and U+E001)
+    private const char KeyStart = '\uE000';
+    private const char KeyEnd = '\uE001';
+
+    /// <summary>The value, marked as a value of the file.</summary>
+    public static string Key(object? value)
+    {
+        return KeyStart + (value?.ToString() ?? string.Empty) + KeyEnd;
+    }
+
+    /// <summary>The text without its marks, and the place of each marked value in it.</summary>
+    public static (string Text, List<ImportTextKey> Keys) Parse(string marked)
+    {
+        var keys = new List<ImportTextKey>();
+        if (marked.IndexOf(KeyStart) < 0)
+        {
+            return (marked, keys);
+        }
+        var plain = new System.Text.StringBuilder(marked.Length);
+        var keyStartsAt = -1;
+        foreach (var character in marked)
+        {
+            if (character == KeyStart)
+            {
+                keyStartsAt = plain.Length;
+                continue;
+            }
+            if (character == KeyEnd)
+            {
+                if (keyStartsAt >= 0 && plain.Length > keyStartsAt)
+                {
+                    keys.Add(new ImportTextKey { Start = keyStartsAt, Length = plain.Length - keyStartsAt });
+                }
+                keyStartsAt = -1;
+                continue;
+            }
+            plain.Append(character);
+        }
+        return (plain.ToString(), keys);
+    }
+}
+
 /// <summary>Texts shared by every import.</summary>
 public static class ImportTexts
 {
+    /// <summary>
+    /// The largest Excel file an import takes, and the request that carries it: the upload adds its own envelope (field
+    /// names, file name), so the request may be a little larger than the file. The controllers check the file itself
+    /// against <see cref="MaxImportFileBytes"/> and refuse it with <see cref="FileTooLarge"/>; a request over
+    /// <see cref="MaxImportRequestBytes"/> is stopped before it is read.
+    /// </summary>
+    public const long MaxImportFileBytes = 5 * 1024 * 1024;
+    public const long MaxImportRequestBytes = 6 * 1024 * 1024;
+
+    /// <summary>The refusal of a file over 5 MB, the same in every import (the web client says it before uploading).</summary>
+    public const string FileTooLarge = "Chỉ hỗ trợ Excel file (.xlsx) không quá 5 MB.";
+
     /// <summary>OVR-13 all or nothing: the confirm is refused as a whole when any row is refused.</summary>
     public static string NothingImported(int refusedRows) =>
-        $"Tệp có {refusedRows} dòng lỗi nên không có dòng nào được nhập. Sửa các dòng lỗi rồi nhập lại toàn bộ tệp.";
+        $"Excel file có {refusedRows} dòng lỗi nên không có dòng nào được nhập. Sửa các dòng lỗi rồi nhập lại toàn bộ Excel file.";
 
     /// <summary>The note of a valid row when the file is refused because of other rows.</summary>
-    public const string ValidButNotImported = "Dòng hợp lệ, nhưng chưa được nhập vì tệp còn dòng lỗi.";
+    public const string ValidButNotImported = "Dòng hợp lệ, nhưng chưa được nhập vì Excel file còn dòng lỗi.";
 
     public const string RowNotImported = "Không nhập dòng này.";
 }

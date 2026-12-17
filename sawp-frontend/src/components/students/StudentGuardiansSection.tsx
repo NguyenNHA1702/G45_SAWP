@@ -210,16 +210,16 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
    */
   const handleUnlink = async (g: StudentGuardianItemDto) => {
     const confirmText = SYSTEM_MESSAGES.MSG118.content
-      .replace('{nội dung MSG45}', SYSTEM_MESSAGES.MSG45.content)
+      .replace('{confirmQuestion}', SYSTEM_MESSAGES.MSG45.content)
       .replace(' / ', '\n')
-      .replace('{họ tên người giám hộ}', g.fullName)
-      .replace('{họ tên học sinh}', student.fullName);
+      .replace('{guardianName}', g.fullName)
+      .replace('{studentName}', student.fullName);
     let body = confirmText;
     const hasParentAccount = g.userId !== null;
     if (hasParentAccount) {
       const warning = SYSTEM_MESSAGES.MSG341.content
-        .replace('{họ tên người giám hộ}', g.fullName)
-        .replace('{họ tên học sinh}', student.fullName);
+        .replace('{guardianName}', g.fullName)
+        .replace('{studentName}', student.fullName);
       body = `${confirmText}\n\n${warning}`;
     }
     const confirmed = await confirm({ title: 'Gỡ liên kết người giám hộ', body, confirmText: 'Gỡ liên kết' });

@@ -133,8 +133,9 @@ public class AdminController : BaseApiController
     // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
     // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
     /// <summary>Staff import template (design C): 7 columns (no username, OVR-09) and a sheet listing the accepted role labels.</summary>
-    /// <summary>The largest staff file: 5 MB, as for the other imports (OVR-54).</summary>
-    private const long MaxStaffImportFileBytes = 5 * 1024 * 1024;
+    /// <summary>The largest staff file: 5 MB, as for the other imports (OVR-54); the request carrying it a little more.</summary>
+    private const long MaxStaffImportFileBytes = ImportTexts.MaxImportFileBytes;
+    private const long MaxStaffImportRequestBytes = ImportTexts.MaxImportRequestBytes;
 
     [HttpGet("staff/import/template")]
     [Authorize(Roles = "Admin")]
@@ -144,12 +145,16 @@ public class AdminController : BaseApiController
     /// <summary>Reads and checks every row of the staff file; writes nothing.</summary>
     [HttpPost("staff/import/preview")]
     [Authorize(Roles = "Admin")]
-    [RequestSizeLimit(MaxStaffImportFileBytes)]
+    [RequestSizeLimit(MaxStaffImportRequestBytes)]
     public async Task<IActionResult> PreviewStaffImport(IFormFile file, CancellationToken ct = default)
     {
         if (file == null || file.Length == 0 || !file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
         {
             return BadRequest(ApiResponse<int>.Fail(SystemMessages.MSG41));
+        }
+        if (file.Length > MaxStaffImportFileBytes)
+        {
+            return BadRequest(ApiResponse<int>.Fail(SystemMessages.MSG41, new List<string> { ImportTexts.FileTooLarge }));
         }
 
         await using var stream = file.OpenReadStream();

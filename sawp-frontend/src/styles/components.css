@@ -937,3 +937,202 @@
   .form-grid-2 { grid-template-columns: minmax(0, 1fr); }
   .form-grid-2 > * { grid-column: auto !important; }
 }
+
+/* Warnings of a class import preview (ClassImportWarnings): class warnings as a list, age warnings grouped by text */
+.import-warnings {
+  border: 2px solid #f59e0b;
+  background: var(--color-tertiary-soft);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: var(--type-helper);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.import-warnings__title {
+  font-weight: 800;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--text-warning);
+}
+.import-warnings__list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.import-warnings__ages {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.import-warnings__ages-intro {
+  margin: 0;
+  font-weight: 700;
+}
+.import-warnings__group {
+  border-top: 1px solid #f59e0b;
+  padding-top: 6px;
+}
+.import-warnings__group > summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.import-warnings__count {
+  white-space: nowrap;
+}
+.import-warnings__students {
+  margin-top: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+/* Errors (and, with --warning, warnings) of an import preview, grouped by sheet and column (ImportMessageGroups.tsx) */
+.import-errors {
+  border: 2px solid #f87171;
+  background: #fef2f2;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: var(--type-helper);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.import-errors__title {
+  font-weight: 800;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--text-error);
+}
+.import-errors__group {
+  border-top: 1px solid #f87171;
+  padding-top: 6px;
+}
+.import-errors__group > summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.import-errors__count {
+  white-space: nowrap;
+  color: var(--text-error);
+}
+.import-errors__rows {
+  margin-top: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.import-errors__list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.import-errors__download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* The warnings of the student and staff imports: the same groups in the warning colours */
+.import-errors--warning {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+.import-errors--warning .import-errors__title,
+.import-errors--warning .import-errors__count {
+  color: var(--text-warning);
+}
+.import-errors--warning .import-errors__group {
+  border-top-color: #f59e0b;
+}
+/* The notes of a preview (the changes an update will save): the same groups in plain colours */
+.import-errors--info {
+  border-color: var(--color-accent);
+  background: var(--color-card);
+}
+.import-errors--info .import-errors__title,
+.import-errors--info .import-errors__count {
+  color: var(--text-primary);
+}
+.import-errors--info .import-errors__group {
+  border-top-color: var(--color-accent);
+}
+
+/* While the server reads, checks or saves an Excel file (ImportProgress.tsx) */
+.import-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-accent);
+  border-radius: 12px;
+  background: var(--color-accent-soft);
+  color: var(--text-primary);
+  font-size: var(--type-helper);
+  font-weight: 700;
+}
+.import-progress svg {
+  color: var(--text-link);
+  flex-shrink: 0;
+}
+
+/* One-file chooser that also takes a dragged file (FileDropZone.tsx): the Excel imports */
+.file-drop {
+  border: 2px dashed var(--text-secondary);
+  border-radius: 12px;
+  background: var(--color-card);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  cursor: pointer;
+  font-size: var(--type-helper);
+  color: var(--text-primary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.file-drop--dragging {
+  border-color: var(--color-accent);
+  border-style: solid;
+  background: var(--color-accent-soft);
+}
+.file-drop--disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.file-drop__icon {
+  color: var(--text-link);
+}
+.file-drop__title {
+  font-weight: 700;
+}
+.file-drop__file {
+  color: var(--text-primary);
+}
+/* A name taken from the file (sheet, column), set apart from the text around it */
+.import-key {
+  background: var(--color-accent-soft);
+  color: var(--text-primary);
+  border: 1px solid var(--color-accent);
+  border-radius: 6px;
+  padding: 0 6px;
+  font-weight: 700;
+  /* A long key wraps instead of pushing the box sideways */
+  overflow-wrap: anywhere;
+}
+.import-errors__place {
+  font-weight: 700;
+}

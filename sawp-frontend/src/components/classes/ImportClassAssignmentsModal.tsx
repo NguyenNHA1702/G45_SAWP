@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Upload } from 'lucide-react';
+import { CheckCircle2, Download, FileSpreadsheet, Upload } from 'lucide-react';
+import { CHECKING_FILE_TEXT, ImportProgress, SAVING_IMPORT_TEXT } from '../import/ImportProgress';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
+import { FileDropZone } from '../common/FileDropZone';
 import { classApi } from '../../services/implementations/classApi';
 import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
-import { stripSpecCodes } from '../../utils/apiError';
 import type { SchoolYearDto } from '../../types/class.types';
 import type {
   ClassImportPreviewDto,
@@ -15,8 +16,10 @@ import type {
   ImportInvalidRowDto,
 } from '../../types/classImport.types';
 import type { ImportMessageDto } from '../../types/import.types';
-import { ImportDownloads } from '../import/ImportResultParts';
-import { plannedNote, saveBlob } from '../../utils/importResult';
+import { ClassImportWarnings } from './ClassImportWarnings';
+import { ClassImportErrors, type ClassImportRefusedRow } from './ClassImportErrors';
+import { FILE_TOO_LARGE_TEXT, MAX_IMPORT_FILE_BYTES, saveBlob } from '../../utils/importResult';
+import { rowCountText } from '../../utils/textSelection';
 
 interface ImportClassAssignmentsModalProps {
   open: boolean;
@@ -37,6 +40,9 @@ const errorOf = (err: any, fallback: string): string => {
 // The template's sheet names: Vietnamese words in ASCII letters, as the API reads them (OVR-73)
 const CLASSES_SHEET = 'Lop';
 const STUDENTS_SHEET = 'HocSinh';
+// The column headers that identify a row, as the API names them in each error (ClassImporter)
+const CLASS_NAME_COLUMN = 'Class name';
+const STUDENT_CODE_COLUMN = 'Student code';
 
 const cellStyle: React.CSSProperties = { padding: '6px 10px', borderBottom: '1px solid #E2E8F0', textAlign: 'left', verticalAlign: 'top' };
 const headStyle: React.CSSProperties = { ...cellStyle, fontWeight: 800, background: '#F8FAFC', fontSize: 'var(--type-helper)', textTransform: 'uppercase' };
@@ -58,6 +64,8 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
   const [preview, setPreview] = useState<ClassImportPreviewDto | null>(null);
   const [result, setResult] = useState<ClassImportResultDto | null>(null);
   const [busy, setBusy] = useState(false);
+  // The server is saving the confirmed import (busy is also true while a file is checked or downloaded)
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -89,13 +97,13 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
       a.remove();
       window.URL.revokeObjectURL(url);
     } catch {
-      toast.error('Lỗi khi tải tệp mẫu.');
+      toast.error('Lỗi khi tải Excel file mẫu.');
     }
   };
 
   const handlePreview = async () => {
     if (!file) {
-      toast.error('Vui lòng chọn tệp Excel (.xlsx).');
+      toast.error('Vui lòng chọn Excel file (.xlsx).');
       return;
     }
     setBusy(true);
@@ -118,6 +126,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
   const handleConfirm = async () => {
     if (!preview) return;
     setBusy(true);
+    setSaving(true);
     try {
       const res = await classApi.confirmClassImport(schoolYear.id, rowsOf(preview));
       if (res.success && res.data) {
@@ -132,22 +141,25 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
       toast.error(errorOf(err, SYSTEM_MESSAGES.MSG49.content));
     } finally {
       setBusy(false);
+      setSaving(false);
     }
   };
 
-  // Result files (the same three as the student and staff imports): both sheets in the template's layout with a
-  // "Kết quả" column. Each error names its column (OVR-53), so the file marks that cell.
+  // Files in the template's layout (both sheets) with a "Kết quả" column. Each error names its column (OVR-53), so the
+  // file marks that cell. The class import has one mode: every import replaces the whole Draft and nothing is imported
+  // while a row is refused (OVR-13, OVR-56). So before confirming there is one file, the whole file with its errors
+  // marked, to fix and import again; a file of the refused rows alone would replace the Draft with only those rows.
   const errorMessagesOf = (r: ClassImportClassRowDto | ClassImportStudentRowDto): ImportMessageDto[] => {
     const messages: ImportMessageDto[] = [];
     if (r.messages && r.messages.length > 0) {
       for (const message of r.messages) {
-        messages.push({ ...message, text: stripSpecCodes(message.text) });
+        messages.push({ ...message, text: message.text });
       }
       return messages;
     }
     // Rows checked by an older API carry only the texts
-    for (const text of r.errors) {
-      messages.push({ severity: 'Error', text: stripSpecCodes(text) });
+    for (const text of r.errors ?? []) {
+      messages.push({ severity: 'Error', text: text });
     }
     return messages;
   };
@@ -164,45 +176,49 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
   const studentValues = (r: ClassImportStudentRowDto) => [r.studentCode, r.fullName ?? '', r.className];
   const info = (text: string): ImportMessageDto => ({ severity: 'Info', text });
 
-  const download = async (kind: 'check' | 'refused' | 'result') => {
+  // 'marked': before confirming, every row of the file with only its errors (a valid row has an empty "Kết quả").
+  // 'result': after confirming, every row with what was done.
+  const download = async (kind: 'marked' | 'result') => {
     const classes = kind === 'result' ? result?.classes ?? [] : preview?.classes ?? [];
     const students = kind === 'result' ? result?.students ?? [] : preview?.students ?? [];
-    const keep = <T extends { isValid: boolean }>(rows: T[]) => (kind === 'refused' ? rows.filter((r) => !r.isValid) : rows);
-    const noteOf = (r: { isValid: boolean }, hasAgeWarning = false) =>
-      kind === 'refused'
-        ? undefined
-        : kind === 'result'
-          ? info(r.isValid ? 'Đã nhập dòng này.' : 'Không nhập dòng này.')
-          : hasAgeWarning && r.isValid && !warningsAcknowledged
-            ? info('Kiểm tra: chỉ nhập khi đã đánh dấu kiểm tra các cảnh báo.')
-            : plannedNote(r.isValid ? 'Create' : 'Error', undefined, invalidRows.length > 0);
+    const noteOf = (r: { isValid: boolean }): ImportMessageDto | undefined => {
+      if (kind === 'marked') {
+        return undefined;
+      }
+      return info(r.isValid ? 'Đã nhập dòng này.' : 'Không nhập dòng này.');
+    };
     setBusy(true);
     try {
       const blob = await classApi.downloadClassImportResultFile({
-        classes: keep(classes).map((r) => fileRow(r, classValues(r), noteOf(r))),
-        students: keep(students).map((r) => fileRow(r, studentValues(r), noteOf(r, r.hasAgeWarning))),
+        classes: classes.map((r) => fileRow(r, classValues(r), noteOf(r))),
+        students: students.map((r) => fileRow(r, studentValues(r), noteOf(r))),
       });
-      saveBlob(blob, kind === 'check' ? 'Kiem_tra_xep_lop.xlsx' : kind === 'refused' ? 'Xep_lop_dong_loi.xlsx' : 'Ket_qua_xep_lop.xlsx');
+      saveBlob(blob, kind === 'marked' ? 'Xep_lop_danh_dau_loi.xlsx' : 'Ket_qua_xep_lop.xlsx');
     } catch {
-      toast.error('Không tải được tệp.');
+      toast.error('Không tải được Excel file.');
     } finally {
       setBusy(false);
     }
   };
 
-  const invalidRows = preview
+  const invalidRows: ClassImportRefusedRow[] = preview
     ? [
         ...preview.classes.filter((r) => !r.isValid).map((r) => ({
           sheet: CLASSES_SHEET,
           row: r.rowNumber,
-          content: [r.className, r.grade, r.homeroomTeacherCode].filter(Boolean).join(' | '),
+          identifier: r.className,
+          identifierColumn: CLASS_NAME_COLUMN,
           errors: r.errors,
+          messages: r.messages,
         })),
         ...preview.students.filter((r) => !r.isValid).map((r) => ({
           sheet: STUDENTS_SHEET,
           row: r.rowNumber,
-          content: [r.studentCode, r.fullName, r.className].filter(Boolean).join(' | '),
+          identifier: r.studentCode,
+          identifierColumn: STUDENT_CODE_COLUMN,
+          name: r.fullName,
           errors: r.errors,
+          messages: r.messages,
         })),
       ]
     : [];
@@ -215,7 +231,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
     <GeometricModal
       open={open}
       onClose={() => !busy && onClose()}
-      title="Nhập xếp lớp từ tệp"
+      title="Nhập xếp lớp từ Excel file"
       subtitle={`Năm học ${schoolYear.yearName} (Bản nháp)`}
       badgeText="Nhập từ Excel"
       icon={<FileSpreadsheet size={22} />}
@@ -224,31 +240,37 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
       {step === 'select' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <p style={{ margin: 0, fontSize: 'var(--type-helper)' }}>
-            Chọn tệp Excel (.xlsx) theo mẫu gồm 2 trang tính: <strong>{CLASSES_SHEET}</strong> (lớp và mã giáo viên chủ nhiệm) và{' '}
+            Chọn Excel file (.xlsx) theo mẫu gồm 2 trang tính: <strong>{CLASSES_SHEET}</strong> (lớp và mã giáo viên chủ nhiệm) và{' '}
             <strong>{STUDENTS_SHEET}</strong> (mã học sinh và lớp được xếp). Việc xếp lớp do nhà trường quyết định; SAWP chỉ ghi nhận
-            kết quả vào năm học Bản nháp để rà soát từng lớp trước khi kích hoạt. Mỗi lần nhập, tệp thay thế toàn bộ lớp và
+            kết quả vào năm học Bản nháp để rà soát từng lớp trước khi kích hoạt. Mỗi lần nhập, Excel file thay thế toàn bộ lớp và
             xếp lớp của năm học Bản nháp.
           </p>
           <div>
             <button type="button" className="btn btn--secondary btn--sm" onClick={handleDownloadTemplate}>
-              <Download size={14} /> Tải tệp mẫu
+              <Download size={14} /> Tải Excel file mẫu
             </button>
           </div>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontWeight: 700, fontSize: 'var(--type-helper)' }}>
-            Tệp dữ liệu xếp lớp
-            <input
-              type="file"
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={{ fontWeight: 700, fontSize: 'var(--type-helper)' }}>Excel file dữ liệu xếp lớp</span>
+            <FileDropZone
+              inputLabel="Excel file dữ liệu xếp lớp"
               accept=".xlsx"
-              aria-label="Tệp dữ liệu xếp lớp"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              wrongTypeMessage="Vui lòng chọn Excel file (.xlsx)."
+              maxBytes={MAX_IMPORT_FILE_BYTES}
+              tooLargeMessage={FILE_TOO_LARGE_TEXT}
+              fileName={file?.name}
+              disabled={busy}
+              onFile={setFile}
             />
-          </label>
+          </div>
+          {/* While the server reads and checks the file */}
+          {busy && <ImportProgress text={CHECKING_FILE_TEXT} />}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
             <button type="button" className="btn btn--secondary" onClick={onClose} disabled={busy}>
               Hủy
             </button>
             <button type="button" className="btn btn--primary" onClick={handlePreview} disabled={busy || !file}>
-              <Upload size={16} /> {busy ? 'Đang kiểm tra...' : 'Kiểm tra tệp'}
+              <Upload size={16} /> {busy ? 'Đang kiểm tra...' : 'Kiểm tra Excel file'}
             </button>
           </div>
         </div>
@@ -258,29 +280,26 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} data-testid="class-import-preview">
           {preview.isReimport && (
             <div className="banner banner--warning" data-testid="class-import-replaces" style={{ fontSize: 'var(--type-helper)' }}>
-              Năm học đã có dữ liệu xếp lớp. Tệp sẽ <strong>thay thế</strong> toàn bộ lớp và xếp lớp của bản nháp: lớp không có
-              trong tệp bị xóa, học sinh không có trong tệp không còn được xếp lớp, lớp không có mã giáo viên sẽ chưa có giáo
-              viên chủ nhiệm. Kiểm tra các khác biệt dưới đây trước khi xác nhận.
+              {/* One span: .banner is a flex row, so loose text around <strong> would become three columns */}
+              <span>
+                Năm học đã có dữ liệu xếp lớp. Excel file sẽ <strong>thay thế</strong> toàn bộ lớp và xếp lớp của bản nháp: lớp không
+                có trong Excel file bị xóa, học sinh không có trong Excel file không còn được xếp lớp, lớp không có mã giáo viên sẽ chưa có
+                giáo viên chủ nhiệm. Kiểm tra các khác biệt dưới đây trước khi xác nhận.
+              </span>
             </div>
           )}
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, fontSize: 'var(--type-helper)' }}>
             <div className="card" style={{ padding: 10 }}>
-              Trang <strong>{CLASSES_SHEET}</strong>: {preview.validClassRows} dòng hợp lệ, {preview.invalidClassRows} dòng lỗi
+              Sheet <span className="import-key">{CLASSES_SHEET}</span>: {rowCountText(preview.validClassRows)} hợp lệ, {rowCountText(preview.invalidClassRows)} lỗi
             </div>
             <div className="card" style={{ padding: 10 }}>
-              Trang <strong>{STUDENTS_SHEET}</strong>: {preview.validStudentRows} dòng hợp lệ, {preview.invalidStudentRows} dòng lỗi
+              Sheet <span className="import-key">{STUDENTS_SHEET}</span>: {rowCountText(preview.validStudentRows)} hợp lệ, {rowCountText(preview.invalidStudentRows)} lỗi
             </div>
           </div>
 
-          <ImportDownloads
-            confirmed={false}
-            refusedCount={preview.invalidClassRows + preview.invalidStudentRows}
-            busy={busy}
-            onCheck={() => download('check')}
-            onRefused={() => download('refused')}
-            onResult={() => download('result')}
-          />
+          {/* OVR-13: a refused row stops the whole import, so the errors come first, with the file to fix */}
+          <ClassImportErrors refusedRows={invalidRows} busy={busy} onDownloadMarkedFile={() => download('marked')} />
 
           {preview.isReimport && diff && (
             <div data-testid="class-import-diff" style={{ fontSize: 'var(--type-helper)' }}>
@@ -309,18 +328,12 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
             </div>
           )}
 
-          {preview.warnings.length > 0 && (
-            <div data-testid="class-import-warnings" style={{ border: '2px solid #FCD34D', background: '#FFFBEB', borderRadius: 12, padding: '10px 14px', fontSize: 'var(--type-helper)' }}>
-              <div style={{ fontWeight: 800, display: 'flex', gap: 6, alignItems: 'center', marginBottom: 4 }}>
-                <AlertTriangle size={16} /> Cảnh báo
-              </div>
-              <ul style={{ margin: 0, paddingLeft: 18 }}>
-                {preview.warnings.map((w) => (
-                  <li key={w}>{stripSpecCodes(w)}</li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <ClassImportWarnings
+            warnings={preview.warnings}
+            classWarnings={preview.classWarnings}
+            ageWarnings={preview.ageWarnings}
+            keyValues={[CLASSES_SHEET, STUDENTS_SHEET, ...preview.classSummaries.map((c) => c.className)]}
+          />
 
           <div>
             <h4 style={{ margin: '0 0 6px' }}>Danh sách lớp sau khi nhập</h4>
@@ -360,35 +373,8 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
             </div>
           </div>
 
-          {invalidRows.length > 0 && (
-            <div>
-              <h4 style={{ margin: '0 0 6px' }}>Dòng lỗi – chưa dòng nào được nhập; sửa tệp rồi nhập lại toàn bộ</h4>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }} data-testid="class-import-errors">
-                  <thead>
-                    <tr>
-                      <th style={headStyle}>Trang</th>
-                      <th style={headStyle}>Dòng</th>
-                      <th style={headStyle}>Dữ liệu</th>
-                      <th style={headStyle}>Lý do</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invalidRows.map((r) => (
-                      <tr key={`${r.sheet}-${r.row}`}>
-                        <td style={cellStyle}>{r.sheet}</td>
-                        <td style={cellStyle}>{r.row}</td>
-                        <td style={cellStyle}>{r.content}</td>
-                        <td style={{ ...cellStyle, color: 'var(--text-error)' }}>{r.errors.map((e) => stripSpecCodes(e)).join(' ')}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {warningCount > 0 && (
+          {/* The warnings are acknowledged only on a file without errors: the errors are fixed first */}
+          {warningCount > 0 && invalidRows.length === 0 && (
             <label
               className="banner banner--warning"
               style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 'var(--type-helper)' }}
@@ -403,12 +389,15 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
             </label>
           )}
 
+          {/* While the server saves the confirmed import */}
+          {saving && <ImportProgress text={SAVING_IMPORT_TEXT} />}
+
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn--secondary" onClick={onClose} disabled={busy}>
               Hủy
             </button>
             <button type="button" className="btn btn--secondary" onClick={() => setStep('select')} disabled={busy}>
-              Chọn tệp khác
+              Chọn Excel file khác
             </button>
             <button
               type="button"
@@ -416,7 +405,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
               onClick={handleConfirm}
               disabled={busy || validRows === 0 || invalidRows.length > 0 || (warningCount > 0 && !warningsAcknowledged)}
             >
-              <CheckCircle2 size={16} /> {busy ? 'Đang nhập...' : `Xác nhận nhập ${validRows} dòng`}
+              <CheckCircle2 size={16} /> {busy ? 'Đang nhập...' : `Xác nhận nhập ${rowCountText(validRows)}`}
             </button>
           </div>
         </div>
@@ -440,20 +429,17 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
               <div style={{ fontWeight: 800, marginBottom: 4 }}>{SYSTEM_MESSAGES.MSG49.content}</div>
               <ul style={{ margin: 0, paddingLeft: 18 }}>
                 {result.errors.map((e) => (
-                  <li key={e}>{stripSpecCodes(e)}</li>
+                  <li key={e}>{e}</li>
                 ))}
               </ul>
             </div>
           )}
           {(result.classes?.length ?? 0) + (result.students?.length ?? 0) > 0 && (
-            <ImportDownloads
-              confirmed
-              refusedCount={0}
-              busy={busy}
-              onCheck={() => download('check')}
-              onRefused={() => download('refused')}
-              onResult={() => download('result')}
-            />
+            <div>
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => download('result')} disabled={busy}>
+                <Download size={14} aria-hidden="true" /> Tải kết quả nhập (.xlsx)
+              </button>
+            </div>
           )}
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <button type="button" className="btn btn--primary" onClick={onClose}>

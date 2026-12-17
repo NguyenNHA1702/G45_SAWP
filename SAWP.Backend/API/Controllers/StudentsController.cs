@@ -140,11 +140,13 @@ public class StudentsController : BaseApiController
 
     // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
     // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
-    private const long MaxImportFileBytes = 5 * 1024 * 1024;
+    // The file at most 5 MB; the request carrying it a little more, so the size check below answers with its message
+    private const long MaxImportFileBytes = ImportTexts.MaxImportFileBytes;
+    private const long MaxImportRequestBytes = ImportTexts.MaxImportRequestBytes;
 
     [HttpPost("import/parse")]
     [Authorize(Roles = "OfficeStaff")]
-    [RequestSizeLimit(MaxImportFileBytes)]
+    [RequestSizeLimit(MaxImportRequestBytes)]
     [ProducesResponseType(typeof(ApiResponse<List<ImportStudentRowDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<List<ImportStudentRowDto>>), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ParseExcel(IFormFile file, [FromForm] string? mode, CancellationToken cancellationToken)
@@ -169,7 +171,7 @@ public class StudentsController : BaseApiController
     /// </summary>
     [HttpPost("import/normalize-names")]
     [Authorize(Roles = "OfficeStaff")]
-    [RequestSizeLimit(MaxImportFileBytes)]
+    [RequestSizeLimit(MaxImportRequestBytes)]
     public async Task<IActionResult> DownloadNameCaseReview(IFormFile file, [FromForm] string? mode, CancellationToken cancellationToken)
     {
         mode ??= ImportModes.New;
@@ -206,13 +208,13 @@ public class StudentsController : BaseApiController
 
         if (file.Length > MaxImportFileBytes)
         {
-            return (SystemMessages.MSG41, "Dung lượng tệp Excel không được vượt quá 5MB.");
+            return (SystemMessages.MSG41, ImportTexts.FileTooLarge);
         }
 
         var extension = Path.GetExtension(file.FileName);
         if (!string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase))
         {
-            return (SystemMessages.MSG41, "Chỉ hỗ trợ tệp định dạng .xlsx.");
+            return (SystemMessages.MSG41, "Chỉ hỗ trợ Excel file định dạng .xlsx.");
         }
 
         using var stream = file.OpenReadStream();

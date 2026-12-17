@@ -28,7 +28,7 @@ Size: S = under half a day, M = one or two days, L = more.
 |---|---|---|---|---|
 | GAP-01 | Several guardians per student, with a calling order and one managing guardian | UC-11, UC-07, BR-76; OVR-12, OVR-37 | L | Open |
 | GAP-02 | Class import: one mode, ASCII sheet names, values checked as typed | UC-21, BR-77; OVR-53, OVR-56, OVR-73 | M | Built (branch `feature/class-import-one-mode`) |
-| GAP-03 | Class import with many warnings: warnings per row, a summary, one tick per kind | UC-21 steps 2–4, BR-79; OVR-23, OVR-53 | M | Open |
+| GAP-03 | Class import with many warnings: warnings per row, a summary, one tick per kind | UC-21 steps 2–4, BR-79; OVR-23, OVR-53 | M | Partly built: the dialog (item 2), branch `feature/class-import-warnings-grouped`; items 1, 3, 4 open |
 | GAP-04 | Parents are not told when a day's lunch cutoff moves earlier (MSG339) | UC-33, BR-28; OVR-59 | M | Open |
 | GAP-05 | A school year cannot be edited (name, dates) | UC-15 | S–M | Open |
 | GAP-06 | Messages: retired MSG31/MSG32 still shown; some texts only inline | Section 4.2 | S–M | Open |
@@ -97,6 +97,10 @@ Built on branch `feature/class-import-one-mode`; see change note `2026-12-15_07-
      - a capacity or empty-class warning on the class row, column "Class name".
   2. In the dialog, show counts per kind ("500 cảnh báo về độ tuổi, 1 lớp chưa có học sinh"), with the full list in a
      scroll box and a pointer to [Tải kết quả kiểm tra].
+     **Built** (change notes `2026-12-16_22-52_class-import-warnings-grouped.md` and
+     `2026-12-17_02-08_class-import-errors-grouped.md`): the age warnings are grouped by their text with the number of
+     students and the students by class in a scroll box; the refused rows are grouped by sheet and column the same way,
+     and the tick box shows only on a file without errors. The pointer to [Tải kết quả kiểm tra] is not added.
   3. One tick box per kind (ages, classes), each naming its count, as the student update import does with its two
      boxes. The API checks each acknowledgement.
   4. `ClassImporter.ValidateStudentRows` passes `DateTime.UtcNow` to `StudentAgeRule.StartYearOf`; take "today" from

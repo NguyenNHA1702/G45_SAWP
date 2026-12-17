@@ -1,16 +1,4 @@
 import axios from 'axios';
-import { stripSpecCodes } from '../utils/apiError';
-
-const sanitizeEnvelope = (payload: unknown) => {
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload instanceof Blob) return;
-  const obj = payload as Record<string, unknown>;
-  if (typeof obj.message === 'string') {
-    obj.message = stripSpecCodes(obj.message);
-  }
-  if (Array.isArray(obj.errors)) {
-    obj.errors = obj.errors.map((e) => (typeof e === 'string' ? stripSpecCodes(e) : e));
-  }
-};
 
 export const TOKEN_KEY = 'sawp_token';
 export const USER_KEY = 'sawp_user';
@@ -45,14 +33,8 @@ apiClient.interceptors.request.use((config) => {
 });
 
 apiClient.interceptors.response.use(
-  (res) => {
-    sanitizeEnvelope(res.data);
-    return res;
-  },
+  (res) => res,
   (error) => {
-    if (axios.isAxiosError(error)) {
-      sanitizeEnvelope(error.response?.data);
-    }
     if (axios.isAxiosError(error) && error.response?.status === 401) {
       clearAuthSession();
       if (!window.location.pathname.startsWith('/login')) {

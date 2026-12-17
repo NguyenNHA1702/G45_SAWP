@@ -264,7 +264,9 @@ public class EContactBookServiceTests
 
         // Assert
         result.Success.Should().BeFalse();
-        result.Message.Should().Contain("BR-61");
+        result.Message.Should().Be("Mỗi học sinh chỉ có tối đa 01 phiếu nhận xét cho mỗi tuần học. Bản ghi hiện tại không thay đổi.");
+        // No rule id in a text the user sees
+        result.Message.Should().NotContain("BR-");
 
         // Verify existing evaluation unchanged
         var current = await _context.StudentEvaluations.FindAsync(50);
