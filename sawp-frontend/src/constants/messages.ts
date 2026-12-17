@@ -689,7 +689,8 @@ export const SYSTEM_MESSAGES = {
     code: "MSG118",
     messageType: "Confirmation Dialog",
     context: "Confirm unlinking a guardian",
-    content: "{nội dung MSG45} / (Gỡ liên kết {họ tên người giám hộ} khỏi học sinh {họ tên học sinh})",
+    // Placeholders: {confirmQuestion} = SRS {nội dung MSG45} (the text of MSG45), {guardianName} = SRS {họ tên người giám hộ}, {studentName} = SRS {họ tên học sinh}
+    content: "{confirmQuestion} / (Gỡ liên kết {guardianName} khỏi học sinh {studentName})",
   },
   MSG119: {
     code: "MSG119",
@@ -1883,7 +1884,8 @@ export const SYSTEM_MESSAGES = {
     code: "MSG341",
     messageType: "Inline (Warning)",
     context: "Unlinking a guardian who has a Parent account (UC-11 A2)",
-    content: "Người giám hộ {họ tên người giám hộ} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}.",
+    // Placeholders: {guardianName} = SRS {họ tên người giám hộ}, {studentName} = SRS {họ tên học sinh}
+    content: "Người giám hộ {guardianName} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {studentName}.",
   },
   MSG342: {
     code: "MSG342",

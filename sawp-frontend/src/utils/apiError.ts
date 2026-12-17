@@ -14,27 +14,13 @@ export class ApiError extends Error {
   }
 }
 
-export const stripSpecCodes = (text?: string | null): string => {
-  if (!text) return '';
-  const hadLeadingTheo = /^\s*theo\s+(?:quy định\s+)?BR-\d+/i.test(text);
-  const cleaned = text
-    .replace(/\s*\((?:theo\s+)?(?:UC|BR|WFL|OVR|GAP|SRS|TC_)[-_\s]?\d[^)]*\)/gi, '')
-    .replace(/\bTheo quy định\s+BR-\d+\s*,?\s*/gi, '')
-    .replace(/\bTheo\s+BR-\d+\s*,\s*/gi, '')
-    .replace(/\s+([.,;!?])/g, '$1')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-  if (hadLeadingTheo && cleaned.length > 0) {
-    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-  }
-  return cleaned;
-};
-
 const fromResponse = (r: ApiResponse<unknown>): ApiError => {
   const dictionary = r.code ? getSystemMessage(r.code)?.content : undefined;
-  const rawMessage = r.message || dictionary || SYSTEM_MESSAGES.MSG50.content;
-  const cleanedErrors = (r.errors ?? []).map((err) => stripSpecCodes(err)).filter(Boolean);
-  return new ApiError(stripSpecCodes(rawMessage), r.code, cleanedErrors);
+  // The texts as the server sent them. A requirement id in a text is caught by the unit test
+  // UserTextRequirementIdTests, never removed here
+  const message = r.message || dictionary || SYSTEM_MESSAGES.MSG50.content;
+  const errors = (r.errors ?? []).filter(Boolean);
+  return new ApiError(message, r.code, errors);
 };
 
 export const asApiError = (e: unknown): ApiError => {

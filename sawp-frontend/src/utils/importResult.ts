@@ -1,4 +1,4 @@
-import type { ImportMessageDto, ImportRowOutcome } from '../types/import.types';
+import type { ImportRowOutcome } from '../types/import.types';
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
@@ -18,27 +18,14 @@ export const OUTCOME_ORDER: ImportRowOutcome[] = ['Create', 'Reuse', 'Update', '
 
 export type OutcomeFilter = 'All' | ImportRowOutcome;
 
+/** The largest Excel file an import takes (the server checks it too: ImportTexts.MaxImportFileBytes). */
+export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
+
+/** The refusal of a larger file, the same text as the server's (ImportTexts.FileTooLarge). */
+export const FILE_TOO_LARGE_TEXT = 'Chỉ hỗ trợ Excel file (.xlsx) không quá 5 MB.';
+
 /** Rows that are refused (not imported): errors and duplicates. */
 export const isRefused = (outcome: ImportRowOutcome) => outcome === 'Error' || outcome === 'Duplicate';
-
-/**
- * The check result of a preview row, as the last line of its "Kết quả" cell in the check-result file: what the import
- * will do with the row if the user confirms now. `detail` adds what is specific to the import (e.g. the guardian record).
- */
-export const plannedNote = (outcome: ImportRowOutcome, detail?: string, fileHasErrors = false): ImportMessageDto => {
-  // OVR-13 all or nothing: while any row of the file is refused, no row is imported
-  const later = fileHasErrors ? ' khi đã sửa hết các dòng lỗi của tệp' : '';
-  const text = isRefused(outcome)
-    ? 'Kiểm tra: dòng lỗi – sửa rồi nhập lại toàn bộ tệp.'
-    : outcome === 'NoChange'
-      ? 'Kiểm tra: không có thay đổi.'
-      : outcome === 'Update'
-        ? `Kiểm tra: hợp lệ, sẽ cập nhật${later}.`
-        : outcome === 'Warning'
-          ? `Kiểm tra: hợp lệ, sẽ nhập${detail ? ` (${detail})` : ''}${later}; xem cảnh báo trước khi xác nhận.`
-          : `Kiểm tra: hợp lệ, sẽ nhập${detail ? ` (${detail})` : ''}${later}.`;
-  return { severity: 'Info', text };
-};
 
 /** Saves a downloaded file under the given name. */
 export const saveBlob = (blob: Blob, fileName: string) => {

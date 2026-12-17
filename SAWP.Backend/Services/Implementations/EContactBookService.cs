@@ -1224,10 +1224,11 @@ public class EContactBookService : IEContactBookService
 
         if (existing != null)
         {
-            // Nếu không truyền ID sửa hoặc ID không khớp, từ chối tạo trùng phiếu (BR-61)
+            // BR-61: one evaluation per student and school week. Without the id of the evaluation being edited, or with
+            // another id, a second evaluation is refused
             if (!request.Id.HasValue || request.Id.Value == 0 || request.Id.Value != existing.Id)
             {
-                return ApiResponse<StudentEvaluationDto>.Fail("Mỗi học sinh chỉ có tối đa 01 phiếu nhận xét cho mỗi tuần học (BR-61). Bản ghi hiện tại không thay đổi.");
+                return ApiResponse<StudentEvaluationDto>.Fail("Mỗi học sinh chỉ có tối đa 01 phiếu nhận xét cho mỗi tuần học. Bản ghi hiện tại không thay đổi.");
             }
 
             // BR-59: Lock if already acknowledged
@@ -1462,7 +1463,8 @@ public class EContactBookService : IEContactBookService
         {
             return ApiResponse<StudentEvaluationDto>.Fail(
                 SystemMessages.MSG09,
-                new List<string> { "Phiếu nhận xét đã được phụ huynh xác nhận (BR-59), không thể mở khóa chỉnh sửa." });
+                // BR-59: an evaluation the Parent confirmed cannot be unlocked
+                new List<string> { "Phiếu nhận xét đã được phụ huynh xác nhận, không thể mở khóa chỉnh sửa." });
         }
 
         eval.IsFinalized = false;

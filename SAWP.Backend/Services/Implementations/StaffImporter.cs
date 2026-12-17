@@ -60,7 +60,7 @@ public class StaffImporter : IStaffImporter
 
     // Refusal when the file has warnings that the Administrator has not acknowledged (BR-77)
     private const string WarningsNotAcknowledgedText =
-        "Tệp có cảnh báo chưa được xác nhận: đọc các cảnh báo và đánh dấu đã đọc trước khi nhập.";
+        "Excel file có cảnh báo chưa được xác nhận: đọc các cảnh báo và đánh dấu đã đọc trước khi nhập.";
     private const int MaxRows = 1000;
 
     private readonly IUnitOfWork _unitOfWork;
@@ -83,7 +83,19 @@ public class StaffImporter : IStaffImporter
             {
                 return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41);
             }
-            using var workbook = new XLWorkbook(fileStream);
+            // A file made to exhaust the server's memory is refused before and right after loading (ImportFileGuard)
+            var file = ImportFileGuard.Rereadable(fileStream);
+            var packageRefusal = ImportFileGuard.CheckPackage(file);
+            if (packageRefusal != null)
+            {
+                return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, new List<string> { packageRefusal });
+            }
+            using var workbook = new XLWorkbook(file);
+            var cellRefusal = ImportFileGuard.FindOverlongCells(workbook);
+            if (cellRefusal != null)
+            {
+                return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, new List<string> { cellRefusal });
+            }
             var worksheet = workbook.Worksheets.FirstOrDefault();
             if (worksheet == null)
             {
@@ -93,7 +105,7 @@ public class StaffImporter : IStaffImporter
             {
                 return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, new List<string>
                 {
-                    "Tệp Excel theo mẫu cũ (có cột Tên đăng nhập). Tài khoản đăng nhập bằng email, không còn tên đăng nhập: vui lòng tải Mẫu Excel mới và nhập lại dữ liệu."
+                    "Excel file theo mẫu cũ (có cột Tên đăng nhập). Tài khoản đăng nhập bằng email, không còn tên đăng nhập: vui lòng tải Mẫu Excel mới và nhập lại dữ liệu."
                 });
             }
             // The cells are read by position: the header row must name the template columns in order (IMP-F04)
@@ -106,20 +118,22 @@ public class StaffImporter : IStaffImporter
         }
         catch (Exception)
         {
-            return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, new List<string> { "Không đọc được tệp Excel (.xlsx)." });
+            return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, new List<string> { "Không đọc được Excel file (.xlsx)." });
         }
 
         if (rows.Count == 0)
         {
-            return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG49, new List<string> { "Tệp Excel không có dòng dữ liệu nào." });
+            return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG49, new List<string> { "Excel file không có dòng dữ liệu nào." });
         }
         if (rows.Count > MaxRows)
         {
             return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG01,
-                new List<string> { $"Tệp Excel vượt quá giới hạn tối đa {MaxRows} dòng mỗi lần nhập." });
+                new List<string> { $"Excel file vượt quá giới hạn tối đa {MaxRows} dòng mỗi lần nhập." });
         }
 
         await CheckRowsAsync(rows, cancellationToken);
+        // Long values are quoted shortened in the messages, so the answer stays small (ImportEcho)
+        ImportEcho.ShortenMessages(rows);
         return ApiResponse<List<StaffImportRowDto>>.Ok(rows);
     }
 
@@ -402,7 +416,7 @@ public class StaffImporter : IStaffImporter
             }
             else if (!EmailAddressRules.IsValid(row.Email))
             {
-                m.Add(ImportMessageDto.Error(ColEmail, row.Email, $"Email '{row.Email}' không hợp lệ."));
+                m.Add(ImportMessageDto.Error(ColEmail, row.Email, $"Email '{ImportText.Key(row.Email)}' không hợp lệ."));
             }
             else if (guardianNameByEmail.TryGetValue(row.Email.ToLowerInvariant(), out var guardianName))
             {
@@ -413,7 +427,7 @@ public class StaffImporter : IStaffImporter
             var phone = row.PhoneNumber?.Trim();
             if (!string.IsNullOrEmpty(phone) && !StudentValidationHelper.IsValidPhone(phone))
             {
-                m.Add(ImportMessageDto.Error(ColPhone, phone, $"SĐT '{phone}': {SystemMessages.MSG122.Content}", SystemMessages.MSG122.Code));
+                m.Add(ImportMessageDto.Error(ColPhone, phone, $"SĐT '{ImportText.Key(phone)}': {SystemMessages.MSG122.Content}", SystemMessages.MSG122.Code));
             }
             var role = row.Role.Normalize(System.Text.NormalizationForm.FormC);
             if (!RoleLabels.ContainsKey(role))
@@ -422,8 +436,8 @@ public class StaffImporter : IStaffImporter
                 var text = row.Role.Length == 0
                     ? $"Thiếu vai trò (chấp nhận: {allowed})."
                     : row.Role.Contains("phụ huynh", StringComparison.OrdinalIgnoreCase)
-                        ? $"Vai trò '{row.Role}' không nhập được: tài khoản phụ huynh do Giáo vụ tạo từ hồ sơ người giám hộ."
-                        : $"Vai trò '{row.Role}' không hợp lệ (chấp nhận đúng một trong: {allowed}).";
+                        ? $"Vai trò '{ImportText.Key(row.Role)}' không nhập được: tài khoản phụ huynh do Giáo vụ tạo từ hồ sơ người giám hộ."
+                        : $"Vai trò '{ImportText.Key(row.Role)}' không hợp lệ (chấp nhận đúng một trong: {allowed}).";
                 m.Add(ImportMessageDto.Error(ColRole, row.Role, text));
             }
             // OVR-66 (BR-83): a Teacher row needs a staff code; any code given has the fixed format
@@ -492,12 +506,12 @@ public class StaffImporter : IStaffImporter
         var key = value.ToLowerInvariant();
         if (inSystem.Contains(key))
         {
-            m.Add(ImportMessageDto.Error(column, value, $"{label} '{value}' đã có trong hệ thống."));
+            m.Add(ImportMessageDto.Error(column, value, $"{label} '{ImportText.Key(value)}' đã có trong hệ thống."));
             return true;
         }
         if (inFile.TryGetValue(key, out var firstRow))
         {
-            m.Add(ImportMessageDto.Error(column, value, $"{label} '{value}' đã có ở dòng {firstRow} của tệp."));
+            m.Add(ImportMessageDto.Error(column, value, $"{label} '{ImportText.Key(value)}' đã có ở dòng {firstRow} của Excel file."));
             return true;
         }
         inFile[key] = rowNumber;

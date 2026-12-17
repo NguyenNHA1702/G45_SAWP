@@ -413,8 +413,9 @@ public static class SystemMessages
     /// <summary>[Inline / Toast (Error)] No valid record to import: Không có bản ghi hợp lệ nào để nhập.</summary>
     public static readonly SystemMessage MSG117 = new("MSG117", "Inline / Toast (Error)", "No valid record to import", "Không có bản ghi hợp lệ nào để nhập.");
 
-    /// <summary>[Confirmation Dialog] Confirm unlinking a guardian: {nội dung MSG45} / (Gỡ liên kết {họ tên người giám hộ} khỏi học sinh {họ tên học sinh})</summary>
-    public static readonly SystemMessage MSG118 = new("MSG118", "Confirmation Dialog", "Confirm unlinking a guardian", "{nội dung MSG45} / (Gỡ liên kết {họ tên người giám hộ} khỏi học sinh {họ tên học sinh})");
+    /// <summary>[Confirmation Dialog] Confirm unlinking a guardian: {confirmQuestion} / (Gỡ liên kết {guardianName} khỏi học sinh {studentName})</summary>
+    // Placeholders: {confirmQuestion} = SRS {nội dung MSG45} (the text of MSG45), {guardianName} = SRS {họ tên người giám hộ}, {studentName} = SRS {họ tên học sinh}
+    public static readonly SystemMessage MSG118 = new("MSG118", "Confirmation Dialog", "Confirm unlinking a guardian", "{confirmQuestion} / (Gỡ liên kết {guardianName} khỏi học sinh {studentName})");
 
     /// <summary>[Toast (Error)] Guardian already linked to the student: Người giám hộ này đã được liên kết với học sinh.</summary>
     public static readonly SystemMessage MSG119 = new("MSG119", "Toast (Error)", "Guardian already linked to the student", "Người giám hộ này đã được liên kết với học sinh.");
@@ -1035,8 +1036,9 @@ public static class SystemMessages
     /// <summary>[Email] Notice to the old address after the school changed an account's email (OVR-63): Tiêu đề: SAWP - Email đăng nhập đã được thay đổi<br>Nội dung: Xin chào {họ tên}, email đăng nhập của tài khoản SAWP của bạn đã được nhà trường thay đổi lúc {thời gian}. Từ nay bạn đăng nhập bằng email mới. Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.</summary>
     public static readonly SystemMessage MSG340 = new("MSG340", "Email", "Notice to the old address after the school changed an account's email", "Tiêu đề: SAWP - Email đăng nhập đã được thay đổi<br>Nội dung: Xin chào {họ tên}, email đăng nhập của tài khoản SAWP của bạn đã được nhà trường thay đổi lúc {thời gian}. Từ nay bạn đăng nhập bằng email mới. Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.");
 
-    /// <summary>[Inline (Warning)] Unlinking a guardian who has a Parent account (UC-11 A2): Người giám hộ {họ tên người giám hộ} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}.</summary>
-    public static readonly SystemMessage MSG341 = new("MSG341", "Inline (Warning)", "Unlinking a guardian who has a Parent account (UC-11 A2)", "Người giám hộ {họ tên người giám hộ} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {họ tên học sinh}.");
+    /// <summary>[Inline (Warning)] Unlinking a guardian who has a Parent account (UC-11 A2): Người giám hộ {guardianName} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {studentName}.</summary>
+    // Placeholders: {guardianName} = SRS {họ tên người giám hộ}, {studentName} = SRS {họ tên học sinh}
+    public static readonly SystemMessage MSG341 = new("MSG341", "Inline (Warning)", "Unlinking a guardian who has a Parent account (UC-11 A2)", "Người giám hộ {guardianName} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {studentName}.");
     /// <summary>[Inline / Toast (Error)] Staff code format invalid (BR-83): Mã nhân viên phải bắt đầu bằng chữ cái in hoa, chỉ gồm chữ cái in hoa không dấu, chữ số, dấu gạch ngang (-) và gạch dưới (_), từ 3 đến 30 ký tự.</summary>
     public static readonly SystemMessage MSG342 = new("MSG342", "Inline / Toast (Error)", "Staff code format invalid (BR-83)", "Mã nhân viên phải bắt đầu bằng chữ cái in hoa, chỉ gồm chữ cái in hoa không dấu, chữ số, dấu gạch ngang (-) và gạch dưới (_), từ 3 đến 30 ký tự.");
 

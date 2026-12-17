@@ -17,6 +17,17 @@ export interface ImportMessageDto {
   value?: string | null;
   code?: string | null;
   text: string;
+  /**
+   * Where the values of the file are in `text` (start and length, in string units), set by the server: the web client
+   * shows them as keys without searching the text. None when the text marks no value (then the values are searched).
+   */
+  keys?: ImportTextKey[] | null;
+}
+
+/** One value of the file inside a message text (backend `ImportTextKey`). */
+export interface ImportTextKey {
+  start: number;
+  length: number;
 }
 
 /** What the confirm step did with one row it was sent (backend `ImportRowResultDto`). */

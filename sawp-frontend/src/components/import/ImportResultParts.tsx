@@ -1,6 +1,6 @@
 import React from 'react';
 import { Download } from 'lucide-react';
-import type { ImportMessageDto, ImportRowOutcome } from '../../types/import.types';
+import type { ImportRowOutcome } from '../../types/import.types';
 import { OUTCOME_META, OUTCOME_ORDER, type OutcomeFilter } from '../../utils/importResult';
 
 // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
@@ -40,57 +40,20 @@ export const OutcomeFilterBar: React.FC<{
 };
 
 /**
- * The result files of an import, the same in every import dialog. Before confirming: the check result (every row and
- * what the import will do) and, when rows are refused, the refused rows to fix and import again. After confirming: the
- * import result (every row and what was done). Each file is the import template with a "Kết quả" column.
+ * After confirming: the import result, every row of the file and what was done with it, in the import template with
+ * a "Kết quả" column (IMP-R14). Before confirming there is one download only when rows are refused: the whole file
+ * with its errors marked, in the errors box (ImportMessageGroups).
  */
 export const ImportDownloads: React.FC<{
-  confirmed: boolean;
-  refusedCount: number;
   busy?: boolean;
-  onCheck: () => void;
-  onRefused: () => void;
   onResult: () => void;
-}> = ({ confirmed, refusedCount, busy = false, onCheck, onRefused, onResult }) => {
-  const button = (label: string, onClick: () => void) => (
-    <button type="button" className="btn btn--secondary btn--sm" onClick={onClick} disabled={busy}>
-      <Download size={14} /> {label}
+}> = ({ busy = false, onResult }) => (
+  <div role="group" aria-label="Tải Excel file kết quả" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+    <button type="button" className="btn btn--secondary btn--sm" onClick={onResult} disabled={busy}>
+      <Download size={14} /> Tải kết quả nhập (.xlsx)
     </button>
-  );
-  return (
-    <div role="group" aria-label="Tải tệp kết quả" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-      {confirmed ? (
-        <>
-          {button('Tải kết quả nhập (.xlsx)', onResult)}
-          <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-            Mọi dòng của tệp kèm cột "Kết quả": đã nhập, hoặc lý do không nhập.
-          </span>
-        </>
-      ) : (
-        <>
-          {button('Tải kết quả kiểm tra (.xlsx)', onCheck)}
-          {refusedCount > 0 && button(`Tải các dòng lỗi (.xlsx)`, onRefused)}
-          <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-            Kết quả kiểm tra: mọi dòng và việc sẽ làm. Các dòng lỗi: sửa rồi nhập lại chính tệp đó.
-          </span>
-        </>
-      )}
-    </div>
-  );
-};
-
-/** Every message of a row: "Lỗi – Cột: nội dung" / "Cảnh báo – …", one per line. */
-export const RowMessageList: React.FC<{ messages: ImportMessageDto[] }> = ({ messages }) => (
-  <ul style={{ margin: '2px 0 0', paddingLeft: 16 }}>
-    {messages.map((m, i) => (
-      <li key={i} data-severity={m.severity}>
-        <span style={{ fontWeight: 600 }}>{m.severity === 'Error' ? 'Lỗi' : m.severity === 'Warning' ? 'Cảnh báo' : 'Ghi chú'}</span>
-        {m.column ? ` – ${m.column}` : ''}: {m.text}
-        {/* The value as typed, when the text does not already quote it */}
-        {m.value && !m.text.includes(m.value) && (
-          <span style={{ color: 'var(--text-secondary)' }}>{` (giá trị: '${m.value}')`}</span>
-        )}
-      </li>
-    ))}
-  </ul>
+    <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+      Mọi row của Excel file kèm column "Kết quả": đã nhập, hoặc lý do không nhập.
+    </span>
+  </div>
 );

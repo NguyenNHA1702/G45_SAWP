@@ -118,9 +118,9 @@ export default function StudentsPage() {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-      toast.success('Đã tải tệp mẫu Excel thành công!');
+      toast.success('Đã tải Excel file mẫu thành công!');
     } catch {
-      toast.error('Lỗi khi tải tệp mẫu Excel.');
+      toast.error('Lỗi khi tải Excel file mẫu.');
     }
   };
 

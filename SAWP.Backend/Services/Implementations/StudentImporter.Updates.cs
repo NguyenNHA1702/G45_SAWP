@@ -273,7 +273,7 @@ public partial class StudentImporter
             }
             if (!seenCodes.Add(code))
             {
-                plan.Messages.Add(ImportMessageDto.Error(ColCode, code, $"Mã học sinh '{code}' bị trùng lặp trong tệp Excel."));
+                plan.Messages.Add(ImportMessageDto.Error(ColCode, code, $"Mã học sinh '{ImportText.Key(code)}' bị trùng lặp trong Excel file."));
             }
             placementsByStudentId.TryGetValue(plan.Student!.Id, out var placements);
             CheckStudentCells(plan, placements, schoolYearStartYear, confirmStep);
@@ -358,13 +358,13 @@ public partial class StudentImporter
         }
         if (!StudentValidationHelper.IsValidStudentCode(code))
         {
-            plan.Messages.Add(ImportMessageDto.Error(ColCode, code, $"Mã học sinh '{code}' không hợp lệ ({StudentValidationHelper.StudentCodeRule})."));
+            plan.Messages.Add(ImportMessageDto.Error(ColCode, code, $"Mã học sinh '{ImportText.Key(code)}' không hợp lệ ({StudentValidationHelper.StudentCodeRule})."));
             return false;
         }
         if (plan.Student == null)
         {
             plan.Messages.Add(ImportMessageDto.Error(ColCode, code,
-                $"Mã học sinh '{code}' chưa có trong SAWP: chế độ Chỉ cập nhật chỉ sửa học sinh đã có."));
+                $"Mã học sinh '{ImportText.Key(code)}' chưa có trong SAWP: chế độ Chỉ cập nhật chỉ sửa học sinh đã có."));
             return false;
         }
         return true;
@@ -400,7 +400,7 @@ public partial class StudentImporter
         if (gender.Length > 0)
         {
             if (!StudentValidationHelper.TryNormalizeGender(gender, out var normalizedGender))
-                plan.Messages.Add(ImportMessageDto.Error(ColGender, gender, $"Giới tính '{gender}' không hợp lệ (chỉ chấp nhận đúng 'Nam' hoặc 'Nữ')."));
+                plan.Messages.Add(ImportMessageDto.Error(ColGender, gender, $"Giới tính '{ImportText.Key(gender)}' không hợp lệ (chỉ chấp nhận đúng 'Nam' hoặc 'Nữ')."));
             else if (normalizedGender != student.Gender)
                 plan.Gender = normalizedGender;
         }
@@ -438,7 +438,7 @@ public partial class StudentImporter
         if (guardian == null)
         {
             plan.Messages.Add(ImportMessageDto.Error(ColGuardianName, name,
-                "Học sinh chưa có người giám hộ chính: hãy thêm ở mục Người giám hộ, tệp cập nhật không thêm người giám hộ."));
+                "Học sinh chưa có người giám hộ chính: hãy thêm ở mục Người giám hộ, Excel file cập nhật không thêm người giám hộ."));
             return;
         }
 
@@ -456,7 +456,7 @@ public partial class StudentImporter
             if (!StudentValidationHelper.TryParseRelationship(relationship, out var relationshipType))
             {
                 var allowed = string.Join(", ", StudentValidationHelper.ImportRelationships.Keys);
-                plan.Messages.Add(ImportMessageDto.Error(ColRelationship, relationship, $"Quan hệ '{relationship}' không hợp lệ (chấp nhận: {allowed})."));
+                plan.Messages.Add(ImportMessageDto.Error(ColRelationship, relationship, $"Quan hệ '{ImportText.Key(relationship)}' không hợp lệ (chấp nhận: {allowed})."));
             }
             else if (relationshipType != plan.Link!.Relationship)
             {
@@ -470,7 +470,7 @@ public partial class StudentImporter
             {
                 plan.Messages.Add(phoneIsNumberCell
                     ? ImportMessageDto.Error(ColGuardianPhone, phone, NumberCellError("SĐT phụ huynh", phone))
-                    : ImportMessageDto.Error(ColGuardianPhone, phone, $"SĐT phụ huynh '{phone}': {SystemMessages.MSG122.Content}", SystemMessages.MSG122.Code));
+                    : ImportMessageDto.Error(ColGuardianPhone, phone, $"SĐT phụ huynh '{ImportText.Key(phone)}': {SystemMessages.MSG122.Content}", SystemMessages.MSG122.Code));
             }
             else if (phone != guardian.PhoneNumber)
             {
@@ -483,13 +483,13 @@ public partial class StudentImporter
             var sameEmail = GuardianMatcher.NormalizeEmail(email) == GuardianMatcher.NormalizeEmail(guardian.Email);
             if (!EmailAddressRules.IsValid(email))
             {
-                plan.Messages.Add(ImportMessageDto.Error(ColGuardianEmail, email, $"Email phụ huynh '{email}': {SystemMessages.MSG123.Content}", SystemMessages.MSG123.Code));
+                plan.Messages.Add(ImportMessageDto.Error(ColGuardianEmail, email, $"Email phụ huynh '{ImportText.Key(email)}': {SystemMessages.MSG123.Content}", SystemMessages.MSG123.Code));
             }
             else if (!sameEmail && guardian.UserId != null)
             {
                 // BR-69: the account's email changes only through the confirmation link (UC-12 A2)
                 plan.Messages.Add(ImportMessageDto.Error(ColGuardianEmail, email,
-                    "Phụ huynh đã có tài khoản: không đổi email bằng tệp. Hãy dùng chức năng đổi email phụ huynh ở trang Tài khoản phụ huynh."));
+                    "Phụ huynh đã có tài khoản: không đổi email bằng Excel file. Hãy dùng chức năng đổi email phụ huynh ở trang Tài khoản phụ huynh."));
             }
             else if (!sameEmail)
             {
@@ -564,7 +564,7 @@ public partial class StudentImporter
         var otherValue = otherCell?.Trim() ?? string.Empty;
         if (value.Length == 0 || otherValue.Length == 0 || value == otherValue) return;
         messages.Add(ImportMessageDto.Error(column, value,
-            $"{column} khác với dòng {otherRowNumber} ('{otherValue}') trong khi hai học sinh dùng chung hồ sơ phụ huynh: hãy ghi cùng một giá trị."));
+            $"{column} khác với dòng {otherRowNumber} ('{ImportText.Key(otherValue)}') trong khi hai học sinh dùng chung hồ sơ phụ huynh: hãy ghi cùng một giá trị."));
     }
 
     /// <summary>BR-68: a new email belongs to no other guardian record and to no enabled staff account.</summary>
@@ -611,7 +611,7 @@ public partial class StudentImporter
         void Note(string column, string? stored, string? fromFile)
         {
             if (fromFile == null) return;
-            plan.Messages.Add(ImportMessageDto.Info(column, fromFile, $"'{stored}' → '{fromFile}'"));
+            plan.Messages.Add(ImportMessageDto.Info(column, fromFile, $"'{ImportText.Key(stored)}' → '{ImportText.Key(fromFile)}'"));
         }
 
         Note(ColFullName, student.FullName, plan.FullName);
@@ -632,7 +632,7 @@ public partial class StudentImporter
         if (plan.GuardianAddress != null)
         {
             plan.Messages.Add(ImportMessageDto.Info(ColAddress, plan.GuardianAddress,
-                $"Địa chỉ phụ huynh: '{guardian.Address}' → '{plan.GuardianAddress}'"));
+                $"Địa chỉ phụ huynh: '{ImportText.Key(guardian.Address)}' → '{ImportText.Key(plan.GuardianAddress)}'"));
         }
         if (plan.ChangesGuardianRecord && plan.StudentsSharingGuardian > 1)
         {
@@ -856,7 +856,7 @@ public partial class StudentImporter
                 System.Globalization.DateTimeStyles.None, out dob)))
         {
             errors.Add(ImportMessageDto.Error(ColDateOfBirth, dobText,
-                $"Ngày sinh '{dobText}' không đúng định dạng bắt buộc dd/MM/yyyy (không dùng dd-MM-yyyy hoặc chữ)."));
+                $"Ngày sinh '{ImportText.Key(dobText)}' không đúng định dạng bắt buộc dd/MM/yyyy (không dùng dd-MM-yyyy hoặc chữ)."));
             return errors;
         }
         var birthDateError = StudentAgeRule.BirthDateError(dob, DateTime.UtcNow.Date);

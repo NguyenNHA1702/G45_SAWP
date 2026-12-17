@@ -49,6 +49,24 @@ already apply"), and the Ministry of Education's school charter for the age rule
 - **Mode:** what an import may do with existing records – *new only* or *update only* (section 6).
 - **History of a student:** any record that refers to the student – a class assignment, attendance, leave request,
   lunch registration, administrative request, a Parent account linked through a guardian, or an account request.
+- **Archive:** an `.xlsx` file is a zip archive. Renamed to `.zip` and opened, it shows the files it is made of.
+- **Part:** one file inside the archive, e.g. `xl/workbook.xml`, `xl/sharedStrings.xml` (the text of the cells) or
+  `xl/worksheets/sheet1.xml` (one file per sheet). Our templates have about 10–15 parts; a file saved by Excel has a few
+  dozen at most. An archive made of thousands of tiny parts costs memory and time before any data is read, so an
+  import refuses more than 1,000 parts (IMP-F11).
+- **Unpacked size:** the total size of the parts once unpacked. Repeated text packs very well, so a small file can be
+  large unpacked. An import refuses more than 30 MB (IMP-F11); a full 5,000-row template is about 10 MB.
+- **Zip bomb:** an archive made so that a small file unpacks to a huge size (hundreds of megabytes or more) to exhaust
+  the server's memory. The unpacked size is counted while unpacking, not taken from the sizes the archive states,
+  because those can be false.
+- **Overlong cell:** a cell with more than 250 characters (IMP-F11; 1,000 until 17/12/2026). Excel itself stops at 32,767 characters, but a
+  file written by a script can hold far more. The longest template column holds 200 characters (the address).
+- **Key (of a message):** a value of the file inside a message text, shown framed on screen. The server marks it where
+  the message is written (`ImportText.Key`) and sends its place in the text (`keys`, start and length); the quote marks
+  around it stay in the plain text (for the marked file and toasts) and are left out on screen.
+- **Stored result of a formula:** a cell that holds a formula also keeps the result Excel calculated when the file was
+  saved. The imports read that stored result and never calculate the formula; a file written without stored results
+  reads such cells as empty (IMP-F11, user decision 17/12/2026).
 
 ## 1. General rules (every import)
 
@@ -57,7 +75,7 @@ already apply"), and the Ministry of Education's school charter for the age rule
 | IMP-G01 | Values are checked as typed: only leading and trailing spaces are removed. No value is changed so that it passes a check (no upper-casing codes, no re-capitalising names, no collapsing spaces, no mapping "nam" to "Nam"). The one exception: the name and address cells are read in the composed Unicode form (NFC), which does not change how they look (OVR-16); every other cell is read exactly as typed. | Team decision 05/12 | Built (student, staff); class: Not built – upper-cases class names and codes (see Findings) |
 | IMP-G02 | Every failing check of a row is reported, not only the first. | Team decision 05/12 | Built (student, staff); class: Partly built |
 | IMP-G03 | No row is left out silently: every row that is not imported is listed with its reason, in the preview and in the result. | Team decision 05/12; UC-10 step 3; UC-21 step 3 | Built |
-| IMP-G04 | Every message names the column and the value as typed; a whole-row message has no column. | Design A | Partly built: the value is sent but not shown in the page (student, staff); class: Not built |
+| IMP-G04 | Every message names the column and the value as typed; a whole-row message has no column. | Design A | Partly built: the value is sent but not shown in the page (student, staff); class: Not built Since 17/12/2026 a message also says where its values are in its text (`keys`: start and length), set where the message is written (`ImportText.Key`); the web client shows them as keys without searching, and searches only in messages without keys (texts shared with the forms). |
 | IMP-G05 | A message that matches an SRS message carries its id (e.g. MSG122) and uses its exact text. A new message gets an id in SRS section 4.2 before it is built (section 11). | SRS 4.2 | Partly built: MSG12, MSG114–MSG117 texts are sent under MSG41 / MSG49 or as free text |
 | IMP-G06 | UI texts, column headers, sheet names and messages are Vietnamese. | Project rule | Built (student, staff); class: Not built (IMP-C12) |
 | IMP-G07 | The preview writes nothing. Closing the dialog before confirming creates and changes nothing. | UC-10 A1 | Built |
@@ -82,15 +100,16 @@ already apply"), and the Ministry of Education's school charter for the age rule
 | IMP-F08 | A column after the template's last column is ignored (e.g. "Kết quả" from the invalid-rows file). | Design B | Built (student, staff) |
 | IMP-F09 | A file for one import uploaded to another (e.g. the guardian file in the student import) is refused by its header with the name of the import it belongs to. | IMP-F04 | Proposed |
 | IMP-F10 | Each mode has its own template (section 6): the new-only template marks every required column "(*)"; the update-only template marks only the key column. | IMP-M01 | Proposed |
+| IMP-F11 | A file made to exhaust the server's memory is refused as a whole: before loading, the archive may unpack to at most 30 MB (counted while unpacking, not taken from the sizes the archive states) and hold at most 1,000 parts; right after loading, no cell may hold more than 250 characters (1,000 until 17/12; the longest column holds 200), and the refusal names the cells without copying their text. A value over 100 characters is quoted shortened in the preview's messages (its start, "…", its end; `ImportEcho`), while the row keeps it whole for the marked file. A file over 5 MB gets the same reason in every import ("Chỉ hỗ trợ Excel file (.xlsx) không quá 5 MB."), from the web client before uploading and from the server. A formula is never calculated: the stored result is read, and a formula cell is not refused (user decision 17/12). | Security (17/12) | Built 17/12 (`ImportFileGuard`, class, student, staff) |
 
 ## 3. Preview, review, confirm and result (every import)
 
 | ID | Rule | Source | Status |
 |---|---|---|---|
 | IMP-R01 | Each row has exactly one outcome. Priority when several apply: Error > Duplicate > Warning > Update > Reuse > Create > No change. | Design A | Built (student, staff) without Update / No change |
-| IMP-R02 | The preview shows one counter per outcome; each counter filters the table. Every message of the shown rows is visible on the page, not only in a tooltip. | Design A | Built (student, staff) |
+| IMP-R02 | The preview shows one counter per outcome; each counter filters the table. Every message of the shown rows is visible on the page, not only in a tooltip. | Design A | Built (student, staff). Since 17/12 the messages of every row are in grouped boxes under the counters (errors, warnings, notes), one group per sheet and column (OVR-53), as in the class import; the counters filter the table only |
 | IMP-R03 | The confirm button states how many rows will be imported (MSG107 for students). | MSG107 | Built |
-| IMP-R04 | When rows are refused, the user can download them as the import template with the values as typed (dates as dd/MM/yyyy, all cells text), a last "Kết quả" column listing every message, and each named cell highlighted (red for an error, yellow for a warning). Nothing is stored on the server. | Design B | Built (student, staff; class 08/12 – its messages name no column, so no cell is highlighted) |
+| IMP-R04 | When rows are refused, the user can download them as the import template with the values as typed (dates as dd/MM/yyyy, all cells text), a last "Kết quả" column listing every message, and each named cell highlighted (red for an error, yellow for a warning). Nothing is stored on the server. | Design B | Not offered since 17/12 (class, student, staff): every import is all or nothing (IMP-R09), so the refused rows alone, fixed and imported again, would leave the valid rows out (and a class import would replace the Draft with only those rows). Each import offers the whole file with its errors marked instead (IMP-R15) |
 | IMP-R05 | The downloaded file can be fixed and imported again without changing its layout. | Design B | Built (student, staff; class 08/12 – its messages name no column, so no cell is highlighted) |
 | IMP-R06 | The result lists the totals (MSG48 / MSG49 / MSG108) and every row that was not imported with its reason. | UC-10 step 5; UC-21 step 6 | Partly built: after confirming, the student dialog hides the reasons of rows refused in the preview on screen; they are in the result file (IMP-R14) |
 | IMP-R07 | Import record: the result is kept after the dialog closes (who, when, file name, mode, counts, rows with outcomes and messages) and can be opened again by the role that ran it. | Redesign step 5; D3 | Open |
@@ -101,7 +120,7 @@ already apply"), and the Ministry of Education's school charter for the age rule
 | IMP-R12 | Group totals the school can check against its own lists: per birth year and per gender (students, new only); per changed column (update only); per class and grade (class import). | Review aid | Proposed |
 | IMP-R13 | Update rows show each changed field as the value in SAWP → the value in the file. Unchanged fields are not shown; a row with no change has the outcome No change and saves nothing. | Design A | Built 08/12 (update only: each change as 'old' → 'new', outcome Không đổi for an unchanged row) |
 | IMP-R14 | After confirming, the user can download the result: every row of the file in the import template, with a "Kết quả" column saying what was done (imported, with the guardian record created or reused; or not imported, with every reason). Rows refused in the preview keep their preview messages. Nothing is stored (the stored import record is IMP-R07). | Team request 08/12; design B | Built 08/12 (student, staff, class) |
-| IMP-R15 | Before confirming, the user can download the check result: every row of the file in the import template, with a "Kết quả" column holding its errors and warnings and what the import will do if confirmed now (imported, with the guardian record created or reused; not imported; over-age rows only with the exception confirmed). The refused-rows file (IMP-R04) stays for fixing and importing again. | Team request 08/12; design B | Built 08/12 (student, staff, class) |
+| IMP-R15 | Before confirming, the user can download the check result: every row of the file in the import template, with a "Kết quả" column holding its errors and warnings and what the import will do if confirmed now (imported, with the guardian record created or reused; not imported; over-age rows only with the exception confirmed). The refused-rows file (IMP-R04) stays for fixing and importing again. | Team request 08/12; design B | Changed 17/12 (class, student, staff): one download before confirming, "Tải Excel file đã đánh dấu lỗi", shown only when rows are refused: every row of the file, the "Kết quả" column holding only the errors (no note on what the import would do), each error cell marked; it is the file to fix and import again. The check-result file with every row's planned outcome is no longer offered |
 
 ## 4. Student import today (UC-10)
 
@@ -370,6 +389,17 @@ What each group of proposed rules would change in the SRS, for the team to decid
 
 Differences between the code and the rules above, to fix after the team agrees:
 
+- **Limits tested 17/12/2026** (unit tests `ImportLimitTests`; a separate API with a 2 GB memory cap). Each limit
+  accepts its maximum and refuses one more: 30 MB unpacked, 1,000 parts, the cell length, and the rows (5,000
+  students, 1,000 staff, 5,000 per class sheet). Two findings, both fixed the same day:
+  - **The answer to the largest allowed file was 118 MB** (5,000 rows of 490-character cells). The preview sent every
+    value back several times, and a browser would freeze on that. Now the cell limit is 250, and messages quote a long
+    value shortened (`ImportEcho`), and the rows' older `errors` list is no longer sent (its texts are in the messages).
+    The worst case is 27.4 MB before compression (0.68 MB on the wire), with the server under 400 MB of memory.
+  - **An upload over 5 MB to the student or staff import** got the meaningless "Giá trị của trường 'Dữ liệu' không
+    hợp lệ.", because `[RequestSizeLimit]` stopped it before the controller's own check. The requests now take up to
+    6 MB, so each import's 5 MB check answers "Chỉ hỗ trợ Excel file (.xlsx) không quá 5 MB.". The web client says
+    the same before uploading.
 - **Age rule:** the code refuses ages under 5, accepts 5 without a warning (the standard is 6), refuses ages outside
   *g* + 4…*g* + 9 per grade, and has an over-15 exception with its own confirmation. None of it has a source; see
   section 5. A code comment in `StudentImporter.ValidateRowFields` calls the exception "BR-01 exception", but BR-01 is

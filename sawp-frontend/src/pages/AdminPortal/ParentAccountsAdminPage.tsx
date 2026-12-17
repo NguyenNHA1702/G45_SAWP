@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import { Search } from 'lucide-react';
 import { accountRequestApi } from '../../services/implementations/accountRequestApi';
 import { PaginationBar } from '../../components/common/PaginationBar';
-import { asApiError, stripSpecCodes } from '../../utils/apiError';
+import { asApiError } from '../../utils/apiError';
 import { formatViDateTime } from '../../utils/date';
 import { PARENT_ACCOUNT_STATUS, SOURCE_LABEL, type ParentAccountRowDto } from '../../types/accountRequest.types';
 
@@ -77,7 +77,7 @@ export default function ParentAccountsAdminPage() {
                   <td style={{ wordBreak: 'break-all' }}>{row.currentEmail || row.email || '-'}</td>
                   <td>{row.students.join(', ')}</td>
                   <td><span className={PARENT_ACCOUNT_STATUS[row.status].badge}>{PARENT_ACCOUNT_STATUS[row.status].label}</span></td>
-                  <td>{stripSpecCodes(row.reason ?? '')}</td>
+                  <td>{row.reason ?? ''}</td>
                 </tr>
               ))}
               {rows.length === 0 && <tr><td colSpan={8}>Chưa có tài khoản phụ huynh nào được tạo.</td></tr>}

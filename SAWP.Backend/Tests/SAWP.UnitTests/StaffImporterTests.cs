@@ -385,7 +385,7 @@ public class StaffImporterTests : TestBase
 
         result.Success.Should().BeFalse();
         result.Errors.Should().ContainSingle()
-            .Which.Should().Be("Tệp có cảnh báo chưa được xác nhận: đọc các cảnh báo và đánh dấu đã đọc trước khi nhập.");
+            .Which.Should().Be("Excel file có cảnh báo chưa được xác nhận: đọc các cảnh báo và đánh dấu đã đọc trước khi nhập.");
         _users.Should().NotContain(u => u.Email == "mai@truong.edu.vn");
     }
 

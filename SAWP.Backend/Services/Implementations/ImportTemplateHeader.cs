@@ -55,7 +55,7 @@ public static class ImportTemplateHeader
 
         if (errors.Count > 0)
         {
-            errors.Add("Tệp không đúng Mẫu Excel: hãy tải Mẫu Excel mới nhất và giữ nguyên tên, thứ tự các cột.");
+            errors.Add("Excel file không đúng Mẫu Excel: hãy tải Mẫu Excel mới nhất và giữ nguyên tên, thứ tự các cột.");
         }
         return errors;
     }

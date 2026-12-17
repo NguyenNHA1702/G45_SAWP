@@ -28,6 +28,19 @@ dates, Unicode, Excel, …).
 | Microsoft.AspNetCore.Authentication.JwtBearer | 8.0.13 | API | Sign-in tokens |
 | Swashbuckle.AspNetCore, Microsoft.AspNetCore.OpenApi | 6.6.2, 8.0.13 | API | Swagger / OpenAPI page |
 
+## Tools (`tools/`)
+
+Not part of the app: not in `SAWP.sln`, never deployed.
+
+| Package | Version | Project | Used for |
+| --- | --- | --- | --- |
+| Microsoft.CodeAnalysis.CSharp (Roslyn, MIT) | 4.5.0 | `tools/UserTextReader` | Reading C# texts for `tools/check_user_text_ids.py`; the same version EF Core's design package already brings into the API |
+| typescript (the web client's own dev dependency) | as in `sawp-frontend/package.json` | `tools/user_text_reader.cjs` | Reading TypeScript texts for the same check; no package added |
+
+The id check first read the source with regular expressions, which missed texts over several lines (raw and verbatim
+C# strings, template literals, JSX text) and took attributes and log calls for texts. The compilers' own syntax trees
+read the code as the compilers do, so the check parses with them instead of writing its own parser.
+
 ## Frontend (`sawp-frontend`)
 
 | Package | Used for |

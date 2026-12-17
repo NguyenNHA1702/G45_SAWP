@@ -909,7 +909,7 @@ public class StudentImporterTests : TestBase
 
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG41.Code);
-        result.Errors.Should().ContainSingle().Which.Should().StartWith("Không đọc được tệp Excel");
+        result.Errors.Should().ContainSingle().Which.Should().StartWith("Không đọc được Excel file");
     }
 
     [Fact]

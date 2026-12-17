@@ -11,7 +11,8 @@ export interface ClassImportClassRowDto {
   grade: string;
   homeroomTeacherCode?: string | null;
   isValid: boolean;
-  errors: string[];
+  /** No longer sent by the server (the texts are in messages); kept for older answers. */
+  errors?: string[];
   /** The same errors with the column each one is about (OVR-53), so the result file marks the cell. */
   messages?: ImportMessageDto[];
 }
@@ -24,9 +25,21 @@ export interface ClassImportStudentRowDto {
   /** The age differs from the standard age of the class's grade (OVR-23, BR-79): a warning to acknowledge. */
   hasAgeWarning?: boolean;
   isValid: boolean;
-  errors: string[];
+  /** No longer sent by the server (the texts are in messages); kept for older answers. */
+  errors?: string[];
   /** The same errors with the column each one is about (OVR-53), so the result file marks the cell. */
   messages?: ImportMessageDto[];
+}
+
+/** One student of the file whose age differs from the standard age of the class's grade (OVR-23, BR-79). */
+export interface ClassImportAgeWarningDto {
+  studentCode: string;
+  fullName: string;
+  className: string;
+  /** MSG99 (older than the grade) or MSG324 (younger than the grade). */
+  messageCode: string;
+  /** The warning text with its values filled in; students with the same text are shown together. */
+  text: string;
 }
 
 export interface ClassImportRowsDto {
@@ -79,7 +92,12 @@ export interface ClassImportPreviewDto {
   students: ClassImportStudentRowDto[];
   classSummaries: ClassImportClassSummaryDto[];
   diff: ClassImportDiffDto;
+  /** Every warning as one sentence each: the class warnings, then the age warnings. */
   warnings: string[];
+  /** The class warnings only: a class larger than its capacity, a class without students (OVR-53). */
+  classWarnings?: string[];
+  /** The age warnings (OVR-23, BR-79), one per student, so the screen can group the students under each warning text. */
+  ageWarnings?: ClassImportAgeWarningDto[];
   validClassRows: number;
   invalidClassRows: number;
   validStudentRows: number;

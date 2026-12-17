@@ -64,6 +64,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
   100% { opacity: 1; transform: scale(1); }
 }
 
+/* A turning icon (Loader2 with className="animate-spin"): the import progress, the file uploader, the lists that load */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin { animation: spin 900ms linear infinite; }
+
 @keyframes wiggle {
   0%, 100% { transform: rotate(0); }
   50% { transform: rotate(-1deg) scale(1.02); }

@@ -5,7 +5,7 @@ import { ListChecks, Mail, RefreshCw, Search, UserCheck, UserPlus } from 'lucide
 import { accountRequestApi } from '../../services/implementations/accountRequestApi';
 import { PaginationBar } from '../../components/common/PaginationBar';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
-import { asApiError, stripSpecCodes } from '../../utils/apiError';
+import { asApiError } from '../../utils/apiError';
 import { formatViDateTime } from '../../utils/date';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
 import { isEmailFormatValid } from '../../utils/validation';
@@ -51,7 +51,7 @@ const showError = (err: unknown) => {
  * left out because MSG139 goes on after the reason.
  */
 function notCreatedMessage(fullName: string, reason?: string): string {
-  let reasonText = stripSpecCodes(reason ?? '');
+  let reasonText = reason ?? '';
   if (reasonText.endsWith('.')) {
     reasonText = reasonText.slice(0, -1);
   }
@@ -316,7 +316,7 @@ export default function AccountRequestsPage() {
                     <td>{row.guardianName}</td>
                     <td style={{ wordBreak: 'break-all' }}>{row.email || '-'}</td>
                     <td><span className={PARENT_ACCOUNT_STATUS[row.status].badge}>{PARENT_ACCOUNT_STATUS[row.status].label}</span></td>
-                    <td>{stripSpecCodes(row.reason ?? '')}</td>
+                    <td>{row.reason ?? ''}</td>
                   </tr>
                 ))}
               </tbody>
@@ -370,13 +370,13 @@ export default function AccountRequestsPage() {
                         // Long check messages are clamped to two lines here; the full text is in the tooltip
                         // and in the mobile card below.
                         <span
-                          title={stripSpecCodes(g.checkMessage)}
+                          title={g.checkMessage}
                           style={{
                             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
                             maxWidth: 260, fontSize: 'var(--type-helper)', color: 'var(--text-warning)', lineHeight: 1.4,
                           }}
                         >
-                          {stripSpecCodes(g.checkMessage)}
+                          {g.checkMessage}
                         </span>
                       )}
                     </td>
@@ -407,7 +407,7 @@ export default function AccountRequestsPage() {
                   <div style={{ wordBreak: 'break-all' }}><strong>Email:</strong> {g.email || '—'}</div>
                   <div><strong>Học sinh:</strong> {g.students.join(', ') || '—'}</div>
                   {!g.canCreate && g.checkMessage && (
-                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)' }}><strong>Kiểm tra:</strong> {stripSpecCodes(g.checkMessage)}</div>
+                    <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-warning)' }}><strong>Kiểm tra:</strong> {g.checkMessage}</div>
                   )}
                 </div>
               </div>
@@ -458,7 +458,7 @@ export default function AccountRequestsPage() {
                       <td style={{ wordBreak: 'break-all' }}>{row.currentEmail || row.email || '-'}</td>
                       <td>{row.students.join(', ')}</td>
                       <td><span className={PARENT_ACCOUNT_STATUS[row.status].badge}>{PARENT_ACCOUNT_STATUS[row.status].label}</span></td>
-                      <td>{stripSpecCodes(row.reason ?? '')}</td>
+                      <td>{row.reason ?? ''}</td>
                       <td>
                         {canResend && (
                           <button className="btn btn--secondary btn--sm" onClick={() => resend(row)}>
@@ -538,7 +538,7 @@ export default function AccountRequestsPage() {
                   aria-describedby={ecError ? 'parent-new-email-error' : undefined}
                   onChange={(e) => setEcNewEmail(e.target.value)}
                 />
-                {ecError && <span id="parent-new-email-error" role="alert" style={{ color: 'var(--text-error)', fontSize: 'var(--type-helper)' }}>{stripSpecCodes(ecError)}</span>}
+                {ecError && <span id="parent-new-email-error" role="alert" style={{ color: 'var(--text-error)', fontSize: 'var(--type-helper)' }}>{ecError}</span>}
               </div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                 <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setEcTarget(null); setEcError(''); }}>Hủy</button>
