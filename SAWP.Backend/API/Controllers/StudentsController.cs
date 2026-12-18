@@ -203,7 +203,7 @@ public class StudentsController : BaseApiController
 
         if (file == null || file.Length == 0)
         {
-            return (SystemMessages.MSG49, "Tệp Excel không có dòng dữ liệu hợp lệ nào.");
+            return (SystemMessages.MSG49, "Excel file không có row dữ liệu hợp lệ nào.");
         }
 
         if (file.Length > MaxImportFileBytes)
@@ -312,11 +312,11 @@ public class StudentsController : BaseApiController
     {
         if (rows == null || rows.Count == 0)
         {
-            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Không có dòng lỗi nào để tải về." }));
+            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Không có row lỗi nào để tải về." }));
         }
         if (rows.Count > 5000)
         {
-            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Tối đa 5.000 dòng mỗi lần tải." }));
+            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Tối đa 5.000 rows mỗi lần tải." }));
         }
         return File(_studentImporter.BuildInvalidRowsWorkbook(rows),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Hoc_sinh_dong_loi.xlsx");

@@ -398,7 +398,7 @@ public class StudentImporterTests : TestBase
     }
 
     [Fact]
-    public async Task OVR15_ParseExcel_FileFromTheFormerTemplate_StillAccepted()
+    public async Task IMPF04_ParseExcel_FileFromAnEarlierTemplate_RefusedByTheHeaderCheck()
     {
         SetupRepository(new List<Student>());
         SetupRepository(new List<Guardian>());
@@ -414,8 +414,9 @@ public class StudentImporterTests : TestBase
 
         var result = await _importer.ParseExcelAsync(stream);
 
-        result.Success.Should().BeTrue(string.Join("; ", result.Errors ?? new List<string>()));
-        result.Data.Should().ContainSingle();
+        // Earlier templates are not recognised any more: the header check names each column that differs
+        result.Success.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.StartsWith("Column F")).And.Contain(e => e.StartsWith("Column H")).And.Contain(e => e.StartsWith("Column I"));
     }
 
     [Fact]
@@ -793,7 +794,7 @@ public class StudentImporterTests : TestBase
     }
 
     [Fact]
-    public async Task Rule_ParseExcel_OldTemplateWithIdNumberColumn_RefusedWithReason()
+    public async Task IMPF04_ParseExcel_OldTemplateWithIdNumberColumn_RefusedByTheHeaderCheck()
     {
         SetupRepository(new List<Student>());
         using var stream = CreateExcelStream(ws =>
@@ -805,7 +806,8 @@ public class StudentImporterTests : TestBase
         var result = await _importer.ParseExcelAsync(stream);
 
         result.Success.Should().BeFalse();
-        result.Errors.Should().ContainSingle().Which.Should().Contain("mẫu cũ").And.Contain("Mẫu Excel mới");
+        result.Errors.Should().Contain(e => e.StartsWith("Column G") && e.Contains("CCCD"));
+        result.Errors.Should().NotContain(e => e.Contains("mẫu cũ"), "earlier templates have no reason of their own");
     }
 
     #endregion
@@ -840,8 +842,8 @@ public class StudentImporterTests : TestBase
 
         result.Success.Should().BeFalse("the student would be imported under the parent's name");
         result.Code.Should().Be(SystemMessages.MSG41.Code);
-        result.Errors.Should().Contain(e => e.StartsWith("Cột B") && e.Contains("đổi thứ tự"));
-        result.Errors.Should().Contain(e => e.StartsWith("Cột E") && e.Contains("đổi thứ tự"));
+        result.Errors.Should().Contain(e => e.StartsWith("Column B") && e.Contains("đổi thứ tự"));
+        result.Errors.Should().Contain(e => e.StartsWith("Column E") && e.Contains("đổi thứ tự"));
         result.Errors.Should().Contain(e => e.Contains("Mẫu Excel mới nhất"));
     }
 
@@ -880,8 +882,8 @@ public class StudentImporterTests : TestBase
         var result = await _importer.ParseExcelAsync(stream);
 
         result.Success.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.StartsWith("Cột I thiếu tiêu đề") && e.Contains("Địa chỉ thường trú"));
-        result.Errors.Should().Contain(e => e.StartsWith("Cột J") && e.Contains("'Ghi chú'"));
+        result.Errors.Should().Contain(e => e.StartsWith("Column I thiếu tiêu đề") && e.Contains("Địa chỉ thường trú"));
+        result.Errors.Should().Contain(e => e.StartsWith("Column J") && e.Contains("'Ghi chú'"));
     }
 
     [Fact]
@@ -897,7 +899,7 @@ public class StudentImporterTests : TestBase
         var result = await _importer.ParseExcelAsync(stream);
 
         result.Success.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.StartsWith("Cột F") && e.Contains("'Số điện thoại'") && e.Contains("SĐT phụ huynh"));
+        result.Errors.Should().Contain(e => e.StartsWith("Column F") && e.Contains("'Số điện thoại'") && e.Contains("SĐT phụ huynh"));
     }
 
     [Fact]
@@ -981,7 +983,7 @@ public class StudentImporterTests : TestBase
         result.Code.Should().Be(SystemMessages.MSG49.Code);
         result.Data!.TotalRows.Should().Be(2);
         result.Data.SuccessCount.Should().Be(0);
-        result.Data.Errors.Should().ContainSingle().Which.Should().StartWith("Dòng 3:");
+        result.Data.Errors.Should().ContainSingle().Which.Should().StartWith("Row 3:");
         StudentRepoMock.Verify(r => r.AddAsync(It.IsAny<Student>(), It.IsAny<CancellationToken>()), Times.Never);
         UnitOfWorkMock.Verify(u => u.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);
     }

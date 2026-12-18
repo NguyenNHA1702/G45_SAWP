@@ -201,8 +201,8 @@ public class StudentUpdateImportTests : TestBase
 
         result.Success.Should().BeFalse();
         result.Data!.Errors.Should().HaveCount(2);
-        result.Data.Errors[0].Should().Contain("dòng 3");
-        result.Data.Errors[1].Should().Contain("dòng 2");
+        result.Data.Errors[0].Should().Contain("row 3");
+        result.Data.Errors[1].Should().Contain("row 2");
         _guardians.Single().PhoneNumber.Should().Be("0912345678");
     }
 

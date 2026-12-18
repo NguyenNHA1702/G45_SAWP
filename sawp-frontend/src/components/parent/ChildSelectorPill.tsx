@@ -34,6 +34,11 @@ export function ChildSelectorPill() {
           minHeight: 'auto',
           padding: '2px 4px',
           width: 'auto',
+          // Let the dropdown shrink inside the pill, so on a narrow phone the
+          // child's name is cut with an ellipsis instead of pushing the pill
+          // under the notification bell.
+          minWidth: 0,
+          flex: '0 1 auto',
         }}
       >
         {children.map((child) => (

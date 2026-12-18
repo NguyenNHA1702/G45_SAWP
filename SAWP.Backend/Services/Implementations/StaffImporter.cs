@@ -52,10 +52,6 @@ public class StaffImporter : IStaffImporter
         ["Ban Giám hiệu"] = nameof(UserRoles.SchoolBoard),
     };
 
-    // Header of the column that older templates had first (OVR-09 removed the username). A file that still has it is
-    // refused with its own reason, because every later column would be read one place off.
-    private const string FormerUsernameHeader = "Tên đăng nhập";
-
     private const string SheetName = "NhanSu";
 
     // Refusal when the file has warnings that the Administrator has not acknowledged (BR-77)
@@ -99,14 +95,7 @@ public class StaffImporter : IStaffImporter
             var worksheet = workbook.Worksheets.FirstOrDefault();
             if (worksheet == null)
             {
-                return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, new List<string> { "Tệp Excel không chứa trang tính (sheet) nào." });
-            }
-            if (HasFormerUsernameColumn(worksheet))
-            {
-                return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, new List<string>
-                {
-                    "Excel file theo mẫu cũ (có cột Tên đăng nhập). Tài khoản đăng nhập bằng email, không còn tên đăng nhập: vui lòng tải Mẫu Excel mới và nhập lại dữ liệu."
-                });
+                return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG41, new List<string> { SystemMessages.MSG114.Content });
             }
             // The cells are read by position: the header row must name the template columns in order (IMP-F04)
             var headerErrors = ImportTemplateHeader.Check(worksheet, TemplateColumns);
@@ -123,12 +112,12 @@ public class StaffImporter : IStaffImporter
 
         if (rows.Count == 0)
         {
-            return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG49, new List<string> { "Excel file không có dòng dữ liệu nào." });
+            return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG49, new List<string> { "Excel file không có row dữ liệu nào." });
         }
         if (rows.Count > MaxRows)
         {
             return ApiResponse<List<StaffImportRowDto>>.Fail(SystemMessages.MSG01,
-                new List<string> { $"Excel file vượt quá giới hạn tối đa {MaxRows} dòng mỗi lần nhập." });
+                new List<string> { $"Excel file vượt quá giới hạn tối đa {MaxRows} rows mỗi lần nhập." });
         }
 
         await CheckRowsAsync(rows, cancellationToken);
@@ -142,12 +131,12 @@ public class StaffImporter : IStaffImporter
         var rows = request.Rows ?? new List<StaffImportRowDto>();
         if (rows.Count == 0)
         {
-            return ApiResponse<StaffImportResultDto>.Fail(SystemMessages.MSG49, new List<string> { "Không có dòng nào để nhập." });
+            return ApiResponse<StaffImportResultDto>.Fail(SystemMessages.MSG49, new List<string> { "Không có row nào để nhập." });
         }
         if (rows.Count > MaxRows)
         {
             return ApiResponse<StaffImportResultDto>.Fail(SystemMessages.MSG01,
-                new List<string> { $"Tối đa {MaxRows} dòng mỗi lần nhập." });
+                new List<string> { $"Tối đa {MaxRows} rows mỗi lần nhập." });
         }
 
         // The preview sent by the client is not trusted: every row is checked again against the current data
@@ -476,20 +465,6 @@ public class StaffImporter : IStaffImporter
         }
     }
 
-    /// <summary>True when a header cell of the first row is the former "Tên đăng nhập" column (with or without "(*)").</summary>
-    private static bool HasFormerUsernameColumn(IXLWorksheet worksheet)
-    {
-        foreach (var cell in worksheet.Row(1).CellsUsed())
-        {
-            var header = cell.GetString().Trim().Normalize(System.Text.NormalizationForm.FormC);
-            if (header.StartsWith(FormerUsernameHeader, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private static void CheckOptionalText(List<ImportMessageDto> m, string column, string? value, string label, int max)
     {
         if (TextValidationHelper.ValidateOptionalText(value, label, max) is { } error)
@@ -511,7 +486,7 @@ public class StaffImporter : IStaffImporter
         }
         if (inFile.TryGetValue(key, out var firstRow))
         {
-            m.Add(ImportMessageDto.Error(column, value, $"{label} '{ImportText.Key(value)}' đã có ở dòng {firstRow} của Excel file."));
+            m.Add(ImportMessageDto.Error(column, value, $"{label} '{ImportText.Key(value)}' đã có ở row {firstRow} của Excel file."));
             return true;
         }
         inFile[key] = rowNumber;

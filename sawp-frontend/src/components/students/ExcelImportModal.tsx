@@ -275,9 +275,9 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         const kept = confirmed.imported ? preview.filter((m) => m.severity === 'Warning') : [];
         return { ...r, messages: [...kept, ...confirmed.messages] };
       }
-      let reason = 'Không nhập dòng này.';
+      let reason = 'Không nhập row này.';
       if (r.isValid && !r.isDuplicate && r.hasAgeWarning) {
-        reason = 'Không nhập dòng này: chưa đánh dấu đã kiểm tra cảnh báo độ tuổi.';
+        reason = 'Không nhập row này: chưa đánh dấu đã kiểm tra cảnh báo độ tuổi.';
       }
       return { ...r, messages: [...preview, { severity: 'Info', text: reason }] };
     });
@@ -393,7 +393,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
             </label>
           ))}
           <p style={{ margin: '6px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-            Nhập theo nguyên tắc tất cả hoặc không: nếu còn dòng lỗi, không dòng nào được lưu – sửa Excel file rồi nhập lại toàn bộ.
+            Nhập theo nguyên tắc tất cả hoặc không: nếu còn row lỗi, không row nào được lưu – sửa Excel file rồi nhập lại toàn bộ.
           </p>
         </fieldset>
 
@@ -449,7 +449,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
           onFile={handleFile}
         >
           <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', margin: '4px 0 0' }}>
-            Hệ thống sẽ tự động quét trùng mã định danh học sinh và kiểm tra tính hợp lệ của từng dòng.
+            Hệ thống sẽ tự động quét trùng mã định danh học sinh và kiểm tra tính hợp lệ của từng row.
           </p>
           <p style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', margin: '4px 0 0' }}>
             Lưu ý: File Excel chỉ nhập hồ sơ Học sinh và Phụ huynh. Học sinh mới sau khi nhập sẽ ở trạng thái{' '}
@@ -464,7 +464,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
         {/* File-level errors: the file was refused before any row was read */}
         {fileErrors.length > 0 && (
           <div className="banner banner--danger" role="alert" data-testid="import-file-errors" style={{ fontSize: 'var(--type-helper)' }}>
-            <strong>Excel file không được đọc, chưa có dòng nào được kiểm tra:</strong>
+            <strong>Excel file không được đọc, chưa có row nào được kiểm tra:</strong>
             <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
               {fileErrors.map((e, i) => (
                 <li key={i}>{e}</li>
@@ -475,7 +475,7 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
 
         {confirmErrors.length > 0 && (
           <div className="banner banner--danger" role="alert" data-testid="import-confirm-errors" style={{ fontSize: 'var(--type-helper)' }}>
-            <strong>Không có dòng nào được lưu:</strong>
+            <strong>Không có row nào được lưu:</strong>
             <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
               {confirmErrors.map((e, i) => (
                 <li key={i}>{e}</li>

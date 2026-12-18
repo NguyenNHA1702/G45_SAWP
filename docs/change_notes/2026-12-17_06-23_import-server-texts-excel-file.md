@@ -8,7 +8,7 @@ file". The screens mixed both words.
 
 ## Decision
 
-The user asked for the server texts too (17/12/2026), with the same rule: "tệp Excel" and "tệp" become "Excel file".
+The server texts follow the same rule (17/12/2026): "tệp Excel" and "tệp" become "Excel file".
 
 ## What changed
 

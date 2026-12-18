@@ -821,7 +821,8 @@ export default function LeaveRequestPage() {
                         marginTop: 8,
                         paddingTop: 8,
                         borderTop: '1px dashed var(--color-border)',
-                        color: r.status === 'Rejected' || r.status === 'NeedMoreInfo' ? 'var(--color-secondary)' : 'var(--text-link)',
+                        // The pink accent is a fill colour (2.6:1 on white): a refused or returned request says so in the error red
+                        color: r.status === 'Rejected' || r.status === 'NeedMoreInfo' ? 'var(--text-error)' : 'var(--text-link)',
                       }}
                     >
                       <strong>Ý kiến phản hồi:</strong> {r.reviewerNotes}

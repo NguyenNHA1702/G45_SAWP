@@ -295,7 +295,7 @@ public class ClassImporterTests : TestBase
         p.Classes[3].IsValid.Should().BeTrue();
         p.Students[0].Errors.Should().ContainSingle().Which.Should().Contain("khác chữ hoa, chữ thường với mã trong hồ sơ: HS001");
         p.Students[0].Messages.Should().ContainSingle(m => m.Column == ClassImporter.StudentCodeHeader && m.Value == "hs001");
-        p.Students[1].Errors.Should().ContainSingle().Which.Should().Be("Tên lớp '4a' phải viết đúng như ở trang Lop.");
+        p.Students[1].Errors.Should().ContainSingle().Which.Should().Be("Tên lớp '4a' phải viết đúng như ở sheet Lop.");
         p.Students[1].Messages.Should().ContainSingle(m => m.Column == ClassImporter.ClassNameHeader);
         rows.Classes[0].ClassName.Should().Be("1a"); // the value itself is not changed
     }
@@ -336,7 +336,7 @@ public class ClassImporterTests : TestBase
         p.Students[2].Errors.Should().ContainSingle(e => e.Contains("xuất hiện nhiều lần"));
         p.Students[3].Errors.Should().ContainSingle(e => e.Contains("xuất hiện nhiều lần"));
         p.Students[4].Errors.Should().ContainSingle(e => e.Contains("không khớp"));
-        p.Students[5].Errors.Should().ContainSingle(e => e.Contains("Lớp 9Z không có ở trang Lop"));
+        p.Students[5].Errors.Should().ContainSingle(e => e.Contains("Lớp 9Z không có ở sheet Lop"));
         p.Students[6].Errors.Should().ContainSingle(e => e.Contains("Thiếu mã học sinh"));
         p.ValidClassRows.Should().Be(1);
         p.InvalidStudentRows.Should().Be(7);
@@ -355,9 +355,9 @@ public class ClassImporterTests : TestBase
 
         // Assert: BR-16; neither row is imported, and nor are the students of these classes
         var p = result.Data!;
-        p.Classes.Should().OnlyContain(r => !r.IsValid && r.Errors.Single() == "Mã giáo viên GV001 xuất hiện nhiều lần ở trang Lop (dòng 2, 3).");
-        p.Students[0].Errors.Should().ContainSingle(e => e.Contains("Lớp 1A không hợp lệ ở trang Lop"));
-        p.Students[1].Errors.Should().ContainSingle(e => e.Contains("Lớp 1B không hợp lệ ở trang Lop"));
+        p.Classes.Should().OnlyContain(r => !r.IsValid && r.Errors.Single() == "Mã giáo viên GV001 xuất hiện nhiều lần ở sheet Lop (rows 2, 3).");
+        p.Students[0].Errors.Should().ContainSingle(e => e.Contains("Lớp 1A không hợp lệ ở sheet Lop"));
+        p.Students[1].Errors.Should().ContainSingle(e => e.Contains("Lớp 1B không hợp lệ ở sheet Lop"));
         p.ClassSummaries.Should().BeEmpty();
     }
 
@@ -374,10 +374,10 @@ public class ClassImporterTests : TestBase
 
         // Assert
         var p = result.Data!;
-        p.Classes[0].Errors.Should().ContainSingle(e => e == "Lớp 1A xuất hiện nhiều lần ở trang Lop (dòng 2, 4).");
-        p.Classes[2].Errors.Should().ContainSingle(e => e == "Lớp 1a xuất hiện nhiều lần ở trang Lop (dòng 2, 4)."); // the value as typed
+        p.Classes[0].Errors.Should().ContainSingle(e => e == "Lớp 1A xuất hiện nhiều lần ở sheet Lop (rows 2, 4).");
+        p.Classes[2].Errors.Should().ContainSingle(e => e == "Lớp 1a xuất hiện nhiều lần ở sheet Lop (rows 2, 4)."); // the value as typed
         p.Classes[1].IsValid.Should().BeTrue();
-        p.Students[0].Errors.Should().ContainSingle(e => e.Contains("Lớp 1A không hợp lệ ở trang Lop"));
+        p.Students[0].Errors.Should().ContainSingle(e => e.Contains("Lớp 1A không hợp lệ ở sheet Lop"));
         p.Students[1].IsValid.Should().BeTrue();
         p.ClassSummaries.Select(c => c.ClassName).Should().Equal("2A");
     }
@@ -431,7 +431,7 @@ public class ClassImporterTests : TestBase
         p.Classes[0].IsValid.Should().BeTrue();
         p.ClassSummaries.Single(c => c.ClassName == "1A").IsNew.Should().BeFalse();
         p.Students[0].IsValid.Should().BeTrue();
-        p.Students[1].Errors.Should().ContainSingle().Which.Should().Be("Lớp 2A không có ở trang Lop.");
+        p.Students[1].Errors.Should().ContainSingle().Which.Should().Be("Lớp 2A không có ở sheet Lop.");
         p.Diff.ClassesAdded.Should().BeEmpty();
     }
 
@@ -502,7 +502,7 @@ public class ClassImporterTests : TestBase
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG49.Code);
         result.Message.Should().Be(ImportTexts.NothingImported(1));
-        result.Errors.Should().Contain(e => e.StartsWith("Trang HocSinh, dòng 3:"));
+        result.Errors.Should().Contain(e => e.StartsWith("Sheet HocSinh, row 3:"));
         _classes.Should().BeEmpty();
         _assignments.Should().BeEmpty();
         UnitOfWorkMock.Verify(u => u.BeginTransactionAsync(It.IsAny<CancellationToken>()), Times.Never);

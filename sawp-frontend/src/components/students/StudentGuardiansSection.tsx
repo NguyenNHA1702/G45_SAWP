@@ -7,7 +7,7 @@ import { asApiError } from '../../utils/apiError';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
 import type { GuardianRecordDto, StudentGuardianItemDto, StudentProfileDto } from '../../types/student.types';
 import { CustomSelect } from '../common/CustomSelect';
-import { ContactActions } from '../common/ContactActions';
+import { PhoneContact } from '../common/PhoneContact';
 import { guardianFieldErrors } from '../../utils/validation';
 import { toastErrors } from '../../utils/errorToast';
 import NameCaseHint from '../common/NameCaseHint';
@@ -259,7 +259,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                 </div>
                 {g.phoneNumber && (
                   <div style={{ marginTop: 4 }}>
-                    <ContactActions phone={g.phoneNumber} size="sm" />
+                    <PhoneContact phone={g.phoneNumber} ownerLabel={`phụ huynh ${g.fullName}`} />
                   </div>
                 )}
               </div>

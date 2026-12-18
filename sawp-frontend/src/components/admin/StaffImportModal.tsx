@@ -150,7 +150,7 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
       toast.error(
         refusedRows.length > 0
           ? `Excel file còn lỗi ở ${rowCountText(refusedRows.length)}: sửa rồi nhập lại toàn bộ Excel file.`
-          : 'Không có dòng hợp lệ nào để nhập!',
+          : 'Không có row hợp lệ nào để nhập!',
       );
       return;
     }
@@ -228,7 +228,7 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
 
         {fileErrors.length > 0 && (
           <div className="banner banner--danger" role="alert" data-testid="import-file-errors" style={{ fontSize: 'var(--type-helper)' }}>
-            <strong>Excel file không được đọc, chưa có dòng nào được kiểm tra:</strong>
+            <strong>Excel file không được đọc, chưa có row nào được kiểm tra:</strong>
             <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
               {fileErrors.map((e, i) => (
                 <li key={i}>{e}</li>

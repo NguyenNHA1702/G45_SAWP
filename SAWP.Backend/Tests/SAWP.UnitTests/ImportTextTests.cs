@@ -29,9 +29,9 @@ public class ImportTextTests
     public void IMPF04_SeveralMarkedValues_AreEachRecorded()
     {
         var message = ImportMessageDto.Error("Class name", "5D",
-            $"Lớp {ImportText.Key("5D")} không có ở trang {ImportText.Key("Lop")}.");
+            $"Lớp {ImportText.Key("5D")} không có ở sheet {ImportText.Key("Lop")}.");
 
-        message.Text.Should().Be("Lớp 5D không có ở trang Lop.");
+        message.Text.Should().Be("Lớp 5D không có ở sheet Lop.");
         message.Keys!.Select(k => message.Text.Substring(k.Start, k.Length)).Should().Equal("5D", "Lop");
     }
 

@@ -13,7 +13,7 @@ fails silently and marks too much:
 
 ## Decision
 
-The user asked for structured message parts (17/12/2026), after the trade-off was explained.
+Send structured message parts (decided 17/12/2026, after weighing the cost against text matching).
 
 ## What changed
 

@@ -11,7 +11,7 @@ BR-12, …") from every API message and from several texts on the screens (25 ca
   values typed by the user that a message quotes (a class name in the class import, see
   `2026-12-17_03-14_class-import-value-kept-whole.md`).
 
-## Decision (user, 17/12/2026)
+## Decision (17/12/2026)
 
 - The app shows every text exactly as it is: no cleaning, and no check at run time either. A check in the running app
   was tried first (a console error in development for any API text with an id) and dropped the same day: texts typed by

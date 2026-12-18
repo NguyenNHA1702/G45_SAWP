@@ -1,6 +1,6 @@
 # Import screens say "Excel file" instead of "tệp"
 
-## Decision (user, 17/12/2026)
+## Decision (17/12/2026)
 
 On the class, student and staff import screens, the file is called "Excel file" (English), as these screens already
 say Sheet, column and row(s) (`2026-12-17_02-57_class-import-keys-and-rows.md`). Every file on these screens is an

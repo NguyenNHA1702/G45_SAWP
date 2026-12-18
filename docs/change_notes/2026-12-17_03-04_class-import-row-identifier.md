@@ -11,7 +11,7 @@ by mistake made a long line, and the value could not wrap:
 The key style kept each value on one line (`white-space: nowrap`), so such a value pushed the box sideways, which the
 UI guidelines do not allow.
 
-## Decision (user, 17/12/2026)
+## Decision (17/12/2026)
 
 Show only what identifies the row, show the wrong value once, shorten long values, and let keys wrap.
 

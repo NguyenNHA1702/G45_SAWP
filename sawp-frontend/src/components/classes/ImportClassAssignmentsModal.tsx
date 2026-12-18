@@ -185,7 +185,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
       if (kind === 'marked') {
         return undefined;
       }
-      return info(r.isValid ? 'Đã nhập dòng này.' : 'Không nhập dòng này.');
+      return info(r.isValid ? 'Đã nhập row này.' : 'Không nhập row này.');
     };
     setBusy(true);
     try {
@@ -240,7 +240,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
       {step === 'select' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <p style={{ margin: 0, fontSize: 'var(--type-helper)' }}>
-            Chọn Excel file (.xlsx) theo mẫu gồm 2 trang tính: <strong>{CLASSES_SHEET}</strong> (lớp và mã giáo viên chủ nhiệm) và{' '}
+            Chọn Excel file (.xlsx) theo mẫu gồm 2 sheets: <strong>{CLASSES_SHEET}</strong> (lớp và mã giáo viên chủ nhiệm) và{' '}
             <strong>{STUDENTS_SHEET}</strong> (mã học sinh và lớp được xếp). Việc xếp lớp do nhà trường quyết định; SAWP chỉ ghi nhận
             kết quả vào năm học Bản nháp để rà soát từng lớp trước khi kích hoạt. Mỗi lần nhập, Excel file thay thế toàn bộ lớp và
             xếp lớp của năm học Bản nháp.
@@ -422,7 +422,7 @@ export const ImportClassAssignmentsModal: React.FC<ImportClassAssignmentsModalPr
             {result.studentsRemoved > 0 && <li>Học sinh bị gỡ khỏi lớp: {result.studentsRemoved}</li>}
             <li>Thay đổi giáo viên chủ nhiệm: {result.teacherChanges}</li>
             <li>Lớp cần rà soát: {result.classesToReview}</li>
-            <li>Dòng bị bỏ qua: {result.skippedRows}</li>
+            <li>Rows bị bỏ qua: {result.skippedRows}</li>
           </ul>
           {result.errors.length > 0 && (
             <div style={{ border: '2px solid #FECACA', background: '#FEF2F2', borderRadius: 12, padding: '10px 14px' }}>

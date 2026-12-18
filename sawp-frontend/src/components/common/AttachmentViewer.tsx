@@ -41,6 +41,10 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
+                // On a narrow phone the download button goes under the file name instead of past the screen's edge
+                flexWrap: 'wrap',
+                maxWidth: '100%',
+                minWidth: 0,
                 gap: 6,
                 padding: '4px 8px',
                 borderRadius: 8,
@@ -73,7 +77,7 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
                 ) : (
                   <FileText size={14} color="#2563EB" />
                 )}
-                <span style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ maxWidth: 'min(200px, 60vw)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {displayName}
                 </span>
                 <ExternalLink size={12} color="#64748B" />

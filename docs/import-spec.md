@@ -2,7 +2,7 @@
 
 Status: **draft for team review** (revised 06/12/2026). Owner: the batch import owner ([system-parts.md](system-parts.md),
 part 7). Background and the planned workflow: [import-workflow-redesign.md](import-workflow-redesign.md). How the code
-works today, layer by layer: [import-code-walkthrough.md](import-code-walkthrough.md).
+works today, layer by layer: [import-code-walkthrough.md](import-code-walkthrough.md). Every warning of each import, and what to do about it: [import-warnings.md](import-warnings.md).
 
 Contents: [How to use](#how-to-use-this-document) · [Terms](#terms) · [1 General](#1-general-rules-every-import) ·
 [2 File](#2-file-rules-every-import) · [3 Preview and result](#3-preview-review-confirm-and-result-every-import) ·
@@ -41,6 +41,10 @@ already apply"), and the Ministry of Education's school charter for the age rule
 ## Terms
 
 - **Row:** one non-empty data row of a sheet; its number is the Excel row number (the header is row 1).
+- **Sheet, Column, Row in the import texts:** every text of the imports, written by the server or the web client, names
+  the parts of a file with the English words Sheet, Column and Row ("Column G", "Row 12", "15 rows", "Sheet Lop"),
+  inside the Vietnamese sentence (decided 17–18/12/2026), so one screen uses one set of words. SRS messages (MSG…) keep
+  their SRS text.
 - **Value as typed:** the cell text with leading and trailing spaces removed, nothing else changed.
 - **Message:** one finding about a row – severity (Error, Warning, Info), column, value as typed, SRS message id if
   any, text.
@@ -93,7 +97,7 @@ already apply"), and the Ministry of Education's school charter for the age rule
 | IMP-F01 | Only `.xlsx` files are accepted; any other file is refused with MSG116 / MSG41. | UC-10 E1 | Partly built: MSG116 never used by the server; class and staff skip the file-content check |
 | IMP-F02 | A file larger than 5 MB is refused with MSG41. | UC-10 E1 | Built (student, class); staff: see Findings |
 | IMP-F03 | A file with no worksheet is refused with MSG114; a file with no data row with MSG115. | UC-10 E1 | Partly built: the texts are sent under MSG41 / MSG49 |
-| IMP-F04 | The header row must be the template's. A missing, renamed or reordered column refuses the file with the reason (which column is missing or unexpected). An older template (e.g. with the guardian ID number column) is refused and names the current template. | Team decision; OVR-11 | Built (student and staff 08/12: `ImportTemplateHeader`; the header matches the template text or the short column name, ignoring case; the "Kết quả" column of a downloaded file is allowed; class: its own check) |
+| IMP-F04 | The header row must be the template's. A missing, renamed or reordered column refuses the file with the reason (which column is missing or unexpected). Files made from an earlier template (e.g. with the guardian ID number or the username column) are not recognised: the same check refuses them by the columns that differ (decided 18/12/2026; the earlier template headers accepted for the student import are no longer accepted). | Team decision; OVR-11 | Built (student and staff 08/12: `ImportTemplateHeader`; the header matches the template text or the short column name, ignoring case; the "Kết quả" column of a downloaded file is allowed; class: its own check) |
 | IMP-F05 | Row limits: 5,000 rows per sheet for students, guardians and classes, 1,000 rows for staff accounts. A larger file is refused as a whole with the limit in the message. | Code | Built, no test – the student import also counts blank rows; limits to confirm (D6) |
 | IMP-F06 | Empty rows are ignored and not counted. | Code | Built |
 | IMP-F07 | The template download has the columns in the order the import reads them, text-formatted cells for codes and phone numbers, required columns marked "(*)", and a help sheet listing every column's rule and accepted values. | UC-10 step 1; MSG105 | Partly built: the student template has no help sheet and no text date column; the staff help sheet lists only the roles; both templates carry sample rows |
@@ -308,8 +312,9 @@ empty. Every row follows the rules of the single account form of UC-54, which ch
 Template columns: Họ và tên, Email, SĐT, Vai trò, Mã nhân viên, Chức vụ, Tổ / Bộ phận.
 
 > **Note:** there is no username (OVR-09): the Tên đăng nhập column and IMP-A01 were removed (D9), and the email
-> address is the only sign-in name. A file in the old layout (with a Tên đăng nhập column) is refused with its own
-> reason, because every later column would be read one place off. Do not add rules or checks that depend on a username.
+> address is the only sign-in name. A file in the old layout (with a Tên đăng nhập column) is refused by the header
+> check (IMP-F04), which names column A; earlier templates are not recognised and get no reason of their own (decided
+> 18/12/2026). Do not add rules or checks that depend on a username.
 
 | ID | Rule | Source | Status |
 |---|---|---|---|
@@ -340,7 +345,7 @@ Texts for the proposed rules, as the user would read them. Each needs an id in S
 | N7 | Warning | {Cột} trong hệ thống đã được {người sửa} sửa ngày {ngày}, sau lần nhập trước; tệp có thể là dữ liệu cũ. | IMP-P08 |
 | N8 | Warning | {Cột} '{giá trị}' là giá trị cũ, đã được đổi ngày {ngày}. | IMP-P09 |
 | N9 | Error | Không thể đổi email của phụ huynh đã có tài khoản bằng nhập tệp. Liên hệ để xác minh và đổi email trong hồ sơ. | IMP-P07 |
-| N10 | Error (summary) | Tệp có {n} dòng lỗi nên không có dòng nào được nhập. Sửa các dòng lỗi rồi nhập lại toàn bộ tệp. | IMP-R09 |
+| N10 | Error (summary) | Excel file có {n} rows lỗi nên không có row nào được nhập. Sửa các row lỗi rồi nhập lại toàn bộ Excel file. | IMP-R09 |
 | N11 | Error | Không thể xóa học sinh {mã}: đã có {dữ liệu liên quan}. Hãy chuyển trạng thái học sinh thay vì xóa. | IMP-D02 |
 
 ## 12. Audit entries

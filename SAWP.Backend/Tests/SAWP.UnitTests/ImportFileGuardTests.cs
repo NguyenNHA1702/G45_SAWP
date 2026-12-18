@@ -93,7 +93,7 @@ public class ImportFileGuardTests
 
         var refusal = ImportFileGuard.FindOverlongCells(workbook);
 
-        refusal.Should().Contain("ô B12 trang DanhSach");
+        refusal.Should().Contain("ô B12 sheet DanhSach");
         refusal.Should().NotContain("B13", "a cell of exactly the limit is allowed");
         refusal.Should().NotContain(new string('a', 50), "the long value itself is never copied into the message");
     }

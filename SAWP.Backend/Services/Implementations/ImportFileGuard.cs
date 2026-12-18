@@ -136,7 +136,7 @@ public static class ImportFileGuard
                 count = count + 1;
                 if (named.Count < OverlongCellsNamed)
                 {
-                    named.Add($"ô {cell.Address.ToStringRelative()} trang {sheet.Name} ({length} ký tự)");
+                    named.Add($"ô {cell.Address.ToStringRelative()} sheet {sheet.Name} ({length} ký tự)");
                 }
             }
         }

@@ -176,7 +176,7 @@ public class ImportLimitTests : TestBase
         var result = await importer.ParseExcelAsync(file);
 
         result.Success.Should().BeFalse();
-        result.Errors.Should().ContainSingle().Which.Should().Contain($"{RowLimitWords} {StudentRowLimit} dòng");
+        result.Errors.Should().ContainSingle().Which.Should().Contain($"{RowLimitWords} {StudentRowLimit} rows");
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public class ImportLimitTests : TestBase
         var result = await importer.PreviewAsync(file);
 
         result.Success.Should().BeFalse();
-        result.Errors.Should().ContainSingle().Which.Should().Contain($"{RowLimitWords} {StaffRowLimit} dòng");
+        result.Errors.Should().ContainSingle().Which.Should().Contain($"{RowLimitWords} {StaffRowLimit} rows");
     }
 
     [Fact]

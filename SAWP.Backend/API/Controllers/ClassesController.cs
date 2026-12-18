@@ -134,11 +134,11 @@ public class ClassesController : ControllerBase
         var count = (request?.Classes.Count ?? 0) + (request?.Students.Count ?? 0);
         if (request == null || count == 0)
         {
-            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Không có dòng nào để tải về." }));
+            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Không có row nào để tải về." }));
         }
         if (count > 10000)
         {
-            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Tối đa 10.000 dòng mỗi lần tải." }));
+            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Tối đa 10.000 rows mỗi lần tải." }));
         }
         return File(_classImporter.BuildResultWorkbook(request),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Ket_qua_xep_lop.xlsx");

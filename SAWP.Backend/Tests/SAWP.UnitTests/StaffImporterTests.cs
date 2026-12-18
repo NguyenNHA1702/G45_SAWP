@@ -101,12 +101,12 @@ public class StaffImporterTests : TestBase
         var result = await _importer.PreviewAsync(ms);
 
         result.Success.Should().BeFalse("the email would be read as the full name");
-        result.Errors.Should().Contain(e => e.StartsWith("Cột A")).And.Contain(e => e.StartsWith("Cột B"));
+        result.Errors.Should().Contain(e => e.StartsWith("Column A")).And.Contain(e => e.StartsWith("Column B"));
     }
 
-    // OVR-09: the template lost its first column, "Tên đăng nhập"; a file in the old layout would be read one column off
+    // OVR-09: the template lost its first column, "Tên đăng nhập"; a file in the old layout is refused by the header check
     [Fact]
-    public async Task OVR09_Preview_FileWithTheFormerUsernameColumn_RefusedWithTheReason()
+    public async Task OVR09_Preview_FileWithTheFormerUsernameColumn_RefusedByTheHeaderCheck()
     {
         var wb = new XLWorkbook();
         var ws = wb.Worksheets.Add("NhanSu");
@@ -122,7 +122,8 @@ public class StaffImporterTests : TestBase
 
         result.Success.Should().BeFalse();
         result.Code.Should().Be(SystemMessages.MSG41.Code);
-        result.Errors.Should().ContainSingle().Which.Should().Contain("mẫu cũ").And.Contain("Tên đăng nhập");
+        result.Errors.Should().Contain(e => e.StartsWith("Column A") && e.Contains("Tên đăng nhập"));
+        result.Errors.Should().NotContain(e => e.Contains("mẫu cũ"), "earlier templates have no reason of their own");
         _users.Should().HaveCount(1, "nothing is written");
     }
 
@@ -153,7 +154,7 @@ public class StaffImporterTests : TestBase
         rows[5].Outcome.Should().Be(ImportRowOutcomes.Duplicate);
         rows[5].Messages.Single().Text.Should().Contain("đã có trong hệ thống");
         rows[6].Outcome.Should().Be(ImportRowOutcomes.Duplicate);
-        rows[6].Messages.Single().Text.Should().Contain("dòng 2");
+        rows[6].Messages.Single().Text.Should().Contain("row 2");
         rows[7].Outcome.Should().Be(ImportRowOutcomes.Error);
         rows[7].Messages.Select(m => m.Column).Should().BeEquivalentTo(new[] { "Họ và tên", "SĐT", "Vai trò" });
         rows[7].Messages.Single(m => m.Column == "SĐT").Code.Should().Be(SystemMessages.MSG122.Code);

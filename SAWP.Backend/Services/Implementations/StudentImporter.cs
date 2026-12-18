@@ -50,12 +50,6 @@ public partial class StudentImporter : IStudentImporter
         (ColAddress, "Địa chỉ thường trú (học sinh và phụ huynh) (*)"),
     };
 
-    /// <summary>Headers of the template before OVR-15 (phone and email each required), still accepted.</summary>
-    internal static readonly string?[] FormerHeaders =
-    {
-        null, null, null, null, null, "SĐT phụ huynh (10 số) (*)", null, "Email phụ huynh (*)", "Địa chỉ thường trú (*)",
-    };
-
     public Task<ApiResponse<List<ImportStudentRowDto>>> ParseExcelAsync(Stream fileStream, CancellationToken cancellationToken = default)
         => ParseExcelAsync(fileStream, ImportModes.New, cancellationToken);
 
@@ -98,23 +92,12 @@ public partial class StudentImporter : IStudentImporter
             {
                 return ApiResponse<List<ImportStudentRowDto>>.Fail(
                     SystemMessages.MSG01,
-                    new List<string> { $"Excel file vượt quá giới hạn tối đa {MaxRowsPerSheet} dòng mỗi lần nhập." });
-            }
-
-            // The template no longer has the guardian ID number column (column 7 was "CCCD phụ huynh"); an old file
-            // would shift every later column, so it is refused instead of misread
-            if (worksheet.Row(1).CellsUsed().Any(c => c.GetString().Contains("CCCD", StringComparison.OrdinalIgnoreCase)
-                                                   || c.GetString().Contains("CMND", StringComparison.OrdinalIgnoreCase)))
-            {
-                return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG41, new List<string>
-                {
-                    "Excel file theo mẫu cũ (có cột CCCD phụ huynh). Hệ thống không còn lưu CCCD/CMND phụ huynh: vui lòng tải Mẫu Excel mới và nhập lại dữ liệu."
-                });
+                    new List<string> { $"Excel file vượt quá giới hạn tối đa {MaxRowsPerSheet} rows mỗi lần nhập." });
             }
 
             // The cells are read by position: a file whose header row does not name the template columns in order
             // (swapped, missing or renamed columns) is refused before any row is read (IMP-F04)
-            var headerErrors = ImportTemplateHeader.Check(worksheet, TemplateColumns, FormerHeaders);
+            var headerErrors = ImportTemplateHeader.Check(worksheet, TemplateColumns);
             if (headerErrors.Count > 0)
             {
                 return ApiResponse<List<ImportStudentRowDto>>.Fail(SystemMessages.MSG41, headerErrors);
@@ -417,8 +400,8 @@ public partial class StudentImporter : IStudentImporter
                     if (rowErrors.Count > 0)
                     {
                         result.SkippedCount++;
-                        result.Errors.Add($"Dòng {row.RowNumber}: {string.Join(" ", Texts(rowErrors))}");
-                        rowErrors.Add(ImportMessageDto.Info("Không nhập dòng này."));
+                        result.Errors.Add($"Row {row.RowNumber}: {string.Join(" ", Texts(rowErrors))}");
+                        rowErrors.Add(ImportMessageDto.Info(ImportTexts.RowNotImported));
                         result.RowResults.Add(new ImportRowResultDto { RowNumber = row.RowNumber, Key = code, Imported = false, Messages = rowErrors });
                         continue;
                     }
@@ -911,7 +894,7 @@ public partial class StudentImporter : IStudentImporter
         result.SuccessCount = 0;
         result.SkippedCount = rows.Count;
         result.ImportedStudentCodes.Clear();
-        result.Errors = refused.OrderBy(kv => kv.Key).Select(kv => $"Dòng {kv.Key}: {string.Join(" ", Texts(kv.Value))}").ToList();
+        result.Errors = refused.OrderBy(kv => kv.Key).Select(kv => $"Row {kv.Key}: {string.Join(" ", Texts(kv.Value))}").ToList();
         result.RowResults = rows.Select(r => new ImportRowResultDto
         {
             RowNumber = r.RowNumber,
@@ -953,7 +936,7 @@ public partial class StudentImporter : IStudentImporter
     private static bool IsNumberCell(IXLCell cell) => cell.DataType == XLDataType.Number;
 
     private static string NumberCellError(string fieldLabel, string value) =>
-        $"{fieldLabel} '{ImportText.Key(value)}' được Excel lưu dạng số nên có thể đã mất số 0 ở đầu. Hãy định dạng cột là Văn bản (Text) và nhập lại.";
+        $"{fieldLabel} '{ImportText.Key(value)}' được Excel lưu dạng số nên có thể đã mất số 0 ở đầu. Hãy định dạng column là Văn bản (Text) và nhập lại.";
 
     public byte[] BuildInvalidRowsWorkbook(IEnumerable<ImportStudentRowDto> rows) =>
         ImportResultWorkbook.Build("DanhSachHocSinh", TemplateColumns, rows.Select(ToResultRow));

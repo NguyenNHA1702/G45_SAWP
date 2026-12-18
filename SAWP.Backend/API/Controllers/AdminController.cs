@@ -178,7 +178,7 @@ public class AdminController : BaseApiController
     {
         if (rows == null || rows.Count == 0)
         {
-            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Không có dòng lỗi nào để tải về." }));
+            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Không có row lỗi nào để tải về." }));
         }
         return File(_staffImporter.BuildInvalidRowsWorkbook(rows),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Nhan_su_dong_loi.xlsx");
