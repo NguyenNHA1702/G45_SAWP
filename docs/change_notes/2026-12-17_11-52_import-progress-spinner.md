@@ -12,7 +12,7 @@ icons never turned.
 
 ## Decision
 
-The user asked for a loading spinner while the client waits for the server to process the Excel file (17/12/2026).
+Show a loading spinner while the client waits for the server to process the Excel file (17/12/2026).
 
 ## What changed
 

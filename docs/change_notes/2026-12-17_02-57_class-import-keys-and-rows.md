@@ -12,7 +12,7 @@ On the class import preview (UC-21, popup "Nhập xếp lớp từ tệp"):
 - Dragging over the text of a group header to copy it opened or closed the group, and dragging over the text of the
   file box opened the file picker.
 
-## Decision (user, 17/12/2026)
+## Decision (17/12/2026)
 
 - "Sheet" and "column" instead of "Trang" and "cột"; "row" / "rows" instead of "dòng".
 - Sheet names, column names and values from the file are styled as keys (a soft violet background with a border).

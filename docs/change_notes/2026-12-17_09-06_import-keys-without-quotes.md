@@ -9,7 +9,7 @@ the same column (the student's and the guardian's address) was counted twice: "Ä
 
 ## Decision
 
-The user (17/12/2026): keys and values that are already highlighted do not need quote marks around them.
+Keys and values that are already highlighted do not need quote marks around them (17/12/2026).
 
 ## What changed
 

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
-import { ContactActions } from '../common/ContactActions';
+import { PhoneContact } from '../common/PhoneContact';
 import { studentApi } from '../../services/implementations/studentApi';
 import { getAuthUser } from '../../services/apiClient';
 import { StudentGuardiansSection } from './StudentGuardiansSection';
@@ -633,7 +633,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               {activeStudent.homeroomTeacherName || 'Chưa phân công GVCN'}
               {homeroomTeacherPhone && (
                 <div style={{ marginTop: 4 }}>
-                  <ContactActions phone={homeroomTeacherPhone} size="sm" />
+                  <PhoneContact phone={homeroomTeacherPhone} ownerLabel={`giáo viên ${activeStudent.homeroomTeacherName ?? ''}`.trim()} />
                 </div>
               )}
             </div>
@@ -647,7 +647,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               {activeStudent.primaryGuardianName || 'Chưa có thông tin'}
               {activeStudent.primaryGuardianPhone && (
                 <div style={{ marginTop: 4 }}>
-                  <ContactActions phone={activeStudent.primaryGuardianPhone} size="sm" />
+                  <PhoneContact phone={activeStudent.primaryGuardianPhone} ownerLabel={`phụ huynh ${activeStudent.primaryGuardianName ?? ''}`.trim()} />
                 </div>
               )}
             </div>

@@ -857,8 +857,9 @@ export default function AdminRequestsManagementPage() {
                                   fontWeight: 700,
                                   padding: '6px 11px',
                                   borderRadius: 8,
-                                  backgroundColor: lockedByEffectiveDate ? '#94A3B8' : '#16A34A',
-                                  borderColor: lockedByEffectiveDate ? '#94A3B8' : '#15803D',
+                                  // White text needs a dark enough green: #15803D gives 5.0:1 (#16A34A gave 3.3:1)
+                                  backgroundColor: lockedByEffectiveDate ? '#94A3B8' : '#15803D',
+                                  borderColor: lockedByEffectiveDate ? '#94A3B8' : '#166534',
                                   cursor: lockedByEffectiveDate ? 'not-allowed' : 'pointer',
                                   opacity: lockedByEffectiveDate ? 0.75 : 1,
                                   boxShadow: 'none',

@@ -15,11 +15,10 @@ public static class ImportTemplateHeader
     /// The errors of the header row, empty when it matches. A header cell matches its column when it equals the template
     /// header (e.g. "Họ và tên (*)") or the column's short label ("Họ và tên"), ignoring letter case, the Unicode form and
     /// leading/trailing spaces. Extra non-empty header cells after the template columns are refused as well, except the
-    /// "Kết quả" column that the invalid-rows download adds right after them. <paramref name="formerHeaders"/> lists, per
-    /// column, a header an earlier template used (null when unchanged), so files made from that template still import.
+    /// "Kết quả" column that the invalid-rows download adds right after them. Files made from an earlier template are
+    /// not recognised: they are refused here like any other file whose columns differ, naming the wrong columns.
     /// </summary>
-    public static List<string> Check(IXLWorksheet worksheet, IReadOnlyList<(string Label, string Header)> columns,
-        IReadOnlyList<string?>? formerHeaders = null)
+    public static List<string> Check(IXLWorksheet worksheet, IReadOnlyList<(string Label, string Header)> columns)
     {
         var errors = new List<string>();
         var header = worksheet.Row(1);
@@ -27,8 +26,7 @@ public static class ImportTemplateHeader
         for (var c = 0; c < columns.Count; c++)
         {
             var actual = header.Cell(c + 1).GetString()?.Trim() ?? string.Empty;
-            if (Matches(actual, columns[c])
-                || (formerHeaders != null && c < formerHeaders.Count && formerHeaders[c] is { } former && Same(actual, former)))
+            if (Matches(actual, columns[c]))
             {
                 continue;
             }
@@ -36,10 +34,10 @@ public static class ImportTemplateHeader
             var letter = ColumnLetter(c + 1);
             var found = FindColumn(actual, columns);
             errors.Add(actual.Length == 0
-                ? $"Cột {letter} thiếu tiêu đề: cần cột '{columns[c].Header}'."
+                ? $"Column {letter} thiếu tiêu đề: cần column '{columns[c].Header}'."
                 : found >= 0
-                    ? $"Cột {letter} là '{actual}', nhưng theo mẫu cột này phải là '{columns[c].Header}' ('{columns[found].Label}' là cột {ColumnLetter(found + 1)}): các cột bị đổi thứ tự."
-                    : $"Cột {letter} có tiêu đề '{actual}' không có trong mẫu: cần cột '{columns[c].Header}'.");
+                    ? $"Column {letter} là '{actual}', nhưng theo mẫu column này phải là '{columns[c].Header}' ('{columns[found].Label}' là column {ColumnLetter(found + 1)}): các column bị đổi thứ tự."
+                    : $"Column {letter} có tiêu đề '{actual}' không có trong mẫu: cần column '{columns[c].Header}'.");
         }
 
         var lastUsed = header.LastCellUsed()?.Address.ColumnNumber ?? 0;
@@ -49,13 +47,13 @@ public static class ImportTemplateHeader
             // The "Kết quả" column of a downloaded invalid-rows file is ignored, so that file imports again as it is
             if (extra.Length > 0 && !(c == columns.Count + 1 && Same(extra, ImportResultWorkbook.ResultHeader)))
             {
-                errors.Add($"Cột {ColumnLetter(c)} có tiêu đề '{extra}' không có trong mẫu (mẫu có {columns.Count} cột).");
+                errors.Add($"Column {ColumnLetter(c)} có tiêu đề '{extra}' không có trong mẫu (mẫu có {columns.Count} columns).");
             }
         }
 
         if (errors.Count > 0)
         {
-            errors.Add("Excel file không đúng Mẫu Excel: hãy tải Mẫu Excel mới nhất và giữ nguyên tên, thứ tự các cột.");
+            errors.Add("Excel file không đúng Mẫu Excel: hãy tải Mẫu Excel mới nhất và giữ nguyên tên, thứ tự các column.");
         }
         return errors;
     }

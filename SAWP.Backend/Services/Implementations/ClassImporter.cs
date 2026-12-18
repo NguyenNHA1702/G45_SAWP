@@ -79,8 +79,8 @@ public class ClassImporter : IClassImporter
             var errors = new List<string>();
             var classesSheet = FindSheet(workbook, ClassesSheet);
             var studentsSheet = FindSheet(workbook, StudentsSheet);
-            if (classesSheet == null) errors.Add($"Excel file thiếu trang tính '{ClassesSheet}'.");
-            if (studentsSheet == null) errors.Add($"Excel file thiếu trang tính '{StudentsSheet}'.");
+            if (classesSheet == null) errors.Add($"Excel file thiếu sheet '{ClassesSheet}'.");
+            if (studentsSheet == null) errors.Add($"Excel file thiếu sheet '{StudentsSheet}'.");
             if (errors.Count > 0)
             {
                 return ApiResponse<ClassImportRowsDto>.Fail(SystemMessages.MSG41, errors);
@@ -118,7 +118,7 @@ public class ClassImporter : IClassImporter
 
             if (result.Classes.Count > MaxRowsPerSheet || result.Students.Count > MaxRowsPerSheet)
             {
-                return ApiResponse<ClassImportRowsDto>.Fail(SystemMessages.MSG41, new List<string> { $"Mỗi trang tính được phép có tối đa {MaxRowsPerSheet} dòng dữ liệu." });
+                return ApiResponse<ClassImportRowsDto>.Fail(SystemMessages.MSG41, new List<string> { $"Mỗi sheet được phép có tối đa {MaxRowsPerSheet} rows dữ liệu." });
             }
 
             return ApiResponse<ClassImportRowsDto>.Ok(result);
@@ -145,7 +145,7 @@ public class ClassImporter : IClassImporter
         var missing = required.Where(h => !map.ContainsKey(h)).ToList();
         if (missing.Count > 0)
         {
-            errors.Add($"Trang {sheet.Name} thiếu cột bắt buộc: {string.Join(", ", missing)}.");
+            errors.Add($"Sheet {sheet.Name} thiếu column bắt buộc: {string.Join(", ", missing)}.");
         }
 
         return map;
@@ -414,18 +414,18 @@ public class ClassImporter : IClassImporter
         var lines = new[]
         {
             "HƯỚNG DẪN NHẬP DỮ LIỆU XẾP LỚP",
-            $"Excel file gồm 2 trang tính: {ClassesSheet} (danh sách lớp và giáo viên chủ nhiệm) và {StudentsSheet} (học sinh và lớp được xếp). Giữ nguyên tên trang tính.",
-            "Dòng 1 của mỗi trang là tên cột, giữ nguyên tên cột tiếng Anh; thứ tự cột không bắt buộc.",
+            $"Excel file gồm 2 sheets: {ClassesSheet} (danh sách lớp và giáo viên chủ nhiệm) và {StudentsSheet} (học sinh và lớp được xếp). Giữ nguyên tên sheet.",
+            "Row 1 của mỗi sheet là tên column, giữ nguyên tên column tiếng Anh; thứ tự column không bắt buộc.",
             "Giá trị được kiểm tra đúng như đã nhập (chỉ bỏ khoảng trắng ở đầu và cuối ô); SAWP không tự sửa chữ hoa, chữ thường.",
-            $"Trang {ClassesSheet} – Class name (bắt buộc): tên lớp gồm số khối và một chữ cái in hoa, ví dụ 1A, 2B; mỗi lớp một dòng.",
-            $"Trang {ClassesSheet} – Grade (bắt buộc): khối lớp, một chữ số từ 1 đến 5, khớp với tên lớp.",
-            $"Trang {ClassesSheet} – Homeroom teacher code (không bắt buộc): mã nhân viên của giáo viên chủ nhiệm, đúng như trong hồ sơ, ví dụ GV001. Mỗi giáo viên chủ nhiệm một lớp.",
-            $"Trang {StudentsSheet} – Student code (bắt buộc): mã học sinh đúng như trong SAWP, học sinh đang học; mỗi học sinh chỉ một dòng.",
-            $"Trang {StudentsSheet} – Full name (không bắt buộc): họ và tên để đối chiếu, phải khớp với hồ sơ; không cập nhật hồ sơ học sinh.",
-            $"Trang {StudentsSheet} – Class name (bắt buộc): lớp có ở trang {ClassesSheet}.",
-            $"Excel file thay thế toàn bộ lớp và xếp lớp của năm học Bản nháp: lớp không có ở trang {ClassesSheet} bị xóa, học sinh không có ở trang {StudentsSheet} không còn được xếp lớp trong năm học này.",
+            $"Sheet {ClassesSheet} – Class name (bắt buộc): tên lớp gồm số khối và một chữ cái in hoa, ví dụ 1A, 2B; mỗi lớp một row.",
+            $"Sheet {ClassesSheet} – Grade (bắt buộc): khối lớp, một chữ số từ 1 đến 5, khớp với tên lớp.",
+            $"Sheet {ClassesSheet} – Homeroom teacher code (không bắt buộc): mã nhân viên của giáo viên chủ nhiệm, đúng như trong hồ sơ, ví dụ GV001. Mỗi giáo viên chủ nhiệm một lớp.",
+            $"Sheet {StudentsSheet} – Student code (bắt buộc): mã học sinh đúng như trong SAWP, học sinh đang học; mỗi học sinh chỉ một row.",
+            $"Sheet {StudentsSheet} – Full name (không bắt buộc): họ và tên để đối chiếu, phải khớp với hồ sơ; không cập nhật hồ sơ học sinh.",
+            $"Sheet {StudentsSheet} – Class name (bắt buộc): lớp có ở sheet {ClassesSheet}.",
+            $"Excel file thay thế toàn bộ lớp và xếp lớp của năm học Bản nháp: lớp không có ở sheet {ClassesSheet} bị xóa, học sinh không có ở sheet {StudentsSheet} không còn được xếp lớp trong năm học này.",
             $"Lớp mới được tạo với sĩ số tối đa {DefaultCapacity}; có thể chỉnh khi rà soát lớp. Lớp vượt sĩ số, lớp chưa có học sinh và độ tuổi khác chuẩn là cảnh báo, cần đánh dấu đã kiểm tra trước khi nhập.",
-            "Nếu có dòng lỗi, không dòng nào được nhập: sửa các dòng lỗi rồi nhập lại toàn bộ Excel file."
+            "Nếu có row lỗi, không row nào được nhập: sửa các row lỗi rồi nhập lại toàn bộ Excel file."
         };
         for (var i = 0; i < lines.Length; i++)
         {
@@ -610,14 +610,14 @@ public class ClassImporter : IClassImporter
             else if (rowsByName[row.ClassName].Count > 1)
             {
                 AddError(row, ClassNameHeader, row.ClassName,
-                    $"Lớp {ImportText.Key(row.ClassName)} xuất hiện nhiều lần ở trang {ImportText.Key(ClassesSheet)} (dòng {string.Join(", ", rowsByName[row.ClassName])}).");
+                    $"Lớp {ImportText.Key(row.ClassName)} xuất hiện nhiều lần ở sheet {ImportText.Key(ClassesSheet)} (rows {string.Join(", ", rowsByName[row.ClassName])}).");
             }
 
             if (row.HomeroomTeacherCode != null && rowsByTeacher[row.HomeroomTeacherCode].Count > 1)
             {
                 // BR-16: one class per homeroom teacher
                 AddError(row, TeacherCodeHeader, row.HomeroomTeacherCode,
-                    $"Mã giáo viên {ImportText.Key(row.HomeroomTeacherCode)} xuất hiện nhiều lần ở trang {ImportText.Key(ClassesSheet)} (dòng {string.Join(", ", rowsByTeacher[row.HomeroomTeacherCode])}).");
+                    $"Mã giáo viên {ImportText.Key(row.HomeroomTeacherCode)} xuất hiện nhiều lần ở sheet {ImportText.Key(ClassesSheet)} (rows {string.Join(", ", rowsByTeacher[row.HomeroomTeacherCode])}).");
             }
 
             if (string.IsNullOrEmpty(row.Grade))
@@ -803,7 +803,7 @@ public class ClassImporter : IClassImporter
             {
                 // BR-17: a student appears once in the file; every repeated row is refused
                 AddError(row, StudentCodeHeader, row.StudentCode,
-                    $"Mã học sinh {ImportText.Key(row.StudentCode)} xuất hiện nhiều lần ở trang {ImportText.Key(StudentsSheet)} (dòng {string.Join(", ", rowsByCode[row.StudentCode])}).");
+                    $"Mã học sinh {ImportText.Key(row.StudentCode)} xuất hiện nhiều lần ở sheet {ImportText.Key(StudentsSheet)} (rows {string.Join(", ", rowsByCode[row.StudentCode])}).");
             }
             else if (!students.TryGetValue(row.StudentCode, out var student))
             {
@@ -837,16 +837,16 @@ public class ClassImporter : IClassImporter
             else if (!classRows.TryGetValue(row.ClassName, out var classRowValid))
             {
                 // A2 (OVR-56): the file replaces the Draft, so a student's class must be on sheet "Lop"
-                AddError(row, ClassNameHeader, row.ClassName, $"Lớp {ImportText.Key(row.ClassName)} không có ở trang {ImportText.Key(ClassesSheet)}.");
+                AddError(row, ClassNameHeader, row.ClassName, $"Lớp {ImportText.Key(row.ClassName)} không có ở sheet {ImportText.Key(ClassesSheet)}.");
             }
             else if (!classRowValid)
             {
-                AddError(row, ClassNameHeader, row.ClassName, $"Lớp {ImportText.Key(row.ClassName)} không hợp lệ ở trang {ImportText.Key(ClassesSheet)}.");
+                AddError(row, ClassNameHeader, row.ClassName, $"Lớp {ImportText.Key(row.ClassName)} không hợp lệ ở sheet {ImportText.Key(ClassesSheet)}.");
             }
             else if (!classRowWithSameCase.Contains(row.ClassName))
             {
                 // BR-77: the class name is checked as typed, so "3a" on sheet "HocSinh" does not name class 3A
-                AddError(row, ClassNameHeader, row.ClassName, $"Tên lớp '{ImportText.Key(row.ClassName)}' phải viết đúng như ở trang {ImportText.Key(ClassesSheet)}.");
+                AddError(row, ClassNameHeader, row.ClassName, $"Tên lớp '{ImportText.Key(row.ClassName)}' phải viết đúng như ở sheet {ImportText.Key(ClassesSheet)}.");
             }
 
             // OVR-23 (BR-79): an age that differs from the standard age of the class's grade is a warning (MSG99
@@ -1088,9 +1088,9 @@ public class ClassImporter : IClassImporter
 
     private static List<string> RowErrors(Plan p)
         => p.Rows.Classes.Where(r => !r.IsValid)
-            .Select(r => $"Trang {ClassesSheet}, dòng {r.RowNumber}: {string.Join(" ", r.Errors)}")
+            .Select(r => $"Sheet {ClassesSheet}, row {r.RowNumber}: {string.Join(" ", r.Errors)}")
             .Concat(p.Rows.Students.Where(r => !r.IsValid)
-                .Select(r => $"Trang {StudentsSheet}, dòng {r.RowNumber}: {string.Join(" ", r.Errors)}"))
+                .Select(r => $"Sheet {StudentsSheet}, row {r.RowNumber}: {string.Join(" ", r.Errors)}"))
             .ToList();
 
     private static ClassImportStudentChangeDto Change(Student s, string? from, string? to) => new()

@@ -185,12 +185,25 @@ public static class ImportTexts
 
     /// <summary>OVR-13 all or nothing: the confirm is refused as a whole when any row is refused.</summary>
     public static string NothingImported(int refusedRows) =>
-        $"Excel file có {refusedRows} dòng lỗi nên không có dòng nào được nhập. Sửa các dòng lỗi rồi nhập lại toàn bộ Excel file.";
+        $"Excel file có {RowCount(refusedRows)} lỗi nên không có row nào được nhập. Sửa các row lỗi rồi nhập lại toàn bộ Excel file.";
+
+    /// <summary>
+    /// A number of rows in the words of the import screens ("1 row", "15 rows"). The import texts call the parts of a
+    /// file Sheet, Column and Row, as the web client's preview does, so one screen uses one set of words.
+    /// </summary>
+    public static string RowCount(int count)
+    {
+        if (count == 1)
+        {
+            return "1 row";
+        }
+        return $"{count} rows";
+    }
 
     /// <summary>The note of a valid row when the file is refused because of other rows.</summary>
-    public const string ValidButNotImported = "Dòng hợp lệ, nhưng chưa được nhập vì Excel file còn dòng lỗi.";
+    public const string ValidButNotImported = "Row hợp lệ, nhưng chưa được nhập vì Excel file còn row lỗi.";
 
-    public const string RowNotImported = "Không nhập dòng này.";
+    public const string RowNotImported = "Không nhập row này.";
 }
 
 /// <summary>What the confirm step did with one row it was sent: imported, or refused with every reason.</summary>

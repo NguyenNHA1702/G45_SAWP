@@ -8,7 +8,7 @@ and value. In the worst case of the limit test (2026-12-17_12-16), this repetiti
 
 ## Decision
 
-The user asked to drop the legacy errors list too (17/12/2026).
+Drop the legacy errors list too (17/12/2026).
 
 ## What changed
 

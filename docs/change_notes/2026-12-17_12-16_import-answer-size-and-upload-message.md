@@ -13,7 +13,7 @@ The limit test of 17/12/2026 (`import-spec.md`, Findings) found two problems.
 
 ## Decision
 
-The user asked for both fixes (17/12/2026).
+Fix both problems (17/12/2026): keep the preview answer small, and give a file over 5 MB the import's own message.
 
 ## What changed
 

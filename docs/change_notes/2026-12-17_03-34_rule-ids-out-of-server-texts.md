@@ -25,7 +25,7 @@ the user (see `2026-12-17_03-14_class-import-value-kept-whole.md`).
 
 - Unit tests 1154/1154.
 
-## Left open (user, 17/12/2026: fix the three texts only)
+## Left open (17/12/2026: only the three texts were fixed in this change)
 
 - `stripSpecCodes` stays, with its 25 calls in the web client. Proposed, not decided: a unit test that fails on any
   user-facing text with an id, and a check in place of `stripSpecCodes` that shows the text unchanged and reports it in

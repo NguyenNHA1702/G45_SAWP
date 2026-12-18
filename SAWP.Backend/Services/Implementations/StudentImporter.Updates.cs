@@ -520,7 +520,7 @@ public partial class StudentImporter
                 if (other.Guardian!.Id != plan.Guardian!.Id && sameEmail)
                 {
                     plan.Messages.Add(ImportMessageDto.Error(ColGuardianEmail, plan.GuardianEmail!,
-                        $"Dòng {other.Row.RowNumber} đặt cùng email này cho một phụ huynh khác."));
+                        $"Row {other.Row.RowNumber} đặt cùng email này cho một phụ huynh khác."));
                 }
             }
         }
@@ -564,7 +564,7 @@ public partial class StudentImporter
         var otherValue = otherCell?.Trim() ?? string.Empty;
         if (value.Length == 0 || otherValue.Length == 0 || value == otherValue) return;
         messages.Add(ImportMessageDto.Error(column, value,
-            $"{column} khác với dòng {otherRowNumber} ('{ImportText.Key(otherValue)}') trong khi hai học sinh dùng chung hồ sơ phụ huynh: hãy ghi cùng một giá trị."));
+            $"{column} khác với row {otherRowNumber} ('{ImportText.Key(otherValue)}') trong khi hai học sinh dùng chung hồ sơ phụ huynh: hãy ghi cùng một giá trị."));
     }
 
     /// <summary>BR-68: a new email belongs to no other guardian record and to no enabled staff account.</summary>

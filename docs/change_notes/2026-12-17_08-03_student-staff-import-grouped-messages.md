@@ -15,7 +15,7 @@ The student and staff imports still had the old preview:
 
 ## Decision
 
-The user asked to apply the class import fixes to the other import flows (17/12/2026).
+Apply the class import fixes to the other import flows (17/12/2026).
 
 ## What changed
 

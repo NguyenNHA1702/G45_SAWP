@@ -11,7 +11,9 @@ reach the browser too.
 
 ## Decision
 
-The user asked for the safeguards (17/12/2026), without trying a crafted file on our machine.
+Refuse such files before they are loaded, so one upload cannot take the API down (17/12/2026). The guard is tested with
+small stand-in files only; a real oversized file is never sent to a running API, because a failed guard could stop
+the computer it runs on.
 
 ## What changed
 
@@ -43,11 +45,11 @@ The user asked for the safeguards (17/12/2026), without trying a crafted file on
   - the student import refuses an overlong cell before reading rows.
 - Unit tests: 1159/1159. The existing importer tests go through the guard with normal files.
 - Through the API on :5299: a small file with one 1,500-character cell is refused with the message above; the preview
-  saves nothing. No crafted large file was sent to any running API (user's instruction).
+  saves nothing. No crafted large file was sent to any running API (on purpose: such a test could stop the machine).
 
 ## Left open
 
 - The confirm step of the student and staff imports takes the rows as JSON, not the file. Kestrel's default body limit
   of 30 MB bounds it, and the row checks (name ≤ 100, address ≤ 200 characters) refuse long values. Those refusals still
   quote the value.
-- Formula cells: **decided by the user (17/12/2026): keep reading the stored result**; a formula cell is not refused.
+- Formula cells: **decided 17/12/2026: keep reading the stored result**; a formula cell is not refused.

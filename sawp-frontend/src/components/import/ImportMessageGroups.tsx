@@ -208,15 +208,15 @@ export const ImportMessageGroups: React.FC<ImportMessageGroupsProps> = ({
   const isError = severity === 'Error';
   let boxClass = 'import-errors';
   let icon = <XCircle size={16} aria-hidden="true" />;
-  let rowsLabel = 'Dòng lỗi';
+  let rowsLabel = 'Rows lỗi';
   if (severity === 'Warning') {
     boxClass = 'import-errors import-errors--warning';
     icon = <AlertTriangle size={16} aria-hidden="true" />;
-    rowsLabel = 'Dòng cảnh báo';
+    rowsLabel = 'Rows cảnh báo';
   } else if (severity === 'Info') {
     boxClass = 'import-errors import-errors--info';
     icon = <Info size={16} aria-hidden="true" />;
-    rowsLabel = 'Dòng có ghi chú';
+    rowsLabel = 'Rows có ghi chú';
   }
 
   return (

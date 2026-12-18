@@ -13,7 +13,7 @@ expressions over one line at a time. A test with planted texts showed what that 
 
 ## Decision
 
-The user asked to use the real parsers instead (17/12/2026). The Python script stays the one command to run.
+Read the code with the real parsers instead (17/12/2026). The Python script stays the one command to run.
 
 ## What changed
 

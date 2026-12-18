@@ -1476,6 +1476,9 @@ export default function ParentLunchPage() {
                               border: '1.5px solid var(--color-fg)',
                               fontWeight: 800,
                               padding: '3px 10px',
+                              // A long source ("Phụ huynh hủy trực tiếp") wraps on a narrow phone instead of passing its edge
+                              whiteSpace: 'normal',
+                              maxWidth: '100%',
                             }}
                           >
                             {SOURCE_LABELS[String(day.cancellationSource)] ?? 'Đã hủy'}
@@ -1567,7 +1570,10 @@ export default function ParentLunchPage() {
                         ✓ Còn hiệu lực
                       </span>
                     ) : (
-                      <span className="badge badge--pink" style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800 }}>
+                      <span
+                        className="badge badge--pink"
+                        style={{ border: '1.5px solid var(--color-fg)', fontWeight: 800, whiteSpace: 'normal', maxWidth: '100%' }}
+                      >
                         {SOURCE_LABELS[String(day.cancellationSource)] ?? 'Đã hủy'}
                       </span>
                     )}
