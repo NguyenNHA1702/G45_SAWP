@@ -28,28 +28,43 @@ export function StaffReviewDocumentModal({
   const [certificateNumber, setCertificateNumber] = useState('');
   const todayIso = getTodayIso();
   const [issueDate, setIssueDate] = useState(todayIso);
-  const [isPaperCopy, setIsPaperCopy] = useState(false);
   const [staffNotes, setStaffNotes] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [initialValues, setInitialValues] = useState({
+    endorsement: '',
+    documentFileUrl: '',
+    amendmentNotes: '',
+    certificateNumber: '',
+    issueDate: todayIso,
+  });
 
   useEffect(() => {
-    if (request?.documentRequest) {
-      setEndorsement(
+    if (open && request?.documentRequest) {
+      const initEndorsement =
         request.documentRequest.staffEndorsement ||
-        'Hồ sơ học sinh đầy đủ, đã xác thực thông tin theo học tại nhà trường.'
-      );
-      setDocumentFileUrl(
+        'Hồ sơ học sinh đầy đủ, đã xác thực thông tin theo học tại nhà trường.';
+      const initDocumentFileUrl =
         request.documentRequest.issuedDocumentUrl && !request.documentRequest.issuedDocumentUrl.includes('/download-document')
           ? request.documentRequest.issuedDocumentUrl
-          : ''
-      );
-      setAmendmentNotes(request.amendmentNotes || '');
-      setCertificateNumber(`SAWP-GXN-${schoolNow().getFullYear()}-${request.id.toString().padStart(4, '0')}`);
-      setIsPaperCopy(request.documentRequest.isPaperCopyRequested || false);
+          : '';
+      const initAmendmentNotes = request.amendmentNotes || '';
+      const initCertificateNumber = `SAWP-GXN-${schoolNow().getFullYear()}-${request.id.toString().padStart(4, '0')}`;
+
+      setEndorsement(initEndorsement);
+      setDocumentFileUrl(initDocumentFileUrl);
+      setAmendmentNotes(initAmendmentNotes);
+      setCertificateNumber(initCertificateNumber);
       setIssueDate(todayIso);
       setStaffNotes('');
       setRejectReason('');
+      setInitialValues({
+        endorsement: initEndorsement,
+        documentFileUrl: initDocumentFileUrl,
+        amendmentNotes: initAmendmentNotes,
+        certificateNumber: initCertificateNumber,
+        issueDate: todayIso,
+      });
 
       if (request.requiresAmendment) {
         setActiveAction('amendment');
@@ -57,7 +72,7 @@ export function StaffReviewDocumentModal({
         setActiveAction('endorse');
       }
     }
-  }, [request, todayIso]);
+  }, [open, request, todayIso]);
 
   if (!request || (request.requestType !== 'Document' && request.requestType !== 'Other') || !request.documentRequest) {
     return null;
@@ -211,7 +226,6 @@ export function StaffReviewDocumentModal({
         certificateNumber: certificateNumber.trim() || undefined,
         issuedDate: issueDate,
         documentFileUrl: documentFileUrl.trim() || undefined,
-        isPaperCopy,
         staffNotes: staffNotes.trim() || undefined,
       });
 
@@ -268,10 +282,22 @@ export function StaffReviewDocumentModal({
     }
   };
 
+  const hasUnsavedInput =
+    !isClosed &&
+    !isAlreadyUnderReview &&
+    (endorsement.trim() !== initialValues.endorsement.trim() ||
+      documentFileUrl.trim() !== initialValues.documentFileUrl.trim() ||
+      amendmentNotes.trim() !== initialValues.amendmentNotes.trim() ||
+      certificateNumber.trim() !== initialValues.certificateNumber.trim() ||
+      issueDate !== initialValues.issueDate ||
+      staffNotes.trim().length > 0 ||
+      rejectReason.trim().length > 0);
+
   return (
     <GeometricModal
       open={open}
       onClose={onClose}
+      hasUnsavedInput={hasUnsavedInput}
       title={isOther ? 'Xử lý Loại Đơn Khác / Kiến Nghị' : 'Thẩm định Đơn Xin Cấp Giấy Tờ / Chứng Nhận'}
       badgeText={request.requestNumber}
       badgeColor={isOther ? 'violet' : 'pink'}
@@ -305,7 +331,7 @@ export function StaffReviewDocumentModal({
               {isOther ? 'TIÊU ĐỀ ĐƠN KHÁC:' : 'LOẠI VĂN BẢN ĐỀ NGHỊ:'}
             </div>
             <div style={{ fontSize: 'var(--type-body)', fontWeight: 800, color: isOther ? 'var(--text-link)' : 'var(--text-on-fill)', marginTop: 2 }}>
-              {doc.documentType} {!isOther && `(${doc.numberOfCopies} bản)`}
+              {doc.documentType}
             </div>
             <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginTop: 4 }}>
               <strong>{isOther ? 'Nội dung:' : 'Mục đích:'}</strong> {doc.purpose}
@@ -624,31 +650,6 @@ export function StaffReviewDocumentModal({
               </div>
             </div>
 
-            {!isOther && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  padding: '10px 14px',
-                  backgroundColor: '#F8FAFC',
-                  borderRadius: 10,
-                  border: '1.5px solid #CBD5E1',
-                }}
-              >
-                <input
-                  type="checkbox"
-                  id="staffPaperCopy"
-                  checked={isPaperCopy}
-                  onChange={(e) => setIsPaperCopy(e.target.checked)}
-                  style={{ width: 18, height: 18, cursor: 'pointer' }}
-                />
-                <label htmlFor="staffPaperCopy" style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-primary)', cursor: 'pointer' }}>
-                  Xác nhận phụ huynh đăng ký nhận bản giấy tại phòng Giáo vụ
-                </label>
-              </div>
-            )}
-
             <DirectFileUploader
               value={documentFileUrl}
               onChange={setDocumentFileUrl}
@@ -673,7 +674,7 @@ export function StaffReviewDocumentModal({
                 style={{ width: '100%', minHeight: 80, borderRadius: 10, padding: '10px 12px' }}
                 value={staffNotes}
                 onChange={(e) => setStaffNotes(e.target.value)}
-                placeholder="Nhập nội dung phản hồi hoặc hướng dẫn nhận bản giấy tại phòng Giáo vụ..."
+                placeholder="Nhập nội dung phản hồi hoặc hướng dẫn cho phụ huynh..."
               />
             </div>
 
