@@ -26,28 +26,42 @@ export function StaffReviewTransferModal({
   const [amendmentNotes, setAmendmentNotes] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [initialValues, setInitialValues] = useState({
+    recommendation: '',
+    effectiveDate: getNextMondayIso(),
+    amendmentNotes: '',
+  });
 
   useEffect(() => {
-    if (request?.classTransfer) {
-      setRecommendation(
+    if (open && request?.classTransfer) {
+      const initRecommendation =
         request.classTransfer.staffRecommendation ||
-        `Đã rà soát học bạ và sĩ số lớp ${request.classTransfer.toClassName}. Đề xuất Ban Giám Hiệu xem xét phê duyệt điều chuyển lớp cho học sinh.`
-      );
+        `Đã rà soát học bạ và sĩ số lớp ${request.classTransfer.toClassName}. Đề xuất Ban Giám Hiệu xem xét phê duyệt điều chuyển lớp cho học sinh.`;
       const parentEff = toLocalDateIso(request.classTransfer.effectiveDate);
       const isAlreadyReviewed = !!request.classTransfer.staffRecommendation;
-      setProposedEffectiveDate(
+      const initEffectiveDate =
         parentEff && (isAlreadyReviewed || parentEff >= getTodayIso())
           ? parentEff
-          : getNextMondayIso()
-      );
-      setAmendmentNotes(request.amendmentNotes || '');
+          : getNextMondayIso();
+      const initAmendmentNotes = request.amendmentNotes || '';
+
+      setRecommendation(initRecommendation);
+      setProposedEffectiveDate(initEffectiveDate);
+      setAmendmentNotes(initAmendmentNotes);
+      setRejectReason('');
+      setInitialValues({
+        recommendation: initRecommendation,
+        effectiveDate: initEffectiveDate,
+        amendmentNotes: initAmendmentNotes,
+      });
+
       if (request.requiresAmendment) {
         setActiveAction('amendment');
       } else {
         setActiveAction('endorse');
       }
     }
-  }, [request]);
+  }, [open, request]);
 
   if (!request || request.requestType !== 'ClassTransfer' || !request.classTransfer) {
     return null;
@@ -183,10 +197,19 @@ export function StaffReviewTransferModal({
     }
   };
 
+  const hasUnsavedInput =
+    !isClosed &&
+    !isAlreadyUnderReview &&
+    (recommendation.trim() !== initialValues.recommendation.trim() ||
+      proposedEffectiveDate !== initialValues.effectiveDate ||
+      amendmentNotes.trim() !== initialValues.amendmentNotes.trim() ||
+      rejectReason.trim().length > 0);
+
   return (
     <GeometricModal
       open={open}
       onClose={onClose}
+      hasUnsavedInput={hasUnsavedInput}
       title="Thẩm định Đơn Xin Chuyển Lớp"
       badgeText={request.requestNumber}
       badgeColor="mint"

@@ -25,23 +25,25 @@ export function BoardDecisionModal({
   const [notes, setNotes] = useState('');
   const [signedDocumentUrl, setSignedDocumentUrl] = useState('');
   const [officialEffectiveDate, setOfficialEffectiveDate] = useState<string>('');
+  const [initialEffectiveDate, setInitialEffectiveDate] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
 
   const todayIso = getTodayIso();
 
   useEffect(() => {
-    if (request) {
+    if (open && request) {
       setDecision('approve');
       setNotes('');
       setSignedDocumentUrl('');
-      if (request.classTransfer?.effectiveDate) {
-        const eff = request.classTransfer.effectiveDate.slice(0, 10);
-        setOfficialEffectiveDate(eff >= todayIso ? eff : getNextMondayIso());
-      } else {
-        setOfficialEffectiveDate(getNextMondayIso());
-      }
+      const initEff =
+        request.classTransfer?.effectiveDate &&
+        request.classTransfer.effectiveDate.slice(0, 10) >= todayIso
+          ? request.classTransfer.effectiveDate.slice(0, 10)
+          : getNextMondayIso();
+      setOfficialEffectiveDate(initEff);
+      setInitialEffectiveDate(initEff);
     }
-  }, [request, todayIso]);
+  }, [open, request, todayIso]);
 
   if (!request) return null;
 
@@ -135,10 +137,17 @@ export function BoardDecisionModal({
     }
   };
 
+  const hasUnsavedInput =
+    !isAlreadyProcessed &&
+    (notes.trim().length > 0 ||
+      signedDocumentUrl.trim().length > 0 ||
+      (isTransfer && decision === 'approve' && officialEffectiveDate !== initialEffectiveDate));
+
   return (
     <GeometricModal
       open={open}
       onClose={onClose}
+      hasUnsavedInput={hasUnsavedInput}
       title={
         isTransfer
           ? 'Ban Giám Hiệu Xét Duyệt Chuyển Lớp'
@@ -209,7 +218,7 @@ export function BoardDecisionModal({
             {!isTransfer && doc && (
               <div>
                 <div style={{ fontSize: 'var(--type-body)', fontWeight: 800, color: 'var(--text-link)', marginTop: 4 }}>
-                  {doc.documentType} {!isOther && `(${doc.numberOfCopies} bản)`}
+                  {doc.documentType}
                 </div>
                 <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginTop: 2 }}>
                   <strong>{isOther ? 'Nội dung:' : 'Mục đích:'}</strong> {doc.purpose}

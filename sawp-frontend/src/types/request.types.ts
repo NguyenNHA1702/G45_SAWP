@@ -47,7 +47,6 @@ export interface StaffDirectIssueRequest {
   documentContent?: string;
   documentFileUrl?: string;
   digitalSignatureInfo?: string;
-  isPaperCopy?: boolean;
   staffNotes?: string;
 }
 
