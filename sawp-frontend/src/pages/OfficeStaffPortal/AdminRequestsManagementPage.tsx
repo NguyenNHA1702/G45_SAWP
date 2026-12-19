@@ -24,6 +24,14 @@ import { formatDDMMYYYY, formatDDMMYYYYHHMM, schoolNow } from '../../utils/date'
 import type { AdministrativeRequestStats, AdministrativeRequestSummary } from '../../types/request.types';
 import { CustomSelect } from '../../components/common/CustomSelect';
 
+/** Cuts a long text after three lines (the whole text is in the cell's tooltip and in the review dialog). */
+const THREE_LINES_STYLE = {
+  display: '-webkit-box',
+  WebkitLineClamp: 3,
+  WebkitBoxOrient: 'vertical' as const,
+  overflow: 'hidden',
+};
+
 export default function AdminRequestsManagementPage() {
   // The app's confirmation dialog, in place of the browser's window.confirm
   const confirm = useConfirm();
@@ -527,14 +535,22 @@ export default function AdminRequestsManagementPage() {
         }}
       >
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', textAlign: 'left' }}>
+          <table style={{ width: '100%', minWidth: 900, tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left' }}>
+            {/* Fixed widths: the request details take what is left, long texts wrap inside their column */}
+            <colgroup>
+              <col style={{ width: 150 }} />
+              <col style={{ width: '24%' }} />
+              <col />
+              <col style={{ width: 180 }} />
+              <col style={{ width: 180 }} />
+            </colgroup>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: 'var(--border-subtle)' }}>
-                <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>MÃ ĐƠN & NGÀY</th>
-                <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>HỌC SINH & LỚP</th>
-                <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>LOẠI ĐƠN & CHI TIẾT</th>
-                <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)' }}>TRẠNG THÁI</th>
-                <th style={{ padding: '12px 16px', fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)', textAlign: 'right' }}>THAO TÁC</th>
+                <th style={{ padding: '12px 16px', fontSize: 'var(--type-label)', fontWeight: 800, color: 'var(--text-primary)' }}>MÃ ĐƠN & NGÀY</th>
+                <th style={{ padding: '12px 16px', fontSize: 'var(--type-label)', fontWeight: 800, color: 'var(--text-primary)' }}>HỌC SINH & LỚP</th>
+                <th style={{ padding: '12px 16px', fontSize: 'var(--type-label)', fontWeight: 800, color: 'var(--text-primary)' }}>LOẠI ĐƠN & CHI TIẾT</th>
+                <th style={{ padding: '12px 16px', fontSize: 'var(--type-label)', fontWeight: 800, color: 'var(--text-primary)' }}>TRẠNG THÁI</th>
+                <th style={{ padding: '12px 16px', fontSize: 'var(--type-label)', fontWeight: 800, color: 'var(--text-primary)', textAlign: 'right' }}>THAO TÁC</th>
               </tr>
             </thead>
             <tbody>
@@ -567,8 +583,8 @@ export default function AdminRequestsManagementPage() {
                       }}
                     >
                       {/* Cột 1: Mã đơn & Ngày */}
-                      <td style={{ padding: '14px 16px', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
-                        <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
+                      <td style={{ padding: '14px 16px', verticalAlign: 'top', overflowWrap: 'anywhere' }}>
+                        <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-primary)' }}>
                           {req.requestNumber}
                         </div>
                         <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
@@ -577,8 +593,8 @@ export default function AdminRequestsManagementPage() {
                       </td>
 
                       {/* Cột 2: Học sinh & Lớp */}
-                      <td style={{ padding: '14px 16px', verticalAlign: 'top' }}>
-                        <div style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
+                      <td style={{ padding: '14px 16px', verticalAlign: 'top', overflowWrap: 'anywhere' }}>
+                        <div style={{ fontWeight: 800, fontSize: 'var(--type-body)', color: 'var(--text-primary)' }}>
                           {req.studentName}
                         </div>
                         <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
@@ -589,8 +605,8 @@ export default function AdminRequestsManagementPage() {
                         </div>
                       </td>
 
-                      {/* Cột 3: Loại đơn & Chi tiết */}
-                      <td style={{ padding: '14px 16px', verticalAlign: 'top' }}>
+                      {/* Column 3: request type and details */}
+                      <td style={{ padding: '14px 16px', verticalAlign: 'top', overflowWrap: 'anywhere' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                           <span
                             style={{
@@ -617,7 +633,7 @@ export default function AdminRequestsManagementPage() {
                                 📅 Hiệu lực: {formatDDMMYYYY(req.classTransfer.effectiveDate)}
                               </div>
                             )}
-                            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
+                            <div style={{ ...THREE_LINES_STYLE, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }} title={req.classTransfer.transferReason}>
                               Lý do: "{req.classTransfer.transferReason}"
                             </div>
                           </div>
@@ -626,15 +642,15 @@ export default function AdminRequestsManagementPage() {
                         {!isTransfer && req.documentRequest && (
                           <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
                             <strong>{req.documentRequest.documentType}</strong>
-                            <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }}>
+                            <div style={{ ...THREE_LINES_STYLE, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 2 }} title={req.documentRequest.purpose}>
                               {isOther ? 'Nội dung:' : 'Mục đích:'} "{req.documentRequest.purpose}"
                             </div>
                           </div>
                         )}
                       </td>
 
-                      {/* Cột 4: Trạng thái */}
-                      <td style={{ padding: '14px 16px', verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                      {/* Column 4: status (a long status wraps inside its badge) */}
+                      <td style={{ padding: '14px 16px', verticalAlign: 'top' }}>
                         {req.requiresAmendment ? (
                           <span
                             style={{
@@ -648,7 +664,6 @@ export default function AdminRequestsManagementPage() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 4,
-                              whiteSpace: 'nowrap',
                             }}
                           >
                             <AlertCircle size={13} color="#D97706" /> Cần PH bổ sung
@@ -666,7 +681,6 @@ export default function AdminRequestsManagementPage() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 4,
-                              whiteSpace: 'nowrap',
                             }}
                           >
                             <UserCheck size={13} /> BGH đã duyệt (Chờ thực thi)
@@ -684,7 +698,6 @@ export default function AdminRequestsManagementPage() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 4,
-                              whiteSpace: 'nowrap',
                             }}
                           >
                             <AlertCircle size={13} color="#D97706" /> Cần bổ sung hồ sơ
@@ -702,7 +715,6 @@ export default function AdminRequestsManagementPage() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 4,
-                              whiteSpace: 'nowrap',
                             }}
                           >
                             <AlertCircle size={13} color="#EA580C" /> BGH yêu cầu trình lại
@@ -817,9 +829,9 @@ export default function AdminRequestsManagementPage() {
                         )}
                       </td>
 
-                      {/* Cột 5: Hành động */}
-                      <td style={{ padding: '14px 16px', verticalAlign: 'top', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'nowrap' }}>
+                      {/* Column 5: actions, one under the other so they fit the column */}
+                      <td style={{ padding: '14px 16px', verticalAlign: 'top', textAlign: 'right' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
                           <button
                             type="button"
                             onClick={() => {

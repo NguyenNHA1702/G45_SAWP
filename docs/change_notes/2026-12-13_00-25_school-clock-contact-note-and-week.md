@@ -26,7 +26,7 @@ Outside Development the two clocks agree, so users of a deployed school were not
 
 - Unit tests: a new case saves a contact note with a clock moved 30 days ahead; two older cases used the real time
   and now use the test clock.
-- System tests: `09_contact_note` and `33_contact_book_read_only` with the school clock moved ahead.
+- In the browser: the contact note and the read-only contact book, with the school clock moved ahead (`/api/dev/clock`).
 
 ## Left open
 
