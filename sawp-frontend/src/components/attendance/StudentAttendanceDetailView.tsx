@@ -3,7 +3,7 @@ import { CalendarDays, ChevronDown, ChevronUp, Filter, Phone } from 'lucide-reac
 import type { AttendanceDay, AttendanceStatus, StudentAttendanceHistory } from '../../types/attendance.types';
 import { AttendanceSummaryBar } from './AttendanceSummaryBar';
 import { SYSTEM_MESSAGES } from '../../constants/messages';
-import { ContactActions } from '../common/ContactActions';
+import { PhoneContact } from '../common/PhoneContact';
 
 const TONE: Record<AttendanceStatus, string> = {
   Present: 'var(--status-present)',
@@ -84,6 +84,8 @@ interface Props {
 }
 
 export function StudentAttendanceDetailView({ data, month, teacherName, teacherPhone }: Props) {
+  // Whose number the phone buttons call, for screen readers
+  const teacherOwnerLabel = teacherName ? `giáo viên chủ nhiệm ${teacherName}` : 'giáo viên chủ nhiệm';
   const [filterMode, setFilterMode] = useState<'all' | 'issues'>('all');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
@@ -129,7 +131,9 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
             borderRadius: 'var(--radius-md)',
           }}
         >
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8 }}>
+          {/* minmax(0, 1fr): the seven columns share the width and may shrink below their content, so the month fits a
+              320 px screen (docs/ui-guidelines.md, no sideways scroll); the gap shrinks with the screen too */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 'clamp(3px, 1.5vw, 8px)' }}>
             {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d) => (
               <div
                 key={d}
@@ -171,6 +175,8 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                     .join('\n')}
                   style={{
                     aspectRatio: '1',
+                    minWidth: 0,
+                    padding: 0,
                     display: 'grid',
                     placeItems: 'center',
                     fontWeight: 700,
@@ -374,7 +380,7 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                                     <strong>Vắng không phép ngày {formatViDate(r.date)}</strong>
                                     {teacherName ? ` — Liên hệ GVCN ${teacherName}:` : ' — Liên hệ GVCN:'}
                                   </div>
-                                  <ContactActions phone={teacherPhone} size="sm" />
+                                  <PhoneContact phone={teacherPhone} ownerLabel={teacherOwnerLabel} compact />
                                 </div>
                               </td>
                             </tr>
@@ -439,7 +445,7 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                             </button>
                             {isExpanded && (
                               <div style={{ marginTop: 8 }}>
-                                <ContactActions phone={teacherPhone} size="sm" />
+                                <PhoneContact phone={teacherPhone} ownerLabel={teacherOwnerLabel} compact />
                               </div>
                             )}
                           </div>

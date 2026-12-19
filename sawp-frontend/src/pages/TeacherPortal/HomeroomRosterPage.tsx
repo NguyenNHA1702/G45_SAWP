@@ -6,7 +6,6 @@ import {
   Eye,
   Filter,
   GraduationCap,
-  Phone,
   Printer,
   RefreshCw,
   Search,
@@ -19,7 +18,8 @@ import { classApi } from '../../services/implementations/classApi';
 import { lunchApi } from '../../services/implementations/lunchApi';
 import { StudentDetailModal } from '../../components/students/StudentDetailModal';
 import { GeometricModal } from '../../components/common/GeometricModal';
-import { ContactActions } from '../../components/common/ContactActions';
+import { PhoneContact } from '../../components/common/PhoneContact';
+import { PrintSheet } from '../../components/common/PrintSheet';
 import type { ClassRosterDto } from '../../types/class.types';
 import type { DailyMealBoard, StudentMealOperationItem } from '../../types/lunch.types';
 import { formatDDMMYYYY, todayIso } from '../../utils/date';
@@ -34,10 +34,10 @@ export default function HomeroomRosterPage() {
   const [mealBoard, setMealBoard] = useState<DailyMealBoard | null>(null);
   const [trayModalStudent, setTrayModalStudent] = useState<StudentMealOperationItem | null>(null);
   const [loading, setLoading] = useState(false);
-  const [detailModalOpen, setDetailModalOpen] = useState(false);
-  const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   // True once the first load of the class has ended, with or without a class
   const [rosterLoaded, setRosterLoaded] = useState(false);
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Search & Filter state
@@ -422,18 +422,18 @@ export default function HomeroomRosterPage() {
             }}
           >
             <div className="desktop-table-wrap" style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-helper)' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--type-body)' }}>
                 <thead>
                   <tr style={{ borderBottom: 'var(--border-subtle)', background: '#F8FAFC' }}>
-                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 42, whiteSpace: 'nowrap', fontWeight: 800 }}>STT</th>
-                    <th style={{ padding: '10px 8px', textAlign: 'left', width: 96, whiteSpace: 'nowrap', fontWeight: 800 }}>Mã HS</th>
-                    <th style={{ padding: '10px 10px', textAlign: 'left', minWidth: 145, whiteSpace: 'nowrap', fontWeight: 800 }}>Họ và tên</th>
-                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 96, whiteSpace: 'nowrap', fontWeight: 800 }}>Ngày sinh</th>
-                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 72, whiteSpace: 'nowrap', fontWeight: 800 }}>Giới tính</th>
-                    <th style={{ padding: '10px 10px', textAlign: 'left', minWidth: 155, whiteSpace: 'nowrap', fontWeight: 800 }}>Phụ huynh liên hệ</th>
-                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 96, whiteSpace: 'nowrap', fontWeight: 800 }}>Trạng thái</th>
-                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 112, whiteSpace: 'nowrap', fontWeight: 800 }}>Bán trú</th>
-                    <th className="no-print" style={{ padding: '10px 8px', textAlign: 'center', width: 96, whiteSpace: 'nowrap', fontWeight: 800 }}>Hành động</th>
+                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 42, whiteSpace: 'nowrap', fontWeight: 800, fontSize: 'var(--type-label)' }}>STT</th>
+                    <th style={{ padding: '10px 8px', textAlign: 'left', width: 96, whiteSpace: 'nowrap', fontWeight: 800, fontSize: 'var(--type-label)' }}>Mã HS</th>
+                    <th style={{ padding: '10px 10px', textAlign: 'left', minWidth: 145, whiteSpace: 'nowrap', fontWeight: 800, fontSize: 'var(--type-label)' }}>Họ và tên</th>
+                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 96, whiteSpace: 'nowrap', fontWeight: 800, fontSize: 'var(--type-label)' }}>Ngày sinh</th>
+                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 72, whiteSpace: 'nowrap', fontWeight: 800, fontSize: 'var(--type-label)' }}>Giới tính</th>
+                    <th style={{ padding: '10px 10px', textAlign: 'left', minWidth: 155, whiteSpace: 'nowrap', fontWeight: 800, fontSize: 'var(--type-label)' }}>Phụ huynh liên hệ</th>
+                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 96, whiteSpace: 'nowrap', fontWeight: 800, fontSize: 'var(--type-label)' }}>Trạng thái</th>
+                    <th style={{ padding: '10px 8px', textAlign: 'center', width: 112, whiteSpace: 'nowrap', fontWeight: 800, fontSize: 'var(--type-label)' }}>Bán trú</th>
+                    <th className="no-print" style={{ padding: '10px 8px', textAlign: 'center', width: 96, whiteSpace: 'nowrap', fontWeight: 800, fontSize: 'var(--type-label)' }}>Hành động</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -481,7 +481,7 @@ export default function HomeroomRosterPage() {
                             }}
                             title="Bấm để xem hồ sơ học sinh"
                           >
-                            <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>
+                            <strong style={{ fontSize: 'var(--type-body)', color: 'var(--text-primary)' }}>
                               {s.fullName}
                             </strong>
                           </button>
@@ -513,8 +513,12 @@ export default function HomeroomRosterPage() {
                         <td style={{ padding: '10px 10px', fontWeight: 600 }}>
                           <div>{s.primaryGuardianName || <span style={{ color: 'var(--text-secondary)' }}>Chưa cập nhật</span>}</div>
                           {s.primaryGuardianPhone && (
-                            <div style={{ marginTop: 3 }}>
-                              <ContactActions phone={s.primaryGuardianPhone} size="sm" />
+                            <div style={{ marginTop: 6 }}>
+                              <PhoneContact
+                                phone={s.primaryGuardianPhone}
+                                ownerLabel={`phụ huynh ${s.primaryGuardianName || ''} của ${s.fullName}`}
+                                compact
+                              />
                             </div>
                           )}
                         </td>
@@ -589,7 +593,7 @@ export default function HomeroomRosterPage() {
                             <span style={{ fontWeight: 800, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
                               #{(pageIndex - 1) * pageSize + idx + 1}
                             </span>
-                            <strong style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>{s.fullName}</strong>
+                            <strong style={{ fontSize: 'var(--type-body)', color: 'var(--text-primary)' }}>{s.fullName}</strong>
                           </div>
                           <div className="mobile-item-card__meta" style={{ marginTop: 4 }}>
                             <span className="badge badge--violet" style={{ border: '1px solid var(--color-fg)', fontWeight: 700, padding: '1px 6px' }}>
@@ -605,26 +609,14 @@ export default function HomeroomRosterPage() {
                         </span>
                       </div>
 
-                      <div style={{ fontSize: 'var(--type-helper)', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                        <span>PH: <strong>{s.primaryGuardianName || 'Chưa cập nhật'}</strong></span>
+                      <div style={{ fontSize: 'var(--type-body)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <span>Phụ huynh: <strong>{s.primaryGuardianName || 'Chưa cập nhật'}</strong></span>
                         {s.primaryGuardianPhone && (
-                          <a
-                            href={`tel:${s.primaryGuardianPhone}`}
-                            style={{
-                              color: 'var(--text-link)',
-                              textDecoration: 'none',
-                              fontWeight: 700,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '2px 8px',
-                              background: '#EDE9FE',
-                              borderRadius: 'var(--radius-full)',
-                              border: '1px solid var(--color-fg)',
-                            }}
-                          >
-                            <Phone size={12} /> {s.primaryGuardianPhone}
-                          </a>
+                          <PhoneContact
+                            phone={s.primaryGuardianPhone}
+                            ownerLabel={`phụ huynh ${s.primaryGuardianName || ''} của ${s.fullName}`}
+                            compact
+                          />
                         )}
                       </div>
 
@@ -709,13 +701,87 @@ export default function HomeroomRosterPage() {
         </GeometricModal>
       )}
 
-      <style>{`
-        @media print {
-          .no-print, .sidebar, .topbar, nav, button.btn { display: none !important; }
-          .main-content { margin-left: 0 !important; padding: 0 !important; }
-          .card { box-shadow: none !important; border-color: #cbd5e1 !important; }
-        }
-      `}</style>
+      {roster && (
+        <PrintSheet>
+          <PrintableRoster
+            className={roster.className}
+            yearLabel={yearLabel}
+            students={filteredStudents}
+            totalCount={totalCount}
+            mealByStudentId={mealByStudentId}
+          />
+        </PrintSheet>
+      )}
+    </div>
+  );
+}
+
+/** Borders and padding of the printed roster's cells (black on white, so it prints the same on any printer). */
+const PRINT_CELL_STYLE = { border: '1px solid #000000', padding: '4px 6px', textAlign: 'left' as const, verticalAlign: 'top' as const };
+
+interface PrintableRosterProps {
+  className: string;
+  yearLabel: string;
+  /** The students the filters keep, every page of the table, in the table's order. */
+  students: ClassRosterDto['students'];
+  totalCount: number;
+  mealByStudentId: Map<number, StudentMealOperationItem>;
+}
+
+/**
+ * The class roster as printed by "In danh sách": every student the filters keep (not only the page of the table on
+ * screen), with the parent's name and phone number written out instead of the contact buttons.
+ */
+function PrintableRoster({ className, yearLabel, students, totalCount, mealByStudentId }: PrintableRosterProps) {
+  const filtered = students.length !== totalCount;
+  return (
+    <div style={{ fontSize: '11pt', fontFamily: 'var(--font-body)' }}>
+      <h1 style={{ fontSize: '16pt', margin: '0 0 4px' }}>Danh sách lớp {className}</h1>
+      <div style={{ marginBottom: 12 }}>
+        Năm học {yearLabel} • {students.length} học sinh{filtered ? ` (đã lọc, lớp có ${totalCount} học sinh)` : ''}
+      </div>
+      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <thead>
+          <tr>
+            <th style={PRINT_CELL_STYLE}>STT</th>
+            <th style={PRINT_CELL_STYLE}>Mã HS</th>
+            <th style={PRINT_CELL_STYLE}>Họ và tên</th>
+            <th style={PRINT_CELL_STYLE}>Ngày sinh</th>
+            <th style={PRINT_CELL_STYLE}>Giới tính</th>
+            <th style={PRINT_CELL_STYLE}>Phụ huynh liên hệ</th>
+            <th style={PRINT_CELL_STYLE}>Số điện thoại</th>
+            <th style={PRINT_CELL_STYLE}>Bán trú</th>
+          </tr>
+        </thead>
+        <tbody>
+          {students.map((student, index) => {
+            const meal = mealByStudentId.get(student.studentId);
+            let lunchText = 'Chưa ĐK';
+            if (meal && meal.isActive) {
+              lunchText = 'Đã đăng ký';
+            } else if (meal) {
+              lunchText = 'Đã hủy suất';
+            }
+            return (
+              <tr key={student.studentId} style={{ breakInside: 'avoid' }}>
+                <td style={PRINT_CELL_STYLE}>{index + 1}</td>
+                <td style={PRINT_CELL_STYLE}>{student.studentCode}</td>
+                <td style={PRINT_CELL_STYLE}>
+                  {student.fullName}
+                  {student.isSpecialNeeds && (
+                    <div>Hỗ trợ đặc biệt: {student.specialNeedsNotes || 'Không có ghi chú'}</div>
+                  )}
+                </td>
+                <td style={PRINT_CELL_STYLE}>{formatDDMMYYYY(student.dateOfBirth)}</td>
+                <td style={PRINT_CELL_STYLE}>{student.gender}</td>
+                <td style={PRINT_CELL_STYLE}>{student.primaryGuardianName || 'Chưa cập nhật'}</td>
+                <td style={PRINT_CELL_STYLE}>{student.primaryGuardianPhone || ''}</td>
+                <td style={PRINT_CELL_STYLE}>{lunchText}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
