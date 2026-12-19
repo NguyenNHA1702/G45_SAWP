@@ -314,7 +314,7 @@ public class StudentService : IStudentService
         }
 
         // Guardian matched before anything is saved: a conflicting identity card number / email stops the creation
-        var (guardianMatch, matchErrors) = await MatchGuardianAsync(request.InitialGuardian!, cancellationToken);
+        var (guardianMatch, matchErrors) = await MatchGuardianAsync(request.InitialGuardian!, null, cancellationToken);
         if (matchErrors.Count > 0)
         {
             return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, matchErrors);
@@ -623,7 +623,7 @@ public class StudentService : IStudentService
         GuardianMatch? mergeGuardianMatch = null;
         if (profileData.InitialGuardian != null && !string.IsNullOrWhiteSpace(profileData.InitialGuardian.FullName))
         {
-            var (match, matchErrors) = await MatchGuardianAsync(profileData.InitialGuardian, cancellationToken);
+            var (match, matchErrors) = await MatchGuardianAsync(profileData.InitialGuardian, existing?.Id, cancellationToken);
             if (matchErrors.Count > 0)
             {
                 return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, matchErrors);
@@ -982,7 +982,7 @@ public class StudentService : IStudentService
         }
         else if (request.NewGuardian != null && !string.IsNullOrWhiteSpace(request.NewGuardian.FullName))
         {
-            var (match, matchErrors) = await MatchGuardianAsync(request.NewGuardian, ct);
+            var (match, matchErrors) = await MatchGuardianAsync(request.NewGuardian, studentId, ct);
             if (matchErrors.Count > 0)
             {
                 return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, matchErrors);
@@ -993,6 +993,21 @@ public class StudentService : IStudentService
         else
         {
             return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng chọn hoặc nhập thông tin người giám hộ." });
+        }
+
+        // OVR-75: a guardian picked from the search is checked here; a new or reused one was checked in MatchGuardianAsync
+        if (request.GuardianId.HasValue)
+        {
+            var pickedWithLinks = await _unitOfWork.Repository<Guardian>().Query()
+                .Include(g => g.StudentGuardians).ThenInclude(sg => sg.Student)
+                .FirstOrDefaultAsync(g => g.Id == guardian.Id, ct);
+            var relationshipClash = pickedWithLinks == null
+                ? null
+                : GuardianRelationshipRule.ClashWithStoredLinks(pickedWithLinks, ToRelationship(request.Relationship), studentId);
+            if (relationshipClash != null)
+            {
+                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { relationshipClash });
+            }
         }
 
         var links = (await _unitOfWork.Repository<StudentGuardian>().FindAsync(sg => sg.StudentId == studentId, ct)).ToList();
@@ -1030,6 +1045,18 @@ public class StudentService : IStudentService
         if (!Enum.IsDefined(typeof(RelationshipTypes), request.Relationship))
         {
             return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Quan hệ với học sinh không hợp lệ." });
+        }
+        // OVR-75: the guardian may not be this student's Mother while the Father of another student, or the other way round
+        var guardianWithLinks = await _unitOfWork.Repository<Guardian>().Query()
+            .Include(g => g.StudentGuardians).ThenInclude(sg => sg.Student)
+            .FirstOrDefaultAsync(g => g.Id == guardianId, ct);
+        if (guardianWithLinks != null)
+        {
+            var relationshipClash = GuardianRelationshipRule.ClashWithStoredLinks(guardianWithLinks, ToRelationship(request.Relationship), studentId);
+            if (relationshipClash != null)
+            {
+                return ApiResponse<StudentProfileDto>.Fail(SystemMessages.MSG01, new List<string> { relationshipClash });
+            }
         }
         if (link.IsPrimaryContact && !request.IsPrimaryContact && IsActive(student))
         {
@@ -1445,9 +1472,11 @@ public class StudentService : IStudentService
     /// <summary>
     /// UC-10 A3 / BR-66 for forms: checks the guardian fields, then finds the guardian record to reuse by exact
     /// guardian-record email (never phone or name). Returns every field error, or the conflict. OVR-67: guardian
-    /// data that differs from the record is refused, with one error per field.
+    /// data that differs from the record is refused, with one error per field. OVR-75: a reused record that is the
+    /// Father of another student cannot become this student's Mother, and the other way round. <paramref name="studentId"/>
+    /// is the student being changed (null for a new student); its own link is not compared.
     /// </summary>
-    private async Task<(GuardianMatch Match, List<string> Errors)> MatchGuardianAsync(GuardianInputDto input, CancellationToken ct)
+    private async Task<(GuardianMatch Match, List<string> Errors)> MatchGuardianAsync(GuardianInputDto input, int? studentId, CancellationToken ct)
     {
         var errors = ValidateGuardianInput(input);
         if (errors.Count > 0)
@@ -1459,6 +1488,7 @@ public class StudentService : IStudentService
         var candidates = mail.Length == 0
             ? new List<Guardian>()
             : await _unitOfWork.Repository<Guardian>().Query()
+                .Include(g => g.StudentGuardians).ThenInclude(sg => sg.Student)
                 .Where(g => g.Email != null && g.Email.ToLower() == mail)
                 .ToListAsync(ct);
 
@@ -1469,7 +1499,13 @@ public class StudentService : IStudentService
         }
         if (match.Kind == GuardianMatchKind.Reused)
         {
-            return (match, DifferencesFromRecord(match.Record!, input));
+            var errorsAgainstRecord = DifferencesFromRecord(match.Record!, input);
+            var relationshipClash = GuardianRelationshipRule.ClashWithStoredLinks(match.Record!, ToRelationship(input.Relationship), studentId);
+            if (relationshipClash != null)
+            {
+                errorsAgainstRecord.Add(relationshipClash);
+            }
+            return (match, errorsAgainstRecord);
         }
         return (match, new List<string>());
     }

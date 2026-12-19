@@ -1,7 +1,7 @@
 namespace Core.Constants;
 
 /// <summary>
-/// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG324 to MSG328, MSG332, MSG336 to MSG338, MSG340 to MSG343, MSG347 and MSG348).
+/// Standard System Messages defined in SRS Report 3 (MSG01 to MSG319, MSG324 to MSG328, MSG332, MSG336 to MSG338, MSG340 to MSG343, MSG347 to MSG349).
 /// </summary>
 public static class SystemMessages
 {
@@ -1053,6 +1053,17 @@ public static class SystemMessages
     /// <summary>[Inline / Toast (Error)] Guardian data differs from the stored record with the same email (UC-08, UC-10, UC-11, OVR-67): {tên trường} khác với hồ sơ đã có của người giám hộ "{họ tên người giám hộ}" ("{giá trị đã lưu}"). Nếu là cùng một người, hãy ghi đúng giá trị đã có hoặc cập nhật hồ sơ đó trước; nếu là người khác, hãy dùng email khác.</summary>
     public static readonly SystemMessage MSG348 = new("MSG348", "Inline / Toast (Error)", "Guardian data differs from the stored record with the same email (UC-08, UC-10, UC-11, OVR-67)", "{fieldName} khác với hồ sơ đã có của người giám hộ \"{guardianName}\" (\"{storedValue}\"). Nếu là cùng một người, hãy ghi đúng giá trị đã có hoặc cập nhật hồ sơ đó trước; nếu là người khác, hãy dùng email khác.");
 
+    /// <summary>MSG349 placeholder: the guardian's full name.</summary>
+    public const string MSG349_PLACEHOLDER_GUARDIAN_NAME = "{guardianName}";
+    /// <summary>MSG349 placeholder: the relationship already given for the other student (Bố or Mẹ).</summary>
+    public const string MSG349_PLACEHOLDER_OTHER_RELATIONSHIP = "{otherRelationship}";
+    /// <summary>MSG349 placeholder: the other student, by name and code, or by code and Excel row.</summary>
+    public const string MSG349_PLACEHOLDER_OTHER_STUDENT = "{otherStudent}";
+    /// <summary>MSG349 placeholder: the relationship given now (Bố or Mẹ).</summary>
+    public const string MSG349_PLACEHOLDER_RELATIONSHIP = "{relationship}";
+    /// <summary>[Inline / Toast (Error)] One guardian record would be Father of one student and Mother of another (OVR-75).</summary>
+    public static readonly SystemMessage MSG349 = new("MSG349", "Inline / Toast (Error)", "One guardian is Father of one student and Mother of another (OVR-75)", $"Người giám hộ \"{MSG349_PLACEHOLDER_GUARDIAN_NAME}\" được ghi là {MSG349_PLACEHOLDER_OTHER_RELATIONSHIP} của học sinh {MSG349_PLACEHOLDER_OTHER_STUDENT}, nên không thể là {MSG349_PLACEHOLDER_RELATIONSHIP} của học sinh này: một người không thể vừa là Bố vừa là Mẹ. Nếu đây là hai người khác nhau, mỗi người cần một email riêng.");
+
     /// <summary>Map of all system messages by code</summary>
     public static readonly IReadOnlyDictionary<string, SystemMessage> All = new Dictionary<string, SystemMessage>(System.StringComparer.OrdinalIgnoreCase)
     {
@@ -1372,6 +1383,7 @@ public static class SystemMessages
         { "MSG343", MSG343 },
         { "MSG347", MSG347 },
         { "MSG348", MSG348 },
+        { "MSG349", MSG349 },
     };
 
     /// <summary>Lookup a message by code (e.g. MSG01)</summary>

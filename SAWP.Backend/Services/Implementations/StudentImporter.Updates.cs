@@ -34,6 +34,8 @@ public partial class StudentImporter
 
         /// <summary>How many students the guardian record is linked to (more than one: siblings).</summary>
         public int StudentsSharingGuardian { get; set; }
+        /// <summary>OVR-75: every stored link of the guardian record (this student's too), to compare Bố and Mẹ.</summary>
+        public List<StoredGuardianLink> GuardianLinks { get; set; } = new();
 
         // New values; null means "no change"
         public string? FullName { get; set; }
@@ -281,6 +283,7 @@ public partial class StudentImporter
         }
 
         CheckRowsAgainstEachOther(plans);
+        CheckGuardianRelationships(plans);
         await CheckNewGuardianEmailsAsync(plans, ct);
 
         foreach (var plan in plans)
@@ -298,7 +301,8 @@ public partial class StudentImporter
     private async Task<List<UpdatePlan>> LoadUpdatePlansAsync(List<ImportStudentRowDto> rows, CancellationToken ct)
     {
         var codes = rows.Select(r => (r.StudentCode ?? string.Empty).Trim().ToUpperInvariant()).ToHashSet();
-        var students = (await _unitOfWork.Repository<Student>().GetAllAsync(ct))
+        var allStudents = (await _unitOfWork.Repository<Student>().GetAllAsync(ct)).ToList();
+        var students = allStudents
             .Where(s => codes.Contains(s.StudentCode.ToUpperInvariant()))
             .GroupBy(s => s.StudentCode.ToUpperInvariant())
             .ToDictionary(g => g.Key, g => g.First());
@@ -321,12 +325,31 @@ public partial class StudentImporter
         var guardianIds = primaryLinkByStudentId.Values.Select(link => link.GuardianId).Distinct().ToList();
         var guardians = new Dictionary<int, Guardian>();
         var studentCountByGuardianId = new Dictionary<int, int>();
+        var linksByGuardianId = new Dictionary<int, List<StoredGuardianLink>>();
         if (guardianIds.Count > 0)
         {
             guardians = (await _unitOfWork.Repository<Guardian>().FindAsync(g => guardianIds.Contains(g.Id), ct)).ToDictionary(g => g.Id);
-            studentCountByGuardianId = (await linkRepository!.FindAsync(link => guardianIds.Contains(link.GuardianId), ct))
+            var guardianLinks = (await linkRepository!.FindAsync(link => guardianIds.Contains(link.GuardianId), ct)).ToList();
+            studentCountByGuardianId = guardianLinks
                 .GroupBy(link => link.GuardianId)
                 .ToDictionary(g => g.Key, g => g.Count());
+
+            var studentById = new Dictionary<int, Student>();
+            foreach (var stored in allStudents)
+            {
+                studentById[stored.Id] = stored;
+            }
+            foreach (var guardianLink in guardianLinks)
+            {
+                studentById.TryGetValue(guardianLink.StudentId, out var linkedStudent);
+                var label = GuardianRelationshipRule.StudentLabel(linkedStudent);
+                if (!linksByGuardianId.TryGetValue(guardianLink.GuardianId, out var list))
+                {
+                    list = new List<StoredGuardianLink>();
+                    linksByGuardianId[guardianLink.GuardianId] = list;
+                }
+                list.Add(new StoredGuardianLink(guardianLink.StudentId, guardianLink.Relationship, label));
+            }
         }
 
         var plans = new List<UpdatePlan>();
@@ -342,6 +365,7 @@ public partial class StudentImporter
                     plan.Link = link;
                     plan.Guardian = guardian;
                     plan.StudentsSharingGuardian = studentCountByGuardianId[guardian.Id];
+                    plan.GuardianLinks = linksByGuardianId.TryGetValue(guardian.Id, out var storedLinks) ? storedLinks : new List<StoredGuardianLink>();
                 }
             }
             plans.Add(plan);
@@ -553,6 +577,53 @@ public partial class StudentImporter
 
                 var addressChanges = plan.GuardianAddress != null || other.GuardianAddress != null;
                 if (addressChanges) AddContradiction(plan.Messages, otherRow.RowNumber, ColAddress, row.ResidentialArea, otherRow.ResidentialArea);
+            }
+        }
+    }
+
+    /// <summary>A stored link of a guardian record: the student, the relationship and "Name (code)" of the student.</summary>
+    private sealed record StoredGuardianLink(int StudentId, RelationshipTypes Relationship, string StudentLabel);
+
+    /// <summary>
+    /// OVR-75: after this file, a guardian record may not be Bố of one student and Mẹ of another. The relationship of each
+    /// of its students is the stored one, replaced by the row of that student when the row changes it; every row that
+    /// changes a relationship into a clash is refused with MSG349, naming the other student (and its row, if in the file).
+    /// </summary>
+    private static void CheckGuardianRelationships(List<UpdatePlan> plans)
+    {
+        var rowsByGuardian = plans.Where(p => p.Guardian != null && p.Student != null).GroupBy(p => p.Guardian!.Id);
+        foreach (var sameGuardian in rowsByGuardian)
+        {
+            var rows = sameGuardian.ToList();
+
+            // The relationship each student will have, and how to name that student in a message (its values marked as keys)
+            var relationshipByStudentId = new Dictionary<int, RelationshipTypes>();
+            var labelByStudentId = new Dictionary<int, string>();
+            foreach (var link in rows[0].GuardianLinks)
+            {
+                relationshipByStudentId[link.StudentId] = link.Relationship;
+                labelByStudentId[link.StudentId] = ImportText.Key(link.StudentLabel);
+            }
+            foreach (var plan in rows)
+            {
+                if (plan.Relationship == null) continue;
+                relationshipByStudentId[plan.Student!.Id] = plan.Relationship.Value;
+                var code = plan.Row.StudentCode?.Trim() ?? string.Empty;
+                labelByStudentId[plan.Student.Id] = $"{ImportText.Key(code)} (row {plan.Row.RowNumber})";
+            }
+
+            foreach (var plan in rows)
+            {
+                if (plan.Relationship == null) continue;
+                foreach (var (otherStudentId, otherRelationship) in relationshipByStudentId)
+                {
+                    if (otherStudentId == plan.Student!.Id) continue;
+                    if (!GuardianRelationshipRule.Contradicts(otherRelationship, plan.Relationship.Value)) continue;
+                    var text = GuardianRelationshipRule.Message(plan.Guardian!.FullName, otherRelationship,
+                        labelByStudentId[otherStudentId], plan.Relationship.Value);
+                    plan.Messages.Add(ImportMessageDto.Error(ColRelationship, plan.Row.Relationship ?? string.Empty, text, SystemMessages.MSG349.Code));
+                    break;
+                }
             }
         }
     }

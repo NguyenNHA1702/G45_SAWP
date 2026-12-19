@@ -86,6 +86,7 @@ Rules for code changes:
 | [OVR-71](#ovr-71) | No monthly meal quota and no waiting list for lunch | 14/12/2026 | Built |
 | [OVR-73](#ovr-73) | Import template sheets have ASCII names (class import: "Lop", "HocSinh") | 15/12/2026 | Built |
 | [OVR-74](#ovr-74) | A leave request takes effect when it is sent: meal cancelled, days Vắng không phép until approved | 15/12/2026 | Built |
+| [OVR-75](#ovr-75) | One guardian is never Bố of one student and Mẹ of another | 18/12/2026 | Built |
 
 ---
 
@@ -1452,3 +1453,25 @@ to UC-28).
   - The leave badge opens the request (`LeaveRequestQuickView`), and `useAttendanceSheet` keeps unsaved choices in the
     browser.
   - The SRS text changes in its next update.
+
+## OVR-75
+
+**One guardian record is never the Father (Bố) of one student and the Mother (Mẹ) of another** (18/12/2026; adds a
+rule to BR-12, which lists the three relationship types).
+
+- Context: a guardian record is one person, found by its email (BR-66). Each link to a student has its own relationship,
+  so the same record could be "Bố" of An and "Mẹ" of Bình. At least one of the two is a mistake: a wrong cell in an
+  import, the form's default "Bố" left unchanged, or two parents sharing one email.
+- Decision:
+  - A link is refused when the guardian record is already "Bố" of another student and the link says "Mẹ", or the
+    other way round. "Người giám hộ" goes with either: a mother may be the legal guardian of a niece.
+  - Checked in the student forms (new student, duplicate code, add or pick a guardian, change a relationship), the
+    new-students import (against the stored links and between rows of the file) and the update import (against the
+    relationships the guardian will have after the file, so a file that corrects every link at once is accepted).
+  - The message is MSG349: it names the guardian, the other student (or its row) and both relationships, and says that
+    two different people each need their own email.
+- Why: the school contacts a family through these links; a record that is both Bố and Mẹ shows a wrong relationship to
+  the teachers and may join two parents into one account.
+- Code: built (18/12/2026). `GuardianRelationshipRule` (Services), used by `StudentService`, `StudentImporter` and
+  `StudentImporter.Updates`. Unit tests `GuardianRelationshipRuleTests` and the OVR75 tests of the importer tests.
+  The SRS text changes in its next update.
