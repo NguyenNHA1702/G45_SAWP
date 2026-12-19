@@ -26,13 +26,18 @@ interface PhoneContactProps {
   phone: string;
   /** Whose number it is, for the screen reader labels (e.g. "phụ huynh Trần Văn Nam"). */
   ownerLabel?: string;
+  /**
+   * Smaller buttons for a table cell or a list row (32 px high with a mouse). On a touch screen the buttons stay 44 px
+   * high, the touch target of docs/ui-guidelines.md.
+   */
+  compact?: boolean;
 }
 
 /**
  * A phone number with the ways school staff reach a family from a phone: press the number to call it, the copy icon to
  * copy it, or Zalo to open a chat. Shared by every screen that shows a guardian's number.
  */
-export function PhoneContact({ phone, ownerLabel }: PhoneContactProps) {
+export function PhoneContact({ phone, ownerLabel, compact = false }: PhoneContactProps) {
   const [copied, setCopied] = useState(false);
   const digits = digitsOf(phone);
   const owner = ownerLabel ? ` của ${ownerLabel}` : '';
@@ -51,10 +56,17 @@ export function PhoneContact({ phone, ownerLabel }: PhoneContactProps) {
 
   // Three clear buttons (Carbon button kinds, styles/components.css): the number calls (filled), the icon copies
   // (outlined, icon only), Zalo opens a chat (Zalo blue)
+  const iconSize = compact ? 14 : 16;
+  const copyIconSize = compact ? 16 : 18;
+  const className = compact ? 'phone-contact phone-contact--compact' : 'phone-contact';
   return (
-    <span data-testid="phone-contact" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+    <span
+      data-testid="phone-contact"
+      className={className}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: compact ? 6 : 8, flexWrap: 'wrap' }}
+    >
       <a className="btn btn--filled" href={`tel:${digits}`} aria-label={`Gọi ${phone}${owner}`} style={{ textDecoration: 'none' }}>
-        <Phone size={16} aria-hidden="true" />
+        <Phone size={iconSize} aria-hidden="true" />
         <span style={{ fontVariantNumeric: 'tabular-nums' }}>{phone}</span>
       </a>
       <button
@@ -64,7 +76,7 @@ export function PhoneContact({ phone, ownerLabel }: PhoneContactProps) {
         aria-label={`Sao chép số điện thoại${owner}`}
         title="Sao chép số điện thoại"
       >
-        {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+        {copied ? <Check size={copyIconSize} aria-hidden="true" /> : <Copy size={copyIconSize} aria-hidden="true" />}
       </button>
       <a
         className="btn btn--zalo"

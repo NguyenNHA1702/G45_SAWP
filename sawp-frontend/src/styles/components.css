@@ -68,6 +68,11 @@
 .btn--zalo:not(:disabled):hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 0 var(--color-fg); }
 
 .btn--sm { padding: 6px 14px; font-size: var(--type-helper); }
+
+/* PhoneContact in a table cell or list row: 32 px buttons with a mouse (the coarse-pointer rule below keeps 44 px on
+   touch screens) */
+.phone-contact--compact .btn { min-height: 32px; padding: 4px 10px; font-size: var(--type-helper); gap: 4px; }
+.phone-contact--compact .btn--icon-only { width: 32px; height: 32px; padding: 0; }
 .btn--full { width: 100%; }
 
 /* ================= CARD ================= */

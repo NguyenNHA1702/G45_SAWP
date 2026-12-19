@@ -1,4 +1,6 @@
+import type React from 'react';
 import { MessageSquareText, PencilLine, Utensils } from 'lucide-react';
+import { isTextSelected } from '../../utils/textSelection';
 import type { AttendanceSheetEntry, AttendanceStatus, LeaveIndicator } from '../../types/attendance.types';
 import type { DraftMap } from '../../hooks/useAttendanceSheet';
 import { AttendanceStatusToggle } from './AttendanceStatusToggle';
@@ -20,6 +22,98 @@ interface Props {
   rowOffset?: number;
   /** OVR-74: opens a student's leave request on the same page from its badge. */
   onOpenLeave?: (leave: LeaveIndicator) => void;
+  /** Opens the parents' contact details of a student from the student's name or code. */
+  onOpenParentContact?: (entry: AttendanceSheetEntry) => void;
+}
+
+/** Button look for a student's name and code that opens the parents' contact details: the text as before, underlined. */
+const PARENT_CONTACT_BUTTON_STYLE = {
+  background: 'none',
+  border: 'none',
+  padding: 0,
+  margin: 0,
+  textAlign: 'left' as const,
+  cursor: 'pointer',
+  color: 'inherit',
+  font: 'inherit',
+  minWidth: 0,
+  maxWidth: '100%',
+};
+
+/**
+ * The round avatar with the student's initials. With a handler it is pressable too and opens the same contact popup
+ * as the name: it looks like a button, so a press on it must not do nothing. It is left out of the Tab order and of
+ * the screen reader, because the name button next to it does the same thing.
+ */
+function StudentAvatar({
+  entry,
+  onOpenParentContact,
+  className,
+  style,
+}: {
+  entry: AttendanceSheetEntry;
+  onOpenParentContact?: (entry: AttendanceSheetEntry) => void;
+  className: string;
+  style?: React.CSSProperties;
+}) {
+  if (!onOpenParentContact) {
+    return (
+      <span className={className} aria-hidden="true" style={style}>
+        {initials(entry.fullName)}
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-hidden="true"
+      tabIndex={-1}
+      title="Bấm để xem thông tin học sinh và liên hệ phụ huynh"
+      data-testid={`student-avatar-${entry.studentId}`}
+      style={{ ...style, cursor: 'pointer', padding: 0, fontFamily: 'inherit' }}
+      onClick={() => onOpenParentContact(entry)}
+    >
+      {initials(entry.fullName)}
+    </button>
+  );
+}
+
+/** The student's name and code; a button that opens the parents' contact details when the handler is given. */
+function StudentNameAndCode({
+  entry,
+  onOpenParentContact,
+  nameStyle,
+}: {
+  entry: AttendanceSheetEntry;
+  onOpenParentContact?: (entry: AttendanceSheetEntry) => void;
+  nameStyle: React.CSSProperties;
+}) {
+  const content = (
+    <>
+      <strong style={nameStyle}>{entry.fullName}</strong>
+      <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>{entry.studentCode}</span>
+    </>
+  );
+  if (!onOpenParentContact) {
+    return <div style={{ minWidth: 0 }}>{content}</div>;
+  }
+  return (
+    <button
+      type="button"
+      className="student-cell__contact"
+      style={PARENT_CONTACT_BUTTON_STYLE}
+      aria-label={`Liên hệ phụ huynh của ${entry.fullName}`}
+      title="Bấm để xem thông tin học sinh và liên hệ phụ huynh"
+      onClick={() => {
+        // Selecting the name to copy it is not a press
+        if (isTextSelected()) return;
+        onOpenParentContact(entry);
+      }}
+    >
+      {content}
+    </button>
+  );
 }
 
 /** A saved unexcused absence, or a record that still has contact notes as history (BR-62). */
@@ -107,6 +201,7 @@ export function AttendanceRosterTable({
   contactNotesDisabled = false,
   rowOffset = 0,
   onOpenLeave,
+  onOpenParentContact,
 }: Props) {
   const showContact = onOpenContactNotes !== undefined;
   return (
@@ -151,9 +246,10 @@ export function AttendanceRosterTable({
                   <td style={{ padding: '10px 6px', textAlign: 'center', fontWeight: 600 }}>{rowOffset + i + 1}</td>
                   <td style={{ padding: '10px 8px' }}>
                     <div className="student-cell" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span
+                      <StudentAvatar
+                        entry={e}
+                        onOpenParentContact={onOpenParentContact}
                         className="avatar"
-                        aria-hidden="true"
                         style={{
                           width: 30,
                           height: 30,
@@ -167,13 +263,12 @@ export function AttendanceRosterTable({
                           color: 'var(--text-link)',
                           flexShrink: 0,
                         }}
-                      >
-                        {initials(e.fullName)}
-                      </span>
-                      <div style={{ minWidth: 0 }}>
-                        <strong style={{ display: 'block', fontSize: 'var(--type-helper)', color: 'var(--text-primary)' }}>{e.fullName}</strong>
-                        <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>{e.studentCode}</span>
-                      </div>
+                      />
+                      <StudentNameAndCode
+                        entry={e}
+                        onOpenParentContact={onOpenParentContact}
+                        nameStyle={{ display: 'block', fontSize: 'var(--type-body)', color: 'var(--text-primary)' }}
+                      />
                     </div>
                   </td>
                   <td style={{ padding: '10px 6px', textAlign: 'center' }}>{renderLunchBadge(e)}</td>
@@ -286,17 +381,12 @@ export function AttendanceRosterTable({
             <div className="roster-mobile-card__head">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
                 <span className="roster-mobile-card__stt">{rowOffset + i + 1}</span>
-                <span className="roster-mobile-card__avatar" aria-hidden="true">
-                  {initials(e.fullName)}
-                </span>
-                <div style={{ minWidth: 0 }}>
-                  <strong style={{ display: 'block', fontSize: 'var(--type-helper)', color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {e.fullName}
-                  </strong>
-                  <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                    {e.studentCode}
-                  </span>
-                </div>
+                <StudentAvatar entry={e} onOpenParentContact={onOpenParentContact} className="roster-mobile-card__avatar" />
+                <StudentNameAndCode
+                  entry={e}
+                  onOpenParentContact={onOpenParentContact}
+                  nameStyle={{ display: 'block', fontSize: 'var(--type-body)', color: 'var(--text-primary)', overflowWrap: 'anywhere' }}
+                />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 {renderLunchBadge(e)}

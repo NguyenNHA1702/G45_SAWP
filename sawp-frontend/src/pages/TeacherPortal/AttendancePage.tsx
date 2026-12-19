@@ -36,6 +36,7 @@ import { DateInput } from '../../components/common/DateInput';
 import { GeometricModal } from '../../components/common/GeometricModal';
 import { PaginationBar } from '../../components/common/PaginationBar';
 import { ContactNotesModal } from '../../components/attendance/ContactNotesModal';
+import { ParentContactModal } from '../../components/attendance/ParentContactList';
 import { AbsenceFollowUpPanel } from '../../components/attendance/AbsenceFollowUpPanel';
 import { LeaveRequestQuickView } from '../../components/attendance/LeaveRequestQuickView';
 
@@ -105,6 +106,8 @@ export default function AttendancePage() {
   const isSchoolBoardOnly = hasRole('SchoolBoard') && !hasRole('Teacher') && !isOfficeStaff;
   const [activeTab, setActiveTab] = useState<'sheet' | 'summary' | 'followup'>(() => (isSchoolBoardOnly ? 'summary' : 'sheet'));
   const [contactEntry, setContactEntry] = useState<AttendanceSheetEntry | null>(null);
+  // The student whose parents' contact details are shown (opened from the name on the sheet)
+  const [parentContactEntry, setParentContactEntry] = useState<AttendanceSheetEntry | null>(null);
   // OVR-74: the leave request opened from a student's badge on the sheet (a dialog, so the sheet keeps its choices)
   const [openedLeave, setOpenedLeave] = useState<LeaveIndicator | null>(null);
   const [correctEntry, setCorrectEntry] = useState<AttendanceSheetEntry | null>(null);
@@ -1319,6 +1322,7 @@ export default function AttendancePage() {
                 contactNotesDisabled={vm.saving || vm.isDirty}
                 rowOffset={(sheetPage - 1) * sheetPageSize}
                 onOpenLeave={setOpenedLeave}
+                onOpenParentContact={canRecordContactNote ? setParentContactEntry : undefined}
               />
               <PaginationBar
                 pageIndex={sheetPage}
@@ -1563,9 +1567,18 @@ export default function AttendancePage() {
         canHandle={hasRole('Teacher') || hasRole('SchoolBoard')}
       />
 
+      <ParentContactModal
+        open={parentContactEntry !== null}
+        studentId={parentContactEntry?.studentId ?? null}
+        studentName={parentContactEntry?.fullName ?? ''}
+        studentCode={parentContactEntry?.studentCode ?? ''}
+        onClose={() => setParentContactEntry(null)}
+      />
+
       <ContactNotesModal
         open={contactEntry !== null}
         recordId={contactEntry?.recordId ?? null}
+        studentId={contactEntry?.studentId ?? null}
         studentName={contactEntry?.fullName ?? ''}
         absenceLabel={`${session === 'Morning' ? 'Buổi sáng' : 'Buổi chiều'} · ${formatDashDate(date)}`}
         canRecord={canRecordContactNote && contactEntry?.status === 'UnexcusedAbsence'}
