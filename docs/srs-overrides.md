@@ -473,7 +473,7 @@ review step.
 imports staff accounts from the template: full name, email and role required; phone, staff code (unique), position and
 department optional. Roles are only Giáo viên, Giáo vụ / Văn phòng, Nhân viên Bếp / Bán trú and Ban Giám hiệu, never
 Parent or System Administrator. The import creates new accounts only and saves the whole file or nothing (OVR-13).
-Imported accounts are Disabled and get no email, unless "Bật tài khoản ngay" is ticked and the roles are confirmed
+Imported accounts are Disabled and get no email, unless "Kích hoạt tài khoản ngay" is ticked and the roles are confirmed
 (MSG65, OVR-07); then each one is enabled and gets its activation link. No password is ever in the file.
 
 - Code: built. Rules: [import-spec.md](import-spec.md) section 10.

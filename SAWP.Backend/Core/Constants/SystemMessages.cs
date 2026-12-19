@@ -1074,8 +1074,8 @@ public static class SystemMessages
     /// <summary>[Inline (Warning)] Record changed in SAWP after its last import (UC-10 A6): Hồ sơ đã được {editor} sửa ngày {date}, sau lần nhập trước; tệp có thể là dữ liệu cũ.</summary>
     public static readonly SystemMessage MSG336 = new("MSG336", "Inline (Warning)", "Record changed in SAWP after its last import (UC-10 A6)", $"Hồ sơ đã được {MSG336_PLACEHOLDER_EDITOR} sửa ngày {MSG336_PLACEHOLDER_DATE}, sau lần nhập trước; tệp có thể là dữ liệu cũ.");
 
-    /// <summary>[Inline (Warning)] Primary guardian's name changed by the update import (UC-10 A6): Đổi họ tên người giám hộ chỉ để sửa lỗi gõ; người giám hộ khác thì liên kết ở mục Người giám hộ.</summary>
-    public static readonly SystemMessage MSG337 = new("MSG337", "Inline (Warning)", "Primary guardian's name changed by the update import (UC-10 A6)", "Đổi họ tên người giám hộ chỉ để sửa lỗi gõ; người giám hộ khác thì liên kết ở mục Người giám hộ.");
+    /// <summary>[Inline (Warning)] Primary guardian's name changed by the update import (UC-10 A6): Đổi họ tên người giám hộ chỉ để sửa lỗi chính tả hoặc gõ nhầm; người giám hộ khác thì liên kết ở mục Người giám hộ.</summary>
+    public static readonly SystemMessage MSG337 = new("MSG337", "Inline (Warning)", "Primary guardian's name changed by the update import (UC-10 A6)", "Đổi họ tên người giám hộ chỉ để sửa lỗi chính tả hoặc gõ nhầm; người giám hộ khác thì liên kết ở mục Người giám hộ.");
 
     /// <summary>MSG338 placeholder: a guardian's full name.</summary>
     public const string MSG338_PLACEHOLDER_GUARDIAN_NAME = "{guardianName}";

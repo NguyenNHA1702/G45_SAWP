@@ -2,7 +2,7 @@
 
 Status: **draft for team review** (revised 06/12/2026). Owner: the batch import owner ([system-parts.md](system-parts.md),
 part 7). Background and the planned workflow: [import-workflow-redesign.md](import-workflow-redesign.md). How the code
-works today, layer by layer: [import-code-walkthrough.md](import-code-walkthrough.md). Every warning of each import, and what to do about it: [import-warnings.md](import-warnings.md).
+works today, layer by layer: [import-code-walkthrough.md](import-code-walkthrough.md). Every warning of each import, and what to do about it: [import-warnings.md](import-warnings.md). Guardian data that disagrees with a stored record or with other rows: [guardian-data-conflicts.md](guardian-data-conflicts.md).
 
 Contents: [How to use](#how-to-use-this-document) · [Terms](#terms) · [1 General](#1-general-rules-every-import) ·
 [2 File](#2-file-rules-every-import) · [3 Preview and result](#3-preview-review-confirm-and-result-every-import) ·
@@ -323,7 +323,7 @@ Template columns: Họ và tên, Email, SĐT, Vai trò, Mã nhân viên, Chức 
 | IMP-A03 | Vai trò is exactly one of the labels the app shows: "Giáo viên", "Giáo vụ / Văn phòng", "Nhân viên Bếp / Bán trú", "Ban Giám hiệu". Any other value is an error; there is no default role. | UC-54 | Built |
 | IMP-A04 | Parent accounts are never imported (Office Staff create them from guardian records, UC-14); System Administrator accounts are created one at a time. | OVR-04; BR-66; BR-68 | Built |
 | IMP-A05 | Mã nhân viên is required for Giáo viên and optional for the other roles; when given it is unique and has the fixed format of BR-83 (3–30 characters, an upper-case letter first, then upper-case letters, digits, "-" or "_"; MSG342; a Teacher without one: MSG343). Chức vụ (≤ 100) and Tổ / Bộ phận (≤ 100) are optional, without HTML. | UC-54; OVR-66 | Built (11/12) |
-| IMP-A06 | Imported accounts are Disabled and send no email. With "Bật tài khoản ngay" ticked they are Pending Activation and each gets an activation link; a link that could not be sent is listed. Ticking it asks for the same confirmation naming the roles as enabling one account (MSG65). | OVR-07; BR-73; BR-63 | Built 08/12 (MSG65 confirmation names the roles; a failed link adds MSG59 to its row, unit-tested) |
+| IMP-A06 | Imported accounts are Disabled and send no email. With "Kích hoạt tài khoản ngay" ticked they are Pending Activation and each gets an activation link; a link that could not be sent is listed. Ticking it asks for the same confirmation naming the roles as enabling one account (MSG65). | OVR-07; BR-73; BR-63 | Built 08/12 (MSG65 confirmation names the roles; a failed link adds MSG59 to its row, unit-tested) |
 | IMP-A07 | No password is ever read from or written to an import file. | BR-63 | Built |
 | IMP-A08 | *Withdrawn* (team decision 08/12, IMP-R09): no row is ever left out, so there is no "leave the refused rows out" confirmation. | IMP-R09 | Withdrawn (removed 08/12) |
 | IMP-A09 | The staff import is new only; it never changes an existing account (role changes need the confirmation of BR-73). | BR-73 | Built |

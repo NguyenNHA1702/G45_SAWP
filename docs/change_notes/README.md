@@ -122,3 +122,4 @@ says `yes`); otherwise ask the user for the time.
 | 19/12/2026 | [2026-12-19_03-17_phone-contact-everywhere.md](2026-12-19_03-17_phone-contact-everywhere.md) | The Parent dashboard and attendance page use the shared phone buttons; ContactActions removed; the attendance calendar fits 320 px |
 | 19/12/2026 | [2026-12-19_04-12_dev-only-features.md](2026-12-19_04-12_dev-only-features.md) | Sample accounts and the Tab fill helper only in development; the production build strips them |
 | 19/12/2026 | [2026-12-19_04-32_message-placeholder-keys.md](2026-12-19_04-32_message-placeholder-keys.md) | Placeholders the code fills are ASCII keys with one constant per message (MSG60_PLACEHOLDER_COUNT…); MessagePlaceholderTests checks them |
+| 19/12/2026 | [2026-12-19_04-43_clearer-account-and-import-texts.md](2026-12-19_04-43_clearer-account-and-import-texts.md) | "Kích hoạt tài khoản ngay", clearer MSG337 and marked-file refusal texts; new guardian data conflicts guide |

@@ -305,14 +305,14 @@ public class StudentsController : BaseApiController
 
     // Import workflow: planned redesign, see docs/import-workflow-redesign.md. Do not change the import flow, its
     // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
-    /// <summary>The refused preview rows as a workbook to fix and import again (design B); nothing is stored.</summary>
+    /// <summary>The rows of the preview as a workbook with every message marked, to fix and import again (all or nothing, OVR-13); nothing is stored.</summary>
     [HttpPost("import/invalid-rows")]
     [Authorize(Roles = "OfficeStaff")]
     public IActionResult DownloadInvalidRows([FromBody] List<ImportStudentRowDto> rows)
     {
         if (rows == null || rows.Count == 0)
         {
-            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Không có row lỗi nào để tải về." }));
+            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Không có row nào để tải về." }));
         }
         if (rows.Count > 5000)
         {

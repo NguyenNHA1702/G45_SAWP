@@ -15,7 +15,7 @@ namespace Services.Implementations;
 /// <summary>
 /// Staff account import (design C): the System Administrator previews the file, sees every row's result, and confirms.
 /// Every row follows the single-account rules (UC-54): checked as typed, one role, never Parent or System
-/// Administrator, accounts Disabled until enabled (OVR-07) unless "Bật tài khoản ngay" is ticked. No row is skipped
+/// Administrator, accounts Disabled until enabled (OVR-07) unless "Kích hoạt tài khoản ngay" is ticked. No row is skipped
 /// without a reason.
 /// </summary>
 public class StaffImporter : IStaffImporter

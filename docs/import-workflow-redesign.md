@@ -153,7 +153,7 @@ once. New flow, following the single-account rules of UC-54 and OVR-07:
 |---|---|---|
 | Template | `GET /api/admin/staff/import/template` | 7 columns: Họ và tên, Email, SĐT, Vai trò, Mã nhân viên, Chức vụ, Tổ / Bộ phận |
 | Preview | `POST /api/admin/staff/import/preview` | Reads only; every row checked; outcome `Create` or `Error` / `Duplicate` with messages |
-| Confirm | `POST /api/admin/staff/import/confirm` `{ rows, enableNow }` | Rows checked again; accounts created **Disabled** (OVR-07), or Pending Activation with an activation link when "Bật tài khoản ngay" is ticked; one audit entry for the import; result per row |
+| Confirm | `POST /api/admin/staff/import/confirm` `{ rows, enableNow }` | Rows checked again; accounts created **Disabled** (OVR-07), or Pending Activation with an activation link when "Kích hoạt tài khoản ngay" is ticked; one audit entry for the import; result per row |
 | Invalid rows | `POST /api/admin/staff/import/invalid-rows` | As (B) |
 
 > **Note:** there is no username (OVR-09 in [srs-overrides.md](srs-overrides.md)); the Tên đăng nhập column was

@@ -44,7 +44,7 @@ OVR-75).
 | Warning | Message | Column | When | What to do |
 |---|---|---|---|---|
 | Age outside the standard | MSG98 (as above) | Ngày sinh | The row changes the date of birth and the new age is outside 6–10. | As above. |
-| Guardian's name changed | MSG337: "Đổi họ tên người giám hộ chỉ để sửa lỗi gõ; người giám hộ khác thì liên kết ở mục Người giám hộ." | Họ tên phụ huynh | The row changes the primary guardian's name. | Change a name only to fix a typing mistake. If it is another person, do not import the change: link the other guardian on the student page instead. |
+| Guardian's name changed | MSG337: "Đổi họ tên người giám hộ chỉ để sửa lỗi chính tả hoặc gõ nhầm; người giám hộ khác thì liên kết ở mục Người giám hộ." | Họ tên phụ huynh | The row changes the primary guardian's name. | Change a name only to fix a typing mistake. If it is another person, do not import the change: link the other guardian on the student page instead. |
 | Record changed since the last import | MSG336: "Hồ sơ đã được {editor} sửa ngày {date}, sau lần nhập trước; tệp có thể là dữ liệu cũ." | Họ và tên (student) or Họ tên phụ huynh (guardian) | Someone changed the student or the guardian record in SAWP (not by an import) after it was last imported. A record no import has written gets no such warning. | The file may hold older data than SAWP: compare it with the record before overwriting the newer edit. |
 
 Tick boxes: one for the age warnings, one for the record warnings ("Tôi đã kiểm tra {n} cảnh báo về hồ sơ sẽ được
@@ -67,7 +67,7 @@ Notes in the preview (what will change):
 Tick box: "Tôi đã đọc {n} rows có cảnh báo và vẫn nhập Excel file này." (MSG59 comes after the import and needs no tick.)
 
 Notes after the import: "Đã tạo tài khoản; chờ kích hoạt qua email." or "Đã tạo tài khoản ở trạng thái Đã khóa."
-(the account was created locked, because "Bật tài khoản ngay" was not ticked).
+(the account was created locked, because "Kích hoạt tài khoản ngay" was not ticked).
 
 ## Class import (the classes of a draft school year)
 
@@ -93,6 +93,9 @@ different character keeps every row's text. A group lists at most 300 rows; the 
 every row is in the marked file to download.
 
 ## Open points
+
+Guardian data that disagrees with a stored record or with other rows is an error, not a warning: see
+[guardian-data-conflicts.md](guardian-data-conflicts.md), which also lists the open points about guardians.
 
 - The new-students import does not check whether a guardian email belongs to a staff account. The update import
   refuses that (BR-68), and creating the Parent account refuses it later, but the guardian record is created with it.
