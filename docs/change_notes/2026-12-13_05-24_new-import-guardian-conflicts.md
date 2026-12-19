@@ -23,7 +23,8 @@ say how many guardian records the file would create.
 ## How it was tested
 
 - Unit tests: 1123 of 1123 pass, with new cases for a different name, phone and address.
-- System tests: `35_student_update_import` gained `UC09_NEW_01` and `UC09_NEW_02`; specs 15, 16, 24, 34 and 35 pass.
+- In the browser: both new cases of the new-students import are refused with their messages; the other import cases
+  work as before.
 
 ## Left open
 

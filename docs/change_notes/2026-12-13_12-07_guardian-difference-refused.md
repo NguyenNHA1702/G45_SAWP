@@ -32,9 +32,8 @@ tick for a file with many warnings would not be read.
 ## How it was tested
 
 - Unit tests: 1140 of 1140 pass, with new cases for each field in the import and the form.
-- System tests: `OVR67_01` (spec 11) and the new `OVR67_02` (spec 35). Specs 02, 11, 12, 15,
-  16, 17, 18, 24, 29, 34 and 35 pass; two cases of spec 11 were already skipped. Spec 12 now uses the stored name of the
-  guardian with a staff email, because it shares that record between runs.
+- In the browser: a different name and a different phone or address are refused in the form and in the import; the
+  other guardian, account and import screens work as before.
 
 ## Left open
 

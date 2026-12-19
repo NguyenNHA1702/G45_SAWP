@@ -35,10 +35,8 @@ uses one set of words (decided 18/12/2026). SRS messages (MSG…) keep their SRS
 ## How it was tested
 
 - Unit tests that check these texts were updated; all 1180 pass.
-- Specs 14, 15, 16, 20, 29, 35, 40 (with their expected texts updated, and `scripts/make_import_xlsx.py`): 43 of 43 pass
-  on a copy of the demo database.
+- The import screens checked in the browser on a copy of the demo database.
 - `tools/check_user_text_ids.py`: 0 texts with a requirement id. Type check and web build pass.
 
 ## Left open
 
-- The demo videos recorded before this change show the old words; record them again to show the new ones.

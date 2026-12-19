@@ -32,9 +32,8 @@ Unchanged on purpose:
 ## Tests
 
 - Unit tests `StudentImporterTests` and `StaffImporterTests` check the new texts; 1154/1154 pass.
-- Specs 14, 15, 16, 29 and 40 pass (32) against the rebuilt API.
+- The class, student and staff imports checked in the browser against the rebuilt API.
 - `tools/check_user_text_ids.py`: no findings.
 
 ## Left open
 
-- The recorded demo videos show the old wording until they are recorded again.

@@ -17,6 +17,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MAP_FILE = HERE / 'uc_id_map.tsv'
 LOG_FILE = HERE / 'converted_files.tsv'
+# The root of this repository: the log names each file by its path from here, so it is the same on every computer.
+REPOSITORY_ROOT = HERE.parent.parent
 NO_NEW_ID = '-'
 
 # An id. Matches UC-06, UC06, UC_06, uc-06 and UC 06; does not match UC-101, GUC-06 or UC-ID.
@@ -46,6 +48,11 @@ def convert(text, numbers):
     return USE_CASE_ID.sub(change, text), left
 
 
+def path_in_repository(file):
+    """The file's path from the repository root with forward slashes, e.g. docs/import-spec.md."""
+    return file.relative_to(REPOSITORY_ROOT).as_posix()
+
+
 def converted_files():
     if not LOG_FILE.exists():
         return set()
@@ -60,7 +67,7 @@ def main():
     done = converted_files()
     for name in sys.argv[2:]:
         file = Path(name).resolve()
-        if str(file) in done:
+        if path_in_repository(file) in done:
             print(f'SKIPPED  {name}: converted before (converted_files.tsv)')
             continue
         old_text = file.read_text(encoding='utf-8')
@@ -79,7 +86,7 @@ def main():
             if not LOG_FILE.exists():
                 LOG_FILE.write_text('date\tfile\tlines\n', encoding='utf-8')
             with LOG_FILE.open('a', encoding='utf-8') as log:
-                log.write(f'{datetime.datetime.now():%Y-%m-%d %H:%M}\t{file}\t{changed}\n')
+                log.write(f'{datetime.datetime.now():%Y-%m-%d %H:%M}\t{path_in_repository(file)}\t{changed}\n')
 
 
 if __name__ == '__main__':

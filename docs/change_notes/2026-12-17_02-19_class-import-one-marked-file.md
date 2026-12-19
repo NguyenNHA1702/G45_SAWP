@@ -33,7 +33,7 @@ It is the file Office Staff fix and import again. The student and staff imports 
 
 ## Tests
 
-- Playwright `tests/system/specs/14_class_import.spec.ts`:
+- In the browser:
   - CI69_03: no check-result or refused-rows button; the marked file holds the error and the valid rows and no
     "Kiểm tra:" note; the marked file, uploaded again as it is, is read and gives the same error.
   - CI69_09: the marked file names the column of the error.

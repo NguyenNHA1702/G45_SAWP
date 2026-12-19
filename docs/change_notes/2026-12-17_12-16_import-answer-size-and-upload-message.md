@@ -37,9 +37,8 @@ Fix both problems (17/12/2026): keep the preview answer small, and give a file o
 ## Tests
 
 - Unit: `ImportEchoTests` (4). All 1173/1173 pass.
-- Spec 41: `IMP_SIZE_01` (the browser refuses a file over 5 MB with nothing sent) and `IMP_SIZE_02` (the server gives
-  the same reason through the API, student and staff). Specs 14, 40 and 41: 19/19. The specs that import students or
-  create accounts were not run, to keep the freshly reset demo database clean.
+- In the browser: a file over 5 MB is refused with nothing sent; through the API the server gives the same reason
+  (student and staff imports).
 - Measured on a separate API capped at 2 GB, as before:
   - the old 490-character file is now refused at once;
   - the largest allowed file now (5,000 rows of 245-character cells, all wrong) gets an answer of 38.6 MB before

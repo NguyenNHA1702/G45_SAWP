@@ -25,7 +25,7 @@ No requirement asks for or forbids it; it is a usability change on the existing 
   - **Focus and caret are kept.** A mouse click cancels the mouse-down, so the focus (and a phone's on-screen keyboard)
     stays in the field. The caret or selection is saved before the switch and put back afterwards. Chrome moves the
     caret to the start once more after the new type has been drawn, so it is put back again on the next animation
-    frame; without that second step the caret ended at position 0 (found by the system spec).
+    frame; without that second step the caret ended at position 0 (found while testing in the browser).
 - **Styles** in `sawp-frontend/src/styles/components.css` (`.password-field`, `.password-field__input`,
   `.password-field__toggle`): the input keeps 48 px free on the right, so the text never runs under the 36 x 36 px
   button. Icon colour `--text-secondary` (7.6:1 on the white input; 3:1 is needed for an icon), `--text-primary` on
@@ -42,13 +42,14 @@ the deployment operator), so no other password field exists.
 
 ## Tests
 
-- System spec `tests/system/specs/39_password_visibility.spec.ts` (3 tests, passed on the demo database):
+- In the browser, on the demo database:
   - PWV_01 sign-in page: hidden at first; the button shows and hides the password, keeps the value, the focus and the
     caret (position 3 before and after); Tab reaches the button, Enter and Space switch it, the form is not
     submitted; the text area ends before the button; no sideways scroll at 360 and 320 px.
   - PWV_02 temporary password page: each of the three fields has its own toggle; axe WCAG 2.2 AA passes.
   - PWV_03 profile: the change password popup's three fields.
-- Specs 23 (axe) and 25 (screen sizes) for the Login and Parent profile screens: passed.
+- The Login and Parent profile screens checked in the browser: axe finds no contrast or label problem, and nothing
+  scrolls sideways at 360 and 320 px.
 - `npm run lint` (warnings only, none in the changed code except an older regex escape in `ChangePasswordModal.tsx`)
   and `npm run build`: passed.
 

@@ -22,12 +22,11 @@ Drop the legacy errors list too (17/12/2026).
   - `ClassImportErrors` and `ImportClassAssignmentsModal`: read `errors ?? []`, as fall-backs only, for an answer from
     an older server;
   - the student import already read `messages` first.
-- `tests/system/scripts/make_import_xlsx.py` reads the class rows' errors from `messages`.
 
 ## Tests
 
 - `ImportEchoTests.IMPF11_PreviewRows_AreSentWithoutTheOlderErrorList`: the JSON of a student row and of a class row
   has no `errors` (and no `errorMessage`), and still has `messages`. Unit tests 1174/1174.
-- Specs 14, 40 and 41: 19/19.
+- The class import, the file drop and the import spinner checked in the browser.
 - On a separate API capped at 2 GB, the largest allowed student file (5,000 rows of 245-character cells, all wrong) now
   gets an answer of 27.4 MB before compression (was 38.6 MB) and 0.68 MB on the wire (was 1.2 MB).

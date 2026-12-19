@@ -31,7 +31,7 @@ Show only what identifies the row, show the wrong value once, shorten long value
 
 ## Tests
 
-- `tests/system/specs/14_class_import.spec.ts`:
+- In the browser:
   - CI69_09: a student row with an 80-character class name; the group shows the value shortened, its tooltip holds the
     whole value, the row line is "Row 4 [code] [name]", and the errors box is not wider than its space; a screenshot is
     attached.

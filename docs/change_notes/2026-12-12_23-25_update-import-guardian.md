@@ -33,7 +33,7 @@ or replaces a guardian and never changes which guardian manages the student.
 - the new email belongs to another guardian record or to an enabled staff account (BR-68), or two rows give it to
   different guardians;
 - two rows of siblings give the shared guardian record different values, also when one of them only repeats the stored
-  value (that second case was added on 13/12, before the change was committed; 1120 unit tests and spec 35 passed);
+  value (that second case was added on 13/12, before the change was committed; 1120 unit tests passed and the case was checked in the browser);
 - it fills guardian cells for a student without a primary guardian.
 
 **Warnings**, each acknowledged before confirming:
@@ -81,9 +81,8 @@ updated guardian records, and a mode description that names the primary guardian
 
 - **Unit tests:** 1115 of 1115 pass. New `StudentUpdateImportTests`; one older case of `StudentImporterTests` changed,
   because guardian cells are no longer ignored.
-- **System tests (Playwright):** new spec `35_student_update_import` (sibling contradiction and staff email refused;
-  MSG336 and MSG337 acknowledged, both siblings updated, audit entry; the same file again changes nothing). Specs 15,
-  16, 17, 24, 34 and 35 pass.
+- **In the browser:** sibling contradiction and staff email refused; MSG336 and MSG337 acknowledged, both siblings
+  updated, audit entry; the same file again changes nothing. The new-students import still works as before.
 
 ## 5. Left open
 

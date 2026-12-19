@@ -13,7 +13,7 @@ work to do later, one change at a time.
 2. **Then check the code again:** another change may have closed the gap or moved the code.
 3. **One gap per change:**
    - a branch and a change note (`change_notes/`, see its README);
-   - unit tests, and a system spec when the user can see the change;
+   - unit tests, and a browser check when the user can see the change;
    - the decision's "Code:" note in `srs-overrides.md` updated.
 4. **Update this file:** set the gap's **Status** (`Open`, `In progress`, `Built (branch …)`, `Merged`). Keep the row.
    A gap that turns out to need a decision is marked `Decision needed` and waits for the team.
@@ -62,7 +62,7 @@ Size: S = under half a day, M = one or two days, L = more.
   - The student import's guardian columns stay "primary guardian" only, unless the team decides otherwise.
 - **Tests:**
   - Unit tests for the order, the unique manager and the move of the mark.
-  - System specs: Office Staff link two guardians and move the mark; the old Parent account loses the student; the
+  - Browser checks: Office Staff link two guardians and move the mark; the old Parent account loses the student; the
     Teacher sees both contacts.
 
 ## GAP-02 Class import: one mode, ASCII sheet names, values checked as typed
@@ -111,7 +111,7 @@ Built on branch `feature/class-import-one-mode`; see change note `2026-12-15_07-
   - Class assignment's warning list: one assignment covers at most one class, so the list stays short.
 - **Tests:**
   - Unit tests: a warning on its row with its column; both acknowledgements are required.
-  - Spec 14: the check file holds the warning texts; the two boxes.
+  - Browser check: the check file holds the warning texts; the two boxes.
 
 ## GAP-04 Parents are not told when the lunch cutoff moves earlier
 
@@ -128,7 +128,7 @@ Built on branch `feature/class-import-one-mode`; see change note `2026-12-15_07-
   - Add MSG339 to both message lists with the SRS text (ASCII placeholders).
 - **Tests:**
   - Unit tests: earlier, later, already passed, a range of days, no duplicate notification for siblings.
-  - System spec with the dev clock.
+  - A browser check with the dev clock.
 
 ## GAP-05 A school year cannot be edited
 
@@ -143,7 +143,7 @@ Built on branch `feature/class-import-one-mode`; see change note `2026-12-15_07-
   - Rules to agree with the SRS text before building: which fields may change in which state (Draft, Active,
     Archived), and the date checks (start before end, no overlap with another year).
   - Audit action `SCHOOL_YEAR_UPDATE` with old and new values.
-- **Tests:** unit tests per state; a small system spec.
+- **Tests:** unit tests per state; a browser check.
 
 ## GAP-06 Messages
 
@@ -196,7 +196,7 @@ Found while taking the screenshots for the user guide. Each one is a small chang
 | GAP-09e | Administrative requests, Office Staff | The student column is too narrow: code, class and parent wrap over many lines below about 1500 px |
 | GAP-09f | Account management (`UsersManagementPage.tsx`) | Up to six buttons per row; keep one or two and move the others to a detail view or a "more" menu |
 | GAP-09g | Staff list (`StaffListPage.tsx`) | A row cannot be opened; there is no detail view |
-| GAP-09h | Admin parent accounts table | The table scrolls without a focusable wrapper, so it cannot be scrolled with the keyboard (spec 23 fails on larger data) |
+| GAP-09h | Admin parent accounts table | The table scrolls without a focusable wrapper, so it cannot be scrolled with the keyboard (found with Lighthouse on larger data) |
 | GAP-09i | Parent screens, child picker (top bar and the forms that choose a child) | Not phone friendly: a small custom combobox. On a phone use a full-width list or the native picker, with large touch targets (see also GAP-09c) |
 | GAP-09j | Leave request page, one request (`/teacher/leave-requests/:requestId`, `LeaveApprovalPage` one-request mode) | Works, but reuses the list card: the request number shows twice (title and badge), the details sit in a dense grey box, the status history is cramped, and the actions are small buttons at the bottom right. Design it as a detail page: a summary block (student, class, dates, session, lunch), the reason and attachments, the Parent with `PhoneContact`, the status history as a timeline, and the actions in a footer that stays on screen on a phone, one filled primary (Carbon button kinds, `ui-guidelines.md`). Found in the review of GAP-10 (15/12/2026) |
 
@@ -247,7 +247,7 @@ Found while taking the screenshots for the user guide. Each one is a small chang
 - **Tests:**
   - Unit tests for submit, approve, reject, cancel, withdraw and edit: attendance and meal each time, before and after
     the cutoff (school clock).
-  - System specs:
+  - Browser checks:
     - a Parent sends a request and the Teacher's sheet shows Vắng không phép with the link;
     - the Teacher opens the request, closes it, and the other students' choices are still there;
     - the Teacher reloads the page and the draft is restored;
@@ -291,7 +291,7 @@ touches the SRS.
   - record the decision as an OVR in `srs-overrides.md`;
   - change `LeaveCancelsLunch` and the validation, the form, the rules card and `leave-flow.md` 4.3;
   - unit tests for the morning, afternoon and full-day cases, before and after the cutoff;
-  - extend system spec 38.
+  - check it in the browser at phone size with the dev clock.
 
 ## GAP-12 Does a leave request count as the family contact? (question for the team)
 

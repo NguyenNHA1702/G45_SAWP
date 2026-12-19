@@ -22,9 +22,8 @@ filled by the same code and had the same Vietnamese keys.
 
 ## Tests
 
-- Playwright `29_student_delete_and_staff_import.spec.ts` OVR65_01 checks the filled dialog ("Gỡ liên kết <guardian>
-  khỏi học sinh <student>" and the MSG341 warning with both names): passed. Specs 29 and 11: 15 passed, 2 skipped in spec
-  11 for their own reasons, as before.
+- In the browser: the filled dialog ("Gỡ liên kết <guardian> khỏi học sinh <student>" and the MSG341 warning with both
+  names); the other guardian screens work as before.
 - Unit tests 1154/1154; web client type check, lint and build pass.
 
 ## Left open

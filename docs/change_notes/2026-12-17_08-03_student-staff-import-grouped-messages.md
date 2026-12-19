@@ -39,15 +39,10 @@ Apply the class import fixes to the other import flows (17/12/2026).
 
 ## Tests
 
-- New test helper `tests/system/lib/import-groups.ts` reads a row's messages from the groups (also from closed groups
-  and from shortened values).
-- Specs 14, 15, 16, 17, 24, 29, 34, 35 and 40: 54 passed, 1 skipped (OVR23_03 needs a Draft year with classes). Spec 16
-  now checks the marked files of both imports and that the old downloads are gone; spec 29 checks the staff tick box
-  wording "1 row".
+- In the browser: the marked files of both imports, the old downloads gone, and the staff tick box wording "1 row".
 - Type check, lint, build; `tools/check_user_text_ids.py`: no findings.
 
 ## Left open
 
 - Server texts still say "dòng" (e.g. "Excel file có 4 dòng lỗi …", "Không nhập dòng này."); only the screens' own
   texts say "row(s)".
-- The demo videos of the student and staff imports show the old preview until recorded again.

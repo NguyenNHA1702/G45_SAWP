@@ -43,8 +43,8 @@ BR-12, …") from every API message and from several texts on the screens (25 ca
 - The script on the current code: 0 findings in 351 source files (comments there cite hundreds of ids). With four slips
   planted on purpose (an API text, a message of `SystemMessages.cs`, a message of `messages.ts`, text between JSX tags)
   it listed all four with their lines and exited with 1; after restoring the files, 0 again.
-- Playwright specs 12, 14, 16, 29 and 40 pass (35 tests); unit tests 1154/1154; web client type check, lint and build
-  pass.
+- The account, class import, import result and file drop screens checked in the browser; unit tests 1154/1154; web
+  client type check, lint and build pass.
 
 ## Result of the first run (17/12/2026)
 

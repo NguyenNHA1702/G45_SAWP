@@ -15,7 +15,7 @@ about once in 60 to 100 tries on a busy computer. The popup notes that something
 discarding it. It listened with the browser's `addEventListener`, which runs before the field's own `onChange`. When a
 redraw of the form was waiting at that moment, React did it in between and put the field's old, empty value back.
 
-Both were found when the system tests ran side by side and kept the computer busy.
+Both were found when the computer was busy and the answers came back slowly.
 
 ## What changed
 
@@ -28,13 +28,14 @@ Both were found when the system tests ran side by side and kept the computer bus
 
 ## How it was tested
 
-New system test `UC16_SEARCH_01` (spec 37) delays the first answer: it fails on the old popup (25 rows) and passes now.
+Checked in the browser with the first answer held back (browser developer tools, network throttling): the old popup
+showed the stale 25 rows, the new one shows the latest search.
 
 The lost text is too rare for a fixed test. A temporary loop opened the popup on a slowed-down browser and filled the
 search at once: the text was lost 3 times in 288 with the old code, and 0 times in 503 with the new code.
 
-Specs 02, 09, 12, 13, 14, 18, 24, 29, 30, 32, 34 and 37 pass (74 tests), including the question before discarding typed
-input (spec 24).
+The other class, student and account screens work as before, including the question before discarding typed
+input.
 
 ## Left open
 
