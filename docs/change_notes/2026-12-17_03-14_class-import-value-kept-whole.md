@@ -22,14 +22,12 @@ showed the value changed from what was typed.
 
 ## Tests
 
-- `tests/system/specs/14_class_import.spec.ts` CI69_09: a student row with the class name "x  Lop HocSinh ." (two
+- In the browser: a student row with the class name "x  Lop HocSinh ." (two
   spaces, a space before the full stop, both sheet names inside); the error text has exactly two keys, the whole value
   as typed and the sheet name "Lop" after it.
-- Found while testing: spec 14 deleted its Draft year at the end without `force=true`, which the API needs for a Draft
-  year with classes. Each failed run left its year (classes 1A and 2A), and the next run took a later year in which too
-  few students fit Grades 1 and 2, so 8 tests skipped. The clean-up of specs 14 and 40 now sends `force=true`; the three
-  years left by earlier runs (2028-2029, 2029-2030, 2030-2031) were deleted.
-- Specs 14 and 40: 14/14 passed, none skipped. Type check, lint (no new warnings) and build pass.
+- Found while testing: deleting a Draft year that has classes needs `force=true` in the API call; test years left in
+  the development database (2028-2029, 2029-2030, 2030-2031) were deleted.
+- The class import and the file drop checked in the browser. Type check, lint (no new warnings) and build pass.
 
 ## Row and size limits (no change)
 

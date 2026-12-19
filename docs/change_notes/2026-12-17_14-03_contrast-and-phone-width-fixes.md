@@ -2,14 +2,14 @@
 
 ## Problem
 
-A full spec run on a copy of the fresh demo database (17/12/2026) found five UI defects. The demo data now shows
+A check of every screen on a copy of the fresh demo database (17/12/2026) found five UI defects. The demo data now shows
 items these pages had not displayed before.
 
-- **Contrast (WCAG 2.2 AA, spec 23):**
+- **Contrast (WCAG 2.2 AA):**
   - Parent leave requests: the reviewer's note on a refused or returned request was written in the pink accent
     `#f472b6`, 2.6:1 on white.
   - Office administrative requests: the green "apply transfer" button had white text on `#16a34a`, 3.3:1.
-- **Phone width (spec 25):**
+- **Phone width:**
   - Parent administrative requests at 360 and 320 px: an attachment row (file name and "Tải về") ran past the screen's
     edge.
   - Parent lunch calendar at 320 px: the badge "Phụ huynh hủy trực tiếp" did too.
@@ -31,5 +31,6 @@ sideways scroll at 320 px.
 
 ## Tests
 
-- Specs 23 and 25 pass on a copy of the demo database, with the demo clock and with the real clock.
+- Checked in the browser as `docs/ui-guidelines.md` says (Lighthouse contrast, device toolbar at 320 and 360 px), on a
+  copy of the demo database, with the demo clock and with the real clock.
 - Type check, lint and build pass.

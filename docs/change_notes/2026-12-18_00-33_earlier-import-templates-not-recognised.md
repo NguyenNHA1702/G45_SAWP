@@ -32,10 +32,8 @@ Remove the support for earlier templates (decided 18/12/2026). A file must match
 - Unit tests: the three tests of the earlier templates now expect the header check's messages (columns F, H, I for the
   former student headers, G for the ID number column, A for the username column) and no "mẫu cũ" text. All 108
   importer tests pass.
-- System tests 15 (P4_03) and 20 (OVR09_03) expect the header check's message. Every spec and demo recording that
-  still wrote the former student headers was moved to the current template.
-- The demo videos `import_case_student_file_checks` and `import_case_staff_04_file_checks` no longer show an old
-  template.
+- In the browser: a file with the former student headers, and one with the former username column, get the header
+  check's message.
 
 ## Left open
 

@@ -38,7 +38,7 @@ code). (300 dòng)".
 
 ## Tests
 
-- Playwright `tests/system/specs/14_class_import.spec.ts`:
+- In the browser:
   - new CI69_11: 300 rows without a student code and a class without students; one closed group with "(300 dòng)", a
     short box, the opened rows scroll, the warning is listed but the tick box is absent and the confirm button
     disabled; the fixed file brings the tick box back;

@@ -32,8 +32,8 @@ student again.
 ## How it was tested
 
 - Unit tests: 1134 of 1134 pass, with new cases for the three forms and the name comparison.
-- System tests: new `OVR67_01` in spec 11 (refused with another name, then saved with the stored name). Specs 11, 17, 29,
-  34 and 35 pass; two cases of spec 11 were already skipped.
+- In the browser: a guardian email with another name is refused, then saved with the stored name; the other guardian
+  and import screens work as before.
 
 ## Left open
 

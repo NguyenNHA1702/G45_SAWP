@@ -31,7 +31,7 @@ Send structured message parts (decided 17/12/2026, after weighing the cost again
   at first, caught by the unit tests).
 - `ImportEcho` shortens a long marked value in place and moves the keys after it. Unmarked texts keep the replace.
 - `ImportFileGuard`: the 250-character cell check skips the "Kết quả" column. It holds SAWP's own notes and the imports
-  ignore it (IMP-F08). Found by spec 24: the name-review file has notes of 268 characters, so it could not be imported
+  ignore it (IMP-F08). Found while testing: the name-review file has notes of 268 characters, so it could not be imported
   again. This was a regression of 2026-12-17_12-16.
 - Web client: `ImportMessageDto.keys` (type `ImportTextKey`). `TextWithKeys` splits the text at the keys and drops a
   quote pair right around a key. Only without keys does it search the values as before.
@@ -43,8 +43,7 @@ Send structured message parts (decided 17/12/2026, after weighing the cost again
 - `ImportTextTests` (5): one and several marked values, a text without marks (no `keys` in the JSON), a message sent
   back keeps its keys, a long marked value shortened with the keys moved. `ImportFileGuardTests`: the result column may
   hold long notes. Unit tests 1180/1180.
-- Specs 14, 15, 16, 17, 24, 29, 34, 35, 40, 41, run against an API on a copy of the demo database (`SAWP_DB_TEST`,
-  dropped after), so the demo data stays clean. The first run found the regression above. After the fix, specs 14, 16
-  and 24 pass, 19/19; the other specs passed in the first run.
+- The import screens checked in the browser against an API on a copy of the demo database, so the demo data stays
+  clean. The first check found the regression above.
 - Worst-case preview answer (5,000 rows, 245-character cells, all wrong): 28.2 MB (27.4 MB before the keys); 25,000 of
   the 40,000 messages carry keys.

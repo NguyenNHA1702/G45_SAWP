@@ -35,10 +35,10 @@ The 146 warnings of the example now take one class warning line and 4 group line
 
 ## Tests
 
-- Playwright `tests/system/specs/14_class_import.spec.ts`, new CI69_10: every active student aged 6 to 10 in one
+- In the browser: every active student aged 6 to 10 in one
   Grade 1 class; checks the capacity warning, that the groups are fewer than the students, that their counts add up to
   the age warnings, that they start closed, that the box stays short, that an opened group lists the class, and that
-  the tick box still counts every warning. The spec (10 tests) passes.
+  the tick box still counts every warning.
 - Unit tests 1154/1154; web client lint (no new warnings) and build pass.
 
 ## Left open

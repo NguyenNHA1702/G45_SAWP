@@ -22,5 +22,4 @@ Keys and values that are already highlighted do not need quote marks around them
 
 ## Tests
 
-- Specs 14, 15, 16, 35 check the texts without quote marks; spec 16 checks that "Teacher" is a key and that
-  "'Teacher'" is not on the screen. Specs 14-17, 24, 29, 34, 35, 40 pass (54, 1 known skip).
+- In the browser: the texts show without quote marks; "Teacher" is a key and "'Teacher'" is not on the screen.

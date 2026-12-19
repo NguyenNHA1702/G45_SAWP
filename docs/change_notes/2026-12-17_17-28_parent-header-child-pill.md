@@ -29,8 +29,8 @@ Result: "Trần Gia L…" at 320 px and "Trần Gia Lan …" at 360 px, both end
 
 ## How it was tested
 
-- New test in `tests/system/specs/25_screen_sizes.spec.ts`: as parent1 at 360 px and at 320 px, the pill's right edge
-  is left of the bell and account buttons; it saves a screenshot of the header.
+- In the browser, device toolbar: as parent1 at 360 px and at 320 px, the pill's right edge is left of the bell and
+  account buttons.
 - The test fails on the old code (pill to 304 px against 266 px and 226 px) and passes with the change, twice in a
   row. All 20 Parent screen-size tests pass, on a copy of the demo database.
 

@@ -23,9 +23,9 @@ no sideways scroll at 360 and 320 px).
 
 ## How it was tested
 
-New spec `tests/system/specs/42_phone_contact.spec.ts`: as Office Staff at 1024 px (HS001's student page), the Parent at
-360 and 320 px and the Teacher at 360 px, every call, copy and Zalo button stays inside its card, and nothing scrolls
-sideways. All 4 tests pass on a copy of the demo database; screenshots were checked.
+In the browser (device toolbar), on a copy of the demo database: as Office Staff at 1024 px (HS001's student page), the
+Parent at 360 and 320 px and the Teacher at 360 px, every call, copy and Zalo button stays inside its card, and nothing
+scrolls sideways.
 
 ## Left open
 

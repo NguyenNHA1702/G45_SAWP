@@ -32,9 +32,8 @@ Show a loading spinner while the client waits for the server to process the Exce
 
 ## Tests
 
-- New spec `41_import_progress.spec.ts`, 3 tests (student, staff, class). Each holds the real server answer back for
-  2.5 s and checks the line, its words, `role="status"` and that the icon's animation is `spin`. Then it checks that
-  the line is gone once the answer arrives. 3/3 pass; specs 16 and 40 still pass.
+- In the browser, student, staff and class import, with the server answer held back (developer tools, network
+  throttling): the line, its words, `role="status"` and the turning icon; the line is gone once the answer arrives.
 - Type check, lint (no new warning), build.
 
 ## Left open

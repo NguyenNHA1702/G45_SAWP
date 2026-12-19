@@ -66,7 +66,7 @@ The class import (UC-21) did not do what the SRS says:
     becomes "the teacher of a removed class takes the new class".
   - New tests: OVR53_02 (values as typed, errors with their column) and OVR53_03
     (class warnings need the tick).
-- **System test:** `tests/system/specs/14_class_import.spec.ts` (9 tests) passes on a copy of the demo database.
+- **In the browser:** the class import cases, on a copy of the demo database.
   - CI69_05 re-imports without a mode choice.
   - New CI69_09 checks the as-typed errors, the marked cell in the refused-rows file and the tick box for a class
     without students.

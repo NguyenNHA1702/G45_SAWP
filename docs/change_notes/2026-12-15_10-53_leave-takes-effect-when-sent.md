@@ -99,13 +99,13 @@ OVR-74, decided by the supervisor on 15/12/2026; see [requirements-gaps.md](../r
   - the sheet suggests the right status for each request state.
   
   The leave tests got a default answer for the lunch service mock. All unit tests pass.
-- **System spec:** `tests/system/specs/38_leave_takes_effect_when_sent.spec.ts` (phone, school clock moved to 07:30 of
-  the next school day, set back at the end):
+- **In the browser** (phone size, school clock moved to 07:30 of the next school day with `/api/dev/clock`, set back at
+  the end):
   - meal cancelled at submission, Vắng không phép and the link on the sheet;
   - the request opened and closed without losing a choice, and the choice restored after a reload;
   - from the sheet [Xử lý đơn], approve on the leave page, browser back: the sheet shows Vắng có phép;
   - the Parent's rules are five points; the popup's phone has [Chép] and a Zalo link.
-- **Spec 08 TC_LEV_16:** now checks the meal at submission instead of at approval.
+- The meal is checked at submission instead of at approval.
 
 ## Left open
 

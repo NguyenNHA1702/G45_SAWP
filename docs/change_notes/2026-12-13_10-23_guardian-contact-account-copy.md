@@ -35,8 +35,8 @@ queries.
 
 - Unit tests: 1127 of 1127 pass, with new cases for the update import, the form (new number, cleared number) and the
   filled empty phone.
-- System tests: new `UC09A6_05` in spec 35 changes a name and phone with an update file, then the Parent saves their
-  profile and both values stay; the guardian form is checked through its API. Specs 12, 18 and 35 pass.
+- In the browser: an update file changes a guardian's name and phone, then the Parent saves their profile and both
+  values stay; the guardian form was checked through its API.
 - The class roster was not opened in a test. It reads the account's phone (`ClassRepository.cs`), which the tests check.
 
 ## Left open

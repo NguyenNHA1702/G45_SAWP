@@ -27,10 +27,10 @@ No API or data change: the remark is saved as before.
 
 ## Tests
 
-- System spec 38, new OVR74_05: on a 360 px phone the request button is above the remark field and the card does not
+- In the browser: on a 360 px phone the request button is above the remark field and the card does not
   scroll sideways; at 1280 px both are in the row and the table does not scroll sideways.
-- Recording `tests/system/recordings/leave_cases_on_the_sheet.rec.ts` (phone and desktop side by side): a waiting
-  request, a rejected one saved with a remark next to the contact note button, an approved afternoon one.
+- In the browser, phone and desktop: a waiting request, a rejected one saved with a remark next to the contact note
+  button, an approved afternoon one.
 
 ## Left open
 

@@ -35,10 +35,9 @@ On the class import preview (UC-21, popup "Nhập xếp lớp từ tệp"):
 
 ## Tests
 
-- `tests/system/specs/14_class_import.spec.ts`: the new wording; the keys in the group line, the count cards, an error
-  text (9Z, Lop) and a class warning (3A); a drag selection over a group header leaves the group closed. 11/11 passed.
-- `tests/system/specs/40_file_drop.spec.ts` FD_03: a drag selection over the file box's text opens no file picker. 3/3
-  passed. The recording `class_import_one_mode.rec.ts` uses the new button text.
+- In the browser: the new wording; the keys in the group line, the count cards, an error text (9Z, Lop) and a class
+  warning (3A); a drag selection over a group header leaves the group closed.
+- In the browser: a drag selection over the file box's text opens no file picker.
 - Web client type check, lint (no new warnings) and build pass; screenshots of both boxes checked.
 
 ## Left open

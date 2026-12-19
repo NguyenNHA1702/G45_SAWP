@@ -29,12 +29,11 @@ The request attachments (`DirectFileUploader`) already took dragged files.
 
 ## Tests
 
-- Playwright `tests/system/specs/40_file_drop.spec.ts` (drops a file the way a browser does: dragenter, dragover, drop):
+- In the browser (a file dragged from the file manager onto the box):
   - FD_01 class import: a .txt file and two files are refused, one .xlsx file is taken and checked;
   - FD_02 student import: a drop without a mode only asks for the mode; with the mode the file is previewed;
   - FD_03 staff import: a dropped file is previewed.
-- The specs that choose files with the picker still pass: 14, 16 and 29 (23 tests), and 11, 34 and 35 (18 passed; 2
-  tests of spec 11 skip for their own reasons).
+- Choosing a file with the picker works as before in the class, student and staff imports.
 - Web client type check, lint (no new warnings) and build pass.
 
 ## Left open

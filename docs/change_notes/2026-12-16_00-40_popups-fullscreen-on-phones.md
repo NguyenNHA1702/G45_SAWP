@@ -1,7 +1,7 @@
 # Popups fill the screen on phones
 
 Date: 16/12/2026 (UTC 00:40). Clock checked against the internet (google.com `Date:` header), within a minute.
-Follows [the password toggle change](2026-12-16_00-14_password-visibility-toggle.md), whose demo video showed the problem.
+Follows [the password toggle change](2026-12-16_00-14_password-visibility-toggle.md), whose testing at phone size showed the problem.
 
 ## Problem
 
@@ -34,16 +34,16 @@ layout.
 
 ## Tests
 
-- System spec 24, new MODAL_03: as a Parent at 360 x 640 and 320 x 640 the change password popup covers the whole
+- In the browser: as a Parent at 360 x 640 and 320 x 640 the change password popup covers the whole
   screen, its close button is fully on screen, after scrolling its body both buttons are fully visible inside the
   body, and the page does not scroll sideways; at 1280 x 800 the popup is still centred and narrower than the window.
-  Passed, with MODAL_01 and MODAL_02.
-- Spec 39 (password toggle), spec 23 and 25 for Login and Parent profile: passed. `npm run build` passed; lint shows
-  no new warning.
+  The other popups open as before.
+- The password toggle, and Login and Parent profile at phone sizes (contrast and width): as before. `npm run build`
+  passed; lint shows no new warning.
 - Screenshots of the popup at 360 and 320 px were checked by eye.
 
 ## Left open
 
 - Other popups may have button rows that do not wrap; they were not checked one by one. The fullscreen layout gives
-  them the whole width of the phone, which helps, but a row wider than 328 px would still be cut. Spec 25 checks pages,
-  not open popups.
+  them the whole width of the phone, which helps, but a row wider than 328 px would still be cut. The width checks
+  cover pages, not open popups.

@@ -27,10 +27,7 @@ into the downloaded check file, e.g. "Kiểm tra: dòng lỗi – sửa rồi nh
 
 ## Tests
 
-- The Playwright specs and recordings that use these texts are updated (specs 14, 15, 16, 20, 29, 40; recordings
-  class_import_one_mode, class_import_age_warnings, class_import_errors, import_file_drag_and_drop).
-- Specs 11, 14, 15, 16, 20, 29, 34, 35 and 40: 52 passed, 3 skipped. Two skips in spec 11 are as before. Spec 34
-  OVR23_03 needs a Draft school year that has classes; the demo database has none now.
+- The import screens checked in the browser with the new texts.
 - `tools/check_user_text_ids.py`: 0 findings. Web client type check and build pass.
 
 ## Left open

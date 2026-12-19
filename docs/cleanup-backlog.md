@@ -9,10 +9,10 @@ and messages, and dead frontend files. Each item was checked before it was liste
 - **One item per change** (one branch, one pull request), unless an item says it goes with another. Add a change note in
   [change_notes/](change_notes/README.md) as for any change to the app.
 - **Check again before removing.** The list describes the code of 15/12/2026; line numbers move. Search the name or URL
-  once more in the backend, the frontend, the unit tests (`SAWP.Backend/Tests`) and the system tests (Playwright specs and
-  their helpers). If something new uses it, leave it and say so in this file.
-- **Update the tests** that use the removed code in the same change: delete the unit tests of a removed method, or move a
-  system test to the endpoint the UI uses (the item says which).
+  once more in the backend, the frontend and the unit tests (`SAWP.Backend/Tests`). If something new uses it, leave it and
+  say so in this file.
+- **Update the tests** that use the removed code in the same change: delete the unit tests of a removed method (the item
+  says which).
 - **Items marked "Decision needed"** are not removed until the team agrees; write the decision here.
 - **Reports:** a few items are named in a final report (Report 4 back-end package diagram, Report 5.1 unit tests). The
   item says so. Ask the owner of that report ([documents-status.md](documents-status.md)) before removing it.
@@ -27,13 +27,13 @@ Paths are relative to `SAWP.Backend/` (backend) or `sawp-frontend/src/` (fronten
 
 | # | Where | What it is | Why it can go | Action | Size | Status |
 |---|---|---|---|---|---|---|
-| B1 | `API/Controllers/ReportsController.cs` (whole file) | `ReportsController`: 6 GET endpoints under `/api/reports` | No frontend client, system test or demo seed calls `/api/reports`. Each endpoint only re-wraps a service method that another endpoint already serves to the UI (`attendance/classes/{id}/summary` and `…/matrix`, `lunch/report`, `lunch/headcount`, `requests/statistics`). [system-parts.md](system-parts.md) (part 16) already notes that no screen calls it. Named in the Report 4 back-end package diagram and in [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md). | Remove; update `system-parts.md` and `DEVELOPER_GUIDE.md`. Ask the Report 4 owner first. | M | Open |
+| B1 | `API/Controllers/ReportsController.cs` (whole file) | `ReportsController`: 6 GET endpoints under `/api/reports` | No frontend client or demo seed calls `/api/reports`. Each endpoint only re-wraps a service method that another endpoint already serves to the UI (`attendance/classes/{id}/summary` and `…/matrix`, `lunch/report`, `lunch/headcount`, `requests/statistics`). [system-parts.md](system-parts.md) (part 16) already notes that no screen calls it. Named in the Report 4 back-end package diagram and in [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md). | Remove; update `system-parts.md` and `DEVELOPER_GUIDE.md`. Ask the Report 4 owner first. | M | Open |
 | B2 | `RequestsController.GetOfficeRequests` (`GET requests/office`); `RequestWorkflowEngine.GetOfficeStaffRequestsAsync` | The unpaged Office Staff request list | The UI uses `requests/office/paged`. The only client is `getOfficeRequests` (F3), which nothing calls. Unit tests in `RequestWorkflowEngineTests` (listed in Report 5.1). | Remove the endpoint, the method, its interface entry and its unit tests. | M | Open |
 | B3 | `RequestsController.GetBoardRequests` (`GET requests/board`); `RequestWorkflowEngine.GetSchoolBoardRequestsAsync` | The unpaged School Board request list | As B2: the UI uses `requests/board/paged`; the client `getBoardRequests` is unused (F3). Unit tests listed in Report 5.1. | Remove with its tests. | M | Open |
 | B4 | `RequestsController.GetStatistics` (`GET requests/statistics`); `RequestWorkflowEngine.GetRequestStatisticsAsync` | Request statistics | The client `getStatistics` is unused (F3); the only other caller is `ReportsController` (B1). The office page takes its counts from the `stats` of the paged list. No tests. | Remove with or after B1. | S | Open |
-| B5 | `RequestsController.GetMyRequests` (`GET requests/my-requests`); `RequestWorkflowEngine.GetMyRequestsAsync` | The unpaged Parent request list | The Parent page uses `my-requests/paged`; the client `getMyRequests` is unused (F3). Only the system tests use it: the helper that looks up a seeded request (`tests/system/lib/data.ts`) and spec `05_admin_requests`. Unit tests listed in Report 5.1. | Move the two system-test uses to `my-requests/paged`, then remove the endpoint, the method and its tests. | S | Open |
-| B6 | `GuardiansController.GetChildDashboard` (`GET guardians/my-children/{id}/dashboard`); `GuardianService.GetChildDashboardAsync`; `ChildDashboardDto` | A Parent "child dashboard" endpoint | The client `getChildDashboard` (F4) is called nowhere; no system test or seed. Unit tests in `GuardianServiceTests` (listed in Report 5.1). | Remove the endpoint, the method, the DTO, the client function and the tests. | M | Open |
-| B7 | `LunchController.GetMealHeadcount` (`GET lunch/headcount`); `LunchService.GetMealHeadcountAsync`; `MealHeadcountDto` | Daily meal headcount | No frontend client: the meal board uses `lunch/live-board`. Only system spec `08_timed` reads it, to see that the headcount changed. Also used by `ReportsController` (B1). Unit tests listed in Report 5.1. | Change spec 08 to compare `lunch/live-board`. Then remove the endpoint, the method, the DTO (and its row in the lunch DTO test `OVR14_LunchDtos_…`) and the tests. | M | Open |
+| B5 | `RequestsController.GetMyRequests` (`GET requests/my-requests`); `RequestWorkflowEngine.GetMyRequestsAsync` | The unpaged Parent request list | The Parent page uses `my-requests/paged`; the client `getMyRequests` is unused (F3). No screen uses it. Unit tests listed in Report 5.1. | Move the two system-test uses to `my-requests/paged`, then remove the endpoint, the method and its tests. | S | Open |
+| B6 | `GuardiansController.GetChildDashboard` (`GET guardians/my-children/{id}/dashboard`); `GuardianService.GetChildDashboardAsync`; `ChildDashboardDto` | A Parent "child dashboard" endpoint | The client `getChildDashboard` (F4) is called nowhere; no seed either. Unit tests in `GuardianServiceTests` (listed in Report 5.1). | Remove the endpoint, the method, the DTO, the client function and the tests. | M | Open |
+| B7 | `LunchController.GetMealHeadcount` (`GET lunch/headcount`); `LunchService.GetMealHeadcountAsync`; `MealHeadcountDto` | Daily meal headcount | No frontend client: the meal board uses `lunch/live-board`. No screen reads it. Also used by `ReportsController` (B1). Unit tests listed in Report 5.1. | Remove the endpoint, the method, the DTO (and its row in the lunch DTO test `OVR14_LunchDtos_…`) and the tests. | M | Open |
 | B8 | `StudentsController.ActivateStudent` (`POST students/{id}/activate`); `StudentService.ActivateStudentAsync`; `AuditActions.StudentActivate`; the button "Kích hoạt hồ sơ (Active)" in `components/students/StudentDetailModal.tsx`; `"Draft"` in the status filter of `StudentService` | Activating a student record | **Decision needed.** This is not dead code: the student detail popup shows the button for every student whose status is not `Active`. But the SRS retires MSG94 because a student record is created with its primary guardian, so there is no Draft record to activate (UC-08 Create Student Record). Nothing creates a `Draft` student. As built, the button also sets an `Inactive` or `Archived` student back to `Active`, which no rule allows. | Remove the button, the endpoint, the method, the audit action and `"Draft"`, unless the team names a use case that needs them. | M | Open |
 
 ## 2. Services, repositories and code for old templates
@@ -68,12 +68,12 @@ Paths are relative to `SAWP.Backend/` (backend) or `sawp-frontend/src/` (fronten
 |---|---|---|---|---|---|---|
 | F1 | `components/common/NotificationBell.tsx` | `NotificationBell` component | No file imports it. | Delete. | S | Open |
 | F2 | `App.css` | The Vite starter stylesheet (`.counter`, logo styles) | No file imports it, and `index.html` does not link it. | Delete. | S | Open |
-| F3 | `services/implementations/administrativeRequestApi.ts` and `services/contracts/IAdministrativeRequestApi.ts`: `getMyRequests`, `getRequestDetail`, `getOfficeRequests`, `getBoardRequests`, `getStatistics` | API client functions | Nothing outside `services/` calls them; the pages use the paged functions. | Delete them. Their endpoints go with B2-B5. `GET requests/{id}` stays, because spec 05 uses it. | S | Open |
+| F3 | `services/implementations/administrativeRequestApi.ts` and `services/contracts/IAdministrativeRequestApi.ts`: `getMyRequests`, `getRequestDetail`, `getOfficeRequests`, `getBoardRequests`, `getStatistics` | API client functions | Nothing outside `services/` calls them; the pages use the paged functions. | Delete them. Their endpoints go with B2-B5. `GET requests/{id}` stays: it is part of the API. | S | Open |
 | F4 | `services/implementations/guardianApi.ts`: `getChildDashboard` | API client function | Never called. | Delete with B6. | S | Open |
-| F5 | `services/implementations/authApi.ts` and `services/contracts/IAuthApi.ts`: `getMe` | API client function | Never called. The endpoint `auth/me` stays, because specs 10 and 20 use it. | Delete the client function only. | S | Open |
-| F6 | `services/implementations/classApi.ts`: `getClassDetails` | API client function | Never called. `GET classes/{id}` stays, because spec 29 uses it. | Delete the client function only. | S | Open |
-| F7 | `services/implementations/leaveRequestApi.ts`: `getDetails` | API client function | Never called. `GET leaverequests/{id}` stays, because spec 03 uses it. | Delete the client function only. | S | Open |
-| F8 | `services/implementations/adminApi.ts` and `services/contracts/IAdminApi.ts`: `upsertCalendarDay` | API client function | Never called; the school calendar page saves through `upsertCalendarRange`. `PUT admin/calendar/day` stays: the demo seed and spec 26 use it. | Delete the client function only. | S | Open |
+| F5 | `services/implementations/authApi.ts` and `services/contracts/IAuthApi.ts`: `getMe` | API client function | Never called. The endpoint `auth/me` stays: it is part of the API and checks a token. | Delete the client function only. | S | Open |
+| F6 | `services/implementations/classApi.ts`: `getClassDetails` | API client function | Never called. `GET classes/{id}` stays: it is part of the API. | Delete the client function only. | S | Open |
+| F7 | `services/implementations/leaveRequestApi.ts`: `getDetails` | API client function | Never called. `GET leaverequests/{id}` stays: it is part of the API. | Delete the client function only. | S | Open |
+| F8 | `services/implementations/adminApi.ts` and `services/contracts/IAdminApi.ts`: `upsertCalendarDay` | API client function | Never called; the school calendar page saves through `upsertCalendarRange`. `PUT admin/calendar/day` stays: the demo seed uses it. | Delete the client function only. | S | Open |
 | F9 | `ToggleReactionDto` (`types/contactBook.types.ts`), `UnlockMealDayPayload` (`types/lunch.types.ts`), `StaffRejectRequest` (`types/request.types.ts`), `SystemMessageCode` (`constants/messages.ts`), `isMeaningfulText` (`utils/textValidation.ts`) | Exported types and one function | Each name appears only where it is declared. | Delete. | S | Open |
 | F10 | `utils/date.ts`: `formatViDate`, `formatDateDDMMYYYY` (gives `19-10-2026`), `formatDDMMYYYY`; `constants/lunch.ts`: `formatDateDDMMYYYY` (gives `19/10/2026`); local copies `formatViDate` in `components/attendance/StudentAttendanceDetailView.tsx` and `formatDashDate` in `pages/TeacherPortal/AttendancePage.tsx` and `components/attendance/AbsenceFollowUpPanel.tsx` | Seven helpers that turn `yyyy-MM-dd` into a day/month/year text | They do the same job with different separators and null handling. Two of them share the name `formatDateDDMMYYYY` but give different output: 3 files import the one in `utils/date.ts`, 7 the one in `constants/lunch.ts`. | Merge them into one helper per date format in `utils/date.ts`, and move the lunch one out of `constants/`. | M | Open |
 | F11 | `services/contracts/` (6 files) | Interfaces `IAdminApi`, `IAdministrativeRequestApi`, `IAttendanceApi`, `IAuthApi`, `INotificationApi`, `ISystemApi` | Each has exactly one implementation and no other user, and the other 8 API clients have none, so every signature is written twice. | Optional: delete the contracts. Low priority. | M | Open |
@@ -106,16 +106,16 @@ These look unused at first sight but are needed:
 ## Found while checking, not cleanup
 
 - `docs/demo/seed_demo_via_api.py` saves holidays and make-up days with `PUT /Admin/calendar/day` signed in as the System
-  Administrator. Since OVR-19 only Office Staff may do this (spec 26 checks the refusal), so this step of the demo seed
+  Administrator. Since OVR-19 only Office Staff may do this (the API refuses the System Administrator), so this step of the demo seed
   probably fails.
 - `UI_Prompt.txt` at the root of the repository: check whether it is still needed.
 
 ## How the items were checked
 
 - **Endpoints:** every route of every controller (from the `[Route]` and `[Http…]` attributes) was compared with every URL
-  in `sawp-frontend/src/services/`, the Playwright specs and their helpers, the demo seed and `deploy/`.
+  in `sawp-frontend/src/services/`, the demo seed and `deploy/`.
 - **Methods, classes, constants, enum values:** each name was searched as a whole word in the backend (without `obj/`,
-  `bin/` and `Migrations/`), the frontend and the tests. A name used only by unit tests or system tests counts as
+  `bin/` and `Migrations/`), the frontend and the tests. A name used only by unit tests counts as
   unused; the item says which tests.
 - **Frontend files and exports:** the import graph of `src/` (files that no other file imports) and a search for every
   exported name outside its own file.
