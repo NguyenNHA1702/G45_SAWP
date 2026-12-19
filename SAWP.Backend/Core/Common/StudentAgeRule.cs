@@ -30,11 +30,6 @@ public static class StudentAgeRule
     /// <summary>The text of a date of birth that is not a real date.</summary>
     public const string InvalidBirthDateText = "Ngày sinh không hợp lệ.";
 
-    // Placeholders of the warning messages, ASCII keys for the SRS placeholders {tuổi}, {khối} and {số năm}
-    private const string AgePlaceholder = "{age}";
-    private const string GradePlaceholder = "{grade}";
-    private const string GapPlaceholder = "{years}";
-
     /// <summary>
     /// A student's age for a school year: the year the school year starts minus the year of birth. The day and month of
     /// birth do not count (the charter counts age by year of birth).
@@ -101,7 +96,7 @@ public static class StudentAgeRule
             return null;
         }
 
-        var text = SystemMessages.MSG98.Content.Replace(AgePlaceholder, age.ToString());
+        var text = SystemMessages.MSG98.Content.Replace(SystemMessages.MSG98_PLACEHOLDER_AGE, age.ToString());
         return new StudentAgeWarning
         {
             MessageCode = SystemMessages.MSG98.Code,
@@ -134,22 +129,26 @@ public static class StudentAgeRule
 
         SystemMessage message;
         int gapYears;
+        string text;
         if (age > standardAge)
         {
             // Older than the grade: late entry, a commune decision or repeating a grade
             message = SystemMessages.MSG99;
             gapYears = age - standardAge;
+            text = message.Content
+                .Replace(SystemMessages.MSG99_PLACEHOLDER_GRADE, grade.ToString())
+                .Replace(SystemMessages.MSG99_PLACEHOLDER_YEARS, gapYears.ToString());
         }
         else
         {
             // Younger than the grade: only skipping a grade by the principal's decision
             message = SystemMessages.MSG324;
             gapYears = standardAge - age;
+            text = message.Content
+                .Replace(SystemMessages.MSG324_PLACEHOLDER_GRADE, grade.ToString())
+                .Replace(SystemMessages.MSG324_PLACEHOLDER_YEARS, gapYears.ToString());
         }
 
-        var text = message.Content
-            .Replace(GradePlaceholder, grade.ToString())
-            .Replace(GapPlaceholder, gapYears.ToString());
         return new StudentAgeWarning
         {
             MessageCode = message.Code,

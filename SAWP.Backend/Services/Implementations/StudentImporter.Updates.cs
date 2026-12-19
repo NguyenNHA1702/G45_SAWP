@@ -769,8 +769,8 @@ public partial class StudentImporter
                 editedAt = _schoolClock.ToSchoolTime(editedAt);
             }
             var text = SystemMessages.MSG336.Content
-                .Replace("{editor}", editor)
-                .Replace("{date}", editedAt.ToString(WarningDateFormat, System.Globalization.CultureInfo.InvariantCulture));
+                .Replace(SystemMessages.MSG336_PLACEHOLDER_EDITOR, editor)
+                .Replace(SystemMessages.MSG336_PLACEHOLDER_DATE, editedAt.ToString(WarningDateFormat, System.Globalization.CultureInfo.InvariantCulture));
             plan.RecordWarnings.Add(ImportMessageDto.Warning(column, string.Empty, text, SystemMessages.MSG336.Code));
         }
     }

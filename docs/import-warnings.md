@@ -94,7 +94,5 @@ every row is in the marked file to download.
 
 ## Open points
 
-- MSG338's placeholder is still the Vietnamese key `{họ tên}` (`StaffImporter.cs`), against the rule that placeholder
-  keys are ASCII (`AGENTS.md`). Rename it to `{guardianName}` on both sides when MSG338 is next changed.
 - The new-students import does not check whether a guardian email belongs to a staff account. The update import
   refuses that (BR-68), and creating the Parent account refuses it later, but the guardian record is created with it.

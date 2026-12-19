@@ -30,7 +30,7 @@ import type { StudentHistoryDto, StudentProfileDto } from '../../types/student.t
 import { CustomSelect } from '../common/CustomSelect';
 import NameCaseHint from '../common/NameCaseHint';
 import { ConfirmDialog } from '../common/ConfirmDialog';
-import { SYSTEM_MESSAGES } from '../../constants/messages';
+import { SYSTEM_MESSAGES, MSG326_PLACEHOLDER_STUDENT_CODE, MSG326_PLACEHOLDER_STUDENT_NAME } from '../../constants/messages';
 import { asApiError } from '../../utils/apiError';
 
 export interface StudentDetailModalProps {
@@ -734,8 +734,8 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
         onCancel={() => setConfirmDeleteOpen(false)}
       >
         {SYSTEM_MESSAGES.MSG326.content
-          .replace('{mã học sinh}', activeStudent.studentCode)
-          .replace('{họ tên}', activeStudent.fullName)}
+          .replace(MSG326_PLACEHOLDER_STUDENT_CODE, activeStudent.studentCode)
+          .replace(MSG326_PLACEHOLDER_STUDENT_NAME, activeStudent.fullName)}
       </ConfirmDialog>
     </GeometricModal>
   );

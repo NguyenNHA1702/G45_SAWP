@@ -20,7 +20,7 @@ import { getAuthUser } from '../../services/apiClient';
 import { adminApi } from '../../services/implementations/adminApi';
 import { ProfileLinkModal } from '../../components/admin/ProfileLinkModal';
 import { UserRole, type AdminUserDto, type RoleOptionDto } from '../../types/admin.types';
-import { getSystemMessage } from '../../constants/messages';
+import { getSystemMessage, SYSTEM_MESSAGES, MSG65_PLACEHOLDER_ROLES } from '../../constants/messages';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   STAFF_DEPARTMENT_MAX_LENGTH,
@@ -105,8 +105,7 @@ export default function UsersManagementPage() {
 
   const confirm = useConfirm();
   const formatMsg65 = (roleText: string) =>
-    (getSystemMessage('MSG65')?.content || 'Bạn sắp kích hoạt tài khoản với vai trò "{vai trò}". Vui lòng xác nhận.')
-      .replace('{vai trò}', roleText);
+    SYSTEM_MESSAGES.MSG65.content.replace(MSG65_PLACEHOLDER_ROLES, roleText);
 
 
   const loadData = useCallback(async () => {

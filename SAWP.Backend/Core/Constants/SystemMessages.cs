@@ -240,8 +240,11 @@ public static class SystemMessages
     public static readonly SystemMessage MSG59 = new("MSG59", "Toast (Error)", "Activation or recovery email could not be sent", "Không thể gửi email lúc này. Vui lòng thử lại sau.");
     public static readonly SystemMessage MSG59_EmailUnavailable = MSG59;
 
-    /// <summary>[Toast (Success)] Parent accounts created: Đã tạo {số lượng} tài khoản phụ huynh; liên kết kích hoạt đã được gửi qua email.</summary>
-    public static readonly SystemMessage MSG60 = new("MSG60", "Toast (Success)", "Parent accounts created", "Đã tạo {số lượng} tài khoản phụ huynh; liên kết kích hoạt đã được gửi qua email.");
+    /// <summary>MSG60 placeholder: a number of items.</summary>
+    public const string MSG60_PLACEHOLDER_COUNT = "{count}";
+    /// <summary>[Toast (Success)] Parent accounts created: Đã tạo {count} tài khoản phụ huynh; liên kết kích hoạt đã được gửi qua email.</summary>
+    /// Placeholders (ASCII keys, AGENTS.md): `{count}` = SRS `{số lượng}`.
+    public static readonly SystemMessage MSG60 = new("MSG60", "Toast (Success)", "Parent accounts created", $"Đã tạo {MSG60_PLACEHOLDER_COUNT} tài khoản phụ huynh; liên kết kích hoạt đã được gửi qua email.");
     public static readonly SystemMessage MSG60_ParentAccountsCreated = MSG60;
 
     // MSG61 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
@@ -257,8 +260,11 @@ public static class SystemMessages
     /// <summary>[Inline / Toast (Error)] Role locked (account has data): Không thể thay đổi vai trò của tài khoản đã có dữ liệu liên kết.</summary>
     public static readonly SystemMessage MSG64 = new("MSG64", "Inline / Toast (Error)", "Role locked (account has data)", "Không thể thay đổi vai trò của tài khoản đã có dữ liệu liên kết.");
 
-    /// <summary>[Confirm Dialog] Confirm account enabling or role change: Bạn sắp kích hoạt tài khoản với vai trò "{vai trò}". Vui lòng xác nhận.</summary>
-    public static readonly SystemMessage MSG65 = new("MSG65", "Confirm Dialog", "Confirm account enabling or role change", "Bạn sắp kích hoạt tài khoản với vai trò \"{vai trò}\". Vui lòng xác nhận.");
+    /// <summary>MSG65 placeholder: the roles of an account, joined with commas.</summary>
+    public const string MSG65_PLACEHOLDER_ROLES = "{roles}";
+    /// <summary>[Confirm Dialog] Confirm account enabling or role change: Bạn sắp kích hoạt tài khoản với vai trò "{roles}". Vui lòng xác nhận.</summary>
+    /// Placeholders (ASCII keys, AGENTS.md): `{roles}` = SRS `{vai trò}`.
+    public static readonly SystemMessage MSG65 = new("MSG65", "Confirm Dialog", "Confirm account enabling or role change", $"Bạn sắp kích hoạt tài khoản với vai trò \"{MSG65_PLACEHOLDER_ROLES}\". Vui lòng xác nhận.");
 
     /// <summary>[Inline / Toast (Error)] Email already used by an enabled account: Không thể kích hoạt tài khoản: địa chỉ email đã được một tài khoản đang hoạt động khác sử dụng.</summary>
     public static readonly SystemMessage MSG66 = new("MSG66", "Inline / Toast (Error)", "Email already used by an enabled account", "Không thể kích hoạt tài khoản: địa chỉ email đã được một tài khoản đang hoạt động khác sử dụng.");
@@ -356,13 +362,19 @@ public static class SystemMessages
     /// <summary>[Inline / Toast (Error)] Student code format invalid: Mã học sinh chỉ được chứa chữ cái, chữ số, dấu gạch ngang (-) và gạch dưới (_) từ 3 đến 30 ký tự.</summary>
     public static readonly SystemMessage MSG97 = new("MSG97", "Inline / Toast (Error)", "Student code format invalid", "Mã học sinh chỉ được chứa chữ cái, chữ số, dấu gạch ngang (-) và gạch dưới (_) từ 3 đến 30 ký tự.");
 
+    /// <summary>MSG98 placeholder: a student's age in years.</summary>
+    public const string MSG98_PLACEHOLDER_AGE = "{age}";
     // OVR-23 (BR-79): MSG98, MSG99 and MSG324 are warnings that Office Staff acknowledge, never refusals.
     // Placeholders: {age} = SRS {tuổi}, {grade} = SRS {khối}, {years} = SRS {số năm}.
     /// <summary>[Inline (Warning)] Student age outside the standard primary-school ages (BR-79): Học sinh {age} tuổi, ngoài độ tuổi chuẩn của học sinh tiểu học (6–10 tuổi). Kiểm tra hồ sơ của trường trước khi nhập.</summary>
-    public static readonly SystemMessage MSG98 = new("MSG98", "Inline (Warning)", "Student age outside the standard primary-school ages (BR-79)", "Học sinh {age} tuổi, ngoài độ tuổi chuẩn của học sinh tiểu học (6–10 tuổi). Kiểm tra hồ sơ của trường trước khi nhập.");
+    public static readonly SystemMessage MSG98 = new("MSG98", "Inline (Warning)", "Student age outside the standard primary-school ages (BR-79)", $"Học sinh {MSG98_PLACEHOLDER_AGE} tuổi, ngoài độ tuổi chuẩn của học sinh tiểu học (6–10 tuổi). Kiểm tra hồ sơ của trường trước khi nhập.");
 
+    /// <summary>MSG99 placeholder: a grade number, 1 to 5.</summary>
+    public const string MSG99_PLACEHOLDER_GRADE = "{grade}";
+    /// <summary>MSG99 placeholder: a number of years away from the standard age.</summary>
+    public const string MSG99_PLACEHOLDER_YEARS = "{years}";
     /// <summary>[Inline (Warning)] Student older than the standard age of the grade (BR-79): Học sinh lớn hơn độ tuổi chuẩn của Khối {grade} {years} tuổi. Kiểm tra hồ sơ của trường (vào lớp 1 muộn, quyết định của Chủ tịch UBND cấp xã hoặc lưu ban).</summary>
-    public static readonly SystemMessage MSG99 = new("MSG99", "Inline (Warning)", "Student older than the standard age of the grade (BR-79)", "Học sinh lớn hơn độ tuổi chuẩn của Khối {grade} {years} tuổi. Kiểm tra hồ sơ của trường (vào lớp 1 muộn, quyết định của Chủ tịch UBND cấp xã hoặc lưu ban).");
+    public static readonly SystemMessage MSG99 = new("MSG99", "Inline (Warning)", "Student older than the standard age of the grade (BR-79)", $"Học sinh lớn hơn độ tuổi chuẩn của Khối {MSG99_PLACEHOLDER_GRADE} {MSG99_PLACEHOLDER_YEARS} tuổi. Kiểm tra hồ sơ của trường (vào lớp 1 muộn, quyết định của Chủ tịch UBND cấp xã hoặc lưu ban).");
 
     /// <summary>[Toast (Error)] Selected class is full (student create/update): Lớp {tên lớp} đã đủ sĩ số ({số hiện có}/{sĩ số tối đa}). Vui lòng chọn lớp khác hoặc chọn 'Chưa xếp lớp'.</summary>
     // MSG100 (class full on student create or update) is retired: a student is created and updated without a class
@@ -413,9 +425,15 @@ public static class SystemMessages
     /// <summary>[Inline / Toast (Error)] No valid record to import: Không có bản ghi hợp lệ nào để nhập.</summary>
     public static readonly SystemMessage MSG117 = new("MSG117", "Inline / Toast (Error)", "No valid record to import", "Không có bản ghi hợp lệ nào để nhập.");
 
+    /// <summary>MSG118 placeholder: the text of MSG45 put in front.</summary>
+    public const string MSG118_PLACEHOLDER_CONFIRM_QUESTION = "{confirmQuestion}";
+    /// <summary>MSG118 placeholder: a guardian's full name.</summary>
+    public const string MSG118_PLACEHOLDER_GUARDIAN_NAME = "{guardianName}";
+    /// <summary>MSG118 placeholder: a student's full name.</summary>
+    public const string MSG118_PLACEHOLDER_STUDENT_NAME = "{studentName}";
     /// <summary>[Confirmation Dialog] Confirm unlinking a guardian: {confirmQuestion} / (Gỡ liên kết {guardianName} khỏi học sinh {studentName})</summary>
     // Placeholders: {confirmQuestion} = SRS {nội dung MSG45} (the text of MSG45), {guardianName} = SRS {họ tên người giám hộ}, {studentName} = SRS {họ tên học sinh}
-    public static readonly SystemMessage MSG118 = new("MSG118", "Confirmation Dialog", "Confirm unlinking a guardian", "{confirmQuestion} / (Gỡ liên kết {guardianName} khỏi học sinh {studentName})");
+    public static readonly SystemMessage MSG118 = new("MSG118", "Confirmation Dialog", "Confirm unlinking a guardian", $"{MSG118_PLACEHOLDER_CONFIRM_QUESTION} / (Gỡ liên kết {MSG118_PLACEHOLDER_GUARDIAN_NAME} khỏi học sinh {MSG118_PLACEHOLDER_STUDENT_NAME})");
 
     /// <summary>[Toast (Error)] Guardian already linked to the student: Người giám hộ này đã được liên kết với học sinh.</summary>
     public static readonly SystemMessage MSG119 = new("MSG119", "Toast (Error)", "Guardian already linked to the student", "Người giám hộ này đã được liên kết với học sinh.");
@@ -468,8 +486,13 @@ public static class SystemMessages
     /// <summary>[Toast (Error)] Same email selected twice: Email này xuất hiện hai lần trong danh sách đã chọn.</summary>
     public static readonly SystemMessage MSG138 = new("MSG138", "Toast (Error)", "Same email selected twice", "Email này xuất hiện hai lần trong danh sách đã chọn.");
 
-    /// <summary>[Toast (Error)] Row not created because of a check: {họ tên}: {lý do} – không tạo tài khoản.</summary>
-    public static readonly SystemMessage MSG139 = new("MSG139", "Toast (Error)", "Row not created because of a check", "{họ tên}: {lý do} – không tạo tài khoản.");
+    /// <summary>MSG139 placeholder: a guardian's full name.</summary>
+    public const string MSG139_PLACEHOLDER_GUARDIAN_NAME = "{guardianName}";
+    /// <summary>MSG139 placeholder: why the row was not done.</summary>
+    public const string MSG139_PLACEHOLDER_REASON = "{reason}";
+    /// <summary>[Toast (Error)] Row not created because of a check: {guardianName}: {reason} – không tạo tài khoản.</summary>
+    /// Placeholders (ASCII keys, AGENTS.md): `{guardianName}` = SRS `{họ tên}`; `{reason}` = SRS `{lý do}`.
+    public static readonly SystemMessage MSG139 = new("MSG139", "Toast (Error)", "Row not created because of a check", $"{MSG139_PLACEHOLDER_GUARDIAN_NAME}: {MSG139_PLACEHOLDER_REASON} – không tạo tài khoản.");
 
     /// <summary>[Inline / Toast (Error)] Calendar day invalid: Ngày cấu hình lịch học không hợp lệ.</summary>
     public static readonly SystemMessage MSG140 = new("MSG140", "Inline / Toast (Error)", "Calendar day invalid", "Ngày cấu hình lịch học không hợp lệ.");
@@ -1005,53 +1028,93 @@ public static class SystemMessages
     public static readonly SystemMessage MSG319 = new("MSG319", "Toast (Success)", "Contact note marked superseded", "Đã đánh dấu ghi chú liên hệ không còn hiệu lực.");
     public static readonly SystemMessage MSG319_ContactNoteSuperseded = MSG319;
 
+    /// <summary>MSG324 placeholder: a grade number, 1 to 5.</summary>
+    public const string MSG324_PLACEHOLDER_GRADE = "{grade}";
+    /// <summary>MSG324 placeholder: a number of years away from the standard age.</summary>
+    public const string MSG324_PLACEHOLDER_YEARS = "{years}";
     /// <summary>[Inline (Warning)] Student younger than the standard age of the grade (BR-79): Học sinh nhỏ hơn độ tuổi chuẩn của Khối {grade} {years} tuổi; chỉ có thể do học vượt lớp theo quyết định của Hiệu trưởng.</summary>
-    public static readonly SystemMessage MSG324 = new("MSG324", "Inline (Warning)", "Student younger than the standard age of the grade (BR-79)", "Học sinh nhỏ hơn độ tuổi chuẩn của Khối {grade} {years} tuổi; chỉ có thể do học vượt lớp theo quyết định của Hiệu trưởng.");
+    public static readonly SystemMessage MSG324 = new("MSG324", "Inline (Warning)", "Student younger than the standard age of the grade (BR-79)", $"Học sinh nhỏ hơn độ tuổi chuẩn của Khối {MSG324_PLACEHOLDER_GRADE} {MSG324_PLACEHOLDER_YEARS} tuổi; chỉ có thể do học vượt lớp theo quyết định của Hiệu trưởng.");
 
-    /// <summary>[Confirmation Dialog] Confirm creating Parent accounts: Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.</summary>
-    public static readonly SystemMessage MSG325 = new("MSG325", "Confirmation Dialog", "Confirm creating Parent accounts", "Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.");
+    /// <summary>MSG325 placeholder: a number of items.</summary>
+    public const string MSG325_PLACEHOLDER_COUNT = "{count}";
+    /// <summary>[Confirmation Dialog] Confirm creating Parent accounts: Tạo {count} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.</summary>
+    /// Placeholders (ASCII keys, AGENTS.md): `{count}` = SRS `{số lượng}`.
+    public static readonly SystemMessage MSG325 = new("MSG325", "Confirmation Dialog", "Confirm creating Parent accounts", $"Tạo {MSG325_PLACEHOLDER_COUNT} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.");
 
-    /// <summary>[Confirmation Dialog] Confirm deleting a student created by mistake (BR-81): Xóa hồ sơ học sinh {mã học sinh} – {họ tên}? Chỉ dùng cho hồ sơ tạo nhầm; thao tác này không thể hoàn tác.</summary>
-    public static readonly SystemMessage MSG326 = new("MSG326", "Confirmation Dialog", "Confirm deleting a student created by mistake (BR-81)", "Xóa hồ sơ học sinh {mã học sinh} – {họ tên}? Chỉ dùng cho hồ sơ tạo nhầm; thao tác này không thể hoàn tác.");
+    /// <summary>MSG326 placeholder: a student's code.</summary>
+    public const string MSG326_PLACEHOLDER_STUDENT_CODE = "{studentCode}";
+    /// <summary>MSG326 placeholder: a student's full name.</summary>
+    public const string MSG326_PLACEHOLDER_STUDENT_NAME = "{studentName}";
+    /// <summary>[Confirmation Dialog] Confirm deleting a student created by mistake (BR-81): Xóa hồ sơ học sinh {studentCode} – {studentName}? Chỉ dùng cho hồ sơ tạo nhầm; thao tác này không thể hoàn tác.</summary>
+    /// Placeholders (ASCII keys, AGENTS.md): `{studentCode}` = SRS `{mã học sinh}`; `{studentName}` = SRS `{họ tên}`.
+    public static readonly SystemMessage MSG326 = new("MSG326", "Confirmation Dialog", "Confirm deleting a student created by mistake (BR-81)", $"Xóa hồ sơ học sinh {MSG326_PLACEHOLDER_STUDENT_CODE} – {MSG326_PLACEHOLDER_STUDENT_NAME}? Chỉ dùng cho hồ sơ tạo nhầm; thao tác này không thể hoàn tác.");
 
-    /// <summary>[Toast (Success)] Student deleted: Đã xóa hồ sơ học sinh {mã học sinh}.</summary>
-    public static readonly SystemMessage MSG327 = new("MSG327", "Toast (Success)", "Student deleted", "Đã xóa hồ sơ học sinh {mã học sinh}.");
+    /// <summary>MSG327 placeholder: a student's code.</summary>
+    public const string MSG327_PLACEHOLDER_STUDENT_CODE = "{studentCode}";
+    /// <summary>[Toast (Success)] Student deleted: Đã xóa hồ sơ học sinh {studentCode}.</summary>
+    /// Placeholders (ASCII keys, AGENTS.md): `{studentCode}` = SRS `{mã học sinh}`.
+    public static readonly SystemMessage MSG327 = new("MSG327", "Toast (Success)", "Student deleted", $"Đã xóa hồ sơ học sinh {MSG327_PLACEHOLDER_STUDENT_CODE}.");
 
-    /// <summary>[Toast (Error)] Student has history and cannot be deleted (BR-81): Không thể xóa học sinh {mã học sinh} vì đã có dữ liệu liên quan ({dữ liệu}). Hãy chuyển học sinh sang trạng thái ngừng theo học.</summary>
-    public static readonly SystemMessage MSG328 = new("MSG328", "Toast (Error)", "Student has history and cannot be deleted (BR-81)", "Không thể xóa học sinh {mã học sinh} vì đã có dữ liệu liên quan ({dữ liệu}). Hãy chuyển học sinh sang trạng thái ngừng theo học.");
+    /// <summary>MSG328 placeholder: a student's code.</summary>
+    public const string MSG328_PLACEHOLDER_STUDENT_CODE = "{studentCode}";
+    /// <summary>MSG328 placeholder: the kinds of data the student already has.</summary>
+    public const string MSG328_PLACEHOLDER_HISTORY = "{history}";
+    /// <summary>[Toast (Error)] Student has history and cannot be deleted (BR-81): Không thể xóa học sinh {studentCode} vì đã có dữ liệu liên quan ({history}). Hãy chuyển học sinh sang trạng thái ngừng theo học.</summary>
+    /// Placeholders (ASCII keys, AGENTS.md): `{studentCode}` = SRS `{mã học sinh}`; `{history}` = SRS `{dữ liệu}`.
+    public static readonly SystemMessage MSG328 = new("MSG328", "Toast (Error)", "Student has history and cannot be deleted (BR-81)", $"Không thể xóa học sinh {MSG328_PLACEHOLDER_STUDENT_CODE} vì đã có dữ liệu liên quan ({MSG328_PLACEHOLDER_HISTORY}). Hãy chuyển học sinh sang trạng thái ngừng theo học.");
 
     /// <summary>[Toast (Error)] Too many failed sign-ins (BR-82): Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.</summary>
     public static readonly SystemMessage MSG332 = new("MSG332", "Toast (Error)", "Too many failed sign-ins (BR-82)", "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.");
 
+    /// <summary>MSG336 placeholder: who last changed the record.</summary>
+    public const string MSG336_PLACEHOLDER_EDITOR = "{editor}";
+    /// <summary>MSG336 placeholder: a date, dd/MM/yyyy.</summary>
+    public const string MSG336_PLACEHOLDER_DATE = "{date}";
     // Placeholders: {editor} = SRS {người sửa}, {date} = SRS {ngày}
     /// <summary>[Inline (Warning)] Record changed in SAWP after its last import (UC-10 A6): Hồ sơ đã được {editor} sửa ngày {date}, sau lần nhập trước; tệp có thể là dữ liệu cũ.</summary>
-    public static readonly SystemMessage MSG336 = new("MSG336", "Inline (Warning)", "Record changed in SAWP after its last import (UC-10 A6)", "Hồ sơ đã được {editor} sửa ngày {date}, sau lần nhập trước; tệp có thể là dữ liệu cũ.");
+    public static readonly SystemMessage MSG336 = new("MSG336", "Inline (Warning)", "Record changed in SAWP after its last import (UC-10 A6)", $"Hồ sơ đã được {MSG336_PLACEHOLDER_EDITOR} sửa ngày {MSG336_PLACEHOLDER_DATE}, sau lần nhập trước; tệp có thể là dữ liệu cũ.");
 
     /// <summary>[Inline (Warning)] Primary guardian's name changed by the update import (UC-10 A6): Đổi họ tên người giám hộ chỉ để sửa lỗi gõ; người giám hộ khác thì liên kết ở mục Người giám hộ.</summary>
     public static readonly SystemMessage MSG337 = new("MSG337", "Inline (Warning)", "Primary guardian's name changed by the update import (UC-10 A6)", "Đổi họ tên người giám hộ chỉ để sửa lỗi gõ; người giám hộ khác thì liên kết ở mục Người giám hộ.");
 
-    /// <summary>[Inline (Warning)] Staff email used by a guardian record (UC-54 A6, BR-68): Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.</summary>
-    public static readonly SystemMessage MSG338 = new("MSG338", "Inline (Warning)", "Staff email used by a guardian record (UC-54 A6, BR-68)", "Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.");
+    /// <summary>MSG338 placeholder: a guardian's full name.</summary>
+    public const string MSG338_PLACEHOLDER_GUARDIAN_NAME = "{guardianName}";
+    /// <summary>[Inline (Warning)] Staff email used by a guardian record (UC-54 A6, BR-68): Email này đang là email của người giám hộ {guardianName}; người này sẽ không nhận được tài khoản phụ huynh với email này.</summary>
+    /// Placeholders (ASCII keys, AGENTS.md): `{guardianName}` = SRS `{họ tên}`.
+    public static readonly SystemMessage MSG338 = new("MSG338", "Inline (Warning)", "Staff email used by a guardian record (UC-54 A6, BR-68)", $"Email này đang là email của người giám hộ {MSG338_PLACEHOLDER_GUARDIAN_NAME}; người này sẽ không nhận được tài khoản phụ huynh với email này.");
 
     /// <summary>[Email] Notice to the old address after the school changed an account's email (OVR-63): Tiêu đề: SAWP - Email đăng nhập đã được thay đổi<br>Nội dung: Xin chào {họ tên}, email đăng nhập của tài khoản SAWP của bạn đã được nhà trường thay đổi lúc {thời gian}. Từ nay bạn đăng nhập bằng email mới. Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.</summary>
     public static readonly SystemMessage MSG340 = new("MSG340", "Email", "Notice to the old address after the school changed an account's email", "Tiêu đề: SAWP - Email đăng nhập đã được thay đổi<br>Nội dung: Xin chào {họ tên}, email đăng nhập của tài khoản SAWP của bạn đã được nhà trường thay đổi lúc {thời gian}. Từ nay bạn đăng nhập bằng email mới. Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ ngay với nhà trường.");
 
+    /// <summary>MSG341 placeholder: a guardian's full name.</summary>
+    public const string MSG341_PLACEHOLDER_GUARDIAN_NAME = "{guardianName}";
+    /// <summary>MSG341 placeholder: a student's full name.</summary>
+    public const string MSG341_PLACEHOLDER_STUDENT_NAME = "{studentName}";
     /// <summary>[Inline (Warning)] Unlinking a guardian who has a Parent account (UC-11 A2): Người giám hộ {guardianName} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {studentName}.</summary>
     // Placeholders: {guardianName} = SRS {họ tên người giám hộ}, {studentName} = SRS {họ tên học sinh}
-    public static readonly SystemMessage MSG341 = new("MSG341", "Inline (Warning)", "Unlinking a guardian who has a Parent account (UC-11 A2)", "Người giám hộ {guardianName} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {studentName}.");
+    public static readonly SystemMessage MSG341 = new("MSG341", "Inline (Warning)", "Unlinking a guardian who has a Parent account (UC-11 A2)", $"Người giám hộ {MSG341_PLACEHOLDER_GUARDIAN_NAME} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {MSG341_PLACEHOLDER_STUDENT_NAME}.");
     /// <summary>[Inline / Toast (Error)] Staff code format invalid (BR-83): Mã nhân viên phải bắt đầu bằng chữ cái in hoa, chỉ gồm chữ cái in hoa không dấu, chữ số, dấu gạch ngang (-) và gạch dưới (_), từ 3 đến 30 ký tự.</summary>
     public static readonly SystemMessage MSG342 = new("MSG342", "Inline / Toast (Error)", "Staff code format invalid (BR-83)", "Mã nhân viên phải bắt đầu bằng chữ cái in hoa, chỉ gồm chữ cái in hoa không dấu, chữ số, dấu gạch ngang (-) và gạch dưới (_), từ 3 đến 30 ký tự.");
 
     /// <summary>[Inline / Toast (Error)] Teacher account without a staff code (BR-83): Tài khoản Giáo viên cần có mã nhân viên.</summary>
     public static readonly SystemMessage MSG343 = new("MSG343", "Inline / Toast (Error)", "Teacher account without a staff code (BR-83)", "Tài khoản Giáo viên cần có mã nhân viên.");
 
+    /// <summary>MSG347 placeholder: a guardian's full name.</summary>
+    public const string MSG347_PLACEHOLDER_GUARDIAN_NAME = "{guardianName}";
     // Placeholder: {guardianName} = SRS {họ tên người giám hộ}
     /// <summary>[Inline / Toast (Error)] Guardian email of another guardian record with a different name (UC-08, UC-10, UC-11, OVR-67): Email này thuộc về hồ sơ người giám hộ "{họ tên người giám hộ}". Nếu là cùng một người, hãy nhập đúng họ tên này; nếu là người khác, hãy dùng email khác hoặc để trống email và nhập số điện thoại.</summary>
-    public static readonly SystemMessage MSG347 = new("MSG347", "Inline / Toast (Error)", "Guardian email of another guardian record with a different name (UC-08, UC-10, UC-11, OVR-67)", "Email này thuộc về hồ sơ người giám hộ \"{guardianName}\". Nếu là cùng một người, hãy nhập đúng họ tên này; nếu là người khác, hãy dùng email khác hoặc để trống email và nhập số điện thoại.");
+    public static readonly SystemMessage MSG347 = new("MSG347", "Inline / Toast (Error)", "Guardian email of another guardian record with a different name (UC-08, UC-10, UC-11, OVR-67)", $"Email này thuộc về hồ sơ người giám hộ \"{MSG347_PLACEHOLDER_GUARDIAN_NAME}\". Nếu là cùng một người, hãy nhập đúng họ tên này; nếu là người khác, hãy dùng email khác hoặc để trống email và nhập số điện thoại.");
 
+    /// <summary>MSG348 placeholder: the name of the field.</summary>
+    public const string MSG348_PLACEHOLDER_FIELD_NAME = "{fieldName}";
+    /// <summary>MSG348 placeholder: a guardian's full name.</summary>
+    public const string MSG348_PLACEHOLDER_GUARDIAN_NAME = "{guardianName}";
+    /// <summary>MSG348 placeholder: the value stored in SAWP.</summary>
+    public const string MSG348_PLACEHOLDER_STORED_VALUE = "{storedValue}";
     // Placeholders: {fieldName} = SRS {tên trường}, {guardianName} = SRS {họ tên người giám hộ}, {storedValue} = SRS {giá trị đã lưu}
     /// <summary>[Inline / Toast (Error)] Guardian data differs from the stored record with the same email (UC-08, UC-10, UC-11, OVR-67): {tên trường} khác với hồ sơ đã có của người giám hộ "{họ tên người giám hộ}" ("{giá trị đã lưu}"). Nếu là cùng một người, hãy ghi đúng giá trị đã có hoặc cập nhật hồ sơ đó trước; nếu là người khác, hãy dùng email khác.</summary>
-    public static readonly SystemMessage MSG348 = new("MSG348", "Inline / Toast (Error)", "Guardian data differs from the stored record with the same email (UC-08, UC-10, UC-11, OVR-67)", "{fieldName} khác với hồ sơ đã có của người giám hộ \"{guardianName}\" (\"{storedValue}\"). Nếu là cùng một người, hãy ghi đúng giá trị đã có hoặc cập nhật hồ sơ đó trước; nếu là người khác, hãy dùng email khác.");
+    public static readonly SystemMessage MSG348 = new("MSG348", "Inline / Toast (Error)", "Guardian data differs from the stored record with the same email (UC-08, UC-10, UC-11, OVR-67)", $"{MSG348_PLACEHOLDER_FIELD_NAME} khác với hồ sơ đã có của người giám hộ \"{MSG348_PLACEHOLDER_GUARDIAN_NAME}\" (\"{MSG348_PLACEHOLDER_STORED_VALUE}\"). Nếu là cùng một người, hãy ghi đúng giá trị đã có hoặc cập nhật hồ sơ đó trước; nếu là người khác, hãy dùng email khác.");
+
 
     /// <summary>MSG349 placeholder: the guardian's full name.</summary>
     public const string MSG349_PLACEHOLDER_GUARDIAN_NAME = "{guardianName}";

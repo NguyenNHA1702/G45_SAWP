@@ -410,7 +410,7 @@ public class StaffImporter : IStaffImporter
             else if (guardianNameByEmail.TryGetValue(row.Email.ToLowerInvariant(), out var guardianName))
             {
                 // A warning, not an error: the row can still be imported
-                var warning = SystemMessages.MSG338.Content.Replace("{họ tên}", guardianName);
+                var warning = SystemMessages.MSG338.Content.Replace(SystemMessages.MSG338_PLACEHOLDER_GUARDIAN_NAME, guardianName);
                 m.Add(ImportMessageDto.Warning(ColEmail, row.Email, warning, SystemMessages.MSG338.Code));
             }
             var phone = row.PhoneNumber?.Trim();

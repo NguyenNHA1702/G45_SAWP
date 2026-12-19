@@ -7,6 +7,43 @@ export interface SystemMessage {
   content: string;
 }
 
+// Placeholders that code fills, one constant per message and key (MSGxxx_PLACEHOLDER_NAME). The text below is built
+// from the constant and the code that fills the message replaces the same constant, so a key is written once per
+// message. The server has the same constants next to each message in SystemMessages.cs.
+export const MSG60_PLACEHOLDER_COUNT = '{count}';
+
+export const MSG65_PLACEHOLDER_ROLES = '{roles}';
+
+export const MSG98_PLACEHOLDER_AGE = '{age}';
+
+export const MSG99_PLACEHOLDER_GRADE = '{grade}';
+export const MSG99_PLACEHOLDER_YEARS = '{years}';
+
+export const MSG118_PLACEHOLDER_CONFIRM_QUESTION = '{confirmQuestion}';
+export const MSG118_PLACEHOLDER_GUARDIAN_NAME = '{guardianName}';
+export const MSG118_PLACEHOLDER_STUDENT_NAME = '{studentName}';
+
+export const MSG139_PLACEHOLDER_GUARDIAN_NAME = '{guardianName}';
+export const MSG139_PLACEHOLDER_REASON = '{reason}';
+
+export const MSG324_PLACEHOLDER_GRADE = '{grade}';
+export const MSG324_PLACEHOLDER_YEARS = '{years}';
+
+export const MSG325_PLACEHOLDER_COUNT = '{count}';
+
+export const MSG326_PLACEHOLDER_STUDENT_CODE = '{studentCode}';
+export const MSG326_PLACEHOLDER_STUDENT_NAME = '{studentName}';
+
+export const MSG327_PLACEHOLDER_STUDENT_CODE = '{studentCode}';
+
+export const MSG328_PLACEHOLDER_STUDENT_CODE = '{studentCode}';
+export const MSG328_PLACEHOLDER_HISTORY = '{history}';
+
+export const MSG338_PLACEHOLDER_GUARDIAN_NAME = '{guardianName}';
+
+export const MSG341_PLACEHOLDER_GUARDIAN_NAME = '{guardianName}';
+export const MSG341_PLACEHOLDER_STUDENT_NAME = '{studentName}';
+
 export const SYSTEM_MESSAGES = {
   MSG01: {
     code: "MSG01",
@@ -362,11 +399,12 @@ export const SYSTEM_MESSAGES = {
     context: "Activation or recovery email could not be sent",
     content: "Không thể gửi email lúc này. Vui lòng thử lại sau.",
   },
+  // Placeholders (ASCII keys, AGENTS.md): {count} = SRS {số lượng}
   MSG60: {
     code: "MSG60",
     messageType: "Toast (Success)",
     context: "Parent accounts created",
-    content: "Đã tạo {số lượng} tài khoản phụ huynh; liên kết kích hoạt đã được gửi qua email.",
+    content: `Đã tạo ${MSG60_PLACEHOLDER_COUNT} tài khoản phụ huynh; liên kết kích hoạt đã được gửi qua email.`,
   },
   // MSG61 is retired: Office Staff create Parent accounts directly, with no account request or approval (OVR-25). The id is not reused.
   MSG62: {
@@ -387,11 +425,12 @@ export const SYSTEM_MESSAGES = {
     context: "Role locked (account has data)",
     content: "Không thể thay đổi vai trò của tài khoản đã có dữ liệu liên kết.",
   },
+  // Placeholders (ASCII keys, AGENTS.md): {roles} = SRS {vai trò}
   MSG65: {
     code: "MSG65",
     messageType: "Confirm Dialog",
     context: "Confirm account enabling or role change",
-    content: "Bạn sắp kích hoạt tài khoản với vai trò \"{vai trò}\". Vui lòng xác nhận.",
+    content: `Bạn sắp kích hoạt tài khoản với vai trò "${MSG65_PLACEHOLDER_ROLES}". Vui lòng xác nhận.`,
   },
   MSG66: {
     code: "MSG66",
@@ -591,13 +630,13 @@ export const SYSTEM_MESSAGES = {
     code: "MSG98",
     messageType: "Inline (Warning)",
     context: "Student age outside the standard primary-school ages (BR-79)",
-    content: "Học sinh {age} tuổi, ngoài độ tuổi chuẩn của học sinh tiểu học (6–10 tuổi). Kiểm tra hồ sơ của trường trước khi nhập.",
+    content: `Học sinh ${MSG98_PLACEHOLDER_AGE} tuổi, ngoài độ tuổi chuẩn của học sinh tiểu học (6–10 tuổi). Kiểm tra hồ sơ của trường trước khi nhập.`,
   },
   MSG99: {
     code: "MSG99",
     messageType: "Inline (Warning)",
     context: "Student older than the standard age of the grade (BR-79)",
-    content: "Học sinh lớn hơn độ tuổi chuẩn của Khối {grade} {years} tuổi. Kiểm tra hồ sơ của trường (vào lớp 1 muộn, quyết định của Chủ tịch UBND cấp xã hoặc lưu ban).",
+    content: `Học sinh lớn hơn độ tuổi chuẩn của Khối ${MSG99_PLACEHOLDER_GRADE} ${MSG99_PLACEHOLDER_YEARS} tuổi. Kiểm tra hồ sơ của trường (vào lớp 1 muộn, quyết định của Chủ tịch UBND cấp xã hoặc lưu ban).`,
   },
   // MSG100 (class full on student create or update) is retired: a student is created and updated without a class
   // (OVR-18). The id is not reused.
@@ -690,7 +729,7 @@ export const SYSTEM_MESSAGES = {
     messageType: "Confirmation Dialog",
     context: "Confirm unlinking a guardian",
     // Placeholders: {confirmQuestion} = SRS {nội dung MSG45} (the text of MSG45), {guardianName} = SRS {họ tên người giám hộ}, {studentName} = SRS {họ tên học sinh}
-    content: "{confirmQuestion} / (Gỡ liên kết {guardianName} khỏi học sinh {studentName})",
+    content: `${MSG118_PLACEHOLDER_CONFIRM_QUESTION} / (Gỡ liên kết ${MSG118_PLACEHOLDER_GUARDIAN_NAME} khỏi học sinh ${MSG118_PLACEHOLDER_STUDENT_NAME})`,
   },
   MSG119: {
     code: "MSG119",
@@ -776,11 +815,12 @@ export const SYSTEM_MESSAGES = {
     context: "Same email selected twice",
     content: "Email này xuất hiện hai lần trong danh sách đã chọn.",
   },
+  // Placeholders (ASCII keys, AGENTS.md): {guardianName} = SRS {họ tên}; {reason} = SRS {lý do}
   MSG139: {
     code: "MSG139",
     messageType: "Toast (Error)",
     context: "Row not created because of a check",
-    content: "{họ tên}: {lý do} – không tạo tài khoản.",
+    content: `${MSG139_PLACEHOLDER_GUARDIAN_NAME}: ${MSG139_PLACEHOLDER_REASON} – không tạo tài khoản.`,
   },
   MSG140: {
     code: "MSG140",
@@ -1836,31 +1876,35 @@ export const SYSTEM_MESSAGES = {
     code: "MSG324",
     messageType: "Inline (Warning)",
     context: "Student younger than the standard age of the grade (BR-79)",
-    content: "Học sinh nhỏ hơn độ tuổi chuẩn của Khối {grade} {years} tuổi; chỉ có thể do học vượt lớp theo quyết định của Hiệu trưởng.",
+    content: `Học sinh nhỏ hơn độ tuổi chuẩn của Khối ${MSG324_PLACEHOLDER_GRADE} ${MSG324_PLACEHOLDER_YEARS} tuổi; chỉ có thể do học vượt lớp theo quyết định của Hiệu trưởng.`,
   },
+  // Placeholders (ASCII keys, AGENTS.md): {count} = SRS {số lượng}
   MSG325: {
     code: "MSG325",
     messageType: "Confirmation Dialog",
     context: "Confirm creating Parent accounts",
-    content: "Tạo {số lượng} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.",
+    content: `Tạo ${MSG325_PLACEHOLDER_COUNT} tài khoản phụ huynh? Hãy đối chiếu email của từng người giám hộ với phiếu nhập học trước khi xác nhận.`,
   },
+  // Placeholders (ASCII keys, AGENTS.md): {studentCode} = SRS {mã học sinh}; {studentName} = SRS {họ tên}
   MSG326: {
     code: "MSG326",
     messageType: "Confirmation Dialog",
     context: "Confirm deleting a student created by mistake (BR-81)",
-    content: "Xóa hồ sơ học sinh {mã học sinh} – {họ tên}? Chỉ dùng cho hồ sơ tạo nhầm; thao tác này không thể hoàn tác.",
+    content: `Xóa hồ sơ học sinh ${MSG326_PLACEHOLDER_STUDENT_CODE} – ${MSG326_PLACEHOLDER_STUDENT_NAME}? Chỉ dùng cho hồ sơ tạo nhầm; thao tác này không thể hoàn tác.`,
   },
+  // Placeholders (ASCII keys, AGENTS.md): {studentCode} = SRS {mã học sinh}
   MSG327: {
     code: "MSG327",
     messageType: "Toast (Success)",
     context: "Student deleted",
-    content: "Đã xóa hồ sơ học sinh {mã học sinh}.",
+    content: `Đã xóa hồ sơ học sinh ${MSG327_PLACEHOLDER_STUDENT_CODE}.`,
   },
+  // Placeholders (ASCII keys, AGENTS.md): {studentCode} = SRS {mã học sinh}; {history} = SRS {dữ liệu}
   MSG328: {
     code: "MSG328",
     messageType: "Toast (Error)",
     context: "Student has history and cannot be deleted (BR-81)",
-    content: "Không thể xóa học sinh {mã học sinh} vì đã có dữ liệu liên quan ({dữ liệu}). Hãy chuyển học sinh sang trạng thái ngừng theo học.",
+    content: `Không thể xóa học sinh ${MSG328_PLACEHOLDER_STUDENT_CODE} vì đã có dữ liệu liên quan (${MSG328_PLACEHOLDER_HISTORY}). Hãy chuyển học sinh sang trạng thái ngừng theo học.`,
   },
   MSG332: {
     code: "MSG332",
@@ -1868,11 +1912,12 @@ export const SYSTEM_MESSAGES = {
     context: "Too many failed sign-ins (BR-82)",
     content: "Bạn đã đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.",
   },
+  // Placeholders (ASCII keys, AGENTS.md): {guardianName} = SRS {họ tên}
   MSG338: {
     code: "MSG338",
     messageType: "Inline (Warning)",
     context: "Staff email used by a guardian record (UC-54 A6, BR-68)",
-    content: "Email này đang là email của người giám hộ {họ tên}; người này sẽ không nhận được tài khoản phụ huynh với email này.",
+    content: `Email này đang là email của người giám hộ ${MSG338_PLACEHOLDER_GUARDIAN_NAME}; người này sẽ không nhận được tài khoản phụ huynh với email này.`,
   },
   MSG340: {
     code: "MSG340",
@@ -1885,7 +1930,7 @@ export const SYSTEM_MESSAGES = {
     messageType: "Inline (Warning)",
     context: "Unlinking a guardian who has a Parent account (UC-11 A2)",
     // Placeholders: {guardianName} = SRS {họ tên người giám hộ}, {studentName} = SRS {họ tên học sinh}
-    content: "Người giám hộ {guardianName} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh {studentName}.",
+    content: `Người giám hộ ${MSG341_PLACEHOLDER_GUARDIAN_NAME} có tài khoản phụ huynh. Sau khi gỡ liên kết, tài khoản này sẽ không còn xem được thông tin của học sinh ${MSG341_PLACEHOLDER_STUDENT_NAME}.`,
   },
   MSG342: {
     code: "MSG342",

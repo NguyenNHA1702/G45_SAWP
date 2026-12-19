@@ -11,11 +11,6 @@ namespace Services.Implementations;
 /// </summary>
 public static class GuardianDifferences
 {
-    // The placeholders of MSG347 and MSG348
-    private const string GuardianNamePlaceholder = "{guardianName}";
-    private const string FieldNamePlaceholder = "{fieldName}";
-    private const string StoredValuePlaceholder = "{storedValue}";
-
     /// <summary>MSG347 when the typed name is not the name of <paramref name="record"/>; null when it is the same.</summary>
     public static string? NameError(Guardian record, string? typedName)
     {
@@ -23,7 +18,7 @@ public static class GuardianDifferences
         {
             return null;
         }
-        return SystemMessages.MSG347.Content.Replace(GuardianNamePlaceholder, record.FullName);
+        return SystemMessages.MSG347.Content.Replace(SystemMessages.MSG347_PLACEHOLDER_GUARDIAN_NAME, record.FullName);
     }
 
     /// <summary>
@@ -41,9 +36,9 @@ public static class GuardianDifferences
             return null;
         }
         return SystemMessages.MSG348.Content
-            .Replace(FieldNamePlaceholder, fieldName)
-            .Replace(GuardianNamePlaceholder, record.FullName)
-            .Replace(StoredValuePlaceholder, storedValue.Trim());
+            .Replace(SystemMessages.MSG348_PLACEHOLDER_FIELD_NAME, fieldName)
+            .Replace(SystemMessages.MSG348_PLACEHOLDER_GUARDIAN_NAME, record.FullName)
+            .Replace(SystemMessages.MSG348_PLACEHOLDER_STORED_VALUE, storedValue.Trim());
     }
 
     /// <summary>

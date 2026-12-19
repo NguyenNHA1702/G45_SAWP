@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router';
 import { studentApi } from '../../services/implementations/studentApi';
 import { asApiError } from '../../utils/apiError';
-import { SYSTEM_MESSAGES } from '../../constants/messages';
+import { SYSTEM_MESSAGES, MSG341_PLACEHOLDER_GUARDIAN_NAME, MSG341_PLACEHOLDER_STUDENT_NAME, MSG118_PLACEHOLDER_CONFIRM_QUESTION, MSG118_PLACEHOLDER_GUARDIAN_NAME, MSG118_PLACEHOLDER_STUDENT_NAME } from '../../constants/messages';
 import type { GuardianRecordDto, StudentGuardianItemDto, StudentProfileDto } from '../../types/student.types';
 import { CustomSelect } from '../common/CustomSelect';
 import { PhoneContact } from '../common/PhoneContact';
@@ -210,16 +210,16 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
    */
   const handleUnlink = async (g: StudentGuardianItemDto) => {
     const confirmText = SYSTEM_MESSAGES.MSG118.content
-      .replace('{confirmQuestion}', SYSTEM_MESSAGES.MSG45.content)
+      .replace(MSG118_PLACEHOLDER_CONFIRM_QUESTION, SYSTEM_MESSAGES.MSG45.content)
       .replace(' / ', '\n')
-      .replace('{guardianName}', g.fullName)
-      .replace('{studentName}', student.fullName);
+      .replace(MSG118_PLACEHOLDER_GUARDIAN_NAME, g.fullName)
+      .replace(MSG118_PLACEHOLDER_STUDENT_NAME, student.fullName);
     let body = confirmText;
     const hasParentAccount = g.userId !== null;
     if (hasParentAccount) {
       const warning = SYSTEM_MESSAGES.MSG341.content
-        .replace('{guardianName}', g.fullName)
-        .replace('{studentName}', student.fullName);
+        .replace(MSG341_PLACEHOLDER_GUARDIAN_NAME, g.fullName)
+        .replace(MSG341_PLACEHOLDER_STUDENT_NAME, student.fullName);
       body = `${confirmText}\n\n${warning}`;
     }
     const confirmed = await confirm({ title: 'Gỡ liên kết người giám hộ', body, confirmText: 'Gỡ liên kết' });

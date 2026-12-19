@@ -770,10 +770,6 @@ public class StudentService : IStudentService
         return ApiResponse<StudentProfileDto>.Ok(MapToStudentProfileDto(reloaded ?? existing), SystemMessages.MSG08);
     }
 
-    /// <summary>The placeholders of MSG326–MSG328.</summary>
-    private const string StudentCodePlaceholder = "{mã học sinh}";
-    private const string HistoryPlaceholder = "{dữ liệu}";
-
     /// <summary>
     /// UC-09 A2 (OVR-30, BR-81): deletes a student created by mistake. Only while the student has no history: no class
     /// assignment (Draft school years included), attendance record, lunch registration, administrative request or
@@ -849,8 +845,8 @@ public class StudentService : IStudentService
         {
             // E2: nothing is deleted (MSG328)
             var refused = SystemMessages.MSG328.Content
-                .Replace(StudentCodePlaceholder, student.StudentCode)
-                .Replace(HistoryPlaceholder, string.Join(", ", history));
+                .Replace(SystemMessages.MSG328_PLACEHOLDER_STUDENT_CODE, student.StudentCode)
+                .Replace(SystemMessages.MSG328_PLACEHOLDER_HISTORY, string.Join(", ", history));
             return ApiResponse<bool>.Fail(refused, new List<string> { refused }, SystemMessages.MSG328.Code);
         }
 
@@ -894,7 +890,7 @@ public class StudentService : IStudentService
             oldValues, null, null, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        var deleted = SystemMessages.MSG327.Content.Replace(StudentCodePlaceholder, student.StudentCode);
+        var deleted = SystemMessages.MSG327.Content.Replace(SystemMessages.MSG327_PLACEHOLDER_STUDENT_CODE, student.StudentCode);
         return ApiResponse<bool>.Ok(true, deleted, SystemMessages.MSG327.Code);
     }
 

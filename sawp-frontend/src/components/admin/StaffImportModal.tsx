@@ -9,7 +9,7 @@ import { ImportDownloads, OutcomeBadge, OutcomeFilterBar } from '../import/Impor
 import { ImportMessageGroups, type ImportRowMessages } from '../import/ImportMessageGroups';
 import { CHECKING_FILE_TEXT, ImportProgress, SAVING_IMPORT_TEXT } from '../import/ImportProgress';
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { getSystemMessage } from '../../constants/messages';
+import { SYSTEM_MESSAGES, MSG65_PLACEHOLDER_ROLES } from '../../constants/messages';
 import { FILE_TOO_LARGE_TEXT, MAX_IMPORT_FILE_BYTES, isRefused, saveBlob, type OutcomeFilter } from '../../utils/importResult';
 import { rowCountText } from '../../utils/textSelection';
 
@@ -163,8 +163,7 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
       const roles = [...new Set(validRows.map((r) => r.role))].join(', ');
       const ok = await confirm({
         title: 'Bật tài khoản ngay',
-        body: (getSystemMessage('MSG65')?.content || 'Bạn sắp kích hoạt tài khoản với vai trò "{vai trò}". Vui lòng xác nhận.')
-          .replace('{vai trò}', roles) + `\n(${validRows.length} tài khoản)`,
+        body: SYSTEM_MESSAGES.MSG65.content.replace(MSG65_PLACEHOLDER_ROLES, roles) + `\n(${validRows.length} tài khoản)`,
       });
       if (!ok) return;
     }

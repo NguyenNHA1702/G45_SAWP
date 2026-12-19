@@ -20,13 +20,6 @@ namespace Services.Implementations;
 /// </summary>
 public class AccountRequestService : IAccountRequestService
 {
-    /// <summary>The placeholder for a number in MSG60.</summary>
-    private const string CountPlaceholder = "{số lượng}";
-
-    /// <summary>The placeholders for the guardian's name and the reason in MSG139.</summary>
-    private const string NamePlaceholder = "{họ tên}";
-    private const string ReasonPlaceholder = "{lý do}";
-
     /// <summary>Reason of a row whose guardian is not in the database any more (deleted between selection and save).</summary>
     private const string GuardianNotFoundReason = "Không tìm thấy hồ sơ người giám hộ.";
 
@@ -250,7 +243,7 @@ public class AccountRequestService : IAccountRequestService
             return ApiResponse<CreateParentAccountsResultDto>.Fail(SystemMessages.MSG291);
         }
 
-        var message = SystemMessages.MSG60.Content.Replace(CountPlaceholder, result.Created.ToString());
+        var message = SystemMessages.MSG60.Content.Replace(SystemMessages.MSG60_PLACEHOLDER_COUNT, result.Created.ToString());
         return ApiResponse<CreateParentAccountsResultDto>.Ok(result, message, SystemMessages.MSG60.Code);
     }
 
@@ -334,8 +327,8 @@ public class AccountRequestService : IAccountRequestService
             reasonText = reasonText.Substring(0, reasonText.Length - 1);
         }
         return SystemMessages.MSG139.Content
-            .Replace(NamePlaceholder, fullName)
-            .Replace(ReasonPlaceholder, reasonText);
+            .Replace(SystemMessages.MSG139_PLACEHOLDER_GUARDIAN_NAME, fullName)
+            .Replace(SystemMessages.MSG139_PLACEHOLDER_REASON, reasonText);
     }
 
     #endregion
@@ -646,7 +639,6 @@ public class AccountRequestService : IAccountRequestService
 
     #endregion
 
-
     #region Office Staff: change a Parent account's email (UC-12 A2, BR-69, OVR-21)
 
     /// <summary>Parent accounts (not deactivated) with their guardian record, and the new email of a change not confirmed yet.</summary>
@@ -790,15 +782,16 @@ public class AccountRequestService : IAccountRequestService
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG59);
         }
-        return ApiResponse<bool>.Ok(true, EmailChangeLinkSentText.Replace(NewEmailPlaceholder, newEmail));
+        return ApiResponse<bool>.Ok(true, EmailChangeLinkSentText.Replace(EmailChangeLinkSentPlaceholderEmail, newEmail));
     }
 
     /// <summary>Texts of the email change, the same as the System Administrator's change of a staff email (UC-54 A2).</summary>
     private const string ParentHasNoAccountReason = "Người giám hộ chưa có tài khoản đăng nhập.";
     private const string AccountDeactivatedReason = "Không thể đổi email của tài khoản đã bị vô hiệu hóa.";
     private const string SameEmailReason = "Email mới phải khác email hiện tại.";
-    private const string NewEmailPlaceholder = "{email}";
-    private const string EmailChangeLinkSentText = "Đã gửi liên kết xác nhận đổi email tới {email}.";
+    /// <summary>Placeholder of <see cref="EmailChangeLinkSentText"/>: the new email address.</summary>
+    private const string EmailChangeLinkSentPlaceholderEmail = "{email}";
+    private const string EmailChangeLinkSentText = $"Đã gửi liên kết xác nhận đổi email tới {EmailChangeLinkSentPlaceholderEmail}.";
 
     #endregion
 }
