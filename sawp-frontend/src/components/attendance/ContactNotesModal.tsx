@@ -8,6 +8,7 @@ import { formatViDateTime, schoolNow, schoolInputToInstant } from '../../utils/d
 import { SYSTEM_MESSAGES } from '../../constants/messages';
 import type { AbsenceContactNote, ContactChannel, ContactOutcome } from '../../types/attendance.types';
 import { CustomSelect } from '../common/CustomSelect';
+import { ParentContactList } from './ParentContactList';
 
 const CONTACT_CHANNEL_LABELS: Record<ContactChannel, string> = {
   Phone: 'Điện thoại',
@@ -32,6 +33,8 @@ const nowLocalInput = (): string => {
 interface Props {
   open: boolean;
   recordId: number | null;
+  /** The student, to show the parents' contact details above the notes. */
+  studentId?: number | null;
   studentName: string;
   /** e.g. "Buổi sáng · 28-11-2026" */
   absenceLabel: string;
@@ -47,7 +50,7 @@ interface Props {
  * OVR-10 (UC-24 A1, BR-62): the contact notes of one unexcused absence. A saved note is never edited;
  * a wrong note is marked superseded with a reason and stays visible.
  */
-export function ContactNotesModal({ open, recordId, studentName, absenceLabel, canRecord, onClose, onChanged }: Props) {
+export function ContactNotesModal({ open, recordId, studentId = null, studentName, absenceLabel, canRecord, onClose, onChanged }: Props) {
   const [notes, setNotes] = useState<AbsenceContactNote[]>([]);
   const [loading, setLoading] = useState(false);
   const [contactedAt, setContactedAt] = useState(nowLocalInput);
@@ -164,6 +167,12 @@ export function ContactNotesModal({ open, recordId, studentName, absenceLabel, c
       maxWidth="lg"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }} data-testid="contact-notes-modal">
+        {studentId !== null && (
+          <section aria-label="Thông tin liên hệ phụ huynh">
+            <div style={{ fontWeight: 800, marginBottom: 8 }}>Liên hệ phụ huynh</div>
+            <ParentContactList studentId={studentId} studentName={studentName} />
+          </section>
+        )}
         <section aria-label="Danh sách ghi chú liên hệ">
           {loading ? (
             <div aria-busy="true" className="skeleton" />

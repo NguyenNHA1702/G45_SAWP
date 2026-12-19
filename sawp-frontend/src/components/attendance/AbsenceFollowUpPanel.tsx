@@ -269,6 +269,7 @@ export function AbsenceFollowUpPanel({ classes, defaultFrom, defaultTo }: Props)
       <ContactNotesModal
         open={selected !== null}
         recordId={selected?.recordId ?? null}
+        studentId={selected?.studentId ?? null}
         studentName={selected?.fullName ?? ''}
         absenceLabel={
           selected ? `${selected.session === 'Morning' ? 'Buổi sáng' : 'Buổi chiều'} · ${formatDashDate(selected.date)}` : ''
