@@ -171,14 +171,14 @@ public class AdminController : BaseApiController
         return ToActionResult(result);
     }
 
-    /// <summary>The refused rows as a workbook to fix and import again (design B); nothing is stored.</summary>
+    /// <summary>The rows of the file as a workbook with every message marked, to fix and import again (all or nothing, OVR-13); nothing is stored.</summary>
     [HttpPost("staff/import/invalid-rows")]
     [Authorize(Roles = "Admin")]
     public IActionResult DownloadStaffInvalidRows([FromBody] List<StaffImportRowDto> rows)
     {
         if (rows == null || rows.Count == 0)
         {
-            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Không có row lỗi nào để tải về." }));
+            return BadRequest(ApiResponse<object>.Fail(SystemMessages.MSG01, new List<string> { "Không có row nào để tải về." }));
         }
         return File(_staffImporter.BuildInvalidRowsWorkbook(rows),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Nhan_su_dong_loi.xlsx");

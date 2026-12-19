@@ -161,7 +161,7 @@ export default function UsersManagementPage() {
       return;
     }
 
-    if (enableNow && !(await confirm({ title: 'Bật tài khoản ngay', body: formatMsg65(newRole) }))) {
+    if (enableNow && !(await confirm({ title: 'Kích hoạt tài khoản ngay', body: formatMsg65(newRole) }))) {
       return;
     }
 

@@ -28,7 +28,7 @@ const apiErrorText = (err: unknown, fallback: string) => {
 // validation messages or its result model unless the team agreed on the task; keep the rules listed there.
 /**
  * Staff account import (design C): download the template, preview every row with its result, download the refused
- * rows to fix, then confirm. Accounts are created Disabled (OVR-07) unless "Bật tài khoản ngay" is ticked.
+ * rows to fix, then confirm. Accounts are created Disabled (OVR-07) unless "Kích hoạt tài khoản ngay" is ticked.
  */
 // The column of the email in the import template (StaffImporter.ColEmail): a row's identifier.
 const EMAIL_COLUMN = 'Email';
@@ -162,7 +162,7 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
     if (enableNow) {
       const roles = [...new Set(validRows.map((r) => r.role))].join(', ');
       const ok = await confirm({
-        title: 'Bật tài khoản ngay',
+        title: 'Kích hoạt tài khoản ngay',
         body: SYSTEM_MESSAGES.MSG65.content.replace(MSG65_PLACEHOLDER_ROLES, roles) + `\n(${validRows.length} tài khoản)`,
       });
       if (!ok) return;
@@ -330,7 +330,7 @@ export const StaffImportModal: React.FC<StaffImportModalProps> = ({ open, onClos
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--type-helper)', cursor: 'pointer' }}>
             <input type="checkbox" checked={enableNow} onChange={(e) => setEnableNow(e.target.checked)} />
             <span>
-              <strong>Bật tài khoản ngay</strong> và gửi email kích hoạt. Không chọn: tài khoản ở trạng thái <em>Đã khóa</em> cho tới khi
+              <strong>Kích hoạt tài khoản ngay</strong> và gửi email kích hoạt. Không chọn: tài khoản ở trạng thái <em>Đã khóa</em> cho tới khi
               Quản trị hệ thống bật từng tài khoản.
             </span>
           </label>
