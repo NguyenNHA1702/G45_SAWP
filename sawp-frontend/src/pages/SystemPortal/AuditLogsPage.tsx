@@ -355,8 +355,14 @@ export default function AuditLogsPage() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    const query = searchInput.trim();
+    // The list reloads by itself when the page or the query changes; with the same ones, pressing "Tìm kiếm" reloads it
+    if (pageIndex === 1 && query === searchQuery) {
+      void loadLogs();
+      return;
+    }
     setPageIndex(1);
-    setSearchQuery(searchInput.trim());
+    setSearchQuery(query);
   };
 
   const handleGoToPage = (targetPage: number) => {
@@ -679,7 +685,12 @@ export default function AuditLogsPage() {
                 onChange={(e) => setJumpPageInput(e.target.value)}
                 aria-label="Số trang"
               />
-              <button type="submit" className="btn btn--secondary btn--sm">
+              <button
+                type="submit"
+                className="btn btn--secondary btn--sm"
+                // Nothing to go to while the box is empty or holds the page already shown
+                disabled={jumpPageInput.trim() === '' || Number(jumpPageInput) === pageIndex}
+              >
                 Đi tới
               </button>
             </form>

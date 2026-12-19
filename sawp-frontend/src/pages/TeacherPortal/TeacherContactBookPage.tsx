@@ -641,6 +641,7 @@ export default function TeacherContactBookPage() {
           type="button"
           className={`btn ${activeTab === 'feed' ? 'btn--primary' : 'btn--secondary'}`}
           style={{ maxWidth: '100%', minWidth: 0, whiteSpace: 'normal', textAlign: 'left' }}
+          aria-pressed={activeTab === 'feed'}
           onClick={() => setActiveTab('feed')}
         >
           <Newspaper size={16} style={{ flexShrink: 0 }} /> <span>Bảng tin lớp ({posts.length})</span>
@@ -649,6 +650,7 @@ export default function TeacherContactBookPage() {
           type="button"
           className={`btn ${activeTab === 'evaluations' ? 'btn--primary' : 'btn--secondary'}`}
           style={{ maxWidth: '100%', minWidth: 0, textAlign: 'center' }}
+          aria-pressed={activeTab === 'evaluations'}
           onClick={() => setActiveTab('evaluations')}
         >
           <Award size={16} style={{ flexShrink: 0 }} /> <span>Sổ nhận xét (T{weekNumber})</span>
@@ -832,7 +834,8 @@ export default function TeacherContactBookPage() {
                 <button
                   type="button"
                   className="btn btn--primary btn--sm"
-                  disabled={submittingComment === post.id}
+                  // Nothing to send while the comment is empty
+                  disabled={submittingComment === post.id || !(commentInputs[post.id] ?? '').trim()}
                   onClick={() => handleAddComment(post.id)}
                 >
                   <Send size={15} /> Gửi

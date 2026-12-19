@@ -423,6 +423,7 @@ export default function EContactBookPage() {
         <button
           type="button"
           className={`btn ${activeTab === 'feed' ? 'btn--primary' : 'btn--secondary'}`}
+          aria-pressed={activeTab === 'feed'}
           onClick={() => setActiveTab('feed')}
         >
           <Newspaper size={16} /> Bảng tin lớp ({posts.length})
@@ -430,6 +431,7 @@ export default function EContactBookPage() {
         <button
           type="button"
           className={`btn ${activeTab === 'evaluation' ? 'btn--primary' : 'btn--secondary'}`}
+          aria-pressed={activeTab === 'evaluation'}
           onClick={() => setActiveTab('evaluation')}
         >
           <Award size={16} /> Sổ nhận xét ({evaluations.length})
@@ -437,6 +439,7 @@ export default function EContactBookPage() {
         <button
           type="button"
           className={`btn ${activeTab === 'overview' ? 'btn--primary' : 'btn--secondary'}`}
+          aria-pressed={activeTab === 'overview'}
           onClick={() => setActiveTab('overview')}
         >
           <CalendarCheck2 size={16} /> Tổng quan hôm nay
@@ -605,7 +608,8 @@ export default function EContactBookPage() {
                       <button
                         type="button"
                         className="btn btn--primary btn--sm"
-                        disabled={submittingComment === post.id}
+                        // Nothing to send while the comment is empty
+                        disabled={submittingComment === post.id || !(commentInputs[post.id] ?? '').trim()}
                         onClick={() => handleAddComment(post.id)}
                       >
                         <Send size={15} /> Gửi
@@ -674,6 +678,7 @@ export default function EContactBookPage() {
                             <button
                               type="button"
                               className={`cb-filter-pill ${categoryFilter === 'ALL' ? 'cb-filter-pill--active' : ''}`}
+                              aria-pressed={categoryFilter === 'ALL'}
                               onClick={() => setCategoryFilter('ALL')}
                             >
                               Tất cả ({allRegularPosts.length})
@@ -688,6 +693,7 @@ export default function EContactBookPage() {
                                   key={opt.value}
                                   type="button"
                                   className={`cb-filter-pill ${categoryFilter === opt.value ? 'cb-filter-pill--active' : ''}`}
+                                  aria-pressed={categoryFilter === opt.value}
                                   onClick={() => setCategoryFilter(opt.value)}
                                 >
                                   {opt.label} ({count})

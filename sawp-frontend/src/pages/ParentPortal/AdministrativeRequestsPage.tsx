@@ -427,6 +427,7 @@ export default function AdministrativeRequestsPage() {
       >
         <button
           type="button"
+          aria-pressed={activeTab === 'list'}
           onClick={() => setActiveTab('list')}
           style={{
             flex: '1 1 auto',
@@ -468,6 +469,7 @@ export default function AdministrativeRequestsPage() {
 
         <button
           type="button"
+          aria-pressed={activeTab === 'transfer'}
           onClick={() => setActiveTab('transfer')}
           style={{
             flex: '1 1 auto',
@@ -494,6 +496,7 @@ export default function AdministrativeRequestsPage() {
 
         <button
           type="button"
+          aria-pressed={activeTab === 'document'}
           onClick={() => setActiveTab('document')}
           style={{
             flex: '1 1 auto',
@@ -520,6 +523,7 @@ export default function AdministrativeRequestsPage() {
 
         <button
           type="button"
+          aria-pressed={activeTab === 'other'}
           onClick={() => setActiveTab('other')}
           style={{
             flex: '1 1 auto',

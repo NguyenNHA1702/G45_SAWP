@@ -332,6 +332,7 @@ export default function AdministrativeApprovalPage() {
               key={tab.key}
               type="button"
               className={isActive ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
+              aria-pressed={isActive}
               onClick={() => setStatusFilter(tab.key)}
               style={{
                 display: 'inline-flex',
