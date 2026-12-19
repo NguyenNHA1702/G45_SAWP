@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { BarChart3, CalendarCheck2, CalendarRange, CheckCheck, Clock, Eye, GraduationCap, Lock, MessageSquareText, PencilLine, RotateCcw, Save, Search, Send, Table2, TriangleAlert, Unlock, Users, XCircle } from 'lucide-react';
@@ -89,6 +90,8 @@ function SaveStateBadge({ isDirty, isSaved }: { isDirty: boolean; isSaved: boole
 }
 
 export default function AttendancePage() {
+  // The app's confirmation dialog, in place of the browser's window.confirm
+  const confirm = useConfirm();
   const [searchParams] = useSearchParams();
   const [roles] = useState(() => currentRoles());
   const hasRole = (...targets: string[]) =>
@@ -296,7 +299,16 @@ export default function AttendancePage() {
     }
   };
 
-  const guardDirty = () => !vm.isDirty || window.confirm('Bạn có thay đổi chưa lưu. Bỏ thay đổi?');
+  /** Asks before leaving a sheet with unsaved marks (another tab, class, day or session); true when it may change. */
+  const guardDirty = async (): Promise<boolean> => {
+    if (!vm.isDirty) return true;
+    return confirm({
+      title: 'Bỏ thay đổi chưa lưu?',
+      body: 'Bạn có thay đổi chưa lưu. Bỏ thay đổi?',
+      confirmText: 'Bỏ thay đổi',
+      cancelText: 'Ở lại',
+    });
+  };
 
   const handleSaveClick = () => {
     if (vm.summary.notMarked > 0) {
@@ -347,7 +359,8 @@ export default function AttendancePage() {
   ) => {
     const label = classNameLabel ? `lớp ${classNameLabel}` : 'lớp này';
     const sessionLabel = targetSession === 'Morning' ? 'Buổi sáng' : 'Buổi chiều';
-    if (!window.confirm(`Mở khóa bảng điểm danh ${label} (${sessionLabel} · ${formatDateDDMMYYYY(targetDate)}) để giáo viên chỉnh sửa toàn bộ lớp?`)) {
+    const unlockQuestion = `Mở khóa bảng điểm danh ${label} (${sessionLabel} · ${formatDateDDMMYYYY(targetDate)}) để giáo viên chỉnh sửa toàn bộ lớp?`;
+    if (!(await confirm({ title: 'Mở khóa bảng điểm danh', body: unlockQuestion, confirmText: 'Mở khóa' }))) {
       return;
     }
     setUnlockBusy(true);
@@ -375,7 +388,7 @@ export default function AttendancePage() {
     targetDate: string,
     targetSession: AttendanceSession
   ) => {
-    if (!window.confirm('Khóa lại bảng điểm danh này (giáo viên sẽ không thể chỉnh sửa nữa)?')) {
+    if (!(await confirm({ title: 'Khóa lại bảng điểm danh', body: 'Khóa lại bảng điểm danh này (giáo viên sẽ không thể chỉnh sửa nữa)?', confirmText: 'Khóa lại' }))) {
       return;
     }
     setUnlockBusy(true);
@@ -462,8 +475,8 @@ export default function AttendancePage() {
             role="tab"
             aria-selected={activeTab === 'summary'}
             className={`btn ${activeTab === 'summary' ? 'btn--primary' : 'btn--secondary'}`}
-            onClick={() => {
-              if (guardDirty()) setActiveTab('summary');
+            onClick={async () => {
+              if (await guardDirty()) setActiveTab('summary');
             }}
             style={{
               fontWeight: 700,
@@ -480,8 +493,8 @@ export default function AttendancePage() {
               role="tab"
               aria-selected={activeTab === 'followup'}
               className={`btn ${activeTab === 'followup' ? 'btn--primary' : 'btn--secondary'}`}
-              onClick={() => {
-                if (guardDirty()) setActiveTab('followup');
+              onClick={async () => {
+                if (await guardDirty()) setActiveTab('followup');
               }}
               style={{
                 fontWeight: 700,
@@ -613,8 +626,8 @@ export default function AttendancePage() {
                       <button
                         type="button"
                         className="btn btn--secondary btn--sm"
-                        onClick={() => {
-                          if (!guardDirty()) return;
+                        onClick={async () => {
+                          if (!(await guardDirty())) return;
                           setActiveTab('sheet');
                           setDate(reqDateIso);
                           setSession(req.session);
@@ -695,8 +708,9 @@ export default function AttendancePage() {
             disabled={classes.length === 0}
             searchable
             searchPlaceholder="Tìm theo tên lớp, năm học..."
-            onChange={(e) => {
-              if (guardDirty()) setClassId(Number(e.target.value));
+            onChange={async (e) => {
+              const chosenClassId = Number(e.target.value);
+              if (await guardDirty()) setClassId(chosenClassId);
             }}
             style={{
               borderRadius: 'var(--radius-full)',
@@ -731,8 +745,8 @@ export default function AttendancePage() {
                 value={date}
                 max={todayIso()}
                 ariaLabel="Ngày điểm danh"
-                onChange={(val) => {
-                  if (val && guardDirty()) setDate(val);
+                onChange={async (val) => {
+                  if (val && (await guardDirty())) setDate(val);
                 }}
                 inputStyle={{
                   borderRadius: 'var(--radius-full)',
@@ -751,8 +765,9 @@ export default function AttendancePage() {
                 id="attendance-session"
                 className="select"
                 value={session}
-                onChange={(e) => {
-                  if (guardDirty()) setSession(e.target.value as AttendanceSession);
+                onChange={async (e) => {
+                  const chosenSession = e.target.value as AttendanceSession;
+                  if (await guardDirty()) setSession(chosenSession);
                 }}
                 style={{
                   borderRadius: 'var(--radius-full)',

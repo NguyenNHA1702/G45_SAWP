@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { Check, GraduationCap, UserCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
@@ -19,6 +20,8 @@ export const AssignTeacherModal: React.FC<AssignTeacherModalProps> = ({
   targetClass,
   onAssigned,
 }) => {
+  // The app's confirmation dialog, in place of the browser's window.confirm
+  const confirm = useConfirm();
   const [teachers, setTeachers] = useState<TeacherOptionDto[]>([]);
   const [selectedUserId, setSelectedUserId] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(false);
@@ -48,7 +51,7 @@ export const AssignTeacherModal: React.FC<AssignTeacherModalProps> = ({
 
   const handleUnassign = async () => {
     if (!targetClass) return;
-    if (!window.confirm(`Bạn có chắc chắn muốn gỡ Giáo viên chủ nhiệm khỏi lớp ${targetClass.className}?`)) {
+    if (!(await confirm({ title: 'Gỡ giáo viên chủ nhiệm', body: `Bạn có chắc chắn muốn gỡ Giáo viên chủ nhiệm khỏi lớp ${targetClass.className}?`, confirmText: 'Gỡ' }))) {
       return;
     }
     setUnassigning(true);

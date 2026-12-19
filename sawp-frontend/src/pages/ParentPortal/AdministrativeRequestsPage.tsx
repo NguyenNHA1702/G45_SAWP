@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { DateInput } from '../../components/common/DateInput';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   AlertCircle,
   ArrowRight,
@@ -31,6 +32,8 @@ import type { ClassSummaryDto } from '../../types/class.types';
 import { CustomSelect } from '../../components/common/CustomSelect';
 
 export default function AdministrativeRequestsPage() {
+  // The app's confirmation dialog, in place of the browser's window.confirm
+  const confirm = useConfirm();
   const { activeChild } = useParentChild();
 
   const [activeTab, setActiveTab] = useState<'list' | 'transfer' | 'document' | 'other'>('list');
@@ -274,7 +277,7 @@ export default function AdministrativeRequestsPage() {
 
   // Hủy đơn hành chính khi còn ở Submitted (BUG6)
   const handleCancelRequest = async (req: AdministrativeRequestSummary) => {
-    const confirmed = window.confirm(`Bạn có chắc chắn muốn hủy đơn "${req.requestNumber}" không?`);
+    const confirmed = await confirm({ title: 'Hủy đơn', body: `Bạn có chắc chắn muốn hủy đơn "${req.requestNumber}" không?`, confirmText: 'Hủy đơn', cancelText: 'Không' });
     if (!confirmed) return;
 
     try {

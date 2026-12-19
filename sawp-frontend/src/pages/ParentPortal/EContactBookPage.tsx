@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   ArrowRight,
@@ -42,6 +43,8 @@ import { formatDDMMYYYY, formatViFullDateTime, formatViTime, todayIso, schoolNow
 type TabKey = 'feed' | 'evaluation' | 'overview';
 
 export default function EContactBookPage() {
+  // The app's confirmation dialog, in place of the browser's window.confirm
+  const confirm = useConfirm();
   const { activeChild, loading: childLoading } = useParentChild();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -213,7 +216,7 @@ export default function EContactBookPage() {
   };
 
   const handleDeleteComment = async (commentId: number) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa bình luận này không?')) return;
+    if (!(await confirm({ title: 'Xóa bình luận', body: 'Bạn có chắc chắn muốn xóa bình luận này không?', confirmText: 'Xóa' }))) return;
     try {
       const res = await contactBookApi.deleteComment(commentId);
       if (res.success) {
