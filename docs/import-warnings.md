@@ -36,7 +36,8 @@ Notes after the import (in the result, not the preview):
 
 Not warnings, but errors (for comparison): a guardian whose email is on a stored record but whose name, phone or
 address differs (MSG347, MSG348, OVR-67); two rows with the same guardian email but different guardian data; several
-guardian records sharing the email (MSG112).
+guardian records sharing the email (MSG112); one guardian who would be "Bố" of one student and "Mẹ" of another (MSG349,
+OVR-75).
 
 ## Student import: updates only
 

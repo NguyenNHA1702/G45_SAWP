@@ -112,7 +112,7 @@ public partial class StudentImporter : IStudentImporter
             var seenCodesInFile = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             // Guardian preview (UC-10 step 3): existing records plus the ones earlier rows of this file would create
-            var knownGuardians = (await _unitOfWork.Repository<Guardian>().GetAllAsync(cancellationToken)).ToList();
+            var knownGuardians = await LoadGuardiansWithLinksAsync(cancellationToken);
 
             // Load active school year for age-at-entry validation (BR-10) and read-only class display on duplicate rows
             var activeSchoolYear = _unitOfWork.Classes != null
@@ -334,7 +334,7 @@ public partial class StudentImporter : IStudentImporter
 
         // UC-10: guardian records only, never user accounts. Existing records plus the ones created by this import,
         // so that siblings in one file share a record (matched by the guardian-record email, never phone).
-        var knownGuardians = (await _unitOfWork.Repository<Guardian>().GetAllAsync(cancellationToken)).ToList();
+        var knownGuardians = await LoadGuardiansWithLinksAsync(cancellationToken);
         var eligibleIds = new HashSet<Guardian>(ReferenceEqualityComparer.Instance);
 
         if (request.Mode == ImportModes.Update)
@@ -805,6 +805,17 @@ public partial class StudentImporter : IStudentImporter
     }
 
     /// <summary>
+    /// Every guardian record with its links and their students: the links are needed for OVR-75 (a guardian who is the
+    /// Father of one student cannot be the Mother of another).
+    /// </summary>
+    private async Task<List<Guardian>> LoadGuardiansWithLinksAsync(CancellationToken ct)
+    {
+        return await _unitOfWork.Repository<Guardian>().Query()
+            .Include(g => g.StudentGuardians).ThenInclude(sg => sg.Student)
+            .ToListAsync(ct);
+    }
+
+    /// <summary>
     /// New-only mode, OVR-67: the guardian cells of a row that differ from the guardian record already in SAWP with the
     /// same email (MSG347, MSG348). A record that an earlier row of this file creates has no id yet; those rows are
     /// compared with each other in <see cref="FindSiblingConflicts"/>.
@@ -834,6 +845,18 @@ public partial class StudentImporter : IStudentImporter
         {
             differences.Add(ImportMessageDto.Error(ColAddress, row.ResidentialArea, addressError, SystemMessages.MSG348.Code));
         }
+        // OVR-75: the record may not be Bố of one student and Mẹ of another
+        if (StudentValidationHelper.TryParseRelationship(row.Relationship, out var relationship))
+        {
+            foreach (var link in record.StudentGuardians)
+            {
+                if (!GuardianRelationshipRule.Contradicts(link.Relationship, relationship)) continue;
+                var text = GuardianRelationshipRule.Message(record.FullName, link.Relationship,
+                    ImportText.Key(GuardianRelationshipRule.StudentLabel(link.Student)), relationship);
+                differences.Add(ImportMessageDto.Error(ColRelationship, row.Relationship, text, SystemMessages.MSG349.Code));
+                break;
+            }
+        }
         return differences;
     }
 
@@ -859,6 +882,7 @@ public partial class StudentImporter : IStudentImporter
                     AddContradiction(messages, other.RowNumber, ColGuardianName, row.GuardianName, other.GuardianName);
                     AddContradiction(messages, other.RowNumber, ColGuardianPhone, row.GuardianPhone, other.GuardianPhone);
                     AddContradiction(messages, other.RowNumber, ColAddress, row.ResidentialArea, other.ResidentialArea);
+                    AddRelationshipContradiction(messages, row, other.RowNumber, other.StudentCode, other.Relationship);
                 }
                 if (messages.Count > 0)
                 {
@@ -867,6 +891,22 @@ public partial class StudentImporter : IStudentImporter
             }
         }
         return conflicts;
+    }
+
+    /// <summary>
+    /// OVR-75: a row says the guardian is Bố and another row with the same guardian says Mẹ (or the other way round). The
+    /// row is refused with MSG349, naming the other row.
+    /// </summary>
+    private static void AddRelationshipContradiction(
+        List<ImportMessageDto> messages, ImportStudentRowDto row, int otherRowNumber, string? otherStudentCode, string? otherRelationshipCell)
+    {
+        if (!StudentValidationHelper.TryParseRelationship(row.Relationship, out var relationship)) return;
+        if (!StudentValidationHelper.TryParseRelationship(otherRelationshipCell, out var otherRelationship)) return;
+        if (!GuardianRelationshipRule.Contradicts(relationship, otherRelationship)) return;
+
+        var otherStudent = $"{ImportText.Key(otherStudentCode?.Trim() ?? string.Empty)} (row {otherRowNumber})";
+        var text = GuardianRelationshipRule.Message(row.GuardianName?.Trim() ?? string.Empty, otherRelationship, otherStudent, relationship);
+        messages.Add(ImportMessageDto.Error(ColRelationship, row.Relationship, text, SystemMessages.MSG349.Code));
     }
 
     /// <summary>Marks the preview rows that contradict each other about a shared guardian record.</summary>

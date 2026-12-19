@@ -1436,5 +1436,82 @@ public class StudentImporterTests : TestBase
         result.Data.Should().BeNull();
     }
 
+    /// <summary>OVR-75: a stored guardian who is the Father of student HS700.</summary>
+    private static Guardian StoredFather() =>
+        new()
+        {
+            Id = 2, FullName = "Bo B", Email = "bob@example.com", PhoneNumber = "0901234567", Address = "Hà Nội",
+            StudentGuardians = new List<StudentGuardian>
+            {
+                new()
+                {
+                    StudentId = 7, GuardianId = 2, Relationship = RelationshipTypes.Father,
+                    Student = new Student { Id = 7, StudentCode = "HS700", FullName = "Nguyen Van An" }
+                }
+            }
+        };
+
+    [Fact]
+    public async Task OVR75_Import_StoredFatherAsMotherOfANewStudent_WholeFileRefused()
+    {
+        var (students, _, links) = SetupImport(StoredFather());
+        var row = Row("HS931", "Bo B", "bob@example.com");
+        row.Relationship = "Mẹ";
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            SchoolYearId = 1, ValidRows = new List<ImportStudentRowDto> { row }
+        });
+
+        result.Success.Should().BeFalse();
+        students.Should().BeEmpty();
+        links.Should().BeEmpty();
+        var message = result.Data!.RowResults.Single().Messages.Single(m => m.Severity == ImportSeverities.Error);
+        message.Code.Should().Be("MSG349");
+        message.Column.Should().Be("Quan hệ");
+        message.Text.Should().Contain("Bố").And.Contain("HS700").And.NotContain("{");
+    }
+
+    [Fact]
+    public async Task OVR75_Import_StoredFatherAsGuardianOfANewStudent_Imported()
+    {
+        var (_, _, links) = SetupImport(StoredFather());
+        var row = Row("HS931", "Bo B", "bob@example.com");
+        row.Relationship = "Người giám hộ";
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            SchoolYearId = 1, ValidRows = new List<ImportStudentRowDto> { row }
+        });
+
+        result.Success.Should().BeTrue();
+        links.Should().ContainSingle().Which.GuardianId.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task OVR75_Import_TwoRowsOfOneNewGuardian_BoAndMe_BothRefused()
+    {
+        var (students, guardians, _) = SetupImport();
+        var father = Row("HS941", "Tran Van Hai", "hai@example.com");
+        father.RowNumber = 2;
+        father.Relationship = "Bố";
+        var mother = Row("HS942", "Tran Van Hai", "hai@example.com");
+        mother.RowNumber = 3;
+        mother.Relationship = "Mẹ";
+
+        var result = await _importer.ImportStudentsAsync(new ImportStudentsConfirmDto
+        {
+            SchoolYearId = 1, ValidRows = new List<ImportStudentRowDto> { father, mother }
+        });
+
+        result.Success.Should().BeFalse();
+        students.Should().BeEmpty();
+        guardians.Should().BeEmpty();
+        var fatherMessage = result.Data!.RowResults.Single(r => r.RowNumber == 2).Messages.Single(m => m.Code == "MSG349");
+        fatherMessage.Text.Should().Contain("HS942").And.Contain("row 3");
+        var motherMessage = result.Data.RowResults.Single(r => r.RowNumber == 3).Messages.Single(m => m.Code == "MSG349");
+        motherMessage.Text.Should().Contain("HS941").And.Contain("row 2");
+    }
+
     #endregion
 }

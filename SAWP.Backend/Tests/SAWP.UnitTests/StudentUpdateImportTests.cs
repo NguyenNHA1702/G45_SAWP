@@ -332,4 +332,35 @@ public class StudentUpdateImportTests : TestBase
 
         result.Success.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task OVR75_Update_FatherOfASiblingChangedToMother_Refused()
+    {
+        AddStudent(2, "HS802", guardianId: 1);
+
+        var result = await Confirm(Row(2, "HS801", relationship: "Mẹ"));
+
+        result.Success.Should().BeFalse();
+        result.Data!.Errors.Single().Should().Contain("HS802").And.Contain("Bố");
+        _links.Should().OnlyContain(link => link.Relationship == RelationshipTypes.Father);
+    }
+
+    [Fact]
+    public async Task OVR75_Update_BothSiblingsChangedToMother_Accepted()
+    {
+        AddStudent(2, "HS802", guardianId: 1);
+
+        var result = await Confirm(Row(2, "HS801", relationship: "Mẹ"), Row(3, "HS802", relationship: "Mẹ"));
+
+        result.Success.Should().BeTrue("the file corrects both links at once, so no Bố is left");
+        _links.Should().OnlyContain(link => link.Relationship == RelationshipTypes.Mother);
+    }
+
+    [Fact]
+    public async Task OVR75_Update_OnlyChildChangedToMother_Accepted()
+    {
+        var result = await Confirm(Row(2, "HS801", relationship: "Mẹ"));
+
+        result.Success.Should().BeTrue("the guardian has no other student");
+    }
 }
