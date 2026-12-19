@@ -31,9 +31,12 @@ import { getAuthUser } from '../../services/apiClient';
 import type { ClassSummaryDto, SchoolYearDto } from '../../types/class.types';
 import { CustomSelect } from '../../components/common/CustomSelect';
 
+/** Shown when ?schoolYearId= in the address names no school year (a hand-edited or old link). */
+const SCHOOL_YEAR_NOT_FOUND_TEXT = 'Không tìm thấy năm học này; đang hiển thị năm học hiện tại.';
+
 export default function ClassesPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [classes, setClasses] = useState<ClassSummaryDto[]>([]);
   const [schoolYears, setSchoolYears] = useState<SchoolYearDto[]>([]);
   const [selectedYearId, setSelectedYearId] = useState<number | undefined>(undefined);
@@ -78,13 +81,11 @@ export default function ClassesPage() {
   );
 
   useEffect(() => {
-    // Coming back from the class import page (/classes?schoolYearId=…) shows the year that was imported
-    const yearFromAddress = Number(searchParams.get('schoolYearId'));
-    if (yearFromAddress > 0) {
-      loadSchoolYears(yearFromAddress);
-    } else {
-      loadSchoolYears();
-    }
+    // Coming back from the class import page (/classes?schoolYearId=…) shows the year that was imported.
+    // Any value in the address is passed on, so one that names no school year (120, abc, 0) is reported.
+    // An empty ?schoolYearId= names nothing and opens the current year without a notice.
+    const yearFromAddress = (searchParams.get('schoolYearId') ?? '').trim();
+    loadSchoolYears(yearFromAddress === '' ? undefined : yearFromAddress);
   }, []);
 
   useEffect(() => {
@@ -92,7 +93,22 @@ export default function ClassesPage() {
     loadClasses();
   }, [selectedYearId, selectedGrade]);
 
-  const loadSchoolYears = async (keepYearId?: number) => {
+  // The shown school year is part of the address (/classes?schoolYearId=…), so a reload, a shared link or the way
+  // back from another page opens the same year
+  useEffect(() => {
+    if (selectedYearId === undefined) return;
+    if (searchParams.get('schoolYearId') === String(selectedYearId)) return;
+    const next = new URLSearchParams(searchParams);
+    next.set('schoolYearId', String(selectedYearId));
+    setSearchParams(next, { replace: true });
+  }, [selectedYearId, searchParams, setSearchParams]);
+
+  /**
+   * Loads the school years and shows one: the year named by `requestedYearId` (the value of ?schoolYearId=), else the
+   * active year, else the newest. A requested value that names no school year is told to the user; the address then
+   * shows the id of the year on screen.
+   */
+  const loadSchoolYears = async (requestedYearId?: string) => {
     try {
       const allRes = await classApi.getSchoolYears();
 
@@ -106,8 +122,14 @@ export default function ClassesPage() {
           .sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime());
 
         setSchoolYears(sanitizedYears);
-        const activeYear =
-          sanitizedYears.find((y) => y.id === keepYearId) ?? sanitizedYears.find((y) => y.isActive) ?? sanitizedYears[0];
+        let requestedYear: SchoolYearDto | undefined;
+        if (requestedYearId !== undefined) {
+          requestedYear = sanitizedYears.find((y) => String(y.id) === requestedYearId.trim());
+          if (!requestedYear) {
+            toast.error(SCHOOL_YEAR_NOT_FOUND_TEXT);
+          }
+        }
+        const activeYear = requestedYear ?? sanitizedYears.find((y) => y.isActive) ?? sanitizedYears[0];
         setActiveSchoolYear(activeYear);
         setSelectedYearId(activeYear.id);
       } else {
@@ -227,7 +249,7 @@ export default function ClassesPage() {
       if (res.success) {
         toast.success(`Đã kích hoạt năm học ${activeSchoolYear.yearName}.`);
         setConfirmActivateYear(false);
-        await loadSchoolYears(activeSchoolYear.id);
+        await loadSchoolYears(String(activeSchoolYear.id));
         loadClasses(activeSchoolYear.id);
       } else {
         toast.error([SYSTEM_MESSAGES.MSG63.content, ...(res.errors ?? [])].join(' '));
@@ -770,10 +792,10 @@ export default function ClassesPage() {
         onClose={() => setCreateYearModalOpen(false)}
         existingYears={schoolYears}
         onYearCreated={(newYear) => {
-          loadSchoolYears();
+          // Reload the list with the new year selected (without the id the list would select the active year again)
           setSelectedYearId(newYear.id);
           setActiveSchoolYear(newYear);
-          loadClasses(newYear.id);
+          void loadSchoolYears(String(newYear.id));
         }}
       />
 
