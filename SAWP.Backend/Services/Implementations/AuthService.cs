@@ -799,6 +799,9 @@ public class AuthService : IAuthService
         return ApiResponse<UserProfileDto>.Ok(dto);
     }
 
+    /// <summary>Refusal of a Parent's profile save that empties the address (OVR-15: a guardian always has one).</summary>
+    private const string AddressRequiredText = "Vui lòng nhập địa chỉ.";
+
     public async Task<ApiResponse<UserProfileDto>> UpdateProfileAsync(int userId, UpdateProfileRequestDto request, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(request.FullName))
@@ -835,6 +838,11 @@ public class AuthService : IAuthService
         {
             if (request.Address != null)
             {
+                // OVR-15: a guardian record always has an address, so an emptied box is refused instead of ignored
+                if (string.IsNullOrWhiteSpace(request.Address))
+                {
+                    return ApiResponse<UserProfileDto>.Fail(SystemMessages.MSG01, new List<string> { AddressRequiredText });
+                }
                 if (StudentValidationHelper.ContainsHtmlTags(request.Address))
                 {
                     return ApiResponse<UserProfileDto>.Fail(SystemMessages.MSG01, new List<string> { "Địa chỉ không được chứa thẻ HTML hoặc ký tự '<', '>'." });
@@ -860,9 +868,11 @@ public class AuthService : IAuthService
 
         // OVR-16: stored as typed, trimmed only; ValidateFullName above refuses repeated spaces instead of collapsing them
         user.FullName = request.FullName.Trim();
-        if (!string.IsNullOrWhiteSpace(request.PhoneNumber))
+        // The phone is optional for every account (a Parent is reached by the sign-in email too, OVR-15):
+        // not sent (null) keeps it, as an older web client sends nothing; an empty box clears it.
+        if (request.PhoneNumber != null)
         {
-            user.PhoneNumber = request.PhoneNumber.Trim();
+            user.PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
         }
         if (!string.IsNullOrWhiteSpace(request.Email)
             && !string.Equals(request.Email.Trim(), user.Email, StringComparison.OrdinalIgnoreCase))
@@ -883,7 +893,8 @@ public class AuthService : IAuthService
             user.Guardian.FullName = user.FullName;
             user.Guardian.PhoneNumber = user.PhoneNumber;
             if (request.Address != null) user.Guardian.Address = request.Address.Trim();
-            if (request.Occupation != null) user.Guardian.Occupation = request.Occupation.Trim();
+            // The occupation is optional: an empty box clears it
+            if (request.Occupation != null) user.Guardian.Occupation = string.IsNullOrWhiteSpace(request.Occupation) ? null : request.Occupation.Trim();
 
             // BR-11: a Parent's change of their guardian record is audited like the school's (UC-10 A6 reads it)
             var newGuardianValues = GuardianContactValues.Of(user.Guardian);

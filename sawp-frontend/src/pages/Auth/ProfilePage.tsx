@@ -73,7 +73,10 @@ function checkProfileFields(
   if (phoneError) errors.phoneNumber = phoneError;
   if (!isGuardian) return errors;
 
-  if (containsHtmlTags(address)) {
+  // OVR-15: a guardian record always has an address
+  if (!address.trim()) {
+    errors.address = 'Vui lòng nhập địa chỉ.';
+  } else if (containsHtmlTags(address)) {
     errors.address = "Địa chỉ không được chứa thẻ HTML hoặc ký tự '<', '>'.";
   } else if (address.trim().length > 250) {
     errors.address = 'Địa chỉ không được vượt quá 250 ký tự.';
@@ -144,9 +147,10 @@ export default function ProfilePage() {
     try {
       const updated = await profileApi.updateProfile({
         fullName: fullName.trim(), // OVR-16: trimmed only, never collapsed
-        phoneNumber: phoneNumber.trim() || undefined,
-        address: profile?.guardianProfile ? address.trim() || undefined : undefined,
-        occupation: profile?.guardianProfile ? occupation.trim() || undefined : undefined,
+        // Sent as typed (trimmed): an empty phone or occupation box clears it; an empty address is refused above
+        phoneNumber: phoneNumber.trim(),
+        address: profile?.guardianProfile ? address.trim() : undefined,
+        occupation: profile?.guardianProfile ? occupation.trim() : undefined,
       });
 
       setProfile(updated);
