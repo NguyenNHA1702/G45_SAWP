@@ -7,7 +7,7 @@ import { PaginationBar } from '../../components/common/PaginationBar';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { asApiError } from '../../utils/apiError';
 import { formatViDateTime } from '../../utils/date';
-import { SYSTEM_MESSAGES } from '../../constants/messages';
+import { SYSTEM_MESSAGES, MSG139_PLACEHOLDER_GUARDIAN_NAME, MSG139_PLACEHOLDER_REASON, MSG325_PLACEHOLDER_COUNT } from '../../constants/messages';
 import { isEmailFormatValid } from '../../utils/validation';
 import {
   PARENT_ACCOUNT_STATUS,
@@ -30,13 +30,6 @@ interface PendingCreation {
   sourceReference?: string;
 }
 
-/** The placeholder for a number in MSG325. */
-const COUNT_PLACEHOLDER = '{số lượng}';
-
-/** The placeholders of MSG139 ("{họ tên}: {lý do} – không tạo tài khoản."). */
-const NAME_PLACEHOLDER = '{họ tên}';
-const REASON_PLACEHOLDER = '{lý do}';
-
 /** How long a toast about a row that was not created stays on screen, in milliseconds. */
 const ROW_ERROR_TOAST_MS = 8000;
 
@@ -56,8 +49,8 @@ function notCreatedMessage(fullName: string, reason?: string): string {
     reasonText = reasonText.slice(0, -1);
   }
   return SYSTEM_MESSAGES.MSG139.content
-    .replace(NAME_PLACEHOLDER, fullName)
-    .replace(REASON_PLACEHOLDER, reasonText);
+    .replace(MSG139_PLACEHOLDER_GUARDIAN_NAME, fullName)
+    .replace(MSG139_PLACEHOLDER_REASON, reasonText);
 }
 
 /**
@@ -283,7 +276,7 @@ export default function AccountRequestsPage() {
         onCancel={() => setPending(null)}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <p style={{ margin: 0 }}>{SYSTEM_MESSAGES.MSG325.content.replace(COUNT_PLACEHOLDER, String(passingCount))}</p>
+          <p style={{ margin: 0 }}>{SYSTEM_MESSAGES.MSG325.content.replace(MSG325_PLACEHOLDER_COUNT, String(passingCount))}</p>
           <ul aria-label="Người giám hộ sẽ được tạo tài khoản" style={{ margin: 0, paddingLeft: 20 }}>
             {pending?.rows.filter((r) => r.passed).map((r) => (
               <li key={r.guardianId} style={{ wordBreak: 'break-word' }}>{r.fullName} – {r.email}</li>

@@ -57,6 +57,32 @@ can silently fail and show the raw key to the user.
 - The SRS writes its placeholders in Vietnamese for the reader. The text in the code is the SRS text with each
   placeholder renamed to its ASCII key; every other character stays exactly as in the SRS, so the user sees the same
   words. Name the SRS placeholder of each key in the message's comment, e.g. `{studentName}` = SRS `{họ tên}`.
+- Write each key once per message, as a constant named after the message: `MSG60_PLACEHOLDER_COUNT`. Two messages that
+  both have `{count}` still get one constant each (`MSG60_PLACEHOLDER_COUNT`, `MSG325_PLACEHOLDER_COUNT`), because one
+  message's keys may change without the other's. Build the text from the constant and fill it with the same constant,
+  never with a `"{count}"` literal. For example, for a message "Created {count} parent accounts.":
+
+  ```csharp
+  // SAWP.Backend/Core/Constants/SystemMessages.cs, next to the message
+  public const string MSG60_PLACEHOLDER_COUNT = "{count}";
+  public static readonly SystemMessage MSG60 = new("MSG60", "Toast (Success)", "Parent accounts created",
+      $"Created {MSG60_PLACEHOLDER_COUNT} parent accounts.");
+
+  // SAWP.Backend/Services/Implementations/AccountRequestService.cs, where the message is filled
+  var text = SystemMessages.MSG60.Content.Replace(SystemMessages.MSG60_PLACEHOLDER_COUNT, created.ToString());
+  ```
+
+  ```ts
+  // sawp-frontend/src/constants/messages.ts, above SYSTEM_MESSAGES
+  export const MSG60_PLACEHOLDER_COUNT = '{count}';
+  //   MSG60: { ..., content: `Created ${MSG60_PLACEHOLDER_COUNT} parent accounts.` },
+
+  // e.g. sawp-frontend/src/pages/OfficeStaffPortal/AccountRequestsPage.tsx, where the message is filled
+  const text = SYSTEM_MESSAGES.MSG60.content.replace(MSG60_PLACEHOLDER_COUNT, String(created));
+  ```
+
+  The unit test `MessagePlaceholderTests` fails when a message text has an ASCII `{key}` without such a constant, or a
+  constant names a message whose text does not have its key.
 - Fill a placeholder by its ASCII key only; a placeholder left unfilled in a shown text is a bug.
 - Existing Vietnamese keys: whoever changes a message, or the code that fills it, renames its keys in the same change,
   on both sides (backend and frontend) and in the tests that check the text.
