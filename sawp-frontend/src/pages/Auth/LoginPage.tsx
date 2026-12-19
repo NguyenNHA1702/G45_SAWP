@@ -11,8 +11,10 @@ import { PasswordInput } from '../../components/common/PasswordInput';
 import './LoginPage.css';
 
 /* =====================================================================
- * [DEMO ACCOUNTS CONFIG]
- * Phần này dùng để điền nhanh tài khoản mẫu khi test / demo (chỉ dùng Email theo BR-01).
+ * [DEMO ACCOUNTS CONFIG] Development only (docs/dev-only-features.md)
+ * Fills in a sample account for tests and demos (email only, BR-01). The list and the box that shows it exist only
+ * while Vite runs in development (`npm run dev`): a production build (`npm run build`) replaces import.meta.env.DEV
+ * with false and leaves both out, so no sample password is shipped.
  * ===================================================================== */
 interface DemoAccount {
   roleName: string;
@@ -22,7 +24,7 @@ interface DemoAccount {
   description: string;
 }
 
-const DEMO_ACCOUNTS: DemoAccount[] = [
+const DEMO_ACCOUNTS: DemoAccount[] = !import.meta.env.DEV ? [] : [
   {
     roleName: 'Quản trị viên',
     badgeClass: 'badge--violet',
@@ -130,7 +132,7 @@ export default function LoginPage() {
     }
   };
 
-  /* Helper điền nhanh tài khoản demo */
+  /* Fills in a sample account (development only) */
   const handleSelectDemoAccount = (acc: DemoAccount) => {
     setEmail(acc.email);
     setPassword(acc.password);
@@ -175,7 +177,9 @@ export default function LoginPage() {
               id="email"
               type="email"
               className="input"
-              placeholder="vd: teacher1@sawp.edu.vn"
+              placeholder="vd: ten.ban@truong.edu.vn"
+              // Development helper off: the sample address is not an account (the sign-in page lists the sample accounts)
+              data-dev-fill="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
@@ -208,10 +212,8 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {/* =====================================================================
-         * [DEMO ACCOUNTS UI]
-         * Khi bỏ phần demo, hãy xóa toàn bộ thẻ <div className="demo-accounts-box">...</div> này
-         * ===================================================================== */}
+        {/* [DEMO ACCOUNTS UI] Development only, see DEMO_ACCOUNTS */}
+        {import.meta.env.DEV && (
         <section className="demo-accounts-box" aria-label="Tài khoản dùng thử demo">
           <div className="demo-accounts-header">
             <UserCheck size={16} />
@@ -232,7 +234,7 @@ export default function LoginPage() {
             ))}
           </div>
         </section>
-        {/* ===================================================================== */}
+        )}
 
         <footer className="login-footer">
           <p className="login-note">

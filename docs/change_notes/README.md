@@ -120,3 +120,4 @@ says `yes`); otherwise ask the user for the time.
 | 19/12/2026 | [2026-12-19_02-09_popup-fixes.md](2026-12-19_02-09_popup-fixes.md) | Attachment preview over the whole screen; one close button per popup; the leave form offers keeping the lunch only when there is one |
 | 19/12/2026 | [2026-12-19_02-34_classes-school-year-address.md](2026-12-19_02-34_classes-school-year-address.md) | Classes page keeps the shown school year in the address, shows a new year after creating it, and says so for an unknown year |
 | 19/12/2026 | [2026-12-19_03-17_phone-contact-everywhere.md](2026-12-19_03-17_phone-contact-everywhere.md) | The Parent dashboard and attendance page use the shared phone buttons; ContactActions removed; the attendance calendar fits 320 px |
+| 19/12/2026 | [2026-12-19_04-12_dev-only-features.md](2026-12-19_04-12_dev-only-features.md) | Sample accounts and the Tab fill helper only in development; the production build strips them |
