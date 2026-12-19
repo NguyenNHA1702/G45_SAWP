@@ -261,20 +261,48 @@ export function useAttendanceSheet(classId: number | null, date: string, session
     [sheet, draft],
   );
 
-  /** Ảnh hưởng của lần lưu này – hiển thị trong hộp xác nhận (ATT-10: chỉ hủy suất ăn khi Vắng có phép mới buổi Sáng) */
+  /**
+   * What this save does to the lunches, for the confirmation dialog (ATT-10: only a new excused absence in the morning
+   * cancels the day's lunch, and only before the lunch cutoff; the server says afterwards what it did).
+   *  - newlyExcused: students marked excused absent by this save;
+   *  - lunchToCancel: of those, the ones whose lunch is still active (the save cancels it before the cutoff);
+   *  - cancelledByLeave: students absent under a leave request whose lunch was already cancelled when the Parent sent it;
+   *  - lunchToRestore: students changed from excused absent to present or late whose lunch this sheet cancelled earlier
+   *    (the save gives it back);
+   *  - attendingDespiteLeave: students changed to present or late whose lunch was cancelled by their leave request (the
+   *    save does not give it back; the server warns about each one).
+   * The counts follow the server's save (AttendanceService.RecordDailyAttendanceAsync, "LunchAdjust"): lunches change
+   * only for the morning session and only for students whose status this save changes.
+   */
   const impact = useMemo(() => {
     let newlyExcused = 0;
-    let lunchToDeduct = 0;
+    let lunchToCancel = 0;
+    let cancelledByLeave = 0;
+    let lunchToRestore = 0;
+    let attendingDespiteLeave = 0;
     if (sheet) {
-      for (const e of sheet.entries) {
-        const d = draft[e.studentId];
-        if (d?.status === 'ExcusedAbsence' && e.status !== 'ExcusedAbsence') {
+      for (const entry of sheet.entries) {
+        const newStatus = draft[entry.studentId]?.status;
+        const becomesExcused = newStatus === 'ExcusedAbsence' && entry.status !== 'ExcusedAbsence';
+        const changed = newStatus !== undefined && newStatus !== entry.status;
+        const becomesAttending = changed && (newStatus === 'Present' || newStatus === 'Late');
+        const leavesExcused = entry.status === 'ExcusedAbsence' && becomesAttending;
+        if (newStatus === 'ExcusedAbsence' && entry.lunchCancelledBy === 'Leave') {
+          cancelledByLeave++;
+        }
+        if (becomesExcused) {
           newlyExcused++;
-          if (session === 'Morning' && e.hasLunch) lunchToDeduct++;
+          if (session === 'Morning' && entry.hasLunch) lunchToCancel++;
+        }
+        if (leavesExcused && session === 'Morning' && entry.lunchCancelledBy === 'Attendance') {
+          lunchToRestore++;
+        }
+        if (becomesAttending && session === 'Morning' && entry.lunchCancelledBy === 'Leave') {
+          attendingDespiteLeave++;
         }
       }
     }
-    return { newlyExcused, lunchToDeduct };
+    return { newlyExcused, lunchToCancel, cancelledByLeave, lunchToRestore, attendingDespiteLeave };
   }, [sheet, draft, session]);
 
   // 4. Submit
