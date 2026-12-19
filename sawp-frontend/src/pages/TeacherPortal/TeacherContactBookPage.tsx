@@ -1292,6 +1292,7 @@ export default function TeacherContactBookPage() {
               type="text"
               className="input"
               placeholder="https://... (Ví dụ: Link video YouTube, ảnh, tài liệu)"
+              data-dev-fill="https://www.youtube.com/watch?v=uMqx8NNT4xY"
               value={postImageUrl}
               onChange={(e) => setPostImageUrl(e.target.value)}
             />

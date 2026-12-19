@@ -17,3 +17,9 @@ const CLOCK_SYNC_INTERVAL_MS = import.meta.env.DEV ? 5_000 : 5 * 60_000
 
 void syncServerClock().finally(mount)
 startServerClockSync(CLOCK_SYNC_INTERVAL_MS)
+
+// Development helpers (docs/dev-only-features.md); a production build replaces import.meta.env.DEV with false and
+// leaves the module out
+if (import.meta.env.DEV) {
+  void import('./dev/tabFillPlaceholder').then((helpers) => helpers.installTabFillPlaceholder())
+}

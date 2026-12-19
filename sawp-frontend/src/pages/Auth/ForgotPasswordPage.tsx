@@ -69,6 +69,8 @@ export default function ForgotPasswordPage() {
               type="email"
               className="input"
               placeholder="vd: ten@truong.edu.vn"
+              // Development helper off: the sample address is not an account (the sign-in page lists the sample accounts)
+              data-dev-fill="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}

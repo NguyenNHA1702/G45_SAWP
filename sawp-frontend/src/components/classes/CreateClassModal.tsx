@@ -135,6 +135,7 @@ export const CreateClassModal: React.FC<CreateClassModalProps> = ({
             value={className}
             onChange={(e) => setClassName(e.target.value)}
             placeholder="Ví dụ: 4D, 1E..."
+            data-dev-fill="4D"
             required
           />
           <small style={{ color: 'var(--text-secondary)' }}>
