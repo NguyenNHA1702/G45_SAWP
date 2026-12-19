@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { DateInput } from '../common/DateInput';
 import { ArrowRight, CheckCircle2, FileText, RotateCcw, Send, Users, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
@@ -423,14 +424,14 @@ export function BoardDecisionModal({
                 <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                   Ngày có hiệu lực chính thức: <span style={{ color: 'var(--text-error)' }}>*</span>
                 </label>
-                <input
-                  type="date"
-                  className="input"
-                  style={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 'var(--type-helper)' }}
+                <DateInput
+                  id="board-effective-date"
+                  inputStyle={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 'var(--type-helper)' }}
                   value={officialEffectiveDate}
-                  onChange={(e) => setOfficialEffectiveDate(e.target.value)}
+                  onChange={(isoDate) => setOfficialEffectiveDate(isoDate)}
                   min={todayIso}
                   required
+                  showError
                 />
                 <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
                   Mặc định theo ngày đề xuất của Giáo vụ ({formatDDMMYYYY(officialEffectiveDate)}). Ban Giám Hiệu có thể điều chỉnh ngày bắt đầu có hiệu lực (không được chọn ngày quá khứ).

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DateInput } from '../common/DateInput';
 import { AlertCircle, Check, UserPlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
@@ -258,15 +259,14 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
 
             <div className="field">
               <label className="label" htmlFor="new-student-dob">Ngày sinh (*)</label>
-              <input
+              <DateInput
                 id="new-student-dob"
-                type="date"
-                className="input"
                 required
                 max={maxBirthDate}
                 min={minBirthDate}
                 value={formData.dateOfBirth}
-                onChange={(e) => changeDateOfBirth(e.target.value)}
+                onChange={(isoDate) => changeDateOfBirth(isoDate)}
+                showError
               />
               <small style={{ color: 'var(--text-secondary)', fontSize: 'var(--type-helper)', marginTop: 4, display: 'block' }}>
                 Độ tuổi chuẩn của học sinh tiểu học: 6–10 tuổi (tính theo năm sinh). Ngoài độ tuổi này, hệ thống cảnh báo để kiểm tra hồ sơ của trường trước khi lưu.

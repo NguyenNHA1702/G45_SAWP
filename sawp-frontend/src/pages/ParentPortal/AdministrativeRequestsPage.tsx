@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { DateInput } from '../../components/common/DateInput';
 import {
   AlertCircle,
   ArrowRight,
@@ -1210,14 +1211,14 @@ export default function AdministrativeRequestsPage() {
               <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 Thời điểm mong muốn chuyển (nếu có):
               </label>
-              <input
-                type="date"
-                className="input"
-                style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 'var(--type-helper)' }}
+              <DateInput
+                id="transfer-effective-date"
+                inputStyle={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 'var(--type-helper)' }}
                 value={effectiveDate}
-                onChange={(e) => setEffectiveDate(e.target.value)}
+                onChange={(isoDate) => setEffectiveDate(isoDate)}
                 min={todayIso()}
                 disabled={hasPendingTransfer}
+                showError
               />
               <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
                 (Mặc định là Thứ Hai tuần tới ({formatDDMMYYYY(getNextMondayIso())}). Phụ huynh có thể thay đổi ngày khác hoặc bỏ trống nếu không yêu cầu ngày cụ thể; ngày chuyển chính thức sẽ do Ban Giám Hiệu ấn định).
