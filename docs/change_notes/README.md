@@ -114,3 +114,4 @@ says `yes`); otherwise ask the user for the time.
 | 19/12/2026 | [2026-12-19_00-49_notes-describe-checks-in-team-terms.md](2026-12-19_00-49_notes-describe-checks-in-team-terms.md) | Change notes and docs describe their checks in the team's own terms; the use case id log uses repository paths |
 | 19/12/2026 | [2026-12-19_01-21_app-confirm-dialog.md](2026-12-19_01-21_app-confirm-dialog.md) | Every confirmation uses the app's dialog with a title and a named button, instead of the browser's box |
 | 19/12/2026 | [2026-12-19_01-42_attendance-parent-contact.md](2026-12-19_01-42_attendance-parent-contact.md) | Attendance sheet: the name, code or avatar opens the parents' contact details; the roster opens a record from ?studentId= |
+| 19/12/2026 | [2026-12-19_01-58_attendance-save-lunch-lines.md](2026-12-19_01-58_attendance-save-lunch-lines.md) | Attendance save dialog lists what the save does to lunches (leave requests, new excused absences, lunches given back) |

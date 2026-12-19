@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
@@ -1494,18 +1494,7 @@ export default function AttendancePage() {
         onCancel={() => setConfirmOpen(false)}
       >
         <p>{SYSTEM_MESSAGES.MSG45.content}</p>
-        {vm.impact.newlyExcused > 0 ? (
-          <p>
-            <strong>{vm.impact.newlyExcused}</strong> học sinh vắng có phép mới
-            {vm.impact.lunchToDeduct > 0 ? (
-              <> → trừ <strong>{vm.impact.lunchToDeduct}</strong> suất ăn.</>
-            ) : (
-              '.'
-            )}
-          </p>
-        ) : (
-          <p>Không có học sinh vắng có phép mới cần trừ suất ăn.</p>
-        )}
+        <SaveLunchImpact impact={vm.impact} />
       </ConfirmDialog>
 
       <GeometricModal
@@ -1786,6 +1775,65 @@ export default function AttendancePage() {
           </div>
         </div>
       </GeometricModal>
+    </div>
+  );
+}
+
+interface SaveLunchImpactProps {
+  impact: {
+    newlyExcused: number;
+    lunchToCancel: number;
+    cancelledByLeave: number;
+    lunchToRestore: number;
+    attendingDespiteLeave: number;
+  };
+}
+
+/**
+ * The lunch lines of the save confirmation. A meal of a student absent under a leave request was cancelled when the
+ * Parent sent the request, so the save does not cancel it again; a new excused absence cancels the day's lunch only
+ * before the lunch cutoff (after it the server keeps the meal and says so in the result).
+ */
+function SaveLunchImpact({ impact }: SaveLunchImpactProps) {
+  const lines: ReactNode[] = [];
+  if (impact.cancelledByLeave > 0) {
+    lines.push(
+      <li key="leave">
+        <strong>{impact.cancelledByLeave}</strong> học sinh nghỉ theo đơn xin nghỉ: suất ăn đã được hủy khi phụ huynh gửi đơn.
+      </li>,
+    );
+  }
+  if (impact.lunchToCancel > 0) {
+    lines.push(
+      <li key="cancel">
+        Hủy suất ăn hôm nay của <strong>{impact.lunchToCancel}</strong> học sinh vắng có phép mới (chỉ khi còn trước giờ
+        chốt suất ăn; sau giờ chốt, suất ăn vẫn giữ).
+      </li>,
+    );
+  }
+  if (impact.lunchToRestore > 0) {
+    lines.push(
+      <li key="restore">
+        Trả lại suất ăn của <strong>{impact.lunchToRestore}</strong> học sinh không còn vắng có phép (khi còn trước giờ
+        chốt suất ăn).
+      </li>,
+    );
+  }
+  if (impact.attendingDespiteLeave > 0) {
+    lines.push(
+      <li key="leave-attending">
+        <strong>{impact.attendingDespiteLeave}</strong> học sinh có đơn xin nghỉ nhưng đi học: suất ăn đã hủy theo đơn không
+        tự được trả lại.
+      </li>,
+    );
+  }
+  if (lines.length === 0) {
+    return <p>Lần lưu này không thay đổi suất ăn nào.</p>;
+  }
+  return (
+    <div>
+      <div style={{ fontWeight: 700 }}>Suất ăn bán trú:</div>
+      <ul style={{ margin: '4px 0 0', paddingLeft: 20 }}>{lines}</ul>
     </div>
   );
 }
