@@ -15,13 +15,18 @@ evaluations, announcements, requests and the demo-day items are made only by thi
 Needs PyYAML (pip install pyyaml).
 
 Usage: python3 docs/demo/seed_demo_via_api.py [--api http://localhost:5299/api] [--demo-time 2026-12-01T07:30:00]
+
+The script talks to the API directly over IPv4: proxy settings of the shell (HTTP_PROXY, HTTPS_PROXY, ALL_PROXY) are
+ignored, and a host name such as "localhost" is replaced by its IPv4 address (127.0.0.1).
 """
 import argparse
 import datetime as dt
 import json
 import os
+import socket
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 try:
@@ -167,9 +172,34 @@ def attendance_status(n, d, s):
     return "Present"
 
 
+def ipv4_address_url(url):
+    """The same URL with its host name replaced by the host's IPv4 address.
+
+    "localhost" can resolve to the IPv6 address ::1 first, and an API that listens only on IPv4 is then not reached.
+    Example: "http://localhost:5299/api" -> "http://127.0.0.1:5299/api". A host that is already an IPv4 address is
+    kept as it is.
+    """
+    parts = urllib.parse.urlsplit(url)
+    host = parts.hostname
+    if host is None:
+        return url
+    port = parts.port
+    if port is None:
+        port = 443 if parts.scheme == "https" else 80
+    # Ask only for IPv4 addresses (AF_INET); the first one is used
+    addresses = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)
+    ipv4_address = addresses[0][4][0]
+    return urllib.parse.urlunsplit((parts.scheme, f"{ipv4_address}:{port}", parts.path, parts.query, parts.fragment))
+
+
+# An opener without proxies: the API runs on this computer, so HTTP_PROXY / HTTPS_PROXY / ALL_PROXY settings of the
+# shell are ignored (an empty ProxyHandler turns off the proxies urllib would read from the environment).
+DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 class Api:
     def __init__(self, base):
-        self.base = base.rstrip("/")
+        self.base = ipv4_address_url(base.rstrip("/"))
         self.errors = []
         self.counts = {}
 
@@ -193,7 +223,7 @@ class Api:
         if token:
             req.add_header("Authorization", "Bearer " + token)
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with DIRECT_OPENER.open(req, timeout=60) as resp:
                 raw = resp.read().decode("utf-8") or "null"
                 payload = json.loads(raw)
                 return True, (payload.get("data") if isinstance(payload, dict) and "data" in payload else payload)
@@ -331,6 +361,7 @@ def main():
     args = ap.parse_args()
 
     api = Api(args.api)
+    print(f"API: {api.base} (direct IPv4 connection, proxy settings ignored)")
     days = school_days()
 
     print("Signing in ...")
