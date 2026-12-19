@@ -207,12 +207,6 @@ export const RequestHistoryModal: React.FC<RequestHistoryModalProps> = ({
           )}
         </div>
 
-        {/* Footer */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
-          <button type="button" className="btn btn--outline" onClick={onClose}>
-            Đóng
-          </button>
-        </div>
       </div>
     </GeometricModal>
   );

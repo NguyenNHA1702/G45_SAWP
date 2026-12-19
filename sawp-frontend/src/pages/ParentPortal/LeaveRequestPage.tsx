@@ -20,6 +20,7 @@ import {
 import toast from 'react-hot-toast';
 import { leaveRequestApi, type LeaveRequestItem } from '../../services/implementations/leaveRequestApi';
 import { apiClient } from '../../services/apiClient';
+import { lunchApi } from '../../services/implementations/lunchApi';
 import { LUNCH_CUTOFF_LABEL, formatDateDDMMYYYY } from '../../constants/lunch';
 import { formatViDateTime, todayIso } from '../../utils/date';
 import { validateFreeText } from '../../utils/textValidation';
@@ -122,11 +123,55 @@ export default function LeaveRequestPage() {
   const [endDate, setEndDate] = useState(todayStr);
   const [session, setSession] = useState<number>(3); // 1: Sáng, 2: Chiều, 3: Cả ngày
   const [keepLunch, setKeepLunch] = useState<boolean>(false);
+  // Whether the child has lunch registered on a day of the chosen range: the "keep lunch" box is offered only then,
+  // since the server refuses it otherwise (MSG166). 'checking' while the lunch schedule loads.
+  const [lunchInRange, setLunchInRange] = useState<'checking' | 'registered' | 'none'>('checking');
   const [reason, setReason] = useState('');
   const [attachments, setAttachments] = useState<AttachedFileItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const uploadingFile = attachments.some((a) => a.uploading);
+
+  // Look up the child's lunch registrations for the chosen days whenever a morning leave is being written
+  useEffect(() => {
+    if (session !== 1 || !selectedStudentId || !startDate || !endDate || endDate < startDate) {
+      return;
+    }
+    let cancelled = false;
+    setLunchInRange('checking');
+    const months: string[] = [];
+    let month = startDate.slice(0, 7);
+    const lastMonth = endDate.slice(0, 7);
+    while (month <= lastMonth) {
+      months.push(month);
+      const [year, monthNumber] = month.split('-').map(Number);
+      const nextYear = monthNumber === 12 ? year + 1 : year;
+      const nextMonthNumber = monthNumber === 12 ? 1 : monthNumber + 1;
+      month = `${nextYear}-${String(nextMonthNumber).padStart(2, '0')}`;
+    }
+    Promise.all(months.map((m) => lunchApi.getStudentSchedule(selectedStudentId, m)))
+      .then((schedules) => {
+        if (cancelled) return;
+        let registered = false;
+        for (const schedule of schedules) {
+          for (const day of schedule.days ?? []) {
+            const date = day.date.slice(0, 10);
+            if (date >= startDate && date <= endDate && day.isRegistered) {
+              registered = true;
+            }
+          }
+        }
+        setLunchInRange(registered ? 'registered' : 'none');
+        if (!registered) setKeepLunch(false);
+      })
+      .catch(() => {
+        // Unknown: keep offering the box and let the server decide when the request is sent
+        if (!cancelled) setLunchInRange('registered');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session, selectedStudentId, startDate, endDate]);
 
   const isFixedHoliday = (d: Date) => {
     const m = d.getMonth() + 1;
@@ -1068,7 +1113,12 @@ export default function LeaveRequestPage() {
               )}
 
               {/* Ngoại lệ giữ suất ăn bán trú */}
-              {session === 1 && (
+              {session === 1 && lunchInRange === 'none' && (
+                <p data-testid="keep-lunch-unavailable" style={{ margin: 0, fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
+                  Học sinh chưa đăng ký suất ăn bán trú trong các ngày xin nghỉ, nên không có tùy chọn giữ suất ăn.
+                </p>
+              )}
+              {session === 1 && lunchInRange === 'registered' && (
                 <div
                   className="card"
                   style={{

@@ -373,8 +373,9 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: canManage ? 'space-between' : 'flex-end', alignItems: 'center', marginTop: 10 }}>
-          {canManage && (
+        {/* The dialog's X closes it; only the delete button stays at the bottom */}
+        {canManage && (
+          <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', marginTop: 10 }}>
             <button
               type="button"
               className="btn btn--secondary btn--sm"
@@ -384,11 +385,8 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
             >
               <Trash2 size={15} /> Xóa lớp học
             </button>
-          )}
-          <button type="button" className="btn btn--secondary" onClick={onClose}>
-            Đóng
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       <ConfirmDialog

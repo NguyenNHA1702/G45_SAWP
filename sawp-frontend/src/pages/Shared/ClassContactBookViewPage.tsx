@@ -517,11 +517,6 @@ export default function ClassContactBookViewPage() {
         maxWidth="md"
       >
         {openedEvaluation && openedEvaluation.evaluation && <EvaluationDetails evaluation={openedEvaluation.evaluation} />}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
-          <button type="button" className="btn btn--secondary" onClick={() => setOpenedEvaluation(null)}>
-            Đóng
-          </button>
-        </div>
       </GeometricModal>
     </div>
   );

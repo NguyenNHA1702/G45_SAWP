@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Download, ExternalLink, FileText, Loader2, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Download, ExternalLink, FileText, Loader2, X } from 'lucide-react';
 import { leaveRequestApi } from '../../services/implementations/leaveRequestApi';
 
 interface AttachmentPreviewModalProps {
@@ -80,12 +81,14 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
     document.body.removeChild(a);
   };
 
-  return (
+  // Rendered under <body>: inside the page, an ancestor with a transform or overflow box became the container of
+  // this "fixed" layer, so the preview opened inside the list instead of over the whole screen.
+  // It closes only by its close button or Escape, never by a click outside (docs/ui-guidelines.md).
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title || 'Xem tệp minh chứng'}
-      onClick={onClose}
       style={{
         position: 'fixed',
         inset: 0,
@@ -98,7 +101,6 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
       }}
     >
       <div
-        onClick={(e) => e.stopPropagation()}
         style={{
           width: 'min(920px, 96vw)',
           maxHeight: '92vh',
@@ -124,15 +126,6 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn btn--secondary btn--sm"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
-            >
-              <ArrowLeft size={14} />
-              <span>Quay lại</span>
-            </button>
             <span
               title={title || fileName}
               style={{
@@ -210,7 +203,7 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
         >
           {loading && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, color: 'var(--text-secondary)' }}>
-              <Loader2 size={28} className="spin" />
+              <Loader2 size={28} className="animate-spin" />
               <span>Đang tải tệp minh chứng...</span>
             </div>
           )}
@@ -264,6 +257,7 @@ export const AttachmentPreviewModal: React.FC<AttachmentPreviewModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
