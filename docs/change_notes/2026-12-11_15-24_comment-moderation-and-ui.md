@@ -2,7 +2,7 @@
 
 - **Written:** 11/12/2026, 15:24 UTC.
 - **Branch:** `fix/comment-moderation-and-ui`, started from `main` after PR #90. Built and tested; not merged when this
-  note was written. The fixes were made earlier the same day, after a full run of the system tests had found them.
+  note was written. The fixes were made earlier the same day, after a full check of the screens in the browser had found them.
 - **Decisions:** OVR-42 in [srs-overrides.md](../srs-overrides.md) (decided 09/12/2026); UC-31 A1 (MSG198); the UI
   guideline [ui-guidelines.md](../ui-guidelines.md) (WCAG 2.2 AA contrast).
 - This note describes the app on that day. Where it disagrees with the code or with `srs-overrides.md`, they win.

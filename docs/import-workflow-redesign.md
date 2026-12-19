@@ -171,7 +171,7 @@ The old `POST /api/admin/staff/import` is removed with its silent path.
 
 - Unit: the outcome and messages of each student row; the invalid-row workbook (columns, values as typed, "Kết quả",
   highlighted cells); every staff row rule, no silent skip, Disabled accounts, links only with "enable now".
-- Browser (Playwright): the outcome counters and filters, the download of invalid rows, the staff preview and confirm.
+- Browser: the outcome counters and filters, the download of invalid rows, the staff preview and confirm.
 
 ## Rules that already apply
 

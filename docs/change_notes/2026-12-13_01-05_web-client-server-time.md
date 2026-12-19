@@ -28,14 +28,15 @@ The server judged the school rules with its own clock, but the web client truste
 ## How it was tested
 
 - Unit tests: 1117 of 1117 pass, with a new case for the evaluation date.
-- New system test `36_wrong_device_clock`: a browser days off and in the New York time zone signs in, gets the school's
-  today on the leave form, saves a contact note with the pre-filled time, and is signed out when the server refuses
-  the token. All pass.
+- In the browser, with the computer's clock days off and the New York time zone: signing in works, the leave form shows
+  the school's today, a contact note saves with the pre-filled time, and the user is signed out when the server refuses
+  the token.
 
 ## Left open
 
 - An API that does not have `/api/clock` yet (an older build still running) leaves the client on the device's clock and
   no longer follows the Development clock: restart the API after updating.
 - On the server, the current week of an evaluation and the student import date checks still use the real clock.
-- `25_screen_sizes`, parent attendance at 320 px, fails: the Sunday column sticks out. It fails the same way without
-  this change and was not fixed here.
+- The Parent attendance page at 320 px fails its screen size check: the Sunday column of the month calendar sticks
+  out. It fails the same way without this change and was not fixed here (fixed on 19/12/2026,
+  [2026-12-19_03-17](2026-12-19_03-17_phone-contact-everywhere.md)).

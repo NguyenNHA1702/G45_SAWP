@@ -7,9 +7,8 @@
 ## The problem
 
 Many change notes, `cleanup-backlog.md` and `requirements-gaps.md` described how a change was tested with names from a
-test suite that is not part of this repository: spec numbers ("Specs 23 and 25 pass"), file paths
-(`tests/system/specs/42_phone_contact.spec.ts`), test ids and scripts. A team member cannot open those files, so the
-lines said nothing they could repeat. `docs/use-case-ids/converted_files.tsv` named every converted file by its full
+test suite that is not part of this repository: its spec numbers, file paths, test ids and scripts. A team member
+cannot open those files, so the lines said nothing they could repeat. `docs/use-case-ids/converted_files.tsv` named every converted file by its full
 path on one developer's computer (`/home/<user>/coding/<folder>/code/...`).
 
 ## What changed
@@ -24,8 +23,8 @@ path on one developer's computer (`/home/<user>/coding/<folder>/code/...`).
 
 ## How it was checked
 
-- A search of the repository for spec numbers, `.spec.ts`, `tests/system`, recording and demo video names, and
-  local folder paths finds none left. "Playwright" in `dev-clock.md` and `import-workflow-redesign.md` names the tool,
+- A search of the repository for spec numbers, spec file names, the test suite's folder, recording and demo video
+  names, and local folder paths finds none left. "Playwright" in `dev-clock.md` and `import-workflow-redesign.md` names the tool,
   not a test suite, and stays; the remaining matches are ordinary words ("recording attendance", the
   `RecordingWorkQueue` test class).
 - `convert_uc_ids.py --check` on two files of the log still answers "converted before".

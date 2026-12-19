@@ -41,4 +41,4 @@ User Accounts is UC-54.
 
 ## Left open
 
-- The system test specs (outside this repository) and Jira still use the old ids.
+- Jira still uses the old ids.
