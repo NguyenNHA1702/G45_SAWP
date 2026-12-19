@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { DateInput } from '../common/DateInput';
 import {
   Calendar,
   CheckCircle,
@@ -518,15 +519,14 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
 
               <div className="field">
                 <label className="label" htmlFor="edit-student-dob">Ngày sinh (*)</label>
-                <input
+                <DateInput
                   id="edit-student-dob"
-                  type="date"
-                  className="input"
                   required
                   min="1920-01-01"
                   max={todayIso()}
                   value={editForm.dateOfBirth}
-                  onChange={(e) => changeDateOfBirth(e.target.value)}
+                  onChange={(isoDate) => changeDateOfBirth(isoDate)}
+                  showError
                 />
               </div>
 

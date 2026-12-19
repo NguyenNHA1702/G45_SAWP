@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { DateInput } from '../common/DateInput';
 import { AlertCircle, CheckCircle2, FileText, Lock, Send, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
@@ -637,15 +638,15 @@ export function StaffReviewDocumentModal({
                 <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                   Ngày cấp / phản hồi: <span style={{ color: 'var(--text-error)' }}>*</span>
                 </label>
-                <input
-                  type="date"
-                  className="input"
-                  style={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 'var(--type-helper)' }}
+                <DateInput
+                  id="document-issue-date"
+                  inputStyle={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 'var(--type-helper)' }}
                   value={issueDate}
                   min={submissionDateIso}
                   max={todayIso}
-                  onChange={(e) => setIssueDate(e.target.value)}
+                  onChange={(isoDate) => setIssueDate(isoDate)}
                   required
+                  showError
                 />
               </div>
             </div>

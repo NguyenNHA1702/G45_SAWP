@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { DateInput } from '../common/DateInput';
 import { AlertCircle, ArrowRight, CheckCircle2, Send, Users, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
@@ -451,14 +452,14 @@ export function StaffReviewTransferModal({
               <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 Ngày đề xuất chuyển lớp (có hiệu lực): <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
-              <input
-                type="date"
-                className="input"
-                style={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 'var(--type-helper)' }}
+              <DateInput
+                id="proposed-effective-date"
+                inputStyle={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 'var(--type-helper)' }}
                 value={proposedEffectiveDate}
-                onChange={(e) => setProposedEffectiveDate(e.target.value)}
+                onChange={(isoDate) => setProposedEffectiveDate(isoDate)}
                 min={todayIso}
                 required
+                showError
               />
               <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
                 Mặc định gợi ý là Thứ Hai tuần tới ({formatDDMMYYYY(getNextMondayIso())}) để thuận tiện chốt suất ăn bán trú và bàn giao học bạ giữa 2 GVCN.

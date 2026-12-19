@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { DateInput } from '../../components/common/DateInput';
 import {
   Calendar,
   Plus,
@@ -971,32 +972,30 @@ export default function LeaveRequestPage() {
               <div className="responsive-grid-2">
                 <div className="field">
                   <label className="label" htmlFor="leave-start-date">Từ ngày *</label>
-                  <input
+                  <DateInput
                     id="leave-start-date"
-                    type="date"
-                    className="input"
                     min={todayStr}
                     max={maxStartDateStr}
                     value={startDate}
-                    onChange={(e) => {
-                      const nextStart = e.target.value;
+                    onChange={(isoDate) => {
+                      const nextStart = isoDate;
                       setStartDate(nextStart);
                       if (nextStart && (!endDate || endDate < nextStart)) {
                         setEndDate(nextStart);
                       }
                     }}
+                    showError
                   />
                 </div>
                 <div className="field">
                   <label className="label" htmlFor="leave-end-date">Đến ngày *</label>
-                  <input
+                  <DateInput
                     id="leave-end-date"
-                    type="date"
-                    className="input"
                     min={startDate || todayStr}
                     max={maxEndDateStr}
                     value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
+                    onChange={(isoDate) => setEndDate(isoDate)}
+                    showError
                   />
                 </div>
               </div>

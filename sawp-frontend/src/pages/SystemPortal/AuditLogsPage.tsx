@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { DateInput } from '../../components/common/DateInput';
 import {
   ChevronLeft,
   ChevronRight,
@@ -459,30 +460,28 @@ export default function AuditLogsPage() {
             <option value="EMAIL_CHANGE">Đổi email</option>
           </CustomSelect>
 
-          <input
-            type="date"
-            className="input"
-            aria-label="Từ ngày"
-            title="Từ ngày"
+          <DateInput
+            id="audit-from-date"
+            ariaLabel="Từ ngày"
             style={{ width: 150 }}
             value={fromDate}
-            onChange={(e) => {
+            onChange={(isoDate) => {
               setPageIndex(1);
-              setFromDate(e.target.value);
+              setFromDate(isoDate);
             }}
+            showError
           />
 
-          <input
-            type="date"
-            className="input"
-            aria-label="Đến ngày"
-            title="Đến ngày"
+          <DateInput
+            id="audit-to-date"
+            ariaLabel="Đến ngày"
             style={{ width: 150 }}
             value={toDate}
-            onChange={(e) => {
+            onChange={(isoDate) => {
               setPageIndex(1);
-              setToDate(e.target.value);
+              setToDate(isoDate);
             }}
+            showError
           />
 
           <CustomSelect
