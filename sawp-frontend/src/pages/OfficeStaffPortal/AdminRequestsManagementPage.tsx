@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   AlertCircle,
   CheckCircle2,
@@ -24,6 +25,8 @@ import type { AdministrativeRequestStats, AdministrativeRequestSummary } from '.
 import { CustomSelect } from '../../components/common/CustomSelect';
 
 export default function AdminRequestsManagementPage() {
+  // The app's confirmation dialog, in place of the browser's window.confirm
+  const confirm = useConfirm();
   const [requests, setRequests] = useState<AdministrativeRequestSummary[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [pageIndex, setPageIndex] = useState(1);
@@ -101,7 +104,7 @@ export default function AdminRequestsManagementPage() {
     }
 
     const confirmMsg = `Xác nhận thực thi chuyển lớp cho học sinh ${req.studentName} sang lớp ${req.classTransfer?.toClassName}? Hệ thống sẽ tự động gán lớp mới và hoàn tất hồ sơ.`;
-    if (!window.confirm(confirmMsg)) {
+    if (!(await confirm({ title: 'Thực thi chuyển lớp', body: confirmMsg, confirmText: 'Thực thi chuyển lớp' }))) {
       return;
     }
 

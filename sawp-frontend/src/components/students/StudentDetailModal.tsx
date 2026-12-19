@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { DateInput } from '../common/DateInput';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   Calendar,
   CheckCircle,
@@ -49,6 +50,8 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
   homeroomTeacherPhone,
   onUpdated,
 }) => {
+  // The app's confirmation dialog, in place of the browser's window.confirm
+  const confirm = useConfirm();
   const [activating, setActivating] = useState(false);
   // UC-09 A2: deleting a student created by mistake (BR-81)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -176,9 +179,11 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
     if (!activeStudent || newStatus === activeStudent.status) return;
     const statusLabel = newStatus === 'Active' ? 'Đang học (Active)' : newStatus === 'Inactive' ? 'Ngừng hoạt động (Inactive)' : 'Lưu trữ / Chuyển trường (Archived)';
     if (newStatus !== 'Active') {
-      const ok = window.confirm(
-        `Xác nhận chuyển trạng thái học sinh ${activeStudent.fullName} sang "${statusLabel}"?\n\nHọc sinh ngừng hoạt động sẽ không được đăng ký thêm suất ăn mới và có thể tạm ẩn khỏi vận hành hàng ngày.`
-      );
+      const ok = await confirm({
+        title: 'Chuyển trạng thái học sinh',
+        body: `Xác nhận chuyển trạng thái học sinh ${activeStudent.fullName} sang "${statusLabel}"?\n\nHọc sinh ngừng hoạt động sẽ không được đăng ký thêm suất ăn mới và có thể tạm ẩn khỏi vận hành hàng ngày.`,
+        confirmText: 'Chuyển trạng thái',
+      });
       if (!ok) return;
     }
 
@@ -239,9 +244,11 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
     }
 
     if (editForm.status !== activeStudent.status && editForm.status !== 'Active') {
-      const ok = window.confirm(
-        `Xác nhận chuyển trạng thái học sinh sang "${editForm.status}"?`
-      );
+      const ok = await confirm({
+        title: 'Chuyển trạng thái học sinh',
+        body: `Xác nhận chuyển trạng thái học sinh sang "${editForm.status}"?`,
+        confirmText: 'Chuyển trạng thái',
+      });
       if (!ok) return;
     }
 

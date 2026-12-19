@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   GraduationCap,
   Trash2,
@@ -30,6 +31,8 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
   onOpenAssignStudents,
   onRosterUpdated,
 }) => {
+  // The app's confirmation dialog, in place of the browser's window.confirm
+  const confirm = useConfirm();
   const [roster, setRoster] = useState<ClassRosterDto | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectedStudentIds, setSelectedStudentIds] = useState<number[]>([]);
@@ -77,11 +80,8 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
   const handleRemoveSelected = async () => {
     if (!targetClass || selectedStudentIds.length === 0) return;
 
-    if (
-      !window.confirm(
-        `Bạn có chắc chắn muốn gỡ ${selectedStudentIds.length} học sinh đã chọn khỏi lớp ${targetClass.className}? Thao tác này sẽ đưa các em về trạng thái chưa phân lớp.`
-      )
-    ) {
+    const removeQuestion = `Bạn có chắc chắn muốn gỡ ${selectedStudentIds.length} học sinh đã chọn khỏi lớp ${targetClass.className}? Thao tác này sẽ đưa các em về trạng thái chưa phân lớp.`;
+    if (!(await confirm({ title: 'Gỡ học sinh khỏi lớp', body: removeQuestion, confirmText: 'Gỡ khỏi lớp' }))) {
       return;
     }
 
@@ -105,7 +105,7 @@ export const ClassDetailModal: React.FC<ClassDetailModalProps> = ({
 
   const handleRemoveStudent = async (studentId: number, studentName: string) => {
     if (!targetClass) return;
-    if (!window.confirm(`Bạn có chắc chắn muốn gỡ học sinh ${studentName} khỏi lớp ${targetClass.className}?`)) {
+    if (!(await confirm({ title: 'Gỡ học sinh khỏi lớp', body: `Bạn có chắc chắn muốn gỡ học sinh ${studentName} khỏi lớp ${targetClass.className}?`, confirmText: 'Gỡ khỏi lớp' }))) {
       return;
     }
 

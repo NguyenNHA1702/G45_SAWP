@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   Award,
   Check,
@@ -53,6 +54,8 @@ const AVAILABLE_BADGES = [
 
 
 export default function TeacherContactBookPage() {
+  // The app's confirmation dialog, in place of the browser's window.confirm
+  const confirm = useConfirm();
   const [homeroom, setHomeroom] = useState<ClassRosterDto | null>(null);
   const [loadingHomeroom, setLoadingHomeroom] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>('feed');
@@ -335,7 +338,7 @@ export default function TeacherContactBookPage() {
   };
 
   const handleDeletePost = async (postId: number) => {
-    if (!window.confirm(getSystemMessage('MSG45')?.content || 'Bạn có chắc chắn muốn xóa bài viết này?')) {
+    if (!(await confirm({ title: 'Xóa bài viết', body: getSystemMessage('MSG45')?.content || 'Bạn có chắc chắn muốn xóa bài viết này?', confirmText: 'Xóa' }))) {
       return;
     }
     try {
@@ -410,7 +413,7 @@ export default function TeacherContactBookPage() {
   };
 
   const handleDeleteComment = async (commentId: number) => {
-    if (!window.confirm(getSystemMessage('MSG45')?.content || 'Bạn có chắc chắn muốn thực hiện thao tác này?')) {
+    if (!(await confirm({ title: 'Xóa bình luận', body: getSystemMessage('MSG45')?.content || 'Bạn có chắc chắn muốn thực hiện thao tác này?', confirmText: 'Xóa' }))) {
       return;
     }
     try {
