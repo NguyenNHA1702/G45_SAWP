@@ -313,6 +313,83 @@ public class AuthServiceTests : TestBase
         UnitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    /// <summary>A Parent account with its guardian record, phone 0900000000, for the profile save tests.</summary>
+    private User ParentWithPhone()
+    {
+        var user = new User
+        {
+            Id = 7,
+            FullName = "Ten Cu",
+            Email = "cu@school.edu.vn",
+            PhoneNumber = "0900000000",
+            Status = AccountStatus.Active,
+            UserRoles = new List<UserRole> { new() { Role = new Role { Id = 3, Name = "Parent" } } },
+            Guardian = new Guardian { Id = 12, FullName = "Ten Cu", PhoneNumber = "0900000000", Address = "Dia Chi Cu", Occupation = "Nghe Cu" }
+        };
+        var users = new List<User> { user };
+        UserRepoMock.Setup(r => r.Query()).Returns(() => users.BuildMock());
+        return user;
+    }
+
+    [Fact]
+    public async Task UpdateProfileAsync_EmptyPhone_ClearsItOnTheAccountAndTheGuardianRecord()
+    {
+        var user = ParentWithPhone();
+
+        var result = await _authService.UpdateProfileAsync(7, new UpdateProfileRequestDto
+        {
+            FullName = "Ten Cu", PhoneNumber = "  ", Address = "Dia Chi Cu", Occupation = "Nghe Cu"
+        });
+
+        result.Success.Should().BeTrue();
+        user.PhoneNumber.Should().BeNull("an emptied phone box clears the number");
+        user.Guardian!.PhoneNumber.Should().BeNull("the guardian record follows the Parent's profile");
+    }
+
+    [Fact]
+    public async Task UpdateProfileAsync_PhoneNotSent_KeepsIt()
+    {
+        var user = ParentWithPhone();
+
+        var result = await _authService.UpdateProfileAsync(7, new UpdateProfileRequestDto
+        {
+            FullName = "Ten Cu", PhoneNumber = null, Address = "Dia Chi Cu"
+        });
+
+        result.Success.Should().BeTrue();
+        user.PhoneNumber.Should().Be("0900000000");
+        user.Guardian!.PhoneNumber.Should().Be("0900000000");
+    }
+
+    [Fact]
+    public async Task UpdateProfileAsync_EmptyAddress_IsRefused_OVR15()
+    {
+        var user = ParentWithPhone();
+
+        var result = await _authService.UpdateProfileAsync(7, new UpdateProfileRequestDto
+        {
+            FullName = "Ten Cu", PhoneNumber = "0900000000", Address = " "
+        });
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().Contain("Vui lòng nhập địa chỉ.");
+        user.Guardian!.Address.Should().Be("Dia Chi Cu");
+    }
+
+    [Fact]
+    public async Task UpdateProfileAsync_EmptyOccupation_ClearsIt()
+    {
+        var user = ParentWithPhone();
+
+        var result = await _authService.UpdateProfileAsync(7, new UpdateProfileRequestDto
+        {
+            FullName = "Ten Cu", PhoneNumber = "0900000000", Address = "Dia Chi Cu", Occupation = ""
+        });
+
+        result.Success.Should().BeTrue();
+        user.Guardian!.Occupation.Should().BeNull();
+    }
+
     [Fact]
     public async Task UpdateProfileAsync_WhenStaffUserWithoutGuardian_UpdatesUserCoreFieldsOnly()
     {
