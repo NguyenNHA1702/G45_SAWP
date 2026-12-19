@@ -13,7 +13,7 @@ import {
 import toast from 'react-hot-toast';
 import { guardianApi } from '../../services/implementations/guardianApi';
 import { StudentDetailModal } from '../../components/students/StudentDetailModal';
-import { ContactActions } from '../../components/common/ContactActions';
+import { PhoneContact } from '../../components/common/PhoneContact';
 import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
 import { asApiError } from '../../utils/apiError';
 import { formatRelationship } from '../../utils/formatters';
@@ -161,7 +161,11 @@ export default function ChildDashboardPage() {
                             GVCN: <strong>{child.homeroomTeacherName}</strong>
                             {child.homeroomTeacherPhone && (
                               <div style={{ marginTop: 4 }}>
-                                <ContactActions phone={child.homeroomTeacherPhone} size="sm" />
+                                <PhoneContact
+                                  phone={child.homeroomTeacherPhone}
+                                  ownerLabel={`giáo viên chủ nhiệm ${child.homeroomTeacherName}`}
+                                  compact
+                                />
                               </div>
                             )}
                           </div>
