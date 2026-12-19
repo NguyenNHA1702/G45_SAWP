@@ -705,11 +705,6 @@ export default function HomeroomRosterPage() {
                 Ghi chú: {trayModalStudent.remarks}
               </div>
             )}
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn--secondary" onClick={() => setTrayModalStudent(null)}>
-                Đóng
-              </button>
-            </div>
           </div>
         </GeometricModal>
       )}

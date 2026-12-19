@@ -722,9 +722,6 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 <Trash2 size={15} /> Xóa học sinh
               </button>
             )}
-            <button type="button" className="btn btn--secondary" onClick={onClose}>
-              Đóng
-            </button>
           </div>
         </div>
       </div>
