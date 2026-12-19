@@ -32,6 +32,59 @@ import {
 } from '../../utils/validation';
 import type { UserProfile } from '../../types/profile.types';
 import NameCaseHint from '../../components/common/NameCaseHint';
+import FieldError from '../../components/common/FieldError';
+
+/** The fields of the profile form that can have an error under them. */
+interface ProfileFieldErrors {
+  fullName?: string;
+  phoneNumber?: string;
+  address?: string;
+  occupation?: string;
+}
+
+/** Element ids of the field errors, so each input can point to its error (aria-describedby). */
+const FIELD_ERROR_IDS = {
+  fullName: 'profile-fullname-error',
+  phoneNumber: 'profile-phone-error',
+  address: 'profile-address-error',
+  occupation: 'profile-occupation-error',
+};
+
+/** The input ids, in the order of the form, to move the focus to the first field with an error. */
+const FIELD_INPUT_IDS: Array<[keyof ProfileFieldErrors, string]> = [
+  ['fullName', 'profile-fullname'],
+  ['phoneNumber', 'profile-phone'],
+  ['address', 'profile-address'],
+  ['occupation', 'profile-occupation'],
+];
+
+/** Checks every field of the form and returns the error of each one that is wrong. */
+function checkProfileFields(
+  fullName: string,
+  phoneNumber: string,
+  address: string,
+  occupation: string,
+  isGuardian: boolean,
+): ProfileFieldErrors {
+  const errors: ProfileFieldErrors = {};
+  const nameError = validatePersonFullName(fullName);
+  if (nameError) errors.fullName = nameError;
+  const phoneError = validatePhoneNumber(phoneNumber);
+  if (phoneError) errors.phoneNumber = phoneError;
+  if (!isGuardian) return errors;
+
+  if (containsHtmlTags(address)) {
+    errors.address = "Địa chỉ không được chứa thẻ HTML hoặc ký tự '<', '>'.";
+  } else if (address.trim().length > 250) {
+    errors.address = 'Địa chỉ không được vượt quá 250 ký tự.';
+  }
+  if (containsHtmlTags(occupation)) {
+    errors.occupation = "Nghề nghiệp không được chứa thẻ HTML hoặc ký tự '<', '>'.";
+  } else if (occupation.trim().length > 100) {
+    errors.occupation = 'Nghề nghiệp không được vượt quá 100 ký tự.';
+  }
+  return errors;
+}
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -45,6 +98,8 @@ export default function ProfilePage() {
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
   const [occupation, setOccupation] = useState('');
+  // The check result of each field, shown under that field; empty when the field is fine
+  const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
 
   const loadProfile = async () => {
     setLoading(true);
@@ -69,31 +124,18 @@ export default function ProfilePage() {
     loadProfile();
   }, []);
 
+  /** Removes a field's error once the user changes that field. */
+  const clearFieldError = (field: keyof ProfileFieldErrors) => {
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const validationErr =
-      validatePersonFullName(fullName) ||
-      validatePhoneNumber(phoneNumber);
-    if (validationErr) {
-      toast.error(validationErr);
-      return;
-    }
-
-    if (profile?.guardianProfile) {
-      if (containsHtmlTags(address)) {
-        toast.error("Địa chỉ không được chứa thẻ HTML hoặc ký tự '<', '>'.");
-        return;
-      }
-      if (address.trim().length > 250) {
-        toast.error('Địa chỉ không được vượt quá 250 ký tự.');
-        return;
-      }
-      if (containsHtmlTags(occupation)) {
-        toast.error("Nghề nghiệp không được chứa thẻ HTML hoặc ký tự '<', '>'.");
-        return;
-      }
-      if (occupation.trim().length > 100) {
-        toast.error('Nghề nghiệp không được vượt quá 100 ký tự.');
+    const errors = checkProfileFields(fullName, phoneNumber, address, occupation, Boolean(profile?.guardianProfile));
+    setFieldErrors(errors);
+    for (const [field, inputId] of FIELD_INPUT_IDS) {
+      if (errors[field]) {
+        document.getElementById(inputId)?.focus();
         return;
       }
     }
@@ -394,10 +436,12 @@ export default function ProfilePage() {
                 <div>
                   <input
                     id="profile-fullname"
+                    aria-invalid={fieldErrors.fullName ? true : undefined}
+                    aria-describedby={fieldErrors.fullName ? FIELD_ERROR_IDS.fullName : undefined}
                     type="text"
                     className="input"
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => { setFullName(e.target.value); clearFieldError('fullName'); }}
                     placeholder="Nhập họ và tên đầy đủ"
                     style={{
                       width: '100%',
@@ -408,6 +452,7 @@ export default function ProfilePage() {
                       fontWeight: 700,
                     }}
                   />
+                  <FieldError id={FIELD_ERROR_IDS.fullName} message={fieldErrors.fullName} />
                   <NameCaseHint value={fullName} onAccept={setFullName} />
                 </div>
               </div>
@@ -420,10 +465,12 @@ export default function ProfilePage() {
                 </label>
                 <input
                   id="profile-phone"
+                  aria-invalid={fieldErrors.phoneNumber ? true : undefined}
+                  aria-describedby={fieldErrors.phoneNumber ? FIELD_ERROR_IDS.phoneNumber : undefined}
                   type="tel"
                   className="input"
                   value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  onChange={(e) => { setPhoneNumber(e.target.value); clearFieldError('phoneNumber'); }}
                   placeholder="09xxxxxxxx"
                   style={{
                     width: '100%',
@@ -434,6 +481,7 @@ export default function ProfilePage() {
                     fontWeight: 700,
                   }}
                 />
+                <FieldError id={FIELD_ERROR_IDS.phoneNumber} message={fieldErrors.phoneNumber} />
               </div>
 
               {/* Địa chỉ Email (BR-69: chỉ xem, do nhà trường thay đổi qua xác minh) */}
@@ -479,10 +527,12 @@ export default function ProfilePage() {
                     </label>
                     <input
                       id="profile-address"
+                      aria-invalid={fieldErrors.address ? true : undefined}
+                      aria-describedby={fieldErrors.address ? FIELD_ERROR_IDS.address : undefined}
                       type="text"
                       className="input"
                       value={address}
-                      onChange={(e) => setAddress(e.target.value)}
+                      onChange={(e) => { setAddress(e.target.value); clearFieldError('address'); }}
                       placeholder="Số nhà, đường, quận/huyện..."
                       maxLength={255}
                       style={{
@@ -494,6 +544,7 @@ export default function ProfilePage() {
                         fontWeight: 600,
                       }}
                     />
+                    <FieldError id={FIELD_ERROR_IDS.address} message={fieldErrors.address} />
                   </div>
 
                   <div className="field">
@@ -503,10 +554,12 @@ export default function ProfilePage() {
                     </label>
                     <input
                       id="profile-occupation"
+                      aria-invalid={fieldErrors.occupation ? true : undefined}
+                      aria-describedby={fieldErrors.occupation ? FIELD_ERROR_IDS.occupation : undefined}
                       type="text"
                       className="input"
                       value={occupation}
-                      onChange={(e) => setOccupation(e.target.value)}
+                      onChange={(e) => { setOccupation(e.target.value); clearFieldError('occupation'); }}
                       placeholder="Nghề nghiệp / Đơn vị công tác"
                       maxLength={255}
                       style={{
@@ -518,6 +571,7 @@ export default function ProfilePage() {
                         fontWeight: 600,
                       }}
                     />
+                    <FieldError id={FIELD_ERROR_IDS.occupation} message={fieldErrors.occupation} />
                   </div>
                 </>
               )}
