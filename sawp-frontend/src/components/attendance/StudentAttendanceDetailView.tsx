@@ -164,6 +164,9 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                 <button
                   key={iso}
                   type="button"
+                  // A day without a record has nothing to show: it is not a button that does nothing
+                  disabled={!rec}
+                  aria-pressed={rec ? isSelected : undefined}
                   onClick={() => {
                     if (!rec) return;
                     setFilterMode('all');
@@ -277,6 +280,7 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                 <button
                   type="button"
                   className={`btn btn--sm ${filterMode === 'all' ? 'btn--primary' : 'btn--secondary'}`}
+                  aria-pressed={filterMode === 'all'}
                   onClick={() => setFilterMode('all')}
                 >
                   <Filter size={13} /> Tất cả ({dayRows.length} ngày)
@@ -284,6 +288,7 @@ export function StudentAttendanceDetailView({ data, month, teacherName, teacherP
                 <button
                   type="button"
                   className={`btn btn--sm ${filterMode === 'issues' ? 'btn--primary' : 'btn--secondary'}`}
+                  aria-pressed={filterMode === 'issues'}
                   onClick={() => setFilterMode('issues')}
                 >
                   Nghỉ / Muộn ({issueCount})

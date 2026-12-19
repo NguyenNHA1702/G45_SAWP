@@ -371,6 +371,7 @@ export default function LeaveApprovalPage() {
               key={tab.key}
               type="button"
               className={isActive ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
+              aria-pressed={isActive}
               onClick={() => {
                 setStatusFilter(tab.key);
                 setPageIndex(1);
@@ -408,6 +409,8 @@ export default function LeaveApprovalPage() {
                 data-testid={`leave-request-${r.id}`}
                 className="card card--hover"
                 style={{
+                  // A grid item may shrink below its longest word, so a long reason wraps instead of widening the card
+                  minWidth: 0,
                   border: isEscalated || noHomeroom ? '2px solid var(--color-accent)' : 'var(--border)',
                   boxShadow: isEscalated || noHomeroom ? '8px 8px 0 0 var(--color-accent-soft)' : 'var(--shadow-card)',
                 }}
@@ -585,7 +588,7 @@ export default function LeaveApprovalPage() {
                 <div style={{ marginTop: 12, fontSize: 'var(--type-helper)', lineHeight: 1.5 }}>
                   <p style={{ margin: 0 }}>
                     <strong style={{ color: 'var(--text-secondary)' }}>Lý do phụ huynh trình bày:</strong>{' '}
-                    <span style={{ color: 'var(--text-primary)' }}>{r.reason}</span>
+                    <span style={{ color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>{r.reason}</span>
                   </p>
                   {r.doctorNoteAttachmentUrl && (
                     <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 8 }}>

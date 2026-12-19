@@ -359,8 +359,14 @@ export default function UsersManagementPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            const query = searchInput.trim();
+            // The list reloads by itself when the page or the query changes; with the same ones, "Lọc" reloads it
+            if (pageIndex === 1 && query === searchQuery) {
+              void loadData();
+              return;
+            }
             setPageIndex(1);
-            setSearchQuery(searchInput.trim());
+            setSearchQuery(query);
           }}
           style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}
         >
