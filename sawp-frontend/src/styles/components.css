@@ -265,10 +265,18 @@
   background: var(--color-card);
   color: var(--text-primary);
 }
-.dialog[open] { animation: pop-in 400ms var(--ease-bounce); }
+.dialog[open] {
+  animation: pop-in 400ms var(--ease-bounce);
+  /* A long message never pushes the title or the buttons out of view: the dialog stays inside the window and only
+     its body scrolls (the browser's own rule would scroll the whole dialog, buttons included) */
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
 .dialog::backdrop { background: rgb(30 41 59 / 0.45); }
 .dialog__title { font-size: var(--fs-lg); }
-.dialog__body { margin-bottom: var(--space-5); }
+.dialog__body { margin-bottom: var(--space-5); overflow-y: auto; min-height: 0; flex: 1 1 auto; }
 .dialog__actions { display: flex; justify-content: flex-end; gap: var(--space-3); }
 
 /* ================= CONFETTI DECOR ================= */
