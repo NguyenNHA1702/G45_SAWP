@@ -189,6 +189,7 @@ export default function BroadcastNotificationsPage() {
           <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
             Nội dung thông báo (5–450 ký tự) *
             <textarea
+              data-dev-fill="Nhà trường thông báo lịch họp phụ huynh học kỳ I vào 8h00 sáng Chủ nhật tại phòng học của từng lớp. Kính mời quý phụ huynh tham dự đầy đủ"
               className="input"
               rows={4}
               maxLength={450}
@@ -206,6 +207,7 @@ export default function BroadcastNotificationsPage() {
           <label style={{ fontSize: 'var(--type-helper)', fontWeight: 700 }}>
             Đường dẫn điều hướng khi bấm vào thông báo
             <input
+              data-dev-fill="https://www.youtube.com/watch?v=uMqx8NNT4xY"
               type="text"
               className="input"
               style={{ width: '100%', marginTop: 4 }}

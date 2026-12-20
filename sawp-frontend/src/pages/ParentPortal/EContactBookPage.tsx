@@ -596,6 +596,7 @@ export default function EContactBookPage() {
                   {post.allowComments ? (
                     <div className="cb-comment-form">
                       <input
+                        data-dev-fill="Cô ơi, gia đình cảm ơn cô đã chia sẻ hoạt động của lớp ạ"
                         type="text"
                         className="input"
                         placeholder="Viết lời nhắn / bình luận cho lớp..."
@@ -902,6 +903,7 @@ export default function EContactBookPage() {
                           ✓ Xác nhận của Phụ huynh:
                         </div>
                         <input
+                          data-dev-fill="Gia đình đã đọc nhận xét, cảm ơn cô. Ở nhà con sẽ luyện thêm bài đọc mỗi tối"
                           type="text"
                           className="input"
                           maxLength={500}

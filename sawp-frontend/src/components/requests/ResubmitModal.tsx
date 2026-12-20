@@ -119,6 +119,7 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
                 Lý do xin chuyển lớp (Cập nhật hoặc giải trình thêm): <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
+                data-dev-fill="Gia đình chuyển nơi ở sang quận khác, xin chuyển lớp để con được đưa đón cùng anh trai học cùng khối"
                 className="input"
                 style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px' }}
                 value={reason}
@@ -133,6 +134,7 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
                 Nội dung đề xuất / kiến nghị (Cập nhật rõ ràng): <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
+                data-dev-fill="Gia đình đề nghị nhà trường cho phép đón con muộn 30 phút vào thứ Năm hằng tuần do lịch làm việc của bố mẹ"
                 className="input"
                 style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px' }}
                 value={purpose}
@@ -148,6 +150,7 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
                   Mục đích xin cấp giấy tờ (Cập nhật rõ ràng): <span style={{ color: 'var(--text-error)' }}>*</span>
                 </label>
                 <textarea
+                  data-dev-fill="Nộp cho cơ quan của phụ huynh để bổ sung hồ sơ xin trợ cấp phúc lợi"
                   className="input"
                   style={{ width: '100%', minHeight: 80, borderRadius: 10, padding: '10px 12px' }}
                   value={purpose}
@@ -180,6 +183,7 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
               Ý kiến / Ghi chú giải trình bổ sung (tùy chọn):
             </label>
             <input
+              data-dev-fill="Gia đình đã bổ sung thông tin theo hướng dẫn của phòng Giáo vụ"
               type="text"
               className="input"
               style={{ width: '100%', borderRadius: 10, padding: '8px 12px' }}

@@ -1518,6 +1518,7 @@ export default function AttendancePage() {
               Lý do từ chối <span style={{ color: 'var(--text-error)' }}>*</span>
             </label>
             <textarea
+              data-dev-fill="Danh sách điểm danh bổ sung chưa khớp với sổ theo dõi của lớp, đề nghị cô kiểm tra lại"
               id="reject-reattend-note"
               className="input"
               rows={3}
@@ -1708,6 +1709,7 @@ export default function AttendancePage() {
               Ghi chú học sinh (tối đa 500 ký tự)
             </label>
             <input
+              data-dev-fill="Phụ huynh đã gọi điện báo con đến muộn"
               id="correct-remarks"
               className="input"
               type="text"
@@ -1722,6 +1724,7 @@ export default function AttendancePage() {
               Lý do điều chỉnh <span style={{ color: 'var(--text-error)' }}>*</span>
             </label>
             <textarea
+              data-dev-fill="Phụ huynh nộp giấy khám bệnh sau giờ khóa sổ, chuyển sang vắng có phép"
               id="correct-reason"
               className="input"
               rows={3}

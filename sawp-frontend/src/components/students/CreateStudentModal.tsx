@@ -246,6 +246,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
             <div className="field">
               <label className="label" htmlFor="new-student-name">Họ và tên (*)</label>
               <input
+                data-dev-fill="Nguyễn Minh Khang"
                 id="new-student-name"
                 type="text"
                 className="input"
@@ -289,6 +290,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
             <div className="field" style={{ gridColumn: 'span 2' }}>
               <label className="label" htmlFor="new-student-address">Địa chỉ thường trú</label>
               <input
+                data-dev-fill="Số 12 ngõ 45 Trần Duy Hưng, phường Trung Hòa, quận Cầu Giấy, Hà Nội"
                 id="new-student-address"
                 type="text"
                 className="input"
@@ -315,6 +317,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
             <div className="field">
               <label className="label" htmlFor="new-guardian-name">Họ tên phụ huynh (*)</label>
               <input
+                data-dev-fill="Nguyễn Văn Bình"
                 id="new-guardian-name"
                 type="text"
                 className="input"
@@ -374,6 +377,7 @@ export const CreateStudentModal: React.FC<CreateStudentModalProps> = ({
               <label className="label" htmlFor="new-guardian-address">Địa chỉ phụ huynh (*)</label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
+                data-dev-fill="Số 12 ngõ 45 Trần Duy Hưng, phường Trung Hòa, quận Cầu Giấy, Hà Nội"
                 id="new-guardian-address"
                   type="text"
                   className="input"

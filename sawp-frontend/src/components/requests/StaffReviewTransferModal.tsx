@@ -471,6 +471,7 @@ export function StaffReviewTransferModal({
                 Ý kiến thẩm định & Đề xuất chuyên môn gửi Ban Giám Hiệu: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
+                data-dev-fill="Học sinh học lực khá, lớp đích còn 2 chỗ; đề nghị Ban Giám hiệu đồng ý chuyển lớp từ thứ Hai tuần sau"
                 className="input"
                 style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px' }}
                 value={recommendation}

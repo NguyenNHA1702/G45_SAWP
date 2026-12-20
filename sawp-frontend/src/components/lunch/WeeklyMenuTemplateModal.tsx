@@ -984,6 +984,7 @@ export function WeeklyMenuTemplateModal({
                     MÔ TẢ NGẮN
                   </label>
                   <input
+                    data-dev-fill="Áp dụng cho các tuần học kỳ I"
                     id="tpl-edit-desc"
                     type="text"
                     className="input"

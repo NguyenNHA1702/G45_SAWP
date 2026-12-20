@@ -333,6 +333,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   <div>
                     <input
+                      data-dev-fill="Lê Thị Mai"
                       className="input input--sm"
                       placeholder="Họ và tên *"
                       required
@@ -358,12 +359,14 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                     onChange={(e) => setEditContact({ ...editContact, email: e.target.value })}
                   />
                   <input
+                    data-dev-fill="Kinh doanh tự do"
                     className="input input--sm"
                     placeholder="Nghề nghiệp"
                     value={editContact.occupation}
                     onChange={(e) => setEditContact({ ...editContact, occupation: e.target.value })}
                   />
                   <input
+                    data-dev-fill="Số 8 ngách 21 ngõ 102 Nguyễn Trãi, phường Thượng Đình, quận Thanh Xuân, Hà Nội"
                     className="input input--sm"
                     placeholder="Địa chỉ *"
                     value={editContact.address}
@@ -433,12 +436,12 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <div>
-                <input id="new-guardian-name" className="input" placeholder="Họ tên *" value={newGuardian.fullName} onChange={(e) => setNewGuardian({ ...newGuardian, fullName: e.target.value })} />
+                <input data-dev-fill="Phạm Văn Hùng" id="new-guardian-name" className="input" placeholder="Họ tên *" value={newGuardian.fullName} onChange={(e) => setNewGuardian({ ...newGuardian, fullName: e.target.value })} />
                 <NameCaseHint value={newGuardian.fullName} onAccept={(suggestedName) => setNewGuardian({ ...newGuardian, fullName: suggestedName })} />
               </div>
               <input id="new-guardian-phone" className="input" placeholder="Số điện thoại (SĐT hoặc Email *)" value={newGuardian.phoneNumber} onChange={(e) => setNewGuardian({ ...newGuardian, phoneNumber: e.target.value })} />
               <input id="new-guardian-email" className="input" type="email" placeholder="Email (cần để cấp tài khoản)" value={newGuardian.email} onChange={(e) => setNewGuardian({ ...newGuardian, email: e.target.value })} />
-              <input id="new-guardian-address" className="input" placeholder="Địa chỉ *" value={newGuardian.address} onChange={(e) => setNewGuardian({ ...newGuardian, address: e.target.value })} />
+              <input data-dev-fill="Số 8 ngách 21 ngõ 102 Nguyễn Trãi, phường Thượng Đình, quận Thanh Xuân, Hà Nội" id="new-guardian-address" className="input" placeholder="Địa chỉ *" value={newGuardian.address} onChange={(e) => setNewGuardian({ ...newGuardian, address: e.target.value })} />
             </div>
           )}
 

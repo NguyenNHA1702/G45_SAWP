@@ -875,6 +875,7 @@ export default function LeaveApprovalPage() {
           <div className="field" style={{ marginBottom: 16 }}>
             <label className="label" htmlFor="forward-notes">Ý kiến của GVCN</label>
             <textarea
+              data-dev-fill="Đã liên hệ phụ huynh xác nhận học sinh bị ốm điều trị tại viện, kính chuyển Ban Giám hiệu phê duyệt"
               id="forward-notes"
               className="input"
               rows={3}
