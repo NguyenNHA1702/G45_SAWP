@@ -128,3 +128,4 @@ says `yes`); otherwise ask the user for the time.
 | 19/12/2026 | [2026-12-19_05-53_office-requests-table.md](2026-12-19_05-53_office-requests-table.md) | Office requests table: fixed column widths, long texts wrap or are cut after three lines; older notes describe checks in team terms |
 | 20/12/2026 | [2026-12-20_00-51_dev-tab-fill-free-text.md](2026-12-20_00-51_dev-tab-fill-free-text.md) | Development only: Tab fills every free-text box (48 more boxes with a data-dev-fill value) |
 | 20/12/2026 | [2026-12-20_01-44_remove-jwt-middleware.md](2026-12-20_01-44_remove-jwt-middleware.md) | JwtMiddleware removed: never registered, and it trusted unchecked tokens (backlog B25) |
+| 20/12/2026 | [2026-12-20_03-26_remove-data-scope-filter.md](2026-12-20_03-26_remove-data-scope-filter.md) | DataScopeFilter removed: an empty, never-used filter (backlog B19); the guide lists PasswordChangeGate |
