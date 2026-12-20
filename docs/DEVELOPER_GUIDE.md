@@ -128,7 +128,7 @@ SAWP.Backend/
     │
     ├── Middlewares/                                  # Cross-cutting Middlewares & Filters
     │   ├── ExceptionHandlingMiddleware.cs            # Global centralized exception handling
-    │   └── DataScopeFilter.cs                        # Role data scope authorization filter
+    │   └── PasswordChangeGate.cs                     # Blocks other endpoints while a password change is required
     │
     ├── Program.cs                                    # Application bootstrap & DI registration
     └── appsettings.json                              # Connection strings & runtime configurations
