@@ -41,6 +41,21 @@ The id check first read the source with regular expressions, which missed texts 
 C# strings, template literals, JSX text) and took attributes and log calls for texts. The compilers' own syntax trees
 read the code as the compilers do, so the check parses with them instead of writing its own parser.
 
+## Demo scripts (`docs/demo`, Python 3)
+
+Not part of the app: run by hand to seed a demo database or make demo files. Install with
+`pip install pyyaml openpyxl pillow`.
+
+| Package or program | Version (tested) | Used by | Used for |
+| --- | --- | --- | --- |
+| PyYAML (MIT) | 6.0 | `seed_demo_via_api.py` | Reading `demo-data.yaml` |
+| openpyxl (MIT) | 3.1 | `make_import_xlsx.py`, `make_demo_files.py` | Writing the Excel import files and their "Expected" sheet |
+| Pillow (MIT-CMU) | 11.3 | `make_demo_files.py` | Drawing the sample JPG and PNG documents and turning them into PDFs |
+| LibreOffice (MPL-2.0), optional | 24.2 | `make_demo_files.py` | Converting the samples to `.doc` and `.xls`; without it those two files are skipped |
+| DejaVu fonts (free licence) | system package | `make_demo_files.py` | Vietnamese text in the sample documents |
+
+The scripts call the API with Python's own `urllib`, so no HTTP package is needed.
+
 ## Frontend (`sawp-frontend`)
 
 | Package | Used for |
