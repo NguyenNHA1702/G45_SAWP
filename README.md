@@ -250,9 +250,10 @@ random numbers). Two seeders read it; use one or the other on an empty database,
 - **API script, for the demo** (`docs/demo/start-fresh.sh`, which runs `docs/demo/seed_demo_via_api.py`; needs
   `"Seed": { "DemoData": false }` in `appsettings.Local.json`). It goes through the real API day by day on the dev clock
   (`/api/dev/clock`), so the app also has the notifications, audit log entries and request histories. It fills:
-  - **People:** the demo accounts of every role (password `Password@123`), 13 Teachers (7 of them homeroom teachers), 165 students in 7
-    classes (1A, 1B, 1C, 2A, 3A, 4A, 5A) plus 6 active students without a class, one guardian each. Four Parent
-    accounts: `parent1@gmail.com` (HS001 in 1A, HS031 in 1B, HS077 in 2A), `parent2@gmail.com` (HS002),
+  - **People:** the demo accounts of every role (password `Password@123`), 14 Teachers (8 of them homeroom teachers),
+    200 students: 194 in 8 classes (1A, 1B, 1C, 2A, 3A, 4A, 5A, and 1D, full at 35 of 35) plus 6 active students without
+    a class (HS195-HS200), one guardian each. Four Parent accounts:
+    `parent1@gmail.com` (HS001 in 1A, HS031 in 1B, HS077 in 2A), `parent2@gmail.com` (HS002),
     `parent3@gmail.com` (HS003), `parent4@gmail.com` (HS028). Other guardians have an email but no account, for UC-14.
   - **History, 05/10 to 30/11/2026:** attendance of every class and session, contact notes on most unexcused absences,
     lunch service days with the dish catalog and two weekly menus (menu A on every service day), registrations,
