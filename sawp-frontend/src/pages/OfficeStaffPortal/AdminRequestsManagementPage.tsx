@@ -137,6 +137,70 @@ export default function AdminRequestsManagementPage() {
     }
   };
 
+  /** Nút thực thi chuyển lớp (khóa với trạng thái chờ hiệu lực nếu chưa đến ngày hiệu lực). */
+  const renderExecuteTransferButton = (req: AdministrativeRequestSummary, compact = false) => {
+    const lockedByEffectiveDate = isBeforeEffectiveDate(req.classTransfer?.effectiveDate);
+    const sharedLayoutStyle = {
+      fontSize: 'var(--type-helper)',
+      fontWeight: 700,
+      padding: compact ? '6px 12px' : '6px 11px',
+      borderRadius: compact ? undefined : 8,
+      boxShadow: 'none',
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 5,
+      whiteSpace: 'normal' as const,
+      maxWidth: '100%',
+      textAlign: 'center' as const,
+      lineHeight: 1.3,
+    };
+
+    return (
+      <button
+        type="button"
+        className={`${lockedByEffectiveDate ? 'btn btn--outline' : 'btn btn--primary'}${compact ? ' btn--sm' : ''}`}
+        disabled={executingId === req.id || lockedByEffectiveDate}
+        onClick={() => handleExecuteTransfer(req)}
+        title={
+          lockedByEffectiveDate
+            ? `Chỉ được áp dụng chuyển lớp từ ngày hiệu lực ${formatDDMMYYYY(req.classTransfer?.effectiveDate)}`
+            : undefined
+        }
+        style={
+          lockedByEffectiveDate
+            ? {
+                ...sharedLayoutStyle,
+                backgroundColor: '#F1F5F9',
+                borderColor: 'var(--color-input-border)',
+                color: 'var(--text-secondary)',
+                cursor: 'not-allowed',
+                opacity: 1,
+              }
+            : {
+                ...sharedLayoutStyle,
+                backgroundColor: '#15803D',
+                borderColor: '#166534',
+                cursor: executingId === req.id ? 'not-allowed' : 'pointer',
+              }
+        }
+      >
+        {lockedByEffectiveDate ? (
+          <Clock size={13} style={{ flexShrink: 0 }} />
+        ) : (
+          <UserCheck size={13} style={{ flexShrink: 0 }} />
+        )}
+        <span>
+          {executingId === req.id
+            ? 'Đang thực thi...'
+            : lockedByEffectiveDate
+              ? `Chờ hiệu lực (${formatDDMMYYYY(req.classTransfer?.effectiveDate)})`
+              : 'Áp dụng chuyển lớp'}
+        </span>
+      </button>
+    );
+  };
+
   // Tải văn bản phát hành
   const handleDownloadDoc = async (req: AdministrativeRequestSummary) => {
     const issuedUrl = req.documentRequest?.issuedDocumentUrl;
@@ -458,26 +522,9 @@ export default function AdminRequestsManagementPage() {
                   >
                     <History size={13} /> Lịch sử
                   </button>
-                  {isPendingExecution ? (() => {
-                    const lockedByEffectiveDate = isBeforeEffectiveDate(req.classTransfer?.effectiveDate);
-                    return (
-                      <button
-                        type="button"
-                        className="btn btn--primary btn--sm"
-                        disabled={executingId === req.id || lockedByEffectiveDate}
-                        onClick={() => handleExecuteTransfer(req)}
-                        title={lockedByEffectiveDate ? `Chỉ được áp dụng chuyển lớp từ ngày hiệu lực ${formatDDMMYYYY(req.classTransfer?.effectiveDate)}` : undefined}
-                        style={lockedByEffectiveDate ? { backgroundColor: '#94A3B8', borderColor: '#94A3B8', cursor: 'not-allowed', opacity: 0.75 } : undefined}
-                      >
-                        <UserCheck size={13} />
-                        {executingId === req.id
-                          ? 'Đang thực thi...'
-                          : lockedByEffectiveDate
-                          ? `Chờ hiệu lực (${formatDDMMYYYY(req.classTransfer?.effectiveDate)})`
-                          : 'Áp dụng chuyển lớp'}
-                      </button>
-                    );
-                  })() : req.status === 'Submitted' || req.status === 'ReturnedToStaff' || req.status === 'NeedMoreInfo' || req.requiresAmendment ? (
+                  {isPendingExecution ? (
+                    renderExecuteTransferButton(req, true)
+                  ) : req.status === 'Submitted' || req.status === 'ReturnedToStaff' || req.status === 'NeedMoreInfo' || req.requiresAmendment ? (
                     <button
                       type="button"
                       className="btn btn--primary btn--sm"
@@ -534,15 +581,15 @@ export default function AdminRequestsManagementPage() {
           overflow: 'hidden',
         }}
       >
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', minWidth: 900, tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <div tabIndex={0} role="region" aria-label="Danh sách đơn hành chính" style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', minWidth: 960, tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left' }}>
             {/* Fixed widths: the request details take what is left, long texts wrap inside their column */}
             <colgroup>
               <col style={{ width: 150 }} />
-              <col style={{ width: '24%' }} />
+              <col style={{ width: '22%' }} />
               <col />
               <col style={{ width: 180 }} />
-              <col style={{ width: 180 }} />
+              <col style={{ width: 216 }} />
             </colgroup>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: 'var(--border-subtle)' }}>
@@ -831,7 +878,7 @@ export default function AdminRequestsManagementPage() {
 
                       {/* Column 5: actions, one under the other so they fit the column */}
                       <td style={{ padding: '14px 16px', verticalAlign: 'top', textAlign: 'right' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, width: '100%' }}>
                           <button
                             type="button"
                             onClick={() => {
@@ -849,50 +896,22 @@ export default function AdminRequestsManagementPage() {
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
+                              justifyContent: 'center',
                               gap: 4,
-                              whiteSpace: 'nowrap',
+                              whiteSpace: 'normal',
+                              maxWidth: '100%',
+                              textAlign: 'center',
+                              lineHeight: 1.3,
                             }}
                             title="Xem toàn bộ lịch sử tiến trình xử lý đơn này"
                           >
-                            <History size={13} /> Lịch sử
+                            <History size={13} style={{ flexShrink: 0 }} /> Lịch sử
                           </button>
 
                           {/* Nếu là đơn chuyển lớp đã được BGH duyệt -> Nút ÁP DỤNG CHUYỂN LỚP (khóa nếu chưa đến ngày hiệu lực) */}
-                          {isPendingExecution ? (() => {
-                            const lockedByEffectiveDate = isBeforeEffectiveDate(req.classTransfer?.effectiveDate);
-                            return (
-                              <button
-                                type="button"
-                                className="btn btn--primary"
-                                onClick={() => handleExecuteTransfer(req)}
-                                disabled={executingId === req.id || lockedByEffectiveDate}
-                                title={lockedByEffectiveDate ? `Chỉ được áp dụng chuyển lớp từ ngày hiệu lực ${formatDDMMYYYY(req.classTransfer?.effectiveDate)}` : undefined}
-                                style={{
-                                  fontSize: 'var(--type-helper)',
-                                  fontWeight: 700,
-                                  padding: '6px 11px',
-                                  borderRadius: 8,
-                                  // White text needs a dark enough green: #15803D gives 5.0:1 (#16A34A gave 3.3:1)
-                                  backgroundColor: lockedByEffectiveDate ? '#94A3B8' : '#15803D',
-                                  borderColor: lockedByEffectiveDate ? '#94A3B8' : '#166534',
-                                  cursor: lockedByEffectiveDate ? 'not-allowed' : 'pointer',
-                                  opacity: lockedByEffectiveDate ? 0.75 : 1,
-                                  boxShadow: 'none',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 5,
-                                  whiteSpace: 'nowrap',
-                                }}
-                              >
-                                <UserCheck size={13} />
-                                {executingId === req.id
-                                  ? 'Đang thực thi...'
-                                  : lockedByEffectiveDate
-                                  ? `Chờ hiệu lực (${formatDDMMYYYY(req.classTransfer?.effectiveDate)})`
-                                  : 'Áp dụng chuyển lớp'}
-                              </button>
-                            );
-                          })() : req.requiresAmendment ? (
+                          {isPendingExecution ? (
+                            renderExecuteTransferButton(req)
+                          ) : req.requiresAmendment ? (
                             <button
                               type="button"
                               className="btn btn--outline"
@@ -915,11 +934,15 @@ export default function AdminRequestsManagementPage() {
                                 color: 'var(--text-warning)',
                                 display: 'inline-flex',
                                 alignItems: 'center',
+                                justifyContent: 'center',
                                 gap: 5,
-                                whiteSpace: 'nowrap',
+                                whiteSpace: 'normal',
+                                maxWidth: '100%',
+                                textAlign: 'center',
+                                lineHeight: 1.3,
                               }}
                             >
-                              <AlertCircle size={13} color="#D97706" /> Chờ bổ sung
+                              <AlertCircle size={13} color="#D97706" style={{ flexShrink: 0 }} /> Chờ bổ sung
                             </button>
                           ) : req.status === 'Submitted' || req.status === 'ReturnedToStaff' || req.status === 'NeedMoreInfo' ? (
                             <button
@@ -944,11 +967,15 @@ export default function AdminRequestsManagementPage() {
                                 boxShadow: 'none',
                                 display: 'inline-flex',
                                 alignItems: 'center',
+                                justifyContent: 'center',
                                 gap: 5,
-                                whiteSpace: 'nowrap',
+                                whiteSpace: 'normal',
+                                maxWidth: '100%',
+                                textAlign: 'center',
+                                lineHeight: 1.3,
                               }}
                             >
-                              <FileCheck size={13} /> {req.status === 'ReturnedToStaff' || req.status === 'NeedMoreInfo' ? 'Sửa & Trình lại' : 'Thẩm định hồ sơ'}
+                              <FileCheck size={13} style={{ flexShrink: 0 }} /> {req.status === 'ReturnedToStaff' || req.status === 'NeedMoreInfo' ? 'Sửa & Trình lại' : 'Thẩm định hồ sơ'}
                             </button>
                           ) : (req.status === 'Approved' || req.status === 'Completed') && !isTransfer && !!req.documentRequest?.issuedDocumentUrl ? (
                             <button
@@ -962,11 +989,15 @@ export default function AdminRequestsManagementPage() {
                                 borderRadius: 8,
                                 display: 'inline-flex',
                                 alignItems: 'center',
+                                justifyContent: 'center',
                                 gap: 5,
-                                whiteSpace: 'nowrap',
+                                whiteSpace: 'normal',
+                                maxWidth: '100%',
+                                textAlign: 'center',
+                                lineHeight: 1.3,
                               }}
                             >
-                              <Download size={13} /> Tải văn bản
+                              <Download size={13} style={{ flexShrink: 0 }} /> Tải văn bản
                             </button>
                           ) : req.status === 'UnderReview' ? (
                             <button
@@ -981,12 +1012,22 @@ export default function AdminRequestsManagementPage() {
                                   setDocModalOpen(true);
                                 }
                               }}
-                              style={{ fontSize: 'var(--type-helper)', fontWeight: 600, padding: '6px 11px', borderRadius: 8, color: 'var(--text-link)', whiteSpace: 'nowrap' }}
+                              style={{
+                                fontSize: 'var(--type-helper)',
+                                fontWeight: 600,
+                                padding: '6px 11px',
+                                borderRadius: 8,
+                                color: 'var(--text-link)',
+                                whiteSpace: 'normal',
+                                maxWidth: '100%',
+                                textAlign: 'center',
+                                lineHeight: 1.3,
+                              }}
                             >
                               Xem đề xuất
                             </button>
                           ) : (
-                            <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Đã đóng hồ sơ</span>
+                            <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', whiteSpace: 'normal', textAlign: 'right' }}>Đã đóng hồ sơ</span>
                           )}
                         </div>
                       </td>

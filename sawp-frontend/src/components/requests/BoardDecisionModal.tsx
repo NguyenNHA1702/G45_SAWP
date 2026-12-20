@@ -169,7 +169,7 @@ export function BoardDecisionModal({
             borderRadius: 14,
             padding: 16,
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
             gap: 16,
           }}
         >
@@ -320,7 +320,7 @@ export function BoardDecisionModal({
               )}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
               <button type="button" className="btn btn--outline" onClick={onClose}>
                 Đóng
               </button>
@@ -333,7 +333,7 @@ export function BoardDecisionModal({
                 QUYẾT ĐỊNH CỦA BAN GIÁM HIỆU: <span style={{ color: 'var(--text-error)' }}>*</span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 10 }}>
                 <label
                   style={{
                     display: 'flex',
@@ -434,7 +434,12 @@ export function BoardDecisionModal({
                   showError
                 />
                 <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
-                  Mặc định theo ngày đề xuất của Giáo vụ ({formatDDMMYYYY(officialEffectiveDate)}). Ban Giám Hiệu có thể điều chỉnh ngày bắt đầu có hiệu lực (không được chọn ngày quá khứ).
+                  {transfer?.effectiveDate
+                    ? transfer.effectiveDate.slice(0, 10) >= todayIso
+                      ? `Mặc định theo ngày đề xuất của Giáo vụ (${formatDDMMYYYY(transfer.effectiveDate)}).`
+                      : `Ngày đề xuất của Giáo vụ (${formatDDMMYYYY(transfer.effectiveDate)}) đã qua nên mặc định chọn ${formatDDMMYYYY(initialEffectiveDate)}.`
+                    : `Mặc định gợi ý Thứ Hai tuần tới (${formatDDMMYYYY(initialEffectiveDate)}).`}{' '}
+                  Ban Giám Hiệu có thể điều chỉnh ngày bắt đầu có hiệu lực (không được chọn ngày quá khứ).
                 </div>
               </div>
             )}
@@ -482,7 +487,7 @@ export function BoardDecisionModal({
               />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
               <button type="button" className="btn btn--outline" onClick={onClose} disabled={submitting}>
                 Hủy
               </button>
