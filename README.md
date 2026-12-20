@@ -268,6 +268,23 @@ random numbers). Two seeders read it; use one or the other on an empty database,
   the same people, attendance, lunch and approved leave requests written straight to the database, and the dish
   catalog and weekly menu templates. It does not create the `activity` and `demo_day` items.
 
+### Demo files for the uploads (`docs/demo/make_demo_files.py`)
+
+Makes every file a demo uploads, from the data of the running API, in one folder per feature group of Report 3:
+the Excel files of the student import (add new and update), the class import of the Draft school year and the staff
+import, each in normal and refused variants, and attachments for leave requests, administrative requests and contact
+book posts (sample JPG, PNG, PDF, Word and Excel files, plus each kind of file an upload refuses). Each Excel file has a
+last sheet "Expected" with the result of every row; the folder's `README.md` lists every file with its screen and
+its expected result. It only reads: `--check` sends each Excel file to its import preview and compares the answer.
+
+```bash
+python3 docs/demo/make_demo_files.py --check            # into docs/demo/output/demo_files/<UTC time>/ (ignored by git)
+python3 docs/demo/make_import_xlsx.py --list            # only the import files, by type
+```
+
+Make the files again after a reset or after confirming an import. Needs Python 3 with openpyxl and Pillow, the DejaVu
+fonts and LibreOffice for the `.doc` / `.xls` samples ([docs/dependencies.md](docs/dependencies.md)).
+
 `DemoSeedDataTests.Dump_matches_the_python_script` checks that both seeders generate the same students and attendance:
 run it with `SAWP_SEED_DUMP=<file>` and compare the file with `python3 docs/demo/seed_demo_via_api.py --dump-rules`.
 

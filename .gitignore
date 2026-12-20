@@ -383,3 +383,6 @@ appsettings.Local.json
 *.xlsb
 *.xls
 docs/CAPSTONE_TEST_DOCS/out/
+
+# Files made by docs/demo/make_demo_files.py and make_import_xlsx.py (made again from the running API)
+docs/demo/output/
