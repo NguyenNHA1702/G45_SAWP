@@ -16,12 +16,26 @@ public class DemoSeedDataTests
     [Fact]
     public void Yaml_describes_all_classes_and_students()
     {
-        _data.Classes.Should().HaveCount(7);
-        _data.AssignedStudentCount.Should().Be(159);
-        _data.StudentCount.Should().Be(165);
+        _data.Classes.Should().HaveCount(8);
+        _data.AssignedStudentCount.Should().Be(194);
+        _data.StudentCount.Should().Be(200);
         _data.Accounts.Select(a => a.Email).Should().Contain(new[] { "admin@sawp.edu.vn", "hieutruong@sawp.edu.vn", "giaovu@sawp.edu.vn", DemoSeedData.Kitchen1Email, DemoSeedData.Parent1Email });
         _data.Accounts.Count(a => a.Role == "Parent").Should().Be(4);
-        _data.Teachers.Should().HaveCount(13);
+        _data.Teachers.Should().HaveCount(14);
+    }
+
+    [Fact]
+    public void Class_1D_is_full_and_comes_after_the_other_classes()
+    {
+        // 1D is listed last, so the students of the other classes keep their numbers (HS001-HS159)
+        var full = _data.Classes.Single(c => c.Name == "1D");
+        full.Grade.Should().Be(1);
+        full.Students.Should().Be(full.Capacity);
+        full.Capacity.Should().Be(35);
+        _data.Student(159).ClassName.Should().Be("5A");
+        _data.Student(160).ClassName.Should().Be("1D");
+        _data.Student(194).ClassName.Should().Be("1D");
+        _data.Student(195).ClassName.Should().BeNull();
     }
 
     [Fact]
@@ -38,7 +52,7 @@ public class DemoSeedDataTests
         _data.Student(31).ClassName.Should().Be("1B");
         // A sibling has its sibling's guardian, the one guardian of the student
         _data.Student(31).GuardianEmail.Should().Be("parent1@gmail.com");
-        _data.Student(165).ClassName.Should().BeNull();
+        _data.Student(200).ClassName.Should().BeNull();
     }
 
     [Fact]

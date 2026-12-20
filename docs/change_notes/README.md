@@ -130,3 +130,4 @@ says `yes`); otherwise ask the user for the time.
 | 20/12/2026 | [2026-12-20_01-44_remove-jwt-middleware.md](2026-12-20_01-44_remove-jwt-middleware.md) | JwtMiddleware removed: never registered, and it trusted unchecked tokens (backlog B25) |
 | 20/12/2026 | [2026-12-20_03-26_remove-data-scope-filter.md](2026-12-20_03-26_remove-data-scope-filter.md) | DataScopeFilter removed: an empty, never-used filter (backlog B19); the guide lists PasswordChangeGate |
 | 20/12/2026 | [2026-12-20_04-26_demo-file-generators.md](2026-12-20_04-26_demo-file-generators.md) | The scripts that make the demo files (import Excel files and attachments) are in docs/demo |
+| 20/12/2026 | [2026-12-20_05-31_demo-class-1d-full.md](2026-12-20_05-31_demo-class-1d-full.md) | Demo data: a full grade 1 class 1D (35 of 35) with its own homeroom teacher; other students keep their codes |

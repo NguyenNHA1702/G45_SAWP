@@ -50,6 +50,7 @@ teachers:
   - { n: 11, grade: 5, name: "Ngô Gia Khánh" }
   - { n: 12, grade: 5, name: "Đinh Thùy Dương" }
   - { n: 13, grade: 5, name: "Mai Thanh Thảo" }
+  - { n: 14, grade: 1, name: "Cao Minh Châu" }
 
 # Classes. `bootstrap: true` classes exist before the demo data (bootstrap seed); the others are added with it.
 # `students` is the number of students of the class; they get consecutive student numbers in this order.
@@ -61,6 +62,8 @@ classes:
   - { name: 3A, grade: 3, capacity: 35, teacher: 6, students: 21 }
   - { name: 4A, grade: 4, capacity: 35, teacher: 9, students: 20 }
   - { name: 5A, grade: 5, capacity: 35, teacher: 11, students: 20 }
+  # A full class (35 of 35, HS160-HS194), listed last so that the students of the classes above keep their numbers
+  - { name: 1D, grade: 1, capacity: 35, teacher: 14, students: 35 }
 
 # Students: student n (1-based) is HS<n:000>, in the class whose cumulative `students` count contains n. The
 # `unassigned` students come after the last class: active students without a class (UC-18, UC-50).

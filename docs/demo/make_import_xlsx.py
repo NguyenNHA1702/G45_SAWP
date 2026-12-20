@@ -620,7 +620,7 @@ def update_relationship_clash(data):
     raise CannotPrepare("needs two stored siblings whose shared guardian is Bố of both or Mẹ of both")
 
 
-# A student code of the demo data: "HS" and digits only (HS001 … HS165). Matches: "HS001", "HS2026045".
+# A student code of the demo data: "HS" and digits only (HS001 … HS200). Matches: "HS001", "HS2026045".
 # Not: "HSMXR9SEAHX2" or "HSGRMXR39OIW7" (left by test runs on the same database).
 PLAIN_STUDENT_CODE = re.compile(r"^HS\d+$")
 # Every how many rows of a large file a row gets each kind of change or mistake
