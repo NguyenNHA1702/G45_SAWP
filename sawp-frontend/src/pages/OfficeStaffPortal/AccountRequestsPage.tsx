@@ -277,13 +277,30 @@ export default function AccountRequestsPage() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <p style={{ margin: 0 }}>{SYSTEM_MESSAGES.MSG325.content.replace(MSG325_PLACEHOLDER_COUNT, String(passingCount))}</p>
-          <ul aria-label="Người giám hộ sẽ được tạo tài khoản" style={{ margin: 0, paddingLeft: 20 }}>
+          {/* The list keeps its own scroll box, so the question above and the buttons below stay in view however many
+              guardians are chosen; it can be scrolled with the keyboard too */}
+          <ul
+            aria-label="Người giám hộ sẽ được tạo tài khoản"
+            tabIndex={0}
+            style={{
+              margin: 0,
+              padding: '6px 10px 6px 28px',
+              maxHeight: 'min(40dvh, 320px)',
+              overflowY: 'auto',
+              border: 'var(--border-subtle)',
+              borderRadius: 'var(--radius-md)',
+            }}
+          >
             {pending?.rows.filter((r) => r.passed).map((r) => (
               <li key={r.guardianId} style={{ wordBreak: 'break-word' }}>{r.fullName} – {r.email}</li>
             ))}
           </ul>
           {failingRows.length > 0 && (
-            <div aria-label="Người giám hộ không được tạo tài khoản" style={{ color: 'var(--text-warning)', fontSize: 'var(--type-helper)' }}>
+            <div
+              aria-label="Người giám hộ không được tạo tài khoản"
+              tabIndex={0}
+              style={{ color: 'var(--text-warning)', fontSize: 'var(--type-helper)', maxHeight: 'min(20dvh, 160px)', overflowY: 'auto' }}
+            >
               {failingRows.map((r) => (
                 <div key={r.guardianId}>{notCreatedMessage(r.fullName, r.message)}</div>
               ))}

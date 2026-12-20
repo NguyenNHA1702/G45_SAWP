@@ -92,6 +92,8 @@ function StudentNameAndCode({
   const content = (
     <>
       <strong style={nameStyle}>{entry.fullName}</strong>
+      {/* A space between name and code, so the button's text reads "<name> <code>" like its accessible name */}
+      {' '}
       <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', fontWeight: 600 }}>{entry.studentCode}</span>
     </>
   );
@@ -103,7 +105,9 @@ function StudentNameAndCode({
       type="button"
       className="student-cell__contact"
       style={PARENT_CONTACT_BUTTON_STYLE}
-      aria-label={`Liên hệ phụ huynh của ${entry.fullName}`}
+      // The accessible name starts with the text the button shows (WCAG 2.5.3, label in name), so a user of speech input
+      // can say what they see
+      aria-label={`${entry.fullName} ${entry.studentCode}, liên hệ phụ huynh`}
       title="Bấm để xem thông tin học sinh và liên hệ phụ huynh"
       onClick={() => {
         // Selecting the name to copy it is not a press
