@@ -128,7 +128,6 @@ SAWP.Backend/
     │
     ├── Middlewares/                                  # Cross-cutting Middlewares & Filters
     │   ├── ExceptionHandlingMiddleware.cs            # Global centralized exception handling
-    │   ├── JwtMiddleware.cs                          # Bearer token verification & UserId extraction
     │   └── DataScopeFilter.cs                        # Role data scope authorization filter
     │
     ├── Program.cs                                    # Application bootstrap & DI registration
