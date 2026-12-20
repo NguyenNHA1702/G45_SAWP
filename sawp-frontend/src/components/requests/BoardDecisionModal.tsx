@@ -466,6 +466,7 @@ export function BoardDecisionModal({
                 {decision !== 'approve' && <span style={{ color: 'var(--text-error)' }}>*</span>}
               </label>
               <textarea
+                data-dev-fill="Đồng ý theo đề xuất của phòng Giáo vụ"
                 className="input"
                 style={{ width: '100%', minHeight: 85, borderRadius: 10, padding: '10px 12px' }}
                 value={notes}

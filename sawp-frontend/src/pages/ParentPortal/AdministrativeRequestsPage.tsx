@@ -1237,6 +1237,7 @@ export default function AdministrativeRequestsPage() {
                 Lý do xin chuyển lớp: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
+                data-dev-fill="Gia đình chuyển nơi ở sang quận khác, xin chuyển lớp để con được đưa đón cùng anh trai học cùng khối"
                 className="input"
                 style={{ width: '100%', minHeight: 110, borderRadius: 10, padding: '12px 14px' }}
                 value={transferReason}
@@ -1503,6 +1504,7 @@ export default function AdministrativeRequestsPage() {
                 Nội dung chi tiết / Lý do trình bày: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
+                data-dev-fill="Gia đình đề nghị nhà trường cho phép đón con muộn 30 phút vào thứ Năm hằng tuần do lịch làm việc của bố mẹ"
                 className="input"
                 style={{ width: '100%', minHeight: 110, borderRadius: 10, padding: '12px 14px' }}
                 value={otherContent}

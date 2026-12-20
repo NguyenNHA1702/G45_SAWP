@@ -244,6 +244,7 @@ export function ContactNotesModal({ open, recordId, studentId = null, studentNam
                         Lý do đánh dấu không còn hiệu lực * (5–500 ký tự)
                       </label>
                       <textarea
+                        data-dev-fill="Ghi nhầm kênh liên hệ: đã gọi điện cho phụ huynh, không phải nhắn tin"
                         id={`supersede-reason-${n.id}`}
                         className="input"
                         rows={2}
@@ -338,6 +339,7 @@ export function ContactNotesModal({ open, recordId, studentId = null, studentNam
                 Nội dung ghi chú * (tối đa 500 ký tự)
               </label>
               <textarea
+                data-dev-fill="Đã gọi điện cho mẹ em, gia đình cho biết em bị sốt và sẽ gửi đơn xin nghỉ trong hôm nay"
                 id="contact-note-text"
                 className="input"
                 rows={3}

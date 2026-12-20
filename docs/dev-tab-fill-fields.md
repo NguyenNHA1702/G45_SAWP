@@ -19,6 +19,11 @@ The helper itself, and the rule that keeps it out of production, are in [dev-onl
 
 ## Turned off on purpose
 
+Tab fills free text: names, addresses, occupations, positions, reasons, notes, comments, contents and titles. It is
+not given to search and filter boxes, emails and phone numbers (fixed formats), passwords, codes (student, staff and
+document codes keep the example their placeholder gives), the inner boxes of `CustomSelect` and `DateInput`, read-only
+boxes (the school year name) or boxes that take one value per line (the dish library's bulk list).
+
 | Screen | Field | Why |
 |---|---|---|
 | Sign-in | Email | The example address is not an account; the page's sample accounts box fills real ones. |
@@ -27,7 +32,7 @@ The helper itself, and the rule that keeps it out of production, are in [dev-onl
 ## The fields
 
 The list was made from the code on 18/12/2026 (every `placeholder` that starts with an example prefix, plus every
-`data-dev-fill`). A new box with an example placeholder joins it by itself; add it here when you add one.
+`data-dev-fill`); the free-text boxes without an example placeholder got their own value on 20/12/2026. A new box with an example placeholder joins it by itself; add it here when you add one.
 
 | Screen | Field | File | Value Tab puts in |
 |---|---|---|---|
@@ -60,3 +65,34 @@ The list was made from the code on 18/12/2026 (every `placeholder` that starts w
 | Office, document request review | Document number | `src/components/requests/StaffReviewDocumentModal.tsx` | SAWP-GXN-2026-0045 |
 | Office, transfer request review | What to add | `src/components/requests/StaffReviewTransferModal.tsx` | Cần bổ sung giấy xác nhận thay đổi hộ khẩu/nơi ở mới, hoặc giải trình rõ hơn về điều kiện sức khỏe |
 | Office, transfer request review | Reason for refusing | `src/components/requests/StaffReviewTransferModal.tsx` | Đơn trùng lặp với đơn trước đó, không đủ điều kiện chuyển lớp, học sinh đã rút hồ sơ |
+| Parent, contact book | Comment on a class post | `src/pages/ParentPortal/EContactBookPage.tsx` | Cô ơi, gia đình cảm ơn cô đã chia sẻ hoạt động của lớp ạ |
+| Parent, contact book | Reply to a weekly evaluation | `src/pages/ParentPortal/EContactBookPage.tsx` | Gia đình đã đọc nhận xét, cảm ơn cô. Ở nhà con sẽ luyện thêm bài đọc mỗi tối |
+| Parent, transfer request | Reason | `src/pages/ParentPortal/AdministrativeRequestsPage.tsx` | Gia đình chuyển nơi ở sang quận khác, xin chuyển lớp để con được đưa đón cùng anh trai học cùng khối |
+| Parent, other request | Content | `src/pages/ParentPortal/AdministrativeRequestsPage.tsx` | Gia đình đề nghị nhà trường cho phép đón con muộn 30 phút vào thứ Năm hằng tuần do lịch làm việc của bố mẹ |
+| Parent, resubmitting a request | Reason / content / purpose / note to Office Staff | `src/components/requests/ResubmitModal.tsx` | The same texts as the first request; the note: Gia đình đã bổ sung thông tin theo hướng dẫn của phòng Giáo vụ |
+| Announcements | Content | `src/pages/Shared/BroadcastNotificationsPage.tsx` | Nhà trường thông báo lịch họp phụ huynh học kỳ I vào 8h00 sáng Chủ nhật tại phòng học của từng lớp. Kính mời quý phụ huynh tham dự đầy đủ |
+| Announcements | Link | `src/pages/Shared/BroadcastNotificationsPage.tsx` | https://www.youtube.com/watch?v=uMqx8NNT4xY |
+| Meal board | Note when locking the day | `src/pages/ServiceStaffPortal/MealHeadcountPage.tsx` | Đã chốt số suất theo danh sách điểm danh buổi sáng của các lớp |
+| Meal board, weekly menu | Description | `src/components/lunch/WeeklyMenuTemplateModal.tsx` | Áp dụng cho các tuần học kỳ I |
+| Admin, new staff account | Full name | `src/pages/AdminPortal/UsersManagementPage.tsx` | Trần Minh Đức |
+| Admin, new or edited staff account | Position | `src/pages/AdminPortal/UsersManagementPage.tsx` | Giáo viên chủ nhiệm |
+| Admin, new or edited staff account | Department | `src/pages/AdminPortal/UsersManagementPage.tsx` | Tổ chuyên môn khối 3 |
+| Teacher, contact book | Reply to a comment | `src/pages/TeacherPortal/TeacherContactBookPage.tsx` | Cảm ơn phụ huynh đã phản hồi, cô sẽ tiếp tục theo dõi và báo lại gia đình ạ |
+| Teacher, contact book post | Details | `src/pages/TeacherPortal/TeacherContactBookPage.tsx` | Ngày mai lớp học môn Mỹ thuật, phụ huynh nhắc con mang bút màu, giấy A4 và kéo an toàn |
+| Teacher, weekly evaluation | Remark | `src/pages/TeacherPortal/TeacherContactBookPage.tsx` | Em chăm chỉ, tích cực phát biểu xây dựng bài; cần rèn thêm chữ viết cho đều và sạch hơn |
+| Attendance sheet | Remark of a student (table and phone card) | `src/components/attendance/AttendanceRosterTable.tsx` | Phụ huynh báo con đến muộn |
+| Attendance (Office Staff) | Reason for refusing a re-marking | `src/pages/TeacherPortal/AttendancePage.tsx` | Danh sách điểm danh bổ sung chưa khớp với sổ theo dõi của lớp, đề nghị cô kiểm tra lại |
+| Attendance, correcting a record | Remark | `src/pages/TeacherPortal/AttendancePage.tsx` | Phụ huynh đã gọi điện báo con đến muộn |
+| Attendance, correcting a record | Reason | `src/pages/TeacherPortal/AttendancePage.tsx` | Phụ huynh nộp giấy khám bệnh sau giờ khóa sổ, chuyển sang vắng có phép |
+| Contact notes | Note | `src/components/attendance/ContactNotesModal.tsx` | Đã gọi điện cho mẹ em, gia đình cho biết em bị sốt và sẽ gửi đơn xin nghỉ trong hôm nay |
+| Contact notes | Reason for marking a note superseded | `src/components/attendance/ContactNotesModal.tsx` | Ghi nhầm kênh liên hệ: đã gọi điện cho phụ huynh, không phải nhắn tin |
+| Teacher, leave requests | Note when forwarding to the School Board | `src/pages/TeacherPortal/LeaveApprovalPage.tsx` | Đã liên hệ phụ huynh xác nhận học sinh bị ốm điều trị tại viện, kính chuyển Ban Giám hiệu phê duyệt |
+| Profile | Full name, address, occupation | `src/pages/Auth/ProfilePage.tsx` | Nguyễn Thị Hương; Số 12 ngõ 45 Trần Duy Hưng, phường Trung Hòa, quận Cầu Giấy, Hà Nội; Nhân viên văn phòng |
+| Students, new student | Student name, address; guardian name, address | `src/components/students/CreateStudentModal.tsx` | Nguyễn Minh Khang; Nguyễn Văn Bình; Số 12 ngõ 45 Trần Duy Hưng, phường Trung Hòa, quận Cầu Giấy, Hà Nội |
+| Students, student detail | Name, address, special-support note | `src/components/students/StudentDetailModal.tsx` | Nguyễn Minh Khang; the address above; Dị ứng hải sản, cần tránh tôm cua trong bữa trưa |
+| Students, guardians | Name, occupation, address (edit); name, address (new guardian) | `src/components/students/StudentGuardiansSection.tsx` | Lê Thị Mai, Kinh doanh tự do / Phạm Văn Hùng; Số 8 ngách 21 ngõ 102 Nguyễn Trãi, phường Thượng Đình, quận Thanh Xuân, Hà Nội |
+| Office, document request review | Remark for the School Board | `src/components/requests/StaffReviewDocumentModal.tsx` | Hồ sơ học sinh đầy đủ, thông tin khớp sổ đăng bộ; đề nghị Ban Giám hiệu ký xác nhận |
+| Office, document request review | Reply to the Parent | `src/components/requests/StaffReviewDocumentModal.tsx` | Phụ huynh nhận giấy xác nhận tại phòng Giáo vụ từ thứ Hai, trong giờ hành chính |
+| Office, document request review | Reason for refusing | `src/components/requests/StaffReviewDocumentModal.tsx` | Đơn trùng với đơn gia đình đã gửi trước đó |
+| Office, transfer request review | Recommendation | `src/components/requests/StaffReviewTransferModal.tsx` | Học sinh học lực khá, lớp đích còn 2 chỗ; đề nghị Ban Giám hiệu đồng ý chuyển lớp từ thứ Hai tuần sau |
+| School Board, request decision | Notes | `src/components/requests/BoardDecisionModal.tsx` | Đồng ý theo đề xuất của phòng Giáo vụ |

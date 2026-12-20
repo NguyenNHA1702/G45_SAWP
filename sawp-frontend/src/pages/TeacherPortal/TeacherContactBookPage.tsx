@@ -822,6 +822,7 @@ export default function TeacherContactBookPage() {
             {post.allowComments && (
               <div className="cb-comment-form">
                 <input
+                  data-dev-fill="Cảm ơn phụ huynh đã phản hồi, cô sẽ tiếp tục theo dõi và báo lại gia đình ạ"
                   type="text"
                   className="input"
                   placeholder="Viết bình luận / phản hồi phụ huynh..."
@@ -1228,6 +1229,7 @@ export default function TeacherContactBookPage() {
               Nội dung chi tiết (*)
             </label>
             <textarea
+              data-dev-fill="Ngày mai lớp học môn Mỹ thuật, phụ huynh nhắc con mang bút màu, giấy A4 và kéo an toàn"
               className="input"
               rows={4}
               placeholder="Nhập nội dung dặn dò chi tiết cho phụ huynh..."
@@ -1499,6 +1501,7 @@ export default function TeacherContactBookPage() {
                   Lời nhận xét của cô giáo (*)
                 </label>
                 <textarea
+                  data-dev-fill="Em chăm chỉ, tích cực phát biểu xây dựng bài; cần rèn thêm chữ viết cho đều và sạch hơn"
                   className="input"
                   rows={3}
                   maxLength={1500}

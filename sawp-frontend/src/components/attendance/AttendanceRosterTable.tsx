@@ -286,6 +286,7 @@ export function AttendanceRosterTable({
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {e.leave && <LeaveBadge leave={e.leave} onOpen={onOpenLeave} fullWidth />}
                       <input
+                        data-dev-fill="Phụ huynh báo con đến muộn"
                         id={`remarks-${e.studentId}`}
                         className="input input--sm"
                         maxLength={500}
@@ -405,6 +406,7 @@ export function AttendanceRosterTable({
             {e.leave && <LeaveBadge leave={e.leave} onOpen={onOpenLeave} fullWidth />}
 
             <input
+              data-dev-fill="Phụ huynh báo con đến muộn"
               className="input input--sm"
               maxLength={500}
               placeholder="Ghi chú thêm…"

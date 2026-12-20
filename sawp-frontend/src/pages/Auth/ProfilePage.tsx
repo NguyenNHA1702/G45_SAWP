@@ -439,6 +439,7 @@ export default function ProfilePage() {
                 </label>
                 <div>
                   <input
+                    data-dev-fill="Nguyễn Thị Hương"
                     id="profile-fullname"
                     aria-invalid={fieldErrors.fullName ? true : undefined}
                     aria-describedby={fieldErrors.fullName ? FIELD_ERROR_IDS.fullName : undefined}
@@ -530,6 +531,7 @@ export default function ProfilePage() {
                       ĐỊA CHỈ LIÊN HỆ
                     </label>
                     <input
+                      data-dev-fill="Số 12 ngõ 45 Trần Duy Hưng, phường Trung Hòa, quận Cầu Giấy, Hà Nội"
                       id="profile-address"
                       aria-invalid={fieldErrors.address ? true : undefined}
                       aria-describedby={fieldErrors.address ? FIELD_ERROR_IDS.address : undefined}
@@ -557,6 +559,7 @@ export default function ProfilePage() {
                       NGHỀ NGHIỆP
                     </label>
                     <input
+                      data-dev-fill="Nhân viên văn phòng"
                       id="profile-occupation"
                       aria-invalid={fieldErrors.occupation ? true : undefined}
                       aria-describedby={fieldErrors.occupation ? FIELD_ERROR_IDS.occupation : undefined}

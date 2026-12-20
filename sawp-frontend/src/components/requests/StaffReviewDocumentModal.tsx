@@ -533,6 +533,7 @@ export function StaffReviewDocumentModal({
                 Ghi chú & Ý kiến thẩm định của Giáo vụ gửi BGH: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
+                data-dev-fill="Hồ sơ học sinh đầy đủ, thông tin khớp sổ đăng bộ; đề nghị Ban Giám hiệu ký xác nhận"
                 className="input"
                 style={{ width: '100%', minHeight: 85, borderRadius: 10, padding: '10px 12px' }}
                 value={endorsement}
@@ -671,6 +672,7 @@ export function StaffReviewDocumentModal({
                 Ghi chú phản hồi gửi Phụ huynh:
               </label>
               <textarea
+                data-dev-fill="Phụ huynh nhận giấy xác nhận tại phòng Giáo vụ từ thứ Hai, trong giờ hành chính"
                 className="input"
                 style={{ width: '100%', minHeight: 80, borderRadius: 10, padding: '10px 12px' }}
                 value={staffNotes}
@@ -709,6 +711,7 @@ export function StaffReviewDocumentModal({
                 Lý do từ chối tiếp nhận đơn: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
+                data-dev-fill="Đơn trùng với đơn gia đình đã gửi trước đó"
                 className="input"
                 style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px' }}
                 value={rejectReason}

@@ -515,6 +515,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               <div className="field" style={{ gridColumn: 'span 2' }}>
                 <label className="label">Họ và tên (*)</label>
                 <input
+                  data-dev-fill="Nguyễn Minh Khang"
                   type="text"
                   className="input"
                   required
@@ -565,6 +566,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
               <div className="field" style={{ gridColumn: 'span 2' }}>
                 <label className="label">Địa chỉ thường trú</label>
                 <input
+                  data-dev-fill="Số 12 ngõ 45 Trần Duy Hưng, phường Trung Hòa, quận Cầu Giấy, Hà Nội"
                   type="text"
                   className="input"
                   placeholder="Số nhà, đường, phường/xã, quận/huyện..."
@@ -584,6 +586,7 @@ export const StudentDetailModal: React.FC<StudentDetailModalProps> = ({
                 </label>
                 {editForm.isSpecialNeeds && (
                   <input
+                    data-dev-fill="Dị ứng hải sản, cần tránh tôm cua trong bữa trưa"
                     type="text"
                     className="input"
                     style={{ marginTop: 6 }}

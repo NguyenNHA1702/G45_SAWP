@@ -2642,6 +2642,7 @@ export default function MealHeadcountPage() {
           <div className="field" style={{ marginBottom: 20 }}>
             <label className="label" htmlFor="lock-notes">Ghi chú gửi Nhà bếp / Kế toán (tối đa 250 ký tự):</label>
             <textarea
+              data-dev-fill="Đã chốt số suất theo danh sách điểm danh buổi sáng của các lớp"
               id="lock-notes"
               className="input"
               maxLength={250}

@@ -676,7 +676,7 @@ export default function UsersManagementPage() {
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setShowCreateModal(false)}><X size={15} /></button>
             </div>
             <div>
-              <input className="input" placeholder="Họ và tên *" value={newFullName} onChange={(e) => setNewFullName(e.target.value)} />
+              <input data-dev-fill="Trần Minh Đức" className="input" placeholder="Họ và tên *" value={newFullName} onChange={(e) => setNewFullName(e.target.value)} />
               <NameCaseHint value={newFullName} onAccept={setNewFullName} />
             </div>
             <input className="input" type="email" placeholder="Email *" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
@@ -690,6 +690,7 @@ export default function UsersManagementPage() {
               onChange={(e) => setNewStaffCode(e.target.value)}
             />
             <input
+              data-dev-fill="Giáo viên chủ nhiệm"
               className="input"
               aria-label="Chức vụ"
               placeholder="Chức vụ (không bắt buộc)"
@@ -697,6 +698,7 @@ export default function UsersManagementPage() {
               onChange={(e) => setNewPosition(e.target.value)}
             />
             <input
+              data-dev-fill="Tổ chuyên môn khối 3"
               className="input"
               aria-label="Tổ / Bộ phận"
               placeholder="Tổ / Bộ phận (không bắt buộc)"
@@ -858,11 +860,11 @@ export default function UsersManagementPage() {
             </label>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 'var(--type-helper)' }}>
               Chức vụ
-              <input className="input" value={staffEditPosition} onChange={(e) => setStaffEditPosition(e.target.value)} />
+              <input data-dev-fill="Giáo viên chủ nhiệm" className="input" value={staffEditPosition} onChange={(e) => setStaffEditPosition(e.target.value)} />
             </label>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 'var(--type-helper)' }}>
               Tổ / Bộ phận
-              <input className="input" value={staffEditDepartment} onChange={(e) => setStaffEditDepartment(e.target.value)} />
+              <input data-dev-fill="Tổ chuyên môn khối 3" className="input" value={staffEditDepartment} onChange={(e) => setStaffEditDepartment(e.target.value)} />
             </label>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setStaffEditUser(null)}>Hủy</button>
