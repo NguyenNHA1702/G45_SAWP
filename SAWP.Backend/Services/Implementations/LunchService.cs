@@ -1892,25 +1892,17 @@ public class LunchService : ILunchService
         var windowEnd = Math.Clamp(_options.LunchMonthlyWindowEndDay, windowStart, 31);
         var cutoffLabel = $"{_options.LunchCutoff.Hours:D2}h{_options.LunchCutoff.Minutes:D2}";
 
-        var students = await _unitOfWork.Repository<Student>()
+        var parentUserIds = await _unitOfWork.Repository<Student>()
             .Query()
-            .Include(s => s.StudentGuardians)
-                .ThenInclude(sg => sg.Guardian)
-            .Include(s => s.ClassAssignments.Where(ca => ca.IsActive))
-                .ThenInclude(ca => ca.Class)
-                    .ThenInclude(c => c.SchoolYear)
+            .AsNoTracking()
             .Where(s => s.Status == "Active")
-            .ToListAsync(cancellationToken);
-
-        var parentUserIds = students
-            .Where(s => s.ClassAssignments == null
-                        || s.ClassAssignments.Count == 0
+            .Where(s => !s.ClassAssignments.Any(ca => ca.IsActive)
                         || s.ClassAssignments.Any(ca => ca.IsActive && (ca.Class == null || ca.Class.SchoolYear == null || ca.Class.SchoolYear.IsActive)))
-            .SelectMany(s => s.StudentGuardians ?? Enumerable.Empty<StudentGuardian>())
+            .SelectMany(s => s.StudentGuardians)
             .Where(sg => sg.ManagesInApp && sg.Guardian != null && sg.Guardian.UserId.HasValue && sg.Guardian.UserId.Value > 0) // OVR-12
             .Select(sg => sg.Guardian!.UserId!.Value)
             .Distinct()
-            .ToList();
+            .ToListAsync(cancellationToken);
 
         var title = $"Thông báo đăng ký suất ăn bán trú tháng {targetMonthDisplay} (từ ngày {windowStart}–{windowEnd})";
         var content = $"Kính gửi Quý Phụ huynh, kỳ đăng ký suất ăn bán trú tháng {targetMonthDisplay} diễn ra từ ngày {windowStart} đến ngày {windowEnd} cuối tháng. Phụ huynh vui lòng mở Sổ liên lạc điện tử để chuyển sang đơn đăng ký chọn ngày ăn, chế độ ăn và khai báo dị ứng (nếu có). Lưu ý: Mốc {cutoffLabel} là hạn cuối để thay đổi hoặc hủy suất ăn ngày hôm đó.";

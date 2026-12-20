@@ -377,42 +377,137 @@ public class EContactBookService : IEContactBookService
             return ApiResponse<List<ClassPostDto>>.Fail(SystemMessages.MSG10);
         }
 
-        var linkedGuardians = await _context.StudentGuardians
-            .AsNoTracking()
-            .Where(sg => _context.ClassAssignments.Any(ca => ca.StudentId == sg.StudentId && ca.ClassId == classId && ca.IsActive))
-            .Where(ParentScope.ManagedByAnAccount()) // OVR-12
-            .Select(sg => new { UserId = sg.Guardian.UserId!.Value, StudentName = sg.Student.FullName })
-            .ToListAsync(cancellationToken);
-
-        var guardianStudentMap = linkedGuardians
-            .GroupBy(x => x.UserId)
-            .ToDictionary(g => g.Key, g => g.First().StudentName);
-
+        // Fetch posts without child collection Includes to avoid the Attachments x Comments x Reactions
+        // Cartesian explosion and over-fetching full User rows (including PasswordHash) and Class rows.
         var posts = await _context.ClassPosts
             .AsNoTracking()
-            .Include(cp => cp.AuthorUser)
-            .Include(cp => cp.Class)
-            .Include(cp => cp.Attachments)
-            .Include(cp => cp.Comments).ThenInclude(c => c.User)
-            .Include(cp => cp.Reactions)
             .Where(cp => cp.ClassId == classId)
             .OrderByDescending(cp => cp.IsPinned)
             .ThenByDescending(cp => cp.CreatedAt)
+            .ThenBy(cp => cp.Id)
+            .Select(cp => new
+            {
+                cp.Id,
+                cp.ClassId,
+                cp.AuthorUserId,
+                AuthorName = cp.AuthorUser != null ? cp.AuthorUser.FullName : null,
+                cp.Title,
+                cp.Content,
+                cp.Category,
+                cp.IsPinned,
+                cp.AllowComments,
+                cp.CreatedAt,
+                cp.UpdatedAt
+            })
             .ToListAsync(cancellationToken);
+
+        if (posts.Count == 0)
+        {
+            return ApiResponse<List<ClassPostDto>>.Ok(new List<ClassPostDto>());
+        }
+
+        var postIds = posts.Select(p => p.Id).ToList();
+
+        var attachments = await _context.PostAttachments
+            .AsNoTracking()
+            .Where(a => postIds.Contains(a.PostId))
+            .OrderBy(a => a.Id)
+            .Select(a => new
+            {
+                a.PostId,
+                a.Id,
+                a.FileUrl,
+                a.FileName,
+                a.FileType,
+                a.FileSizeBytes
+            })
+            .ToListAsync(cancellationToken);
+
+        var comments = await _context.PostComments
+            .AsNoTracking()
+            .Where(c => postIds.Contains(c.PostId))
+            .OrderBy(c => c.CreatedAt)
+            .ThenBy(c => c.Id)
+            .Select(c => new
+            {
+                c.PostId,
+                c.Id,
+                c.UserId,
+                AuthorName = c.User != null ? c.User.FullName : null,
+                c.Content,
+                c.CreatedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        var reactionCounts = await _context.PostReactions
+            .AsNoTracking()
+            .Where(r => postIds.Contains(r.PostId))
+            .GroupBy(r => r.PostId)
+            .Select(g => new { PostId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.PostId, x => x.Count, cancellationToken);
+
+        var userReactions = await _context.PostReactions
+            .AsNoTracking()
+            .Where(r => postIds.Contains(r.PostId) && r.UserId == currentUserId)
+            .Select(r => new { r.PostId, r.ReactionType })
+            .ToDictionaryAsync(x => x.PostId, x => x.ReactionType, cancellationToken);
+
+        var authorByPost = posts.ToDictionary(p => p.Id, p => p.AuthorUserId);
+        var hasNonAuthorComments = comments.Any(c => authorByPost.TryGetValue(c.PostId, out var authorId) && c.UserId != authorId);
+
+        Dictionary<int, string> guardianStudentMap;
+        if (hasNonAuthorComments)
+        {
+            var linkedGuardians = await _context.StudentGuardians
+                .AsNoTracking()
+                .Where(sg => _context.ClassAssignments.Any(ca => ca.StudentId == sg.StudentId && ca.ClassId == classId && ca.IsActive))
+                .Where(ParentScope.ManagedByAnAccount()) // OVR-12
+                .Select(sg => new { UserId = sg.Guardian.UserId!.Value, StudentName = sg.Student.FullName })
+                .ToListAsync(cancellationToken);
+
+            guardianStudentMap = linkedGuardians
+                .GroupBy(x => x.UserId)
+                .ToDictionary(g => g.Key, g => g.First().StudentName);
+        }
+        else
+        {
+            guardianStudentMap = new Dictionary<int, string>();
+        }
+
+        var attachmentsByPost = attachments
+            .GroupBy(a => a.PostId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(a => new PostAttachmentDto
+                {
+                    Id = a.Id,
+                    FileUrl = a.FileUrl,
+                    FileName = a.FileName,
+                    FileType = a.FileType,
+                    FileSizeBytes = a.FileSizeBytes
+                }).ToList());
+
+        var commentsByPost = comments
+            .GroupBy(c => c.PostId)
+            .ToDictionary(g => g.Key, g => g.ToList());
 
         // OVR-42 (BR-58): the homeroom Teacher may remove any comment of the class feed, everyone else only their own
         var userIsHomeroomTeacher = await IsHomeroomTeacherAsync(currentUserId, targetClass.HomeroomTeacherId, cancellationToken);
 
         var result = posts.Select(p =>
         {
-            var userReaction = p.Reactions.FirstOrDefault(r => r.UserId == currentUserId);
+            reactionCounts.TryGetValue(p.Id, out var reactionCount);
+            var userHasReacted = userReactions.TryGetValue(p.Id, out var userReactionType);
+            attachmentsByPost.TryGetValue(p.Id, out var postAttachments);
+            commentsByPost.TryGetValue(p.Id, out var postComments);
+
             return new ClassPostDto
             {
                 Id = p.Id,
                 ClassId = p.ClassId,
-                ClassName = p.Class.ClassName,
+                ClassName = targetClass.ClassName,
                 AuthorUserId = p.AuthorUserId,
-                AuthorName = p.AuthorUser?.FullName ?? "Giáo viên",
+                AuthorName = p.AuthorName ?? "Giáo viên",
                 Title = p.Title,
                 Content = p.Content,
                 Category = p.Category,
@@ -420,18 +515,11 @@ public class EContactBookService : IEContactBookService
                 AllowComments = p.AllowComments,
                 CreatedAt = UtcDateTimeHelper.Normalize(p.CreatedAt),
                 UpdatedAt = UtcDateTimeHelper.Normalize(p.UpdatedAt),
-                ReactionCount = p.Reactions.Count,
-                UserHasReacted = userReaction != null,
-                UserReactionType = userReaction?.ReactionType,
-                Attachments = p.Attachments.Select(a => new PostAttachmentDto
-                {
-                    Id = a.Id,
-                    FileUrl = a.FileUrl,
-                    FileName = a.FileName,
-                    FileType = a.FileType,
-                    FileSizeBytes = a.FileSizeBytes
-                }).ToList(),
-                Comments = p.Comments.OrderBy(c => c.CreatedAt).Select(c =>
+                ReactionCount = reactionCount,
+                UserHasReacted = userHasReacted,
+                UserReactionType = userReactionType,
+                Attachments = postAttachments ?? new List<PostAttachmentDto>(),
+                Comments = (postComments ?? []).Select(c =>
                 {
                     string roleLabel = "Phụ huynh";
                     if (c.UserId == p.AuthorUserId)
@@ -448,7 +536,7 @@ public class EContactBookService : IEContactBookService
                         Id = c.Id,
                         PostId = c.PostId,
                         UserId = c.UserId,
-                        AuthorName = c.User?.FullName ?? "Người dùng",
+                        AuthorName = c.AuthorName ?? "Người dùng",
                         AuthorRoleLabel = roleLabel,
                         Content = c.Content,
                         CreatedAt = UtcDateTimeHelper.Normalize(c.CreatedAt),
@@ -608,7 +696,6 @@ public class EContactBookService : IEContactBookService
         var post = await _context.ClassPosts
             .Include(p => p.Class)
             .Include(p => p.Attachments)
-            .Include(p => p.Reactions)
             .FirstOrDefaultAsync(p => p.Id == postId, cancellationToken);
         if (post == null)
         {
@@ -657,8 +744,19 @@ public class EContactBookService : IEContactBookService
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        var authorUser = await _context.Users.FindAsync(new object[] { post.AuthorUserId }, cancellationToken);
-        var userReaction = post.Reactions.FirstOrDefault(r => r.UserId == teacherUserId);
+        var authorName = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == post.AuthorUserId)
+            .Select(u => u.FullName)
+            .FirstOrDefaultAsync(cancellationToken);
+        var reactionCount = await _context.PostReactions
+            .AsNoTracking()
+            .CountAsync(r => r.PostId == post.Id, cancellationToken);
+        var userReactionType = await _context.PostReactions
+            .AsNoTracking()
+            .Where(r => r.PostId == post.Id && r.UserId == teacherUserId)
+            .Select(r => r.ReactionType)
+            .FirstOrDefaultAsync(cancellationToken);
 
         return ApiResponse<ClassPostDto>.Ok(new ClassPostDto
         {
@@ -666,7 +764,7 @@ public class EContactBookService : IEContactBookService
             ClassId = post.ClassId,
             ClassName = post.Class.ClassName,
             AuthorUserId = post.AuthorUserId,
-            AuthorName = authorUser?.FullName ?? "Giáo viên",
+            AuthorName = authorName ?? "Giáo viên",
             Title = post.Title,
             Content = post.Content,
             Category = post.Category,
@@ -674,9 +772,9 @@ public class EContactBookService : IEContactBookService
             AllowComments = post.AllowComments,
             CreatedAt = UtcDateTimeHelper.Normalize(post.CreatedAt),
             UpdatedAt = UtcDateTimeHelper.Normalize(post.UpdatedAt),
-            ReactionCount = post.Reactions.Count,
-            UserHasReacted = userReaction != null,
-            UserReactionType = userReaction?.ReactionType,
+            ReactionCount = reactionCount,
+            UserHasReacted = userReactionType != null,
+            UserReactionType = userReactionType,
             Attachments = post.Attachments.Select(a => new PostAttachmentDto
             {
                 Id = a.Id,

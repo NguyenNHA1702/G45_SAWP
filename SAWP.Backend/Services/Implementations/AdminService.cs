@@ -782,6 +782,7 @@ public class AdminService : IAdminService
     {
         var user = await _unitOfWork.Repository<User>()
             .Query()
+            .AsSplitQuery()
             .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
             .Include(u => u.StaffProfile)
             .Include(u => u.VerificationTokens)

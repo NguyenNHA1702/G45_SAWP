@@ -395,6 +395,7 @@ public class AccountRequestService : IAccountRequestService
     public async Task<ApiResponse<ParentAccountRowDto>> ResendActivationAsync(int userId, int itemId, ResendActivationDto request, CancellationToken ct = default)
     {
         var item = await _unitOfWork.Repository<AccountRequestItem>().Query()
+            .AsSplitQuery()
             .Include(i => i.AccountRequest).ThenInclude(r => r.CreatedByUser)
             .Include(i => i.Guardian).ThenInclude(g => g.StudentGuardians).ThenInclude(sg => sg.Student)
             .Include(i => i.CreatedUser).ThenInclude(u => u!.UserRoles).ThenInclude(ur => ur.Role)
@@ -575,6 +576,7 @@ public class AccountRequestService : IAccountRequestService
     #region Queries and mapping
 
     private IQueryable<Guardian> GuardianQuery() => _unitOfWork.Repository<Guardian>().Query()
+        .AsSplitQuery()
         .Include(g => g.StudentGuardians).ThenInclude(sg => sg.Student).ThenInclude(s => s.ClassAssignments).ThenInclude(ca => ca.Class);
 
     private static List<Guardian> OrderLike(List<Guardian> guardians, List<int> ids) =>

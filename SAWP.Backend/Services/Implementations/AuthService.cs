@@ -731,6 +731,8 @@ public class AuthService : IAuthService
     public async Task<ApiResponse<UserProfileDto>> GetProfileAsync(int userId, CancellationToken ct = default)
     {
         var user = await _unitOfWork.Users.Query()
+            .AsNoTracking()
+            .AsSplitQuery()
             .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
             .Include(u => u.StaffProfile)!.ThenInclude(sp => sp!.HomeroomClasses)
             .Include(u => u.Guardian)!.ThenInclude(g => g!.StudentGuardians).ThenInclude(sg => sg.Student).ThenInclude(s => s.ClassAssignments).ThenInclude(ca => ca.Class)
