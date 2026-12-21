@@ -1146,3 +1146,58 @@
 .import-errors__place {
   font-weight: 700;
 }
+
+/* Sticky action bar for parent monthly lunch registration (/parent/lunch) */
+.lunch-sticky-bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 20;
+  margin: -8px 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 18px;
+  border: 2px solid var(--color-fg);
+  border-radius: var(--radius-lg);
+  box-shadow: 4px 4px 0 0 var(--color-fg);
+  background: var(--color-card);
+}
+.lunch-sticky-bar--selected {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+.lunch-sticky-bar__info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.lunch-sticky-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+@media (max-width: 768px) {
+  .lunch-sticky-bar {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 12px;
+    gap: 10px;
+  }
+}
+@media (max-width: 640px) {
+  .lunch-sticky-bar__dates {
+    display: none;
+  }
+  .lunch-sticky-bar__actions {
+    width: 100%;
+  }
+  .lunch-sticky-bar__actions .btn {
+    min-height: 44px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

@@ -417,125 +417,33 @@ export default function ParentLunchPage() {
         </div>
       </header>
 
-      {/* Banner Quy tắc Địa phương Tân Lập A */}
-      <div
-        className="card"
-        style={{
-          marginBottom: 28,
-          padding: '18px 24px',
-          background: '#FFFDF5',
-          border: '2px solid var(--color-fg)',
-          borderRadius: 'var(--radius-lg)',
-          boxShadow: '4px 4px 0 0 var(--color-fg)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 16,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: '50%',
-              background: 'var(--color-tertiary)',
-              border: '2px solid var(--color-fg)',
-              boxShadow: '2px 2px 0 0 var(--color-fg)',
-              display: 'grid',
-              placeItems: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Clock size={20} color="var(--color-fg)" />
-          </div>
-          {/* minWidth 0: the text column may shrink below its content on a narrow phone (flex children do not by default) */}
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <strong style={{ fontSize: 'var(--type-heading-2)', fontFamily: 'var(--font-heading)' }}>
-                Quy định đăng ký &amp; hủy suất ăn bán trú
-              </strong>
-              <span
-                className="badge badge--amber"
-                style={{
-                  border: '1.5px solid var(--color-fg)',
-                  fontWeight: 800,
-                  padding: '3px 10px',
-                  // A long badge wraps on a narrow phone instead of running off the screen
-                  whiteSpace: 'normal',
-                }}
-              >
-                Hạn cuối thay đổi trong ngày: {todayCutoffLabel}
-              </span>
-              <span
-                className={`badge ${schedule?.isInMonthlyRegistrationWindow ? 'badge--mint' : 'badge--violet'}`}
-                style={{
-                  border: '1.5px solid var(--color-fg)',
-                  fontWeight: 800,
-                  padding: '3px 10px',
-                  // A long badge wraps on a narrow phone instead of running off the screen
-                  whiteSpace: 'normal',
-                }}
-              >
-                Kỳ ĐK tháng: {schedule?.monthlyWindowStartDay ?? 25}–{schedule?.monthlyWindowEndDay ?? 28} cuối tháng
-                {schedule?.isInMonthlyRegistrationWindow ? ' • Đang mở kỳ' : ''}
-              </span>
-            </div>
-            <p style={{ margin: '4px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-              • Phụ huynh có thể đăng ký hoặc hủy suất ăn trước mốc <strong>{LUNCH_CUTOFF_LABEL}</strong> của ngày phục vụ.<br />
-              • Gửi đơn xin nghỉ học trước giờ chốt (không chọn &ldquo;Vẫn giữ suất ăn&rdquo;) sẽ tự động hủy suất ăn ngày đó, không cần chờ duyệt.
-            </p>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn"
-            onClick={handleSelectAllOpen}
-            disabled={openSelectableDates.length === 0}
-            style={{
-              borderRadius: 'var(--radius-full)',
-              border: '2px solid var(--color-fg)',
-              boxShadow: '2.5px 2.5px 0 0 var(--color-fg)',
-              background: '#FFFFFF',
-              color: 'var(--text-primary)',
-              fontWeight: 800,
-              fontSize: 'var(--type-helper)',
-              padding: '8px 18px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              cursor: openSelectableDates.length === 0 ? 'not-allowed' : 'pointer',
-            }}
-          >
-            <Check size={15} /> Chọn tất cả ngày còn mở ({openSelectableDates.length})
-          </button>
-          {selectedDates.length > 0 && (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => openRegisterModal()}
-              style={{
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '3px 3px 0 0 var(--color-fg)',
-                background: 'var(--color-accent)',
-                color: 'var(--text-inverse)',
-                fontWeight: 800,
-                fontSize: 'var(--type-helper)',
-                padding: '8px 20px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                cursor: 'pointer',
-              }}
-            >
-              <PlusCircle size={15} /> Đăng ký ngay ({selectedDates.length} ngày)
-            </button>
-          )}
-        </div>
+      {/* Summary rule badges — full rule box moved below the schedule so the calendar appears higher */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+        <span
+          className="badge badge--amber"
+          style={{
+            border: '1.5px solid var(--color-fg)',
+            fontWeight: 800,
+            padding: '4px 12px',
+            whiteSpace: 'normal',
+          }}
+        >
+          <Clock size={14} aria-hidden="true" />
+          Hạn đổi trong ngày: {todayCutoffLabel}
+        </span>
+        <span
+          className={`badge ${schedule?.isInMonthlyRegistrationWindow ? 'badge--mint' : 'badge--violet'}`}
+          style={{
+            border: '1.5px solid var(--color-fg)',
+            fontWeight: 800,
+            padding: '4px 12px',
+            whiteSpace: 'normal',
+          }}
+        >
+          <Calendar size={14} aria-hidden="true" />
+          Kỳ ĐK tháng: {schedule?.monthlyWindowStartDay ?? 25}–{schedule?.monthlyWindowEndDay ?? 28} cuối tháng
+          {schedule?.isInMonthlyRegistrationWindow ? ' • Đang mở kỳ' : ''}
+        </span>
       </div>
 
       {/* 4 Sticker KPI Summary Cards */}
@@ -716,89 +624,6 @@ export default function ParentLunchPage() {
         </div>
       )}
 
-      {/* Selection Bar when dates are picked */}
-      {selectedDates.length > 0 && (
-        <div
-          className="card pop-in"
-          style={{
-            marginBottom: 24,
-            padding: '16px 24px',
-            background: '#FAF5FF',
-            border: '2px solid var(--color-accent)',
-            borderRadius: 'var(--radius-lg)',
-            boxShadow: '4px 4px 0 0 var(--color-fg)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 16,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <span
-              className="badge badge--violet"
-              style={{
-                border: '1.5px solid var(--color-fg)',
-                fontWeight: 800,
-                padding: '4px 12px',
-                fontSize: 'var(--type-helper)',
-              }}
-            >
-              Đang chọn {selectedDates.length} ngày
-            </span>
-            <span style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {selectedDates
-                .slice(0, 6)
-                .map((d) => formatDateDDMMYYYY(d))
-                .join(', ')}
-              {selectedDates.length > 6 ? ` (+${selectedDates.length - 6} ngày khác)` : ''}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button
-              type="button"
-              className="btn"
-              onClick={handleClearSelection}
-              style={{
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '2px 2px 0 0 var(--color-fg)',
-                fontWeight: 700,
-                fontSize: 'var(--type-helper)',
-                padding: '8px 18px',
-                background: '#FFFFFF',
-                color: 'var(--text-primary)',
-                cursor: 'pointer',
-              }}
-            >
-              Bỏ chọn
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => openRegisterModal()}
-              style={{
-                borderRadius: 'var(--radius-full)',
-                border: '2px solid var(--color-fg)',
-                boxShadow: '3px 3px 0 0 var(--color-fg)',
-                fontWeight: 800,
-                fontSize: 'var(--type-helper)',
-                padding: '8px 22px',
-                background: 'var(--color-accent)',
-                color: 'var(--text-inverse)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                cursor: 'pointer',
-              }}
-            >
-              <CheckCircle2 size={16} /> Xác nhận đăng ký ({selectedDates.length} ngày)
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Calendar Grid (UC-30, UC-31, UC-32) - Refactored for clean scannability */}
       <div
         className="card"
@@ -811,11 +636,24 @@ export default function ParentLunchPage() {
           padding: '24px',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
-          <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--type-display)', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Calendar size={22} color="var(--color-accent)" />
-            Lịch Phục Vụ Bán Trú Tháng {month}
-          </h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+            <h3 style={{ margin: 0, fontFamily: 'var(--font-heading)', fontSize: 'var(--type-display)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Calendar size={22} color="var(--color-accent)" />
+              Lịch Phục Vụ Bán Trú Tháng {month}
+            </h3>
+
+            {openSelectableDates.length > 0 && selectedDates.length === 0 && (
+              <button
+                type="button"
+                className="btn btn--outline"
+                onClick={handleSelectAllOpen}
+                style={{ minHeight: 40, fontSize: 'var(--type-helper)' }}
+              >
+                <Check size={15} /> Chọn cả tháng ({openSelectableDates.length})
+              </button>
+            )}
+          </div>
 
           {/* Legend with crisp Neo-Brutalist borders */}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 'var(--type-helper)' }}>
@@ -1395,6 +1233,79 @@ export default function ParentLunchPage() {
         </div>
       </div>
 
+      {/* Sticky Action Bar for quick monthly registration & selection confirmation */}
+      {(selectedDates.length > 0 || openSelectableDates.length > 0) && (
+        <div
+          className={`lunch-sticky-bar pop-in ${selectedDates.length > 0 ? 'lunch-sticky-bar--selected' : ''}`}
+          role="region"
+          aria-label="Thao tác đăng ký suất ăn tháng"
+        >
+          {selectedDates.length > 0 ? (
+            <>
+              <div className="lunch-sticky-bar__info">
+                <span
+                  className="badge badge--violet"
+                  style={{
+                    border: '1.5px solid var(--color-fg)',
+                    fontWeight: 800,
+                    padding: '4px 12px',
+                    fontSize: 'var(--type-helper)',
+                  }}
+                >
+                  Đang chọn {selectedDates.length} ngày
+                </span>
+                <span
+                  className="lunch-sticky-bar__dates"
+                  style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-primary)' }}
+                >
+                  {selectedDates
+                    .slice(0, 6)
+                    .map((d) => formatDateDDMMYYYY(d))
+                    .join(', ')}
+                  {selectedDates.length > 6 ? ` (+${selectedDates.length - 6} ngày khác)` : ''}
+                </span>
+              </div>
+              <div className="lunch-sticky-bar__actions">
+                <button
+                  type="button"
+                  className="btn btn--outline"
+                  onClick={handleClearSelection}
+                  style={{ minHeight: 40, fontSize: 'var(--type-helper)' }}
+                >
+                  Bỏ chọn
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => openRegisterModal()}
+                  style={{ minHeight: 40, fontSize: 'var(--type-helper)' }}
+                >
+                  <CheckCircle2 size={16} /> Xác nhận đăng ký ({selectedDates.length} ngày)
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="lunch-sticky-bar__info">
+                <span style={{ fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Còn <strong>{openSelectableDates.length}</strong> ngày đang mở đăng ký trong tháng
+                </span>
+              </div>
+              <div className="lunch-sticky-bar__actions">
+                <button
+                  type="button"
+                  className="btn btn--primary"
+                  onClick={() => openRegisterModal(openSelectableDates)}
+                  style={{ minHeight: 40, fontSize: 'var(--type-helper)' }}
+                >
+                  <PlusCircle size={16} /> Đăng ký cả tháng ({openSelectableDates.length})
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Detailed Registration & Cancellation History Table */}
       <div
         className="card"
@@ -1637,6 +1548,49 @@ export default function ParentLunchPage() {
           </div>
           </>
         )}
+      </div>
+
+      {/* Quy định đăng ký & hủy suất ăn bán trú */}
+      <div
+        className="card"
+        style={{
+          marginTop: 24,
+          padding: '18px 24px',
+          background: '#FFFDF5',
+          border: '2px solid var(--color-fg)',
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: '4px 4px 0 0 var(--color-fg)',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: 14,
+          flexWrap: 'wrap',
+        }}
+      >
+        <div
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: '50%',
+            background: 'var(--color-tertiary)',
+            border: '2px solid var(--color-fg)',
+            boxShadow: '2px 2px 0 0 var(--color-fg)',
+            display: 'grid',
+            placeItems: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <Clock size={18} color="var(--color-fg)" aria-hidden="true" />
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <strong style={{ fontSize: 'var(--type-heading-2)', fontFamily: 'var(--font-heading)', color: 'var(--text-primary)' }}>
+            Quy định đăng ký &amp; hủy suất ăn bán trú
+          </strong>
+          <p style={{ margin: '6px 0 0', fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+            • Kỳ nhắc đăng ký tháng diễn ra từ ngày <strong>{schedule?.monthlyWindowStartDay ?? 25}–{schedule?.monthlyWindowEndDay ?? 28}</strong> cuối tháng; ngoài khoảng này phụ huynh vẫn đăng ký bổ sung được cho các ngày chưa quá giờ chốt.<br />
+            • Phụ huynh có thể đăng ký hoặc hủy suất ăn trước mốc <strong>{LUNCH_CUTOFF_LABEL}</strong> của ngày phục vụ.<br />
+            • Gửi đơn xin nghỉ học trước giờ chốt (không chọn &ldquo;Vẫn giữ suất ăn&rdquo;) sẽ tự động hủy suất ăn ngày đó, không cần chờ duyệt.
+          </p>
+        </div>
       </div>
 
       {/* MODAL UC-30: Xác nhận Đăng ký suất ăn bán trú */}
