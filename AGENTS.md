@@ -43,8 +43,8 @@ hardware clock set to local time), so compare it with the internet every time be
 `BR-80`, `OVR-24`, `MSG65`, …) in text the user sees: UI labels, toasts, dialogs, API error messages, import result
 texts and generated files. Code comments, test names and docs may cite them. When you change code whose user-facing
 text still carries such an id, remove the id in the same change and update the tests that check the text.
-Before committing, run `python3 tools/check_user_text_ids.py` (from `code/`): it lists every C# and TypeScript text with
-such an id (comments skipped; it reads the code with the C# and TypeScript compilers, so it needs `dotnet`, Node and
+Before committing, run `python3 tools/check_user_text_ids.py` from the repository root: it lists every C# and TypeScript
+text with such an id (comments skipped; it reads the code with the C# and TypeScript compilers, so it needs `dotnet`, Node and
 `npm install` in `sawp-frontend`) and must find none. Never remove ids at run time: the app shows texts as they are,
 because text typed by users may look like an id.
 
