@@ -571,7 +571,7 @@ if (response.data.success) {
 ### 4.1. Architecture & Design Principles
 Text sizes and colours follow [ui-guidelines.md](ui-guidelines.md) (WCAG 2.2 AA, role tokens `--type-*` and `--text-*`).
 
-The frontend in `sawp-frontend/` is built with **React 18 + TypeScript + Vite**. It strictly follows a **Contract-First** approach:
+The frontend in `sawp-frontend/` is built with **React 19 + TypeScript + Vite**. It strictly follows a **Contract-First** approach:
 1. **Types (`src/types/`):** TypeScript interfaces mirroring backend DTOs (`common.types.ts`, `auth.types.ts`, `student.types.ts`, etc.).
 2. **API Contracts (`src/services/contracts/`):** Explicit interfaces for API interactions (`IAuthApi.ts`, `IStudentApi.ts`).
 3. **API Implementations (`src/services/implementations/`):** Axios-based client implementations communicating through `apiClients.ts` with Bearer token interceptors.

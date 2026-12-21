@@ -40,7 +40,7 @@ Why each library is used, and the checks left to a library or the platform inste
 addresses, Vietnamese text): [docs/dependencies.md](docs/dependencies.md).
 
 ### Frontend
-- **Framework:** React 18, TypeScript, Vite
+- **Framework:** React 19, TypeScript, Vite
 - **HTTP Client:** Axios with centralized interceptors (Bearer token handling)
 - **Icons:** Lucide React
 - **Design System:** Playful Geometric (Memphis Modern Pop style tailored for primary educational platforms)
