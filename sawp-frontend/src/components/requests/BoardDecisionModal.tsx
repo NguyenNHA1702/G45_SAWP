@@ -1,18 +1,27 @@
-import { useState, useEffect } from 'react';
-import { DateInput } from '../common/DateInput';
+import { useState, useEffect, useMemo } from 'react';
+import { DateInput, type DateTextState } from '../common/DateInput';
 import { ArrowRight, CheckCircle2, FileText, RotateCcw, Send, Users, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
 import { AttachmentViewer } from '../common/AttachmentViewer';
 import { DirectFileUploader } from '../common/DirectFileUploader';
 import { administrativeRequestApi } from '../../services/implementations/administrativeRequestApi';
-import { formatDDMMYYYY, formatDDMMYYYYHHMM, getNextMondayIso, todayIso as getTodayIso } from '../../utils/date';
+import { classApi } from '../../services/implementations/classApi';
+import {
+  formatDDMMYYYY,
+  formatDDMMYYYYHHMM,
+  getTransferEffectiveDateBounds,
+  todayIso as getTodayIso,
+  validateTransferEffectiveDateInput,
+} from '../../utils/date';
 import type { AdministrativeRequestSummary } from '../../types/request.types';
+import type { SchoolYearDto } from '../../types/class.types';
 
 interface BoardDecisionModalProps {
   open: boolean;
   onClose: () => void;
   request: AdministrativeRequestSummary | null;
+  activeSchoolYear?: SchoolYearDto | null;
   onSuccess: () => void;
 }
 
@@ -20,33 +29,63 @@ export function BoardDecisionModal({
   open,
   onClose,
   request,
+  activeSchoolYear,
   onSuccess,
 }: BoardDecisionModalProps) {
   const [decision, setDecision] = useState<'approve' | 'return_to_staff' | 'reject'>('approve');
   const [notes, setNotes] = useState('');
   const [signedDocumentUrl, setSignedDocumentUrl] = useState('');
   const [officialEffectiveDate, setOfficialEffectiveDate] = useState<string>('');
+  const [dateTextState, setDateTextState] = useState<DateTextState>('valid');
+  const [fallbackSchoolYear, setFallbackSchoolYear] = useState<SchoolYearDto | null>(null);
   const [initialEffectiveDate, setInitialEffectiveDate] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
   const [notesError, setNotesError] = useState<string | null>(null);
 
   const todayIso = getTodayIso();
+  const effectiveSchoolYear = activeSchoolYear ?? fallbackSchoolYear;
+  const transferDateBounds = useMemo(
+    () => getTransferEffectiveDateBounds(todayIso, effectiveSchoolYear),
+    [todayIso, effectiveSchoolYear]
+  );
+
+  useEffect(() => {
+    if (!open || activeSchoolYear !== undefined) return;
+    let cancelled = false;
+    classApi
+      .getActiveSchoolYear()
+      .then((res) => {
+        if (!cancelled && res.success && res.data) {
+          setFallbackSchoolYear(res.data);
+        }
+      })
+      .catch(() => {
+        // Keep today-based bounds when active school year is unavailable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, activeSchoolYear]);
 
   useEffect(() => {
     if (open && request) {
       setDecision('approve');
       setNotes('');
       setSignedDocumentUrl('');
-      const initEff =
-        request.classTransfer?.effectiveDate &&
-        request.classTransfer.effectiveDate.slice(0, 10) >= todayIso
-          ? request.classTransfer.effectiveDate.slice(0, 10)
-          : getNextMondayIso();
+      const rawEff = request.classTransfer?.effectiveDate ? request.classTransfer.effectiveDate.slice(0, 10) : '';
+      const effInBounds = Boolean(
+        rawEff &&
+          !transferDateBounds.isSchoolYearEnded &&
+          rawEff >= transferDateBounds.minDate &&
+          (!transferDateBounds.maxDate || rawEff <= transferDateBounds.maxDate)
+      );
+      const initEff = effInBounds ? rawEff : transferDateBounds.defaultDate;
       setOfficialEffectiveDate(initEff);
+      setDateTextState(initEff ? 'valid' : 'empty');
       setInitialEffectiveDate(initEff);
       setNotesError(null);
     }
-  }, [open, request, todayIso]);
+  }, [open, request, transferDateBounds]);
 
   if (!request) return null;
 
@@ -91,12 +130,16 @@ export function BoardDecisionModal({
     }
 
     if (decision === 'approve' && isTransfer) {
-      if (!officialEffectiveDate) {
-        toast.error('Vui lòng chọn ngày có hiệu lực chuyển lớp.');
-        return;
-      }
-      if (officialEffectiveDate < todayIso) {
-        toast.error('Ngày có hiệu lực chuyển lớp không được là ngày trong quá khứ.');
+      const effectiveDateError = validateTransferEffectiveDateInput(
+        officialEffectiveDate,
+        dateTextState,
+        todayIso,
+        transferDateBounds,
+        true,
+        'Ngày có hiệu lực chuyển lớp'
+      );
+      if (effectiveDateError) {
+        toast.error(effectiveDateError);
         return;
       }
     }
@@ -462,17 +505,30 @@ export function BoardDecisionModal({
                   inputStyle={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 'var(--type-helper)' }}
                   value={officialEffectiveDate}
                   onChange={(isoDate) => setOfficialEffectiveDate(isoDate)}
-                  min={todayIso}
+                  onTextStateChange={setDateTextState}
+                  min={transferDateBounds.minDate}
+                  max={transferDateBounds.maxDate}
                   required
                   showError
                 />
-                <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
-                  {transfer?.effectiveDate
-                    ? transfer.effectiveDate.slice(0, 10) >= todayIso
-                      ? `Mặc định theo ngày đề xuất của Giáo vụ (${formatDDMMYYYY(transfer.effectiveDate)}).`
-                      : `Ngày đề xuất của Giáo vụ (${formatDDMMYYYY(transfer.effectiveDate)}) đã qua nên mặc định chọn ${formatDDMMYYYY(initialEffectiveDate)}.`
-                    : `Mặc định gợi ý Thứ Hai tuần tới (${formatDDMMYYYY(initialEffectiveDate)}).`}{' '}
-                  Ban Giám Hiệu có thể điều chỉnh ngày bắt đầu có hiệu lực (không được chọn ngày quá khứ).
+                <div style={{ fontSize: 'var(--type-helper)', color: transferDateBounds.isSchoolYearEnded ? 'var(--text-error)' : 'var(--text-secondary)', marginTop: 4 }}>
+                  {transferDateBounds.isSchoolYearEnded ? (
+                    <>Năm học{transferDateBounds.schoolYearName ? ` ${transferDateBounds.schoolYearName}` : ''} đã kết thúc vào ngày {formatDDMMYYYY(transferDateBounds.schoolYearEndDate!)}. Không thể ấn định ngày hiệu lực mới.</>
+                  ) : (
+                    <>
+                      {transfer?.effectiveDate
+                        ? !transferDateBounds.isSchoolYearEnded &&
+                          transfer.effectiveDate.slice(0, 10) >= transferDateBounds.minDate &&
+                          (!transferDateBounds.maxDate || transfer.effectiveDate.slice(0, 10) <= transferDateBounds.maxDate)
+                          ? `Mặc định theo ngày đề xuất của Giáo vụ (${formatDDMMYYYY(transfer.effectiveDate)}).`
+                          : `Ngày đề xuất của Giáo vụ (${formatDDMMYYYY(transfer.effectiveDate)}) không hợp lệ hoặc nằm ngoài năm học nên mặc định chọn ${formatDDMMYYYY(initialEffectiveDate)}.`
+                        : `Mặc định gợi ý (${formatDDMMYYYY(initialEffectiveDate)}).`}{' '}
+                      Ban Giám Hiệu có thể điều chỉnh ngày bắt đầu có hiệu lực
+                      {transferDateBounds.schoolYearStartDate && transferDateBounds.schoolYearEndDate
+                        ? ` trong năm học hiện tại (${formatDDMMYYYY(transferDateBounds.schoolYearStartDate)} - ${formatDDMMYYYY(transferDateBounds.schoolYearEndDate)}).`
+                        : ' (không được chọn ngày quá khứ).'}
+                    </>
+                  )}
                 </div>
               </div>
             )}

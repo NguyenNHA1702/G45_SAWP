@@ -133,6 +133,19 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             return ApiResponse<string>.Fail(SystemMessages.MSG01, new List<string> { "Chỉ được xin chuyển lớp giữa các lớp thuộc cùng một năm học." });
         }
 
+        if (request.EffectiveDate.HasValue)
+        {
+            var effectiveDateError = await ValidateTransferEffectiveDateAsync(
+                request.EffectiveDate.Value,
+                targetClass,
+                "Ngày mong muốn chuyển lớp",
+                cancellationToken);
+            if (effectiveDateError != null)
+            {
+                return ApiResponse<string>.Fail(SystemMessages.MSG01, new List<string> { effectiveDateError });
+            }
+        }
+
         // Check if student already has a pending or in-progress transfer request (UC-37 E1)
         var hasPendingTransfer = await _unitOfWork.Repository<AdministrativeRequest>()
             .Query()
@@ -1053,7 +1066,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
         var req = await _unitOfWork.Repository<AdministrativeRequest>()
             .Query()
             .Include(r => r.Student)
-            .Include(r => r.ClassTransferDetail).ThenInclude(ct => ct!.ToClass)
+            .Include(r => r.ClassTransferDetail).ThenInclude(ct => ct!.ToClass).ThenInclude(c => c!.SchoolYear)
             .FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);
 
         if (req == null || req.ClassTransferDetail == null)
@@ -1106,9 +1119,14 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
         {
             return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Vui lòng chọn ngày có hiệu lực chuyển lớp (không được để trống)." });
         }
-        if (effectiveDate.Value.Date < SchoolToday)
+        var effectiveDateError = await ValidateTransferEffectiveDateAsync(
+            effectiveDate.Value,
+            req.ClassTransferDetail.ToClass,
+            "Ngày có hiệu lực chuyển lớp",
+            cancellationToken);
+        if (effectiveDateError != null)
         {
-            return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Ngày có hiệu lực chuyển lớp không được là ngày trong quá khứ." });
+            return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { effectiveDateError });
         }
 
         bool isResubmission = req.Status == RequestStatus.ReturnedToStaff || req.Status == RequestStatus.NeedMoreInfo;
@@ -1750,7 +1768,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
             .Query()
             .Include(r => r.Student)
             .Include(r => r.ClassTransferDetail).ThenInclude(ct => ct!.FromClass)
-            .Include(r => r.ClassTransferDetail).ThenInclude(ct => ct!.ToClass)
+            .Include(r => r.ClassTransferDetail).ThenInclude(ct => ct!.ToClass).ThenInclude(c => c!.SchoolYear)
             .Include(r => r.DocumentRequestDetail)
             .FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);
 
@@ -1810,9 +1828,21 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
 
         if (request.IsApproved)
         {
-            if (req.RequestType == RequestTypes.ClassTransfer && request.EffectiveDate.HasValue && request.EffectiveDate.Value.Date < SchoolToday)
+            if (req.RequestType == RequestTypes.ClassTransfer)
             {
-                return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { "Ngày có hiệu lực chuyển lớp không được là ngày trong quá khứ." });
+                var effectiveDateToCheck = request.EffectiveDate ?? req.ClassTransferDetail?.EffectiveDate;
+                if (effectiveDateToCheck.HasValue)
+                {
+                    var effectiveDateError = await ValidateTransferEffectiveDateAsync(
+                        effectiveDateToCheck.Value,
+                        req.ClassTransferDetail?.ToClass,
+                        "Ngày có hiệu lực chuyển lớp",
+                        cancellationToken);
+                    if (effectiveDateError != null)
+                    {
+                        return ApiResponse<bool>.Fail(SystemMessages.MSG01, new List<string> { effectiveDateError });
+                    }
+                }
             }
 
             var schoolNow = SchoolNow;
@@ -2641,6 +2671,72 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
                 IsRead = false
             }, ct);
         }
+    }
+
+    private async Task<SchoolYear?> ResolveClassTransferSchoolYearAsync(Class? targetClass, CancellationToken cancellationToken)
+    {
+        if (targetClass?.SchoolYear != null)
+        {
+            return targetClass.SchoolYear;
+        }
+
+        var schoolYearRepo = _unitOfWork.Repository<SchoolYear>();
+        if (schoolYearRepo != null)
+        {
+            if (targetClass != null && targetClass.SchoolYearId > 0)
+            {
+                var byTargetClass = await schoolYearRepo.Query()
+                    .FirstOrDefaultAsync(sy => sy.Id == targetClass.SchoolYearId, cancellationToken);
+                if (byTargetClass != null)
+                {
+                    return byTargetClass;
+                }
+            }
+
+            var activeFromRepo = await schoolYearRepo.Query()
+                .Where(sy => sy.IsActive)
+                .OrderByDescending(sy => sy.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (activeFromRepo != null)
+            {
+                return activeFromRepo;
+            }
+        }
+
+        return await _unitOfWork.Classes.GetActiveSchoolYearAsync(cancellationToken);
+    }
+
+    private async Task<string?> ValidateTransferEffectiveDateAsync(
+        DateTime effectiveDate,
+        Class? targetClass,
+        string fieldLabel,
+        CancellationToken cancellationToken)
+    {
+        var normalizedDate = effectiveDate.Date;
+        if (normalizedDate < SchoolToday)
+        {
+            return $"{fieldLabel} không được là ngày trong quá khứ.";
+        }
+
+        var schoolYear = await ResolveClassTransferSchoolYearAsync(targetClass, cancellationToken);
+        if (schoolYear == null)
+        {
+            return null;
+        }
+
+        var startDate = schoolYear.StartDate.Date;
+        var endDate = schoolYear.EndDate.Date;
+        if (endDate < SchoolToday)
+        {
+            return $"Năm học {schoolYear.YearName} đã kết thúc vào ngày {endDate:dd/MM/yyyy}, không thể đặt ngày hiệu lực chuyển lớp.";
+        }
+
+        if (normalizedDate < startDate || normalizedDate > endDate)
+        {
+            return $"{fieldLabel} phải nằm trong thời gian năm học hiện tại ({startDate:dd/MM/yyyy} - {endDate:dd/MM/yyyy}).";
+        }
+
+        return null;
     }
 
     #endregion

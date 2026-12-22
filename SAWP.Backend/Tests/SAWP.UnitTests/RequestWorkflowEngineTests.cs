@@ -2971,4 +2971,221 @@ public class RequestWorkflowEngineTests : TestBase
     }
 
     #endregion
+
+    #region Class Transfer Effective Date School Year Bounds
+
+    private RequestWorkflowEngine CreateEngineWithSchoolClock(DateTime schoolToday)
+    {
+        var clock = new Mock<ISchoolClock>();
+        clock.Setup(c => c.Today).Returns(schoolToday.Date);
+        clock.Setup(c => c.Now).Returns(schoolToday.Date.AddHours(8));
+        clock.Setup(c => c.UtcNow).Returns(schoolToday.Date.AddHours(1));
+        return new RequestWorkflowEngine(UnitOfWorkMock.Object, AuditServiceMock.Object, clock.Object);
+    }
+
+    [Theory]
+    [InlineData("2026-08-25", "2026-08-30", "2026-09-05", "2027-05-31")] // Before school year StartDate
+    [InlineData("2026-12-22", "2027-06-05", "2026-09-05", "2027-05-31")] // After school year EndDate
+    public async Task SubmitClassTransfer_EffectiveDateOutsideSchoolYear_Fails(
+        string todayIso, string effectiveIso, string startIso, string endIso)
+    {
+        var today = DateTime.Parse(todayIso);
+        var engine = CreateEngineWithSchoolClock(today);
+        var schoolYear = new SchoolYear
+        {
+            Id = 1,
+            YearName = "2026-2027",
+            StartDate = DateTime.Parse(startIso),
+            EndDate = DateTime.Parse(endIso),
+            IsActive = true
+        };
+        SetupRepository(new List<SchoolYear> { schoolYear });
+        SetupRepository(new List<Guardian>
+        {
+            new()
+            {
+                Id = 1,
+                UserId = 20,
+                StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
+            }
+        });
+        StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Student { Id = 10, FullName = "Em A" });
+
+        var currentClass = new Class { Id = 1, ClassName = "1A", Grade = 1, SchoolYearId = 1, SchoolYear = schoolYear };
+        var targetClass = new Class { Id = 2, ClassName = "1B", Grade = 1, SchoolYearId = 1, SchoolYear = schoolYear, Capacity = 35 };
+        SetupRepository(new List<Class> { currentClass, targetClass });
+        SetupRepository(new List<ClassAssignment> { new() { StudentId = 10, ClassId = 1, Class = currentClass, IsActive = true } });
+
+        var result = await engine.SubmitClassTransferRequestAsync(20, new ClassTransferRequestDto
+        {
+            StudentId = 10,
+            TargetClassId = 2,
+            TransferReason = "Gia đình chuyển chỗ ở gần trường hơn",
+            EffectiveDate = DateTime.Parse(effectiveIso)
+        });
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().Contain(e => e.Contains("05/09/2026") && e.Contains("31/05/2027"));
+    }
+
+    [Fact]
+    public async Task SubmitClassTransfer_EffectiveDateWithinSchoolYear_Succeeds()
+    {
+        var engine = CreateEngineWithSchoolClock(new DateTime(2026, 12, 22));
+        var schoolYear = new SchoolYear
+        {
+            Id = 1,
+            YearName = "2026-2027",
+            StartDate = new DateTime(2026, 9, 5),
+            EndDate = new DateTime(2027, 5, 31),
+            IsActive = true
+        };
+        SetupRepository(new List<SchoolYear> { schoolYear });
+        SetupRepository(new List<Guardian>
+        {
+            new()
+            {
+                Id = 1,
+                UserId = 20,
+                StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
+            }
+        });
+        StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Student { Id = 10, FullName = "Em A" });
+
+        var currentClass = new Class { Id = 1, ClassName = "1A", Grade = 1, SchoolYearId = 1, SchoolYear = schoolYear };
+        var targetClass = new Class { Id = 2, ClassName = "1B", Grade = 1, SchoolYearId = 1, SchoolYear = schoolYear, Capacity = 35 };
+        SetupRepository(new List<Class> { currentClass, targetClass });
+        SetupRepository(new List<ClassAssignment> { new() { StudentId = 10, ClassId = 1, Class = currentClass, IsActive = true } });
+
+        var result = await engine.SubmitClassTransferRequestAsync(20, new ClassTransferRequestDto
+        {
+            StudentId = 10,
+            TargetClassId = 2,
+            TransferReason = "Gia đình chuyển chỗ ở gần trường hơn",
+            EffectiveDate = new DateTime(2027, 5, 31)
+        });
+
+        result.Success.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("2026-08-25", "2026-09-01")] // Before StartDate
+    [InlineData("2026-12-22", "2027-06-01")] // After EndDate
+    public async Task EndorseTransfer_EffectiveDateOutsideSchoolYear_Fails(string todayIso, string effectiveIso)
+    {
+        var engine = CreateEngineWithSchoolClock(DateTime.Parse(todayIso));
+        var schoolYear = new SchoolYear
+        {
+            Id = 1,
+            YearName = "2026-2027",
+            StartDate = new DateTime(2026, 9, 5),
+            EndDate = new DateTime(2027, 5, 31),
+            IsActive = true
+        };
+        var req = new AdministrativeRequest
+        {
+            Id = 1,
+            RequestType = RequestTypes.ClassTransfer,
+            Status = RequestStatus.Submitted,
+            Student = new Student { FullName = "Em A" },
+            ClassTransferDetail = new ClassTransferDetail
+            {
+                ToClassId = 2,
+                ToClass = new Class { Id = 2, ClassName = "1B", Capacity = 35, SchoolYearId = 1, SchoolYear = schoolYear }
+            }
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+        SetupRepository(new List<ClassAssignment>());
+
+        var result = await engine.EndorseTransferAsync(1, 10, new StaffEndorseTransferDto
+        {
+            StaffRecommendation = "Đề xuất BGH phê duyệt chuyển lớp",
+            EffectiveDate = DateTime.Parse(effectiveIso)
+        });
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().Contain(e => e.Contains("05/09/2026") && e.Contains("31/05/2027"));
+    }
+
+    [Theory]
+    [InlineData("2026-08-25", "2026-09-04")] // Before StartDate
+    [InlineData("2026-12-22", "2027-06-15")] // After EndDate
+    public async Task ProcessBoardDecision_ApproveClassTransferOutsideSchoolYear_Fails(string todayIso, string effectiveIso)
+    {
+        var engine = CreateEngineWithSchoolClock(DateTime.Parse(todayIso));
+        var schoolYear = new SchoolYear
+        {
+            Id = 1,
+            YearName = "2026-2027",
+            StartDate = new DateTime(2026, 9, 5),
+            EndDate = new DateTime(2027, 5, 31),
+            IsActive = true
+        };
+        var req = new AdministrativeRequest
+        {
+            Id = 1,
+            RequestType = RequestTypes.ClassTransfer,
+            Status = RequestStatus.UnderReview,
+            ClassTransferDetail = new ClassTransferDetail
+            {
+                ToClassId = 2,
+                ToClass = new Class { Id = 2, ClassName = "1B", Capacity = 35, SchoolYearId = 1, SchoolYear = schoolYear }
+            }
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+
+        var result = await engine.ProcessBoardDecisionAsync(1, 5, new BoardDecisionDto
+        {
+            IsApproved = true,
+            DecisionNotes = "Phê duyệt chuyển lớp",
+            EffectiveDate = DateTime.Parse(effectiveIso)
+        });
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().Contain(e => e.Contains("05/09/2026") && e.Contains("31/05/2027"));
+    }
+
+    [Fact]
+    public async Task ProcessBoardDecision_SchoolYearAlreadyEnded_Fails()
+    {
+        var engine = CreateEngineWithSchoolClock(new DateTime(2027, 6, 10));
+        var endedYear = new SchoolYear
+        {
+            Id = 1,
+            YearName = "2026-2027",
+            StartDate = new DateTime(2026, 9, 5),
+            EndDate = new DateTime(2027, 5, 31),
+            IsActive = true
+        };
+        var req = new AdministrativeRequest
+        {
+            Id = 1,
+            RequestType = RequestTypes.ClassTransfer,
+            Status = RequestStatus.UnderReview,
+            ClassTransferDetail = new ClassTransferDetail
+            {
+                ToClassId = 2,
+                ToClass = new Class { Id = 2, ClassName = "1B", Capacity = 35, SchoolYearId = 1, SchoolYear = endedYear }
+            }
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+
+        var result = await engine.ProcessBoardDecisionAsync(1, 5, new BoardDecisionDto
+        {
+            IsApproved = true,
+            DecisionNotes = "Phê duyệt chuyển lớp",
+            EffectiveDate = new DateTime(2027, 6, 15)
+        });
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        result.Errors.Should().Contain(e => e.Contains("đã kết thúc"));
+    }
+
+    #endregion
 }

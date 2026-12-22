@@ -1,17 +1,27 @@
-import { useState, useEffect } from 'react';
-import { DateInput } from '../common/DateInput';
+import { useState, useEffect, useMemo } from 'react';
+import { DateInput, type DateTextState } from '../common/DateInput';
 import { AlertCircle, ArrowRight, CheckCircle2, Send, Users, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GeometricModal } from '../common/GeometricModal';
 import { AttachmentViewer } from '../common/AttachmentViewer';
 import { administrativeRequestApi } from '../../services/implementations/administrativeRequestApi';
-import { formatDDMMYYYY, getNextMondayIso, todayIso as getTodayIso, toLocalDateIso } from '../../utils/date';
+import { classApi } from '../../services/implementations/classApi';
+import {
+  formatDDMMYYYY,
+  getNextMondayIso,
+  getTransferEffectiveDateBounds,
+  todayIso as getTodayIso,
+  toLocalDateIso,
+  validateTransferEffectiveDateInput,
+} from '../../utils/date';
 import type { AdministrativeRequestSummary } from '../../types/request.types';
+import type { SchoolYearDto } from '../../types/class.types';
 
 interface StaffReviewTransferModalProps {
   open: boolean;
   onClose: () => void;
   request: AdministrativeRequestSummary | null;
+  activeSchoolYear?: SchoolYearDto | null;
   onSuccess: () => void;
 }
 
@@ -19,11 +29,14 @@ export function StaffReviewTransferModal({
   open,
   onClose,
   request,
+  activeSchoolYear,
   onSuccess,
 }: StaffReviewTransferModalProps) {
   const [activeAction, setActiveAction] = useState<'endorse' | 'amendment' | 'reject'>('endorse');
   const [recommendation, setRecommendation] = useState('');
   const [proposedEffectiveDate, setProposedEffectiveDate] = useState<string>(getNextMondayIso());
+  const [dateTextState, setDateTextState] = useState<DateTextState>('valid');
+  const [fallbackSchoolYear, setFallbackSchoolYear] = useState<SchoolYearDto | null>(null);
   const [amendmentNotes, setAmendmentNotes] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -34,21 +47,49 @@ export function StaffReviewTransferModal({
     amendmentNotes: '',
   });
 
+  const todayIso = getTodayIso();
+  const effectiveSchoolYear = activeSchoolYear ?? fallbackSchoolYear;
+  const transferDateBounds = useMemo(
+    () => getTransferEffectiveDateBounds(todayIso, effectiveSchoolYear),
+    [todayIso, effectiveSchoolYear]
+  );
+
+  useEffect(() => {
+    if (!open || activeSchoolYear !== undefined) return;
+    let cancelled = false;
+    classApi
+      .getActiveSchoolYear()
+      .then((res) => {
+        if (!cancelled && res.success && res.data) {
+          setFallbackSchoolYear(res.data);
+        }
+      })
+      .catch(() => {
+        // Keep today-based bounds when active school year is unavailable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, activeSchoolYear]);
+
   useEffect(() => {
     if (open && request?.classTransfer) {
       const initRecommendation =
         request.classTransfer.staffRecommendation ||
         `Đã rà soát học bạ và sĩ số lớp ${request.classTransfer.toClassName}. Đề xuất Ban Giám Hiệu xem xét phê duyệt điều chuyển lớp cho học sinh.`;
       const parentEff = toLocalDateIso(request.classTransfer.effectiveDate);
-      const isAlreadyReviewed = !!request.classTransfer.staffRecommendation;
-      const initEffectiveDate =
-        parentEff && (isAlreadyReviewed || parentEff >= getTodayIso())
-          ? parentEff
-          : getNextMondayIso();
+      const isParentEffValid = Boolean(
+        parentEff &&
+          !transferDateBounds.isSchoolYearEnded &&
+          parentEff >= transferDateBounds.minDate &&
+          (!transferDateBounds.maxDate || parentEff <= transferDateBounds.maxDate)
+      );
+      const initEffectiveDate = isParentEffValid ? parentEff : transferDateBounds.defaultDate;
       const initAmendmentNotes = request.amendmentNotes || '';
 
       setRecommendation(initRecommendation);
       setProposedEffectiveDate(initEffectiveDate);
+      setDateTextState(initEffectiveDate ? 'valid' : 'empty');
       setAmendmentNotes(initAmendmentNotes);
       setRejectReason('');
       setFieldError(null);
@@ -64,7 +105,7 @@ export function StaffReviewTransferModal({
         setActiveAction('endorse');
       }
     }
-  }, [open, request]);
+  }, [open, request, transferDateBounds]);
 
   if (!request || request.requestType !== 'ClassTransfer' || !request.classTransfer) {
     return null;
@@ -79,7 +120,6 @@ export function StaffReviewTransferModal({
   const currentCap = transfer.targetClassCapacity ?? 0;
   const maxCap = transfer.targetClassMaxCapacity ?? 35;
   const isFull = currentCap >= maxCap;
-  const todayIso = getTodayIso();
 
   const handleEndorse = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,12 +141,16 @@ export function StaffReviewTransferModal({
       toast.error(msg);
       return;
     }
-    if (!proposedEffectiveDate) {
-      toast.error('Vui lòng chọn ngày có hiệu lực chuyển lớp (không được để trống).');
-      return;
-    }
-    if (proposedEffectiveDate < todayIso) {
-      toast.error('Ngày có hiệu lực chuyển lớp không được là ngày trong quá khứ.');
+    const effectiveDateError = validateTransferEffectiveDateInput(
+      proposedEffectiveDate,
+      dateTextState,
+      todayIso,
+      transferDateBounds,
+      true,
+      'Ngày có hiệu lực chuyển lớp'
+    );
+    if (effectiveDateError) {
+      toast.error(effectiveDateError);
       return;
     }
     setFieldError(null);
@@ -477,12 +521,23 @@ export function StaffReviewTransferModal({
                 inputStyle={{ width: '100%', borderRadius: 10, padding: '10px 12px', fontSize: 'var(--type-helper)' }}
                 value={proposedEffectiveDate}
                 onChange={(isoDate) => setProposedEffectiveDate(isoDate)}
-                min={todayIso}
+                onTextStateChange={setDateTextState}
+                min={transferDateBounds.minDate}
+                max={transferDateBounds.maxDate}
                 required
                 showError
               />
-              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
-                Mặc định gợi ý là Thứ Hai tuần tới ({formatDDMMYYYY(getNextMondayIso())}) để thuận tiện chốt suất ăn bán trú và bàn giao học bạ giữa 2 GVCN.
+              <div style={{ fontSize: 'var(--type-helper)', color: transferDateBounds.isSchoolYearEnded ? 'var(--text-error)' : 'var(--text-secondary)', marginTop: 4 }}>
+                {transferDateBounds.isSchoolYearEnded ? (
+                  <>Năm học{transferDateBounds.schoolYearName ? ` ${transferDateBounds.schoolYearName}` : ''} đã kết thúc vào ngày {formatDDMMYYYY(transferDateBounds.schoolYearEndDate!)}. Vui lòng kích hoạt năm học mới trước khi đặt ngày hiệu lực.</>
+                ) : (
+                  <>
+                    Mặc định gợi ý là {transferDateBounds.defaultDate ? formatDDMMYYYY(transferDateBounds.defaultDate) : formatDDMMYYYY(getNextMondayIso())} để thuận tiện chốt suất ăn bán trú và bàn giao học bạ giữa 2 GVCN
+                    {transferDateBounds.schoolYearStartDate && transferDateBounds.schoolYearEndDate
+                      ? ` (phải nằm trong năm học hiện tại: ${formatDDMMYYYY(transferDateBounds.schoolYearStartDate)} - ${formatDDMMYYYY(transferDateBounds.schoolYearEndDate)}).`
+                      : '.'}
+                  </>
+                )}
               </div>
             </div>
 

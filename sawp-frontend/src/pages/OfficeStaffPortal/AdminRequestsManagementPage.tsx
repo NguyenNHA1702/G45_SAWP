@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { administrativeRequestApi } from '../../services/implementations/administrativeRequestApi';
+import { classApi } from '../../services/implementations/classApi';
 import { StaffReviewTransferModal } from '../../components/requests/StaffReviewTransferModal';
 import { StaffReviewDocumentModal } from '../../components/requests/StaffReviewDocumentModal';
 import { RequestHistoryModal } from '../../components/requests/RequestHistoryModal';
@@ -22,6 +23,7 @@ import { PaginationBar } from '../../components/common/PaginationBar';
 import { openProtectedFile } from '../../utils/fileViewer';
 import { formatDDMMYYYY, formatDDMMYYYYHHMM, schoolNow } from '../../utils/date';
 import type { AdministrativeRequestStats, AdministrativeRequestSummary } from '../../types/request.types';
+import type { SchoolYearDto } from '../../types/class.types';
 import { CustomSelect } from '../../components/common/CustomSelect';
 
 /** Cuts a long text after three lines (the whole text is in the cell's tooltip and in the review dialog). */
@@ -58,6 +60,24 @@ export default function AdminRequestsManagementPage() {
 
   const [selectedHistoryRequest, setSelectedHistoryRequest] = useState<{ id: number; requestNumber: string } | null>(null);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [activeSchoolYear, setActiveSchoolYear] = useState<SchoolYearDto | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    classApi
+      .getActiveSchoolYear()
+      .then((res) => {
+        if (!cancelled && res.success && res.data) {
+          setActiveSchoolYear(res.data);
+        }
+      })
+      .catch(() => {
+        // Keep today-based bounds when active school year is unavailable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -1060,6 +1080,7 @@ export default function AdminRequestsManagementPage() {
         open={transferModalOpen}
         onClose={() => setTransferModalOpen(false)}
         request={selectedTransferReq}
+        activeSchoolYear={activeSchoolYear}
         onSuccess={fetchRequests}
       />
 
