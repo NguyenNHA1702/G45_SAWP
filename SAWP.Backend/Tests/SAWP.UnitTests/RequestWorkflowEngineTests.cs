@@ -33,6 +33,7 @@ public class RequestWorkflowEngineTests : TestBase
         SetupRepository(new List<DocumentRequestDetail>());
         SetupRepository(new List<Guardian>());
         SetupRepository(new List<AuditLog>());
+        SetupRepository(new List<StaffProfile>());
     }
 
     #region Method 33: SubmitClassTransferRequestAsync (UTCID01 - UTCID08)
@@ -444,6 +445,45 @@ public class RequestWorkflowEngineTests : TestBase
         result.Code.Should().Be(SystemMessages.MSG272.Code);
     }
 
+    [Fact]
+    public async Task SubmitDocumentRequest_DuplicatePendingSameType_FailsWithMSG09()
+    {
+        var guardian = new Guardian
+        {
+            Id = 1,
+            UserId = 20,
+            StudentGuardians = new List<StudentGuardian> { new() { ManagesInApp = true, StudentId = 10, GuardianId = 1 } }
+        };
+        SetupRepository(new List<Guardian> { guardian });
+        StudentRepoMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Student { Id = 10, FullName = "Em A" });
+
+        var existingPending = new AdministrativeRequest
+        {
+            Id = 100,
+            RequesterUserId = 20,
+            StudentId = 10,
+            RequestType = RequestTypes.Document,
+            Status = RequestStatus.UnderReview,
+            DocumentRequestDetail = new DocumentRequestDetail { DocumentType = "Giấy xác nhận học sinh" }
+        };
+        SetupRepository(new List<AdministrativeRequest> { existingPending });
+
+        var request = new DocumentIssuanceRequestDto
+        {
+            StudentId = 10,
+            DocumentType = "Giấy xác nhận học sinh",
+            Purpose = "Xin visa du học",
+            NumberOfCopies = 1
+        };
+
+        var result = await _service.SubmitDocumentRequestAsync(20, request);
+
+        result.Should().NotBeNull();
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG09.Code);
+    }
+
     #endregion
 
     #region Method 35: GetMyRequestsAsync (UTCID01 - UTCID03)
@@ -542,6 +582,31 @@ public class RequestWorkflowEngineTests : TestBase
         // Assert
         result.Should().NotBeNull();
         result.Success.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task GetRequestDetail_UnauthorizedParent_FailsWithMSG10()
+    {
+        var req = new AdministrativeRequest
+        {
+            Id = 1,
+            RequestNumber = "REQ-CT-001",
+            RequesterUserId = 20,
+            StudentId = 10,
+            RequestType = RequestTypes.ClassTransfer
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+        SetupRepository(new List<UserRole>
+        {
+            new() { UserId = 99, Role = new Role { Name = UserRoles.Parent.ToString() } }
+        });
+        SetupRepository(new List<StudentGuardian>());
+
+        var result = await _service.GetRequestDetailAsync(1, 99);
+
+        result.Should().NotBeNull();
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG10.Code);
     }
 
     #endregion
@@ -687,6 +752,25 @@ public class RequestWorkflowEngineTests : TestBase
         result.Should().NotBeNull();
         result.Success.Should().BeTrue();
         result.Data.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task UTCID04_GetOfficeStaffRequests_FilterByTypeAndStatus_ReturnsFiltered()
+    {
+        var requests = new List<AdministrativeRequest>
+        {
+            new() { Id = 1, RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Submitted },
+            new() { Id = 2, RequestType = RequestTypes.Document, Status = RequestStatus.Submitted },
+            new() { Id = 3, RequestType = RequestTypes.Document, Status = RequestStatus.Approved }
+        };
+        SetupRepository(requests);
+
+        var result = await _service.GetOfficeStaffRequestsAsync(RequestTypes.Document, "Submitted");
+
+        result.Should().NotBeNull();
+        result.Success.Should().BeTrue();
+        result.Data.Should().ContainSingle();
+        result.Data![0].Id.Should().Be(2);
     }
 
     #endregion
@@ -938,6 +1022,7 @@ public class RequestWorkflowEngineTests : TestBase
         var req = new AdministrativeRequest
         {
             Id = 1,
+            RequestType = RequestTypes.Document,
             Status = RequestStatus.Submitted,
             DocumentRequestDetail = docDetail
         };
@@ -946,7 +1031,7 @@ public class RequestWorkflowEngineTests : TestBase
         var endorse = new StaffEndorseDocumentDto
         {
             StaffEndorsement = "Hồ sơ đầy đủ hợp lệ",
-            DocumentContentDraft = "Dự thảo xác nhận"
+            DocumentFileUrl = "/api/requests/attachment-file?path=request_attachments/sample.pdf"
         };
 
         // Act
@@ -957,16 +1042,18 @@ public class RequestWorkflowEngineTests : TestBase
         result.Success.Should().BeTrue();
         result.Code.Should().Be(SystemMessages.MSG08.Code);
         req.Status.Should().Be(RequestStatus.UnderReview);
+        docDetail.IssuedDocumentUrl.Should().Contain("sample.pdf");
     }
 
     [Fact]
-    public async Task UTCID02_EndorseDocument_AutoGeneratesDraftContent()
+    public async Task UTCID02_EndorseDocument_WithUploadedFile_SetsIssuedUrl()
     {
         // Arrange
         var docDetail = new DocumentRequestDetail { DocumentType = "Giấy xác nhận", Purpose = "Visa" };
         var req = new AdministrativeRequest
         {
             Id = 1,
+            RequestType = RequestTypes.Document,
             Status = RequestStatus.Submitted,
             DocumentRequestDetail = docDetail,
             Student = new Student { FullName = "Em A", StudentCode = "HS001" }
@@ -987,6 +1074,29 @@ public class RequestWorkflowEngineTests : TestBase
         result.Success.Should().BeTrue();
         docDetail.IssuedDocumentUrl.Should().Contain("sample.pdf");
         docDetail.StaffEndorsement.Should().Contain("kính trình BGH");
+    }
+
+    [Fact]
+    public async Task EndorseDocument_DocumentMissingFile_FailsWithMSG01()
+    {
+        var req = new AdministrativeRequest
+        {
+            Id = 1,
+            RequestType = RequestTypes.Document,
+            Status = RequestStatus.Submitted,
+            DocumentRequestDetail = new DocumentRequestDetail { DocumentType = "Giấy xác nhận", Purpose = "Visa" }
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+
+        var result = await _service.EndorseDocumentAsync(1, 10, new StaffEndorseDocumentDto
+        {
+            StaffEndorsement = "Hồ sơ hợp lệ",
+            DocumentFileUrl = null
+        });
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        req.Status.Should().Be(RequestStatus.Submitted);
     }
 
     [Fact]
@@ -1036,7 +1146,7 @@ public class RequestWorkflowEngineTests : TestBase
     }
 
     [Fact]
-    public async Task NewFlow_BoardReturnToStaff_SetsNeedMoreInfoAndNotifiesStaff()
+    public async Task NewFlow_BoardReturnToStaff_SetsReturnedToStaffAndNotifiesStaff()
     {
         var req = new AdministrativeRequest
         {
@@ -1642,44 +1752,6 @@ public class RequestWorkflowEngineTests : TestBase
 
     #endregion
 
-    #region Method 45: ProcessRequestAsync (UTCID01 - UTCID02)
-
-    [Fact]
-    public async Task UTCID01_ProcessRequest_Legacy_Success()
-    {
-        // Arrange
-        var req = new AdministrativeRequest { Id = 1, Status = RequestStatus.Submitted };
-        SetupRepository(new List<AdministrativeRequest> { req });
-
-        var request = new ProcessRequestDto { NewStatus = RequestStatus.Approved, ReviewerNotes = "Duyệt đơn" };
-
-        // Act
-        var result = await _service.ProcessRequestAsync(1, 10, request);
-
-        // Assert
-        result.Should().NotBeNull();
-        result.Success.Should().BeTrue();
-        result.Code.Should().Be(SystemMessages.MSG08.Code);
-        req.Status.Should().Be(RequestStatus.Approved);
-    }
-
-    [Fact]
-    public async Task UTCID02_ProcessRequest_NotFound_Fails()
-    {
-        // Arrange
-        SetupRepository(new List<AdministrativeRequest>());
-        var request = new ProcessRequestDto { NewStatus = RequestStatus.Approved };
-
-        // Act
-        var result = await _service.ProcessRequestAsync(999, 10, request);
-
-        // Assert
-        result.Should().NotBeNull();
-        result.Success.Should().BeFalse();
-    }
-
-    #endregion
-
     #region Bug Fix Tests (BUG1 - BUG9)
 
     [Fact]
@@ -1760,6 +1832,7 @@ public class RequestWorkflowEngineTests : TestBase
         {
             Id = 12,
             RequestNumber = "REQ-003",
+            RequestType = RequestTypes.Document,
             Status = RequestStatus.Submitted,
             DocumentRequestDetail = doc
         };
@@ -1769,7 +1842,7 @@ public class RequestWorkflowEngineTests : TestBase
         var result = await _service.DirectIssueDocumentAsync(12, 5, new StaffDirectIssueDocumentDto
         {
             CertificateNumber = "SAWP-2026-DIRECT-01",
-            IsPaperCopy = true
+            DocumentFileUrl = "/api/requests/attachment-file?path=request_attachments/issued.pdf"
         });
 
         // Assert
@@ -1778,7 +1851,56 @@ public class RequestWorkflowEngineTests : TestBase
         result.Code.Should().Be(SystemMessages.MSG36.Code);
         req.Status.Should().Be(RequestStatus.Completed);
         doc.CertificateNumber.Should().Be("SAWP-2026-DIRECT-01");
+        doc.IssuedDocumentUrl.Should().Contain("issued.pdf");
         doc.IsPaperCopyRequested.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DirectIssueDocument_DocumentMissingFile_FailsWithMSG01()
+    {
+        var req = new AdministrativeRequest
+        {
+            Id = 13,
+            RequestNumber = "REQ-003B",
+            RequestType = RequestTypes.Document,
+            Status = RequestStatus.Submitted,
+            DocumentRequestDetail = new DocumentRequestDetail { Id = 2, DocumentType = "Giấy xác nhận học sinh" }
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+
+        var result = await _service.DirectIssueDocumentAsync(13, 5, new StaffDirectIssueDocumentDto
+        {
+            CertificateNumber = "SAWP-2026-DIRECT-02",
+            DocumentFileUrl = null
+        });
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        req.Status.Should().Be(RequestStatus.Submitted);
+    }
+
+    [Fact]
+    public async Task DirectIssueDocument_DocumentMissingCertificateNumber_FailsWithMSG01()
+    {
+        var req = new AdministrativeRequest
+        {
+            Id = 14,
+            RequestNumber = "REQ-003C",
+            RequestType = RequestTypes.Document,
+            Status = RequestStatus.Submitted,
+            DocumentRequestDetail = new DocumentRequestDetail { Id = 3, DocumentType = "Giấy xác nhận học sinh" }
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+
+        var result = await _service.DirectIssueDocumentAsync(14, 5, new StaffDirectIssueDocumentDto
+        {
+            CertificateNumber = "",
+            DocumentFileUrl = "/api/requests/attachment-file?path=request_attachments/issued.pdf"
+        });
+
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+        req.Status.Should().Be(RequestStatus.Submitted);
     }
 
     [Fact]
@@ -2298,6 +2420,554 @@ public class RequestWorkflowEngineTests : TestBase
         parentDetail.Success.Should().BeTrue();
         parentDetail.Data!.DocumentRequest!.IssuedDocumentUrl.Should().BeNull();
         parentDetail.Data.DocumentRequest.DocumentContentDraft.Should().BeNull();
+    }
+
+    #endregion
+
+    #region Extended Coverage: Other, History, Cancel, StaffReject, Statistics & Pagination
+
+    [Fact]
+    public async Task SubmitOtherRequest_UnlinkedParent_FailsWithMSG10()
+    {
+        SetupRepository(new List<Guardian>());
+        var dto = new OtherRequestDto
+        {
+            StudentId = 10,
+            Title = "Đề nghị hỗ trợ xe đưa đón",
+            Content = "Gia đình xin đăng ký hỗ trợ xe đưa đón cho học sinh."
+        };
+
+        var result = await _service.SubmitOtherRequestAsync(20, dto);
+
+        result.Should().NotBeNull();
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG10.Code);
+    }
+
+    [Fact]
+    public async Task GetRequestHistory_NotFound_Fails()
+    {
+        SetupRepository(new List<AdministrativeRequest>());
+
+        var result = await _service.GetRequestHistoryAsync(999, 20);
+
+        result.Should().NotBeNull();
+        result.Success.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task GetRequestHistory_UnauthorizedParent_FailsWithMSG10()
+    {
+        var req = new AdministrativeRequest
+        {
+            Id = 50,
+            RequestNumber = "REQ-OTH-50",
+            RequesterUserId = 20,
+            StudentId = 10,
+            RequestType = RequestTypes.Other
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+        SetupRepository(new List<UserRole>
+        {
+            new() { UserId = 99, Role = new Role { Name = UserRoles.Parent.ToString() } }
+        });
+        SetupRepository(new List<StudentGuardian>());
+
+        var result = await _service.GetRequestHistoryAsync(50, 99);
+
+        result.Should().NotBeNull();
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG10.Code);
+    }
+
+    [Fact]
+    public async Task CancelRequest_UnauthorizedParent_FailsWithMSG10()
+    {
+        var req = new AdministrativeRequest
+        {
+            Id = 61,
+            RequesterUserId = 20,
+            StudentId = 10,
+            Status = RequestStatus.Submitted
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+        SetupRepository(new List<UserRole>
+        {
+            new() { UserId = 99, Role = new Role { Name = UserRoles.Parent.ToString() } }
+        });
+
+        var result = await _service.CancelRequestAsync(61, 99);
+
+        result.Should().NotBeNull();
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG10.Code);
+    }
+
+    [Fact]
+    public async Task StaffRejectRequest_ShortReason_FailsWithMSG01()
+    {
+        var result = await _service.StaffRejectRequestAsync(1, 2, new StaffRejectDto { Reason = "Sai" });
+
+        result.Should().NotBeNull();
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG01.Code);
+    }
+
+    [Fact]
+    public async Task StaffRejectRequest_WhenUnderReview_FailsWithMSG09()
+    {
+        var req = new AdministrativeRequest
+        {
+            Id = 62,
+            RequestType = RequestTypes.Document,
+            Status = RequestStatus.UnderReview,
+            Student = new Student { Id = 10, FullName = "Em A" }
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+
+        var result = await _service.StaffRejectRequestAsync(62, 2, new StaffRejectDto { Reason = "Hồ sơ không hợp lệ" });
+
+        result.Should().NotBeNull();
+        result.Success.Should().BeFalse();
+        result.Code.Should().Be(SystemMessages.MSG09.Code);
+    }
+
+    [Fact]
+    public async Task GetRequestStatistics_Empty_ReturnsZeroCounts()
+    {
+        SetupRepository(new List<AdministrativeRequest>());
+
+        var result = await _service.GetRequestStatisticsAsync();
+
+        result.Should().NotBeNull();
+        result.Success.Should().BeTrue();
+        result.Data!.TotalRequests.Should().Be(0);
+        result.Data.SubmittedCount.Should().Be(0);
+        result.Data.CompletedCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task GetRequestStatistics_MixedRequests_ReturnsAccurateCounts()
+    {
+        var requests = new List<AdministrativeRequest>
+        {
+            new() { Id = 1, RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Submitted, RequiresAmendment = false },
+            new() { Id = 2, RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.NeedMoreInfo, RequiresAmendment = true },
+            new() { Id = 3, RequestType = RequestTypes.Document, Status = RequestStatus.UnderReview, RequiresAmendment = false },
+            new() { Id = 4, RequestType = RequestTypes.Document, Status = RequestStatus.Approved, RequiresAmendment = false },
+            new() { Id = 5, RequestType = RequestTypes.Other, Status = RequestStatus.Completed, RequiresAmendment = false },
+            new() { Id = 6, RequestType = RequestTypes.Other, Status = RequestStatus.Rejected, RequiresAmendment = false },
+            new() { Id = 7, RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Cancelled, RequiresAmendment = false }
+        };
+        SetupRepository(requests);
+
+        var result = await _service.GetRequestStatisticsAsync();
+
+        result.Should().NotBeNull();
+        result.Success.Should().BeTrue();
+        result.Data!.TotalRequests.Should().Be(7);
+        result.Data.SubmittedCount.Should().Be(1);
+        result.Data.UnderReviewCount.Should().Be(1);
+        result.Data.ApprovedCount.Should().Be(1);
+        result.Data.CompletedCount.Should().Be(1);
+        result.Data.RejectedCount.Should().Be(1);
+        result.Data.CancelledCount.Should().Be(1);
+        result.Data.ClassTransferCount.Should().Be(3);
+        result.Data.DocumentCount.Should().Be(2);
+        result.Data.RequiringAmendmentCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task GetMyRequestsPaged_PaginationAndPendingFlags_ReturnsCorrectPage()
+    {
+        var now = DateTime.UtcNow;
+        var requests = new List<AdministrativeRequest>
+        {
+            new()
+            {
+                Id = 1, RequestNumber = "REQ-1", RequesterUserId = 20, StudentId = 10,
+                RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Submitted,
+                SubmissionDate = now.AddMinutes(-3),
+                RequesterUser = new User { Id = 20, FullName = "PH A" },
+                Student = new Student { Id = 10, StudentCode = "HS010", FullName = "Em A" },
+                ClassTransferDetail = new ClassTransferDetail { TransferReason = "Chuyển lớp" }
+            },
+            new()
+            {
+                Id = 2, RequestNumber = "REQ-2", RequesterUserId = 20, StudentId = 10,
+                RequestType = RequestTypes.Document, Status = RequestStatus.NeedMoreInfo,
+                SubmissionDate = now.AddMinutes(-2),
+                RequesterUser = new User { Id = 20, FullName = "PH A" },
+                Student = new Student { Id = 10, StudentCode = "HS010", FullName = "Em A" },
+                DocumentRequestDetail = new DocumentRequestDetail { DocumentType = "Giấy xác nhận học sinh", Purpose = "Xin visa" }
+            },
+            new()
+            {
+                Id = 3, RequestNumber = "REQ-3", RequesterUserId = 20, StudentId = 10,
+                RequestType = RequestTypes.Other, Status = RequestStatus.Completed,
+                SubmissionDate = now.AddMinutes(-1),
+                RequesterUser = new User { Id = 20, FullName = "PH A" },
+                Student = new Student { Id = 10, StudentCode = "HS010", FullName = "Em A" }
+            },
+            new()
+            {
+                Id = 4, RequestNumber = "REQ-4", RequesterUserId = 20, StudentId = 10,
+                RequestType = RequestTypes.Document, Status = RequestStatus.Completed,
+                SubmissionDate = now,
+                RequesterUser = new User { Id = 20, FullName = "PH A" },
+                Student = new Student { Id = 10, StudentCode = "HS010", FullName = "Em A" },
+                DocumentRequestDetail = new DocumentRequestDetail { DocumentType = "Bản sao Học bạ Tiểu học", Purpose = "Lưu hồ sơ" }
+            },
+            new()
+            {
+                Id = 5, RequestNumber = "REQ-OTHER-PARENT", RequesterUserId = 99, StudentId = 11,
+                RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Submitted,
+                SubmissionDate = now.AddMinutes(1)
+            }
+        };
+        SetupRepository(requests);
+
+        var page1 = await _service.GetMyRequestsPagedAsync(20, pageIndex: 1, pageSize: 2);
+        var page2 = await _service.GetMyRequestsPagedAsync(20, pageIndex: 2, pageSize: 2);
+
+        page1.Success.Should().BeTrue();
+        page1.Data!.TotalCount.Should().Be(4);
+        page1.Data.TotalPages.Should().Be(2);
+        page1.Data.PageIndex.Should().Be(1);
+        page1.Data.PageSize.Should().Be(2);
+        page1.Data.Items.Select(x => x.Id).Should().Equal(4, 3);
+        page1.Data.HasPendingTransfer.Should().BeTrue();
+        page1.Data.PendingTransferRequestNumber.Should().Be("REQ-1");
+        page1.Data.PendingDocumentTypes.Should().ContainSingle().Which.Should().Be("Giấy xác nhận học sinh");
+
+        page2.Success.Should().BeTrue();
+        page2.Data!.TotalCount.Should().Be(4);
+        page2.Data.PageIndex.Should().Be(2);
+        page2.Data.Items.Select(x => x.Id).Should().Equal(2, 1);
+    }
+
+    [Fact]
+    public async Task GetMyRequestsPaged_FilterByStudentTypeAndStatus_ReturnsFiltered()
+    {
+        var requests = new List<AdministrativeRequest>
+        {
+            new()
+            {
+                Id = 1, RequestNumber = "REQ-1", RequesterUserId = 20, StudentId = 10,
+                RequestType = RequestTypes.Document, Status = RequestStatus.Submitted,
+                SubmissionDate = DateTime.UtcNow,
+                DocumentRequestDetail = new DocumentRequestDetail { DocumentType = "Giấy xác nhận" }
+            },
+            new()
+            {
+                Id = 2, RequestNumber = "REQ-2", RequesterUserId = 20, StudentId = 10,
+                RequestType = RequestTypes.Document, Status = RequestStatus.Completed,
+                SubmissionDate = DateTime.UtcNow
+            },
+            new()
+            {
+                Id = 3, RequestNumber = "REQ-3", RequesterUserId = 20, StudentId = 12,
+                RequestType = RequestTypes.Document, Status = RequestStatus.Submitted,
+                SubmissionDate = DateTime.UtcNow
+            }
+        };
+        SetupRepository(requests);
+
+        var result = await _service.GetMyRequestsPagedAsync(20, studentId: 10, requestType: RequestTypes.Document, status: "Submitted");
+
+        result.Success.Should().BeTrue();
+        result.Data!.TotalCount.Should().Be(1);
+        result.Data.Items.Should().ContainSingle().Which.Id.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task GetMyRequestsPaged_ClampsInvalidPageAndPageSize()
+    {
+        var req = new AdministrativeRequest
+        {
+            Id = 1, RequestNumber = "REQ-1", RequesterUserId = 20, StudentId = 10,
+            RequestType = RequestTypes.Other, Status = RequestStatus.Submitted, SubmissionDate = DateTime.UtcNow
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+
+        var zeroResult = await _service.GetMyRequestsPagedAsync(20, pageIndex: 0, pageSize: 0);
+        var oversizedResult = await _service.GetMyRequestsPagedAsync(20, pageIndex: -3, pageSize: 500);
+
+        zeroResult.Data!.PageIndex.Should().Be(1);
+        zeroResult.Data.PageSize.Should().Be(1);
+        zeroResult.Data.Items.Should().ContainSingle();
+
+        oversizedResult.Data!.PageIndex.Should().Be(1);
+        oversizedResult.Data.PageSize.Should().Be(100);
+        oversizedResult.Data.Items.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task GetMyRequestsPaged_OutOfRangePage_ReturnsEmptyWithTotalCount()
+    {
+        var req = new AdministrativeRequest
+        {
+            Id = 1, RequestNumber = "REQ-1", RequesterUserId = 20, StudentId = 10,
+            RequestType = RequestTypes.Other, Status = RequestStatus.Submitted, SubmissionDate = DateTime.UtcNow
+        };
+        SetupRepository(new List<AdministrativeRequest> { req });
+
+        var result = await _service.GetMyRequestsPagedAsync(20, pageIndex: 5, pageSize: 10);
+
+        result.Success.Should().BeTrue();
+        result.Data!.TotalCount.Should().Be(1);
+        result.Data.TotalPages.Should().Be(1);
+        result.Data.PageIndex.Should().Be(5);
+        result.Data.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetOfficeStaffRequestsPaged_PaginationAndStats_ReturnsPageAndCounts()
+    {
+        var now = DateTime.UtcNow;
+        var requests = new List<AdministrativeRequest>
+        {
+            new()
+            {
+                Id = 1, RequestNumber = "REQ-CT-1", RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Submitted,
+                SubmissionDate = now.AddMinutes(-4),
+                ClassTransferDetail = new ClassTransferDetail { TransferReason = "Chuyển lớp" }
+            },
+            new()
+            {
+                Id = 2, RequestNumber = "REQ-CT-2", RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Approved,
+                SchoolBoardApprovedAt = now,
+                SubmissionDate = now.AddMinutes(-3),
+                ClassTransferDetail = new ClassTransferDetail { IsExecuted = false }
+            },
+            new()
+            {
+                Id = 3, RequestNumber = "REQ-DOC-3", RequestType = RequestTypes.Document, Status = RequestStatus.ReturnedToStaff,
+                SubmissionDate = now.AddMinutes(-2),
+                DocumentRequestDetail = new DocumentRequestDetail { DocumentType = "Học bạ" }
+            },
+            new()
+            {
+                Id = 4, RequestNumber = "REQ-OTH-4", RequestType = RequestTypes.Other, Status = RequestStatus.NeedMoreInfo,
+                RequiresAmendment = true, SubmissionDate = now.AddMinutes(-1)
+            },
+            new()
+            {
+                Id = 5, RequestNumber = "REQ-DOC-5", RequestType = RequestTypes.Document, Status = RequestStatus.Completed,
+                SubmissionDate = now,
+                DocumentRequestDetail = new DocumentRequestDetail { DocumentType = "Xác nhận" }
+            }
+        };
+        SetupRepository(requests);
+
+        var page1 = await _service.GetOfficeStaffRequestsPagedAsync(pageIndex: 1, pageSize: 2);
+        var page2 = await _service.GetOfficeStaffRequestsPagedAsync(pageIndex: 2, pageSize: 2);
+
+        page1.Success.Should().BeTrue();
+        page1.Data!.TotalCount.Should().Be(5);
+        page1.Data.TotalPages.Should().Be(3);
+        page1.Data.Items.Select(x => x.Id).Should().Equal(5, 4);
+        page1.Data.Stats.TotalCount.Should().Be(5);
+        page1.Data.Stats.SubmittedCount.Should().Be(1);
+        page1.Data.Stats.NeedMoreInfoCount.Should().Be(1);
+        page1.Data.Stats.ReturnedToStaffCount.Should().Be(1);
+        page1.Data.Stats.ApprovedCount.Should().Be(1);
+        page1.Data.Stats.CompletedCount.Should().Be(1);
+        page1.Data.Stats.PendingExecutionCount.Should().Be(1);
+
+        page2.Success.Should().BeTrue();
+        page2.Data!.Items.Select(x => x.Id).Should().Equal(3, 2);
+    }
+
+    [Fact]
+    public async Task GetOfficeStaffRequestsPaged_FilterAmendmentAndPendingExecution_Works()
+    {
+        var now = DateTime.UtcNow;
+        var requests = new List<AdministrativeRequest>
+        {
+            new()
+            {
+                Id = 1, RequestNumber = "REQ-AMEND", RequestType = RequestTypes.ClassTransfer,
+                Status = RequestStatus.NeedMoreInfo, RequiresAmendment = true, SubmissionDate = now
+            },
+            new()
+            {
+                Id = 2, RequestNumber = "REQ-EXEC", RequestType = RequestTypes.ClassTransfer,
+                Status = RequestStatus.Approved, SchoolBoardApprovedAt = now, SubmissionDate = now,
+                ClassTransferDetail = new ClassTransferDetail { IsExecuted = false }
+            },
+            new()
+            {
+                Id = 3, RequestNumber = "REQ-DONE", RequestType = RequestTypes.ClassTransfer,
+                Status = RequestStatus.Completed, SchoolBoardApprovedAt = now, SubmissionDate = now,
+                ClassTransferDetail = new ClassTransferDetail { IsExecuted = true }
+            }
+        };
+        SetupRepository(requests);
+
+        var amendRes = await _service.GetOfficeStaffRequestsPagedAsync(status: "AMENDMENT");
+        var pendingExecRes = await _service.GetOfficeStaffRequestsPagedAsync(status: "PENDING_EXECUTION");
+
+        amendRes.Data!.Items.Should().ContainSingle().Which.Id.Should().Be(1);
+        pendingExecRes.Data!.Items.Should().ContainSingle().Which.Id.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task GetOfficeStaffRequestsPaged_FilterReturnedToStaffIncludesNeedMoreInfo()
+    {
+        var requests = new List<AdministrativeRequest>
+        {
+            new() { Id = 1, RequestNumber = "REQ-1", RequestType = RequestTypes.Document, Status = RequestStatus.ReturnedToStaff, SubmissionDate = DateTime.UtcNow },
+            new() { Id = 2, RequestNumber = "REQ-2", RequestType = RequestTypes.Document, Status = RequestStatus.NeedMoreInfo, SubmissionDate = DateTime.UtcNow },
+            new() { Id = 3, RequestNumber = "REQ-3", RequestType = RequestTypes.Document, Status = RequestStatus.Submitted, SubmissionDate = DateTime.UtcNow }
+        };
+        SetupRepository(requests);
+
+        var result = await _service.GetOfficeStaffRequestsPagedAsync(status: "ReturnedToStaff");
+
+        result.Data!.TotalCount.Should().Be(2);
+        result.Data.Items.Select(x => x.Id).Should().BeEquivalentTo(new[] { 1, 2 });
+    }
+
+    [Fact]
+    public async Task GetOfficeStaffRequestsPaged_SearchByCodeStudentOrParent_ReturnsMatches()
+    {
+        var requests = new List<AdministrativeRequest>
+        {
+            new()
+            {
+                Id = 1, RequestNumber = "REQ-CT-ALPHA", RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Submitted,
+                SubmissionDate = DateTime.UtcNow,
+                Student = new Student { Id = 10, StudentCode = "HS010", FullName = "Nguyễn Văn An" },
+                RequesterUser = new User { Id = 20, FullName = "Trần Thị Bình" }
+            },
+            new()
+            {
+                Id = 2, RequestNumber = "REQ-DOC-BETA", RequestType = RequestTypes.Document, Status = RequestStatus.Submitted,
+                SubmissionDate = DateTime.UtcNow,
+                Student = new Student { Id = 11, StudentCode = "HS099", FullName = "Lê Minh Châu" },
+                RequesterUser = new User { Id = 21, FullName = "Phạm Văn Dũng" }
+            }
+        };
+        SetupRepository(requests);
+
+        var byCode = await _service.GetOfficeStaffRequestsPagedAsync(search: "hs099");
+        var byStudent = await _service.GetOfficeStaffRequestsPagedAsync(search: "văn an");
+        var byParent = await _service.GetOfficeStaffRequestsPagedAsync(search: "phạm văn dũng");
+
+        byCode.Data!.Items.Should().ContainSingle().Which.Id.Should().Be(2);
+        byStudent.Data!.Items.Should().ContainSingle().Which.Id.Should().Be(1);
+        byParent.Data!.Items.Should().ContainSingle().Which.Id.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task GetOfficeStaffRequestsPaged_OutOfRangePage_ReturnsEmptyWithStats()
+    {
+        var requests = new List<AdministrativeRequest>
+        {
+            new() { Id = 1, RequestNumber = "REQ-1", RequestType = RequestTypes.Document, Status = RequestStatus.Submitted, SubmissionDate = DateTime.UtcNow }
+        };
+        SetupRepository(requests);
+
+        var result = await _service.GetOfficeStaffRequestsPagedAsync(pageIndex: 4, pageSize: 20);
+
+        result.Success.Should().BeTrue();
+        result.Data!.TotalCount.Should().Be(1);
+        result.Data.Stats.TotalCount.Should().Be(1);
+        result.Data.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetSchoolBoardRequestsPaged_ExcludesSubmittedAndPureNeedMoreInfo()
+    {
+        var requests = new List<AdministrativeRequest>
+        {
+            new() { Id = 1, RequestNumber = "REQ-SUB", RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Submitted, SubmissionDate = DateTime.UtcNow },
+            new() { Id = 2, RequestNumber = "REQ-STAFF-NEED", RequestType = RequestTypes.Document, Status = RequestStatus.NeedMoreInfo, SchoolBoardNotes = null, SubmissionDate = DateTime.UtcNow },
+            new() { Id = 3, RequestNumber = "REQ-STAFF-REJ", RequestType = RequestTypes.Other, Status = RequestStatus.Rejected, SchoolBoardNotes = null, SubmissionDate = DateTime.UtcNow },
+            new() { Id = 4, RequestNumber = "REQ-BOARD-UR", RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.UnderReview, SubmissionDate = DateTime.UtcNow }
+        };
+        SetupRepository(requests);
+
+        var result = await _service.GetSchoolBoardRequestsPagedAsync();
+
+        result.Success.Should().BeTrue();
+        result.Data!.TotalCount.Should().Be(1);
+        result.Data.Stats.TotalCount.Should().Be(1);
+        result.Data.Stats.UnderReviewCount.Should().Be(1);
+        result.Data.Items.Should().ContainSingle().Which.Id.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task GetSchoolBoardRequestsPaged_PaginationAndApprovedFilter_Works()
+    {
+        var now = DateTime.UtcNow;
+        var requests = new List<AdministrativeRequest>
+        {
+            new() { Id = 1, RequestNumber = "REQ-1", RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Approved, SchoolBoardApprovedAt = now.AddMinutes(-3), SubmissionDate = now.AddMinutes(-3) },
+            new() { Id = 2, RequestNumber = "REQ-2", RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Completed, SchoolBoardApprovedAt = now.AddMinutes(-2), SubmissionDate = now.AddMinutes(-2) },
+            new() { Id = 3, RequestNumber = "REQ-3", RequestType = RequestTypes.Document, Status = RequestStatus.Approved, SubmissionDate = now.AddMinutes(-1) },
+            new() { Id = 4, RequestNumber = "REQ-4", RequestType = RequestTypes.Document, Status = RequestStatus.UnderReview, SubmissionDate = now }
+        };
+        SetupRepository(requests);
+
+        var page1 = await _service.GetSchoolBoardRequestsPagedAsync(pageIndex: 1, pageSize: 2);
+        var approvedPage2 = await _service.GetSchoolBoardRequestsPagedAsync(status: "Approved", pageIndex: 2, pageSize: 2);
+
+        page1.Data!.TotalCount.Should().Be(4);
+        page1.Data.TotalPages.Should().Be(2);
+        page1.Data.Items.Select(x => x.Id).Should().Equal(4, 3);
+        page1.Data.Stats.ApprovedCount.Should().Be(3);
+
+        approvedPage2.Data!.TotalCount.Should().Be(3);
+        approvedPage2.Data.Items.Should().ContainSingle().Which.Id.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task GetSchoolBoardRequestsPaged_FilterReturnedToStaffAndRejectedWithBoardNotes_Works()
+    {
+        var requests = new List<AdministrativeRequest>
+        {
+            new() { Id = 1, RequestNumber = "REQ-1", RequestType = RequestTypes.Document, Status = RequestStatus.ReturnedToStaff, SchoolBoardNotes = "Bổ sung số hiệu", SubmissionDate = DateTime.UtcNow },
+            new() { Id = 2, RequestNumber = "REQ-2", RequestType = RequestTypes.Other, Status = RequestStatus.NeedMoreInfo, SchoolBoardNotes = "Legacy board return", SubmissionDate = DateTime.UtcNow },
+            new() { Id = 3, RequestNumber = "REQ-3", RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Rejected, SchoolBoardNotes = "Hết chỉ tiêu", SubmissionDate = DateTime.UtcNow },
+            new() { Id = 4, RequestNumber = "REQ-4", RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.Rejected, SchoolBoardNotes = null, SubmissionDate = DateTime.UtcNow }
+        };
+        SetupRepository(requests);
+
+        var returnedRes = await _service.GetSchoolBoardRequestsPagedAsync(status: "ReturnedToStaff");
+        var rejectedRes = await _service.GetSchoolBoardRequestsPagedAsync(status: "Rejected");
+
+        returnedRes.Data!.Items.Select(x => x.Id).Should().BeEquivalentTo(new[] { 1, 2 });
+        rejectedRes.Data!.Items.Should().ContainSingle().Which.Id.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task GetSchoolBoardRequestsPaged_SearchAndClamping_Works()
+    {
+        var requests = new List<AdministrativeRequest>
+        {
+            new()
+            {
+                Id = 1, RequestNumber = "REQ-CT-B01", RequestType = RequestTypes.ClassTransfer, Status = RequestStatus.UnderReview,
+                SubmissionDate = DateTime.UtcNow,
+                Student = new Student { Id = 10, StudentCode = "HS015", FullName = "Hoàng Gia Bảo" }
+            },
+            new()
+            {
+                Id = 2, RequestNumber = "REQ-DOC-B02", RequestType = RequestTypes.Document, Status = RequestStatus.UnderReview,
+                SubmissionDate = DateTime.UtcNow,
+                Student = new Student { Id = 11, StudentCode = "HS016", FullName = "Vũ Thị Lan" }
+            }
+        };
+        SetupRepository(requests);
+
+        var result = await _service.GetSchoolBoardRequestsPagedAsync(requestType: RequestTypes.ClassTransfer, search: "gia bảo", pageIndex: 0, pageSize: 200);
+
+        result.Success.Should().BeTrue();
+        result.Data!.PageIndex.Should().Be(1);
+        result.Data.PageSize.Should().Be(100);
+        result.Data.Items.Should().ContainSingle().Which.Id.Should().Be(1);
     }
 
     #endregion

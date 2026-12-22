@@ -32,6 +32,7 @@ export function StaffReviewDocumentModal({
   const [staffNotes, setStaffNotes] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [initialValues, setInitialValues] = useState({
     endorsement: '',
     documentFileUrl: '',
@@ -59,6 +60,7 @@ export function StaffReviewDocumentModal({
       setIssueDate(todayIso);
       setStaffNotes('');
       setRejectReason('');
+      setFieldError(null);
       setInitialValues({
         endorsement: initEndorsement,
         documentFileUrl: initDocumentFileUrl,
@@ -124,9 +126,12 @@ export function StaffReviewDocumentModal({
       return;
     }
     if (!endorsement.trim() || endorsement.trim().length < 5) {
-      toast.error('Vui lòng nhập ghi chú / ý kiến xác thực của giáo vụ (tối thiểu 5 ký tự).');
+      const msg = 'Vui lòng nhập ghi chú / ý kiến xác thực của giáo vụ (tối thiểu 5 ký tự).';
+      setFieldError(msg);
+      toast.error(msg);
       return;
     }
+    setFieldError(null);
     if (!isOther && !documentFileUrl.trim()) {
       toast.error('Vui lòng tải lên tệp văn bản (PDF hoặc Ảnh) trước khi trình Ban Giám Hiệu xem xét.');
       return;
@@ -161,9 +166,12 @@ export function StaffReviewDocumentModal({
   const handleRequestAmendment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!amendmentNotes.trim() || amendmentNotes.trim().length < 5) {
-      toast.error('Vui lòng nhập nội dung yêu cầu bổ sung (tối thiểu 5 ký tự).');
+      const msg = 'Vui lòng nhập nội dung yêu cầu bổ sung (tối thiểu 5 ký tự).';
+      setFieldError(msg);
+      toast.error(msg);
       return;
     }
+    setFieldError(null);
 
     try {
       setSubmitting(true);
@@ -217,9 +225,12 @@ export function StaffReviewDocumentModal({
       return;
     }
     if (isOther && !documentFileUrl.trim() && (!staffNotes.trim() || staffNotes.trim().length < 5)) {
-      toast.error('Vui lòng nhập ghi chú phản hồi (tối thiểu 5 ký tự) hoặc đính kèm tệp kết quả.');
+      const msg = 'Vui lòng nhập ghi chú phản hồi (tối thiểu 5 ký tự) hoặc đính kèm tệp kết quả.';
+      setFieldError(msg);
+      toast.error(msg);
       return;
     }
+    setFieldError(null);
 
     try {
       setSubmitting(true);
@@ -256,9 +267,12 @@ export function StaffReviewDocumentModal({
       return;
     }
     if (!rejectReason.trim() || rejectReason.trim().length < 5) {
-      toast.error('Vui lòng nhập lý do từ chối (tối thiểu 5 ký tự).');
+      const msg = 'Vui lòng nhập lý do từ chối (tối thiểu 5 ký tự).';
+      setFieldError(msg);
+      toast.error(msg);
       return;
     }
+    setFieldError(null);
 
     try {
       setSubmitting(true);
@@ -396,7 +410,10 @@ export function StaffReviewDocumentModal({
           <button
             type="button"
             disabled={isAwaitingParent || isAlreadyUnderReview || isClosed}
-            onClick={() => setActiveAction('endorse')}
+            onClick={() => {
+              setActiveAction('endorse');
+              setFieldError(null);
+            }}
             style={{
               padding: '8px 16px',
               borderRadius: 10,
@@ -425,6 +442,7 @@ export function StaffReviewDocumentModal({
                 return;
               }
               setActiveAction('direct_issue');
+              setFieldError(null);
             }}
             style={{
               padding: '8px 16px',
@@ -453,7 +471,10 @@ export function StaffReviewDocumentModal({
           <button
             type="button"
             disabled={isAlreadyUnderReview || isClosed}
-            onClick={() => setActiveAction('amendment')}
+            onClick={() => {
+              setActiveAction('amendment');
+              setFieldError(null);
+            }}
             style={{
               padding: '8px 16px',
               borderRadius: 10,
@@ -476,7 +497,10 @@ export function StaffReviewDocumentModal({
           <button
             type="button"
             disabled={isAlreadyUnderReview || isClosed}
-            onClick={() => setActiveAction('reject')}
+            onClick={() => {
+              setActiveAction('reject');
+              setFieldError(null);
+            }}
             style={{
               padding: '8px 16px',
               borderRadius: 10,
@@ -499,7 +523,7 @@ export function StaffReviewDocumentModal({
 
         {/* Form Trình Ban Giám Hiệu (Tải tệp PDF/Ảnh + Ghi chú) */}
         {activeAction === 'endorse' && (
-          <form onSubmit={handleEndorse} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form noValidate onSubmit={handleEndorse} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div
               style={{
                 backgroundColor: '#EFF6FF',
@@ -535,12 +559,20 @@ export function StaffReviewDocumentModal({
               <textarea
                 data-dev-fill="Hồ sơ học sinh đầy đủ, thông tin khớp sổ đăng bộ; đề nghị Ban Giám hiệu ký xác nhận"
                 className="input"
-                style={{ width: '100%', minHeight: 85, borderRadius: 10, padding: '10px 12px' }}
+                style={{ width: '100%', minHeight: 85, borderRadius: 10, padding: '10px 12px', borderColor: fieldError ? 'var(--text-error)' : undefined }}
                 value={endorsement}
-                onChange={(e) => setEndorsement(e.target.value)}
+                onChange={(e) => {
+                  setEndorsement(e.target.value);
+                  if (fieldError) setFieldError(null);
+                }}
                 placeholder="Nhập nhận xét về hồ sơ học sinh, nội dung cần BGH xem xét và ghi chú đính kèm..."
                 required
               />
+              {fieldError && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {fieldError}
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
@@ -567,19 +599,27 @@ export function StaffReviewDocumentModal({
 
         {/* Form Yêu cầu bổ sung */}
         {activeAction === 'amendment' && (
-          <form onSubmit={handleRequestAmendment} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form noValidate onSubmit={handleRequestAmendment} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 Nội dung yêu cầu phụ huynh bổ sung thông tin / tài liệu: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"
-                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px' }}
+                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px', borderColor: fieldError ? 'var(--text-error)' : undefined }}
                 value={amendmentNotes}
-                onChange={(e) => setAmendmentNotes(e.target.value)}
+                onChange={(e) => {
+                  setAmendmentNotes(e.target.value);
+                  if (fieldError) setFieldError(null);
+                }}
                 placeholder="Ví dụ: Vui lòng ghi rõ cơ quan tiếp nhận giấy xác nhận, hoặc nộp thêm bản chụp giấy khai sinh..."
                 required
               />
+              {fieldError && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {fieldError}
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
@@ -606,7 +646,7 @@ export function StaffReviewDocumentModal({
 
         {/* Form Phát hành / Phản hồi trực tiếp */}
         {activeAction === 'direct_issue' && (
-          <form onSubmit={handleDirectIssue} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form noValidate onSubmit={handleDirectIssue} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div
               style={{
                 backgroundColor: '#F0FDF4',
@@ -674,11 +714,19 @@ export function StaffReviewDocumentModal({
               <textarea
                 data-dev-fill="Phụ huynh nhận giấy xác nhận tại phòng Giáo vụ từ thứ Hai, trong giờ hành chính"
                 className="input"
-                style={{ width: '100%', minHeight: 80, borderRadius: 10, padding: '10px 12px' }}
+                style={{ width: '100%', minHeight: 80, borderRadius: 10, padding: '10px 12px', borderColor: fieldError ? 'var(--text-error)' : undefined }}
                 value={staffNotes}
-                onChange={(e) => setStaffNotes(e.target.value)}
+                onChange={(e) => {
+                  setStaffNotes(e.target.value);
+                  if (fieldError) setFieldError(null);
+                }}
                 placeholder="Nhập nội dung phản hồi hoặc hướng dẫn cho phụ huynh..."
               />
+              {fieldError && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {fieldError}
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
@@ -705,7 +753,7 @@ export function StaffReviewDocumentModal({
 
         {/* Form Từ chối tiếp nhận */}
         {activeAction === 'reject' && (
-          <form onSubmit={handleReject} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form noValidate onSubmit={handleReject} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 Lý do từ chối tiếp nhận đơn: <span style={{ color: 'var(--text-error)' }}>*</span>
@@ -713,12 +761,20 @@ export function StaffReviewDocumentModal({
               <textarea
                 data-dev-fill="Đơn trùng với đơn gia đình đã gửi trước đó"
                 className="input"
-                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px' }}
+                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px', borderColor: fieldError ? 'var(--text-error)' : undefined }}
                 value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
+                onChange={(e) => {
+                  setRejectReason(e.target.value);
+                  if (fieldError) setFieldError(null);
+                }}
                 placeholder="Nêu rõ lý do đơn không hợp lệ (tối thiểu 5 ký tự)..."
                 required
               />
+              {fieldError && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {fieldError}
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>

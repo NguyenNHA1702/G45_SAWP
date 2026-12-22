@@ -28,6 +28,7 @@ export function BoardDecisionModal({
   const [officialEffectiveDate, setOfficialEffectiveDate] = useState<string>('');
   const [initialEffectiveDate, setInitialEffectiveDate] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
+  const [notesError, setNotesError] = useState<string | null>(null);
 
   const todayIso = getTodayIso();
 
@@ -43,6 +44,7 @@ export function BoardDecisionModal({
           : getNextMondayIso();
       setOfficialEffectiveDate(initEff);
       setInitialEffectiveDate(initEff);
+      setNotesError(null);
     }
   }, [open, request, todayIso]);
 
@@ -69,14 +71,19 @@ export function BoardDecisionModal({
     e.preventDefault();
 
     if (decision === 'reject' && (!notes.trim() || notes.trim().length < 5)) {
-      toast.error('Bắt buộc phải nhập lý do từ chối (tối thiểu 5 ký tự) để thông báo tới phụ huynh.');
+      const msg = 'Bắt buộc phải nhập lý do từ chối (tối thiểu 5 ký tự) để thông báo tới phụ huynh.';
+      setNotesError(msg);
+      toast.error(msg);
       return;
     }
 
     if (decision === 'return_to_staff' && (!notes.trim() || notes.trim().length < 5)) {
-      toast.error('Vui lòng nhập nội dung yêu cầu Giáo vụ chỉnh sửa / gửi lại (tối thiểu 5 ký tự).');
+      const msg = 'Vui lòng nhập nội dung yêu cầu Giáo vụ chỉnh sửa / gửi lại (tối thiểu 5 ký tự).';
+      setNotesError(msg);
+      toast.error(msg);
       return;
     }
+    setNotesError(null);
 
     if (decision === 'approve' && !isTransfer && !isOther && !signedDocumentUrl.trim()) {
       toast.error('Vui lòng tải lên tệp văn bản đã gắn chữ ký số / đóng dấu (PDF hoặc Ảnh) trước khi phê duyệt phát hành.');
@@ -227,6 +234,23 @@ export function BoardDecisionModal({
               </div>
             )}
           </div>
+
+          {isTransfer && transfer?.transferReason && (
+            <div
+              style={{
+                gridColumn: '1 / -1',
+                borderTop: '1px dashed var(--color-border)',
+                paddingTop: 12,
+              }}
+            >
+              <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-secondary)', marginBottom: 4 }}>
+                LÝ DO PHỤ HUYNH TRÌNH BÀY:
+              </div>
+              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                &quot;{transfer.transferReason}&quot;
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Ý kiến thẩm định của Giáo vụ + Tệp minh chứng Phụ huynh */}
@@ -327,7 +351,7 @@ export function BoardDecisionModal({
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form noValidate onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <div style={{ fontSize: 'var(--type-helper)', fontWeight: 800, color: 'var(--text-primary)', marginBottom: 8 }}>
                 QUYẾT ĐỊNH CỦA BAN GIÁM HIỆU: <span style={{ color: 'var(--text-error)' }}>*</span>
@@ -354,7 +378,10 @@ export function BoardDecisionModal({
                     type="radio"
                     name="decision"
                     checked={decision === 'approve'}
-                    onChange={() => setDecision('approve')}
+                    onChange={() => {
+                      setDecision('approve');
+                      setNotesError(null);
+                    }}
                     style={{ width: 16, height: 16, accentColor: '#16A34A' }}
                   />
                   <CheckCircle2 size={18} color="#16A34A" />
@@ -382,7 +409,10 @@ export function BoardDecisionModal({
                       type="radio"
                       name="decision"
                       checked={decision === 'return_to_staff'}
-                      onChange={() => setDecision('return_to_staff')}
+                      onChange={() => {
+                        setDecision('return_to_staff');
+                        setNotesError(null);
+                      }}
                       style={{ width: 16, height: 16, accentColor: '#EA580C' }}
                     />
                     <RotateCcw size={18} color="#EA580C" />
@@ -410,7 +440,10 @@ export function BoardDecisionModal({
                     type="radio"
                     name="decision"
                     checked={decision === 'reject'}
-                    onChange={() => setDecision('reject')}
+                    onChange={() => {
+                      setDecision('reject');
+                      setNotesError(null);
+                    }}
                     style={{ width: 16, height: 16, accentColor: '#EF4444' }}
                   />
                   <XCircle size={18} color="#EF4444" />
@@ -473,9 +506,12 @@ export function BoardDecisionModal({
               <textarea
                 data-dev-fill="Đồng ý theo đề xuất của phòng Giáo vụ"
                 className="input"
-                style={{ width: '100%', minHeight: 85, borderRadius: 10, padding: '10px 12px' }}
+                style={{ width: '100%', minHeight: 85, borderRadius: 10, padding: '10px 12px', borderColor: notesError ? 'var(--text-error)' : undefined }}
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={(e) => {
+                  setNotes(e.target.value);
+                  if (notesError) setNotesError(null);
+                }}
                 placeholder={
                   decision === 'approve'
                     ? 'Nhập ý kiến chỉ đạo hoặc lời nhắn kèm theo...'
@@ -485,6 +521,11 @@ export function BoardDecisionModal({
                 }
                 required={decision !== 'approve'}
               />
+              {notesError && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {notesError}
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>

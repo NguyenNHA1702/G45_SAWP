@@ -34,13 +34,13 @@ export function extractAttachmentFileName(fileUrl: string, fallback = 'Tai_lieu_
  * Internal `/api/...` endpoints require the JWT Authorization header, so we fetch them via `apiClient` as a Blob
  * instead of relying on `<a href>` (which omits Authorization and fails with 401).
  */
-export async function openProtectedFile(fileUrl: string, forceDownload = false, customFileName?: string): Promise<void> {
-  if (!fileUrl || !fileUrl.trim()) return;
+export async function openProtectedFile(fileUrl: string, forceDownload = false, customFileName?: string): Promise<boolean> {
+  if (!fileUrl || !fileUrl.trim()) return false;
   const trimmed = fileUrl.trim();
 
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     window.open(trimmed, '_blank', 'noopener,noreferrer');
-    return;
+    return true;
   }
 
   try {
@@ -78,6 +78,7 @@ export async function openProtectedFile(fileUrl: string, forceDownload = false, 
       }
       setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
     }
+    return true;
   } catch (err: any) {
     const status = err?.response?.status;
     if (status === 404) {
@@ -87,5 +88,6 @@ export async function openProtectedFile(fileUrl: string, forceDownload = false, 
     } else {
       toast.error('Không thể mở tệp văn bản. Vui lòng thử lại sau.');
     }
+    return false;
   }
 }

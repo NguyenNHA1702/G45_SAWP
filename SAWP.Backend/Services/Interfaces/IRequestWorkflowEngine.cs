@@ -32,7 +32,4 @@ public interface IRequestWorkflowEngine
     // History and Reporting
     Task<ApiResponse<IReadOnlyList<RequestHistoryItemDto>>> GetRequestHistoryAsync(int requestId, int currentUserId, CancellationToken cancellationToken = default);
     Task<ApiResponse<RequestStatisticsDto>> GetRequestStatisticsAsync(CancellationToken cancellationToken = default);
-
-    // Legacy fallback
-    Task<ApiResponse<bool>> ProcessRequestAsync(int requestId, int reviewerUserId, ProcessRequestDto request, CancellationToken cancellationToken = default);
 }

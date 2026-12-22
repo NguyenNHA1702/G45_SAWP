@@ -2319,29 +2319,7 @@ public class RequestWorkflowEngine : IRequestWorkflowEngine
 
     #endregion
 
-    #region Legacy & Helper Methods
-
-    public async Task<ApiResponse<bool>> ProcessRequestAsync(
-        int requestId,
-        int reviewerUserId,
-        ProcessRequestDto request,
-        CancellationToken cancellationToken = default)
-    {
-        var req = await _unitOfWork.Repository<AdministrativeRequest>().GetByIdAsync(requestId, cancellationToken);
-        if (req == null)
-        {
-            return ApiResponse<bool>.Fail("Không tìm thấy yêu cầu.");
-        }
-
-        req.Status = request.NewStatus;
-        req.ReviewerNotes = request.ReviewerNotes;
-        req.ReviewerUserId = reviewerUserId;
-        req.ProcessedDate = DateTime.UtcNow;
-
-        await _unitOfWork.Repository<AdministrativeRequest>().UpdateAsync(req, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-        return ApiResponse<bool>.Ok(true, SystemMessages.MSG08);
-    }
+    #region Helper Methods
 
     private async Task<(List<AdministrativeRequestSummaryDto> Items, int TotalCount)> FetchPagedSummariesAsync(
         IQueryable<AdministrativeRequest> filteredQuery,

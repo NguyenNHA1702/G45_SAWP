@@ -64,6 +64,15 @@ export default function AdministrativeRequestsPage() {
   const [otherContent, setOtherContent] = useState('');
   const [otherAttachment, setOtherAttachment] = useState('');
 
+  // Inline validation errors (Vietnamese, shown under fields instead of browser tooltips)
+  const [fieldErrors, setFieldErrors] = useState<{
+    targetClassId?: string;
+    transferReason?: string;
+    documentPurpose?: string;
+    otherTitle?: string;
+    otherContent?: string;
+  }>({});
+
   // History timeline modal
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedHistoryRequest, setSelectedHistoryRequest] = useState<{ id: number; requestNumber: string } | null>(null);
@@ -124,15 +133,20 @@ export default function AdministrativeRequestsPage() {
       toast.error('Vui lòng chọn học sinh trước khi nộp đơn.');
       return;
     }
+    const nextErrors: { targetClassId?: string; transferReason?: string } = {};
     if (!targetClassId) {
-      toast.error('Vui lòng chọn lớp muốn chuyển tới.');
-      return;
+      nextErrors.targetClassId = 'Vui lòng chọn lớp muốn chuyển tới.';
     }
     const transferReasonError = validateFreeText(transferReason, 'lý do xin chuyển lớp', 5, 1000);
     if (transferReasonError) {
-      toast.error(transferReasonError);
+      nextErrors.transferReason = transferReasonError;
+    }
+    if (nextErrors.targetClassId || nextErrors.transferReason) {
+      setFieldErrors((prev) => ({ ...prev, ...nextErrors }));
+      toast.error(nextErrors.targetClassId || nextErrors.transferReason!);
       return;
     }
+    setFieldErrors((prev) => ({ ...prev, targetClassId: undefined, transferReason: undefined }));
 
     try {
       setSubmitting(true);
@@ -158,15 +172,16 @@ export default function AdministrativeRequestsPage() {
         setEffectiveDate(getNextMondayIso());
         setTransferAttachment('');
         setTargetClassId('');
+        setFieldErrors({});
         setActiveTab('list');
         fetchMyRequests();
       } else {
-        toast.error(res.message || 'Không thể gửi đơn chuyển lớp');
+        toast.error(res.errors?.[0] || res.message || 'Không thể gửi đơn chuyển lớp');
       }
     } catch (err: any) {
       const errorMsg =
-        err?.response?.data?.message ||
         err?.response?.data?.errors?.[0] ||
+        err?.response?.data?.message ||
         err?.message ||
         'Đã xảy ra lỗi khi gửi đơn chuyển lớp.';
       toast.error(errorMsg);
@@ -188,9 +203,11 @@ export default function AdministrativeRequestsPage() {
     }
     const purposeError = validateFreeText(documentPurpose, 'mục đích xin cấp giấy tờ', 5, 1000);
     if (purposeError) {
+      setFieldErrors((prev) => ({ ...prev, documentPurpose: purposeError }));
       toast.error(purposeError);
       return;
     }
+    setFieldErrors((prev) => ({ ...prev, documentPurpose: undefined }));
 
     try {
       setSubmitting(true);
@@ -207,15 +224,16 @@ export default function AdministrativeRequestsPage() {
         toast.success(res.message || 'Đã gửi đơn xin cấp giấy tờ thành công!');
         setDocumentPurpose('');
         setDocumentAttachment('');
+        setFieldErrors({});
         setActiveTab('list');
         fetchMyRequests();
       } else {
-        toast.error(res.message || 'Không thể gửi đơn xin cấp giấy tờ');
+        toast.error(res.errors?.[0] || res.message || 'Không thể gửi đơn xin cấp giấy tờ');
       }
     } catch (err: any) {
       const errorMsg =
-        err?.response?.data?.message ||
         err?.response?.data?.errors?.[0] ||
+        err?.response?.data?.message ||
         err?.message ||
         'Đã xảy ra lỗi khi gửi đơn xin cấp giấy tờ.';
       toast.error(errorMsg);
@@ -233,16 +251,18 @@ export default function AdministrativeRequestsPage() {
     }
     const cleanTitle = normalizeWhitespace(otherTitle);
     const titleError = validateFreeText(otherTitle, 'tiêu đề loại đơn khác', 5, 150);
-    if (titleError) {
-      toast.error(titleError);
-      return;
-    }
     const cleanContent = normalizeWhitespace(otherContent);
     const contentError = validateFreeText(otherContent, 'nội dung chi tiết đơn', 5, 1000);
-    if (contentError) {
-      toast.error(contentError);
+    if (titleError || contentError) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        otherTitle: titleError || undefined,
+        otherContent: contentError || undefined,
+      }));
+      toast.error(titleError || contentError!);
       return;
     }
+    setFieldErrors((prev) => ({ ...prev, otherTitle: undefined, otherContent: undefined }));
 
     try {
       setSubmitting(true);
@@ -258,6 +278,7 @@ export default function AdministrativeRequestsPage() {
         setOtherTitle('');
         setOtherContent('');
         setOtherAttachment('');
+        setFieldErrors({});
         setActiveTab('list');
         fetchMyRequests();
       } else {
@@ -1177,16 +1198,27 @@ export default function AdministrativeRequestsPage() {
             </div>
           </div>
 
-          <form onSubmit={handleSubmitTransfer} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <form noValidate onSubmit={handleSubmitTransfer} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 Chọn lớp muốn chuyển tới: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <CustomSelect
                 className="input"
-                style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 'var(--type-helper)', fontWeight: 600 }}
+                style={{
+                  width: '100%',
+                  borderRadius: 10,
+                  padding: '10px 14px',
+                  fontSize: 'var(--type-helper)',
+                  fontWeight: 600,
+                  borderColor: fieldErrors.targetClassId ? 'var(--text-error)' : undefined,
+                }}
                 value={targetClassId}
-                onChange={(e) => setTargetClassId(Number(e.target.value))}
+                onChange={(e) => {
+                  setTargetClassId(Number(e.target.value));
+                  if (fieldErrors.targetClassId) setFieldErrors((prev) => ({ ...prev, targetClassId: undefined }));
+                }}
+                aria-invalid={Boolean(fieldErrors.targetClassId)}
                 required
                 disabled={hasPendingTransfer}
               >
@@ -1201,6 +1233,11 @@ export default function AdministrativeRequestsPage() {
                   );
                 })}
               </CustomSelect>
+              {fieldErrors.targetClassId && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {fieldErrors.targetClassId}
+                </div>
+              )}
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 'var(--type-helper)', color: 'var(--text-link)' }}>
                 <span>ℹ️</span>
                 <span>
@@ -1239,13 +1276,28 @@ export default function AdministrativeRequestsPage() {
               <textarea
                 data-dev-fill="Gia đình chuyển nơi ở sang quận khác, xin chuyển lớp để con được đưa đón cùng anh trai học cùng khối"
                 className="input"
-                style={{ width: '100%', minHeight: 110, borderRadius: 10, padding: '12px 14px' }}
+                style={{
+                  width: '100%',
+                  minHeight: 110,
+                  borderRadius: 10,
+                  padding: '12px 14px',
+                  borderColor: fieldErrors.transferReason ? 'var(--text-error)' : undefined,
+                }}
                 value={transferReason}
-                onChange={(e) => setTransferReason(e.target.value)}
+                onChange={(e) => {
+                  setTransferReason(e.target.value);
+                  if (fieldErrors.transferReason) setFieldErrors((prev) => ({ ...prev, transferReason: undefined }));
+                }}
+                aria-invalid={Boolean(fieldErrors.transferReason)}
                 placeholder="Vui lòng trình bày rõ lý do (ví dụ: thuận tiện đưa đón cùng anh/chị, chuyển đổi nơi cư trú, phù hợp định hướng phát triển của con...)"
                 required
                 disabled={hasPendingTransfer}
               />
+              {fieldErrors.transferReason && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {fieldErrors.transferReason}
+                </div>
+              )}
             </div>
 
             <DirectFileUploader
@@ -1351,7 +1403,7 @@ export default function AdministrativeRequestsPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmitDocument} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <form noValidate onSubmit={handleSubmitDocument} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
               <div>
                 <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
@@ -1386,12 +1438,27 @@ export default function AdministrativeRequestsPage() {
               </label>
               <textarea
                 className="input"
-                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '12px 14px' }}
+                style={{
+                  width: '100%',
+                  minHeight: 90,
+                  borderRadius: 10,
+                  padding: '12px 14px',
+                  borderColor: fieldErrors.documentPurpose ? 'var(--text-error)' : undefined,
+                }}
                 value={documentPurpose}
-                onChange={(e) => setDocumentPurpose(e.target.value)}
+                onChange={(e) => {
+                  setDocumentPurpose(e.target.value);
+                  if (fieldErrors.documentPurpose) setFieldErrors((prev) => ({ ...prev, documentPurpose: undefined }));
+                }}
+                aria-invalid={Boolean(fieldErrors.documentPurpose)}
                 placeholder="Ví dụ: Bổ sung hồ sơ xin trợ cấp phúc lợi tại cơ quan phụ huynh, làm thẻ xe buýt học sinh..."
                 required
               />
+              {fieldErrors.documentPurpose && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {fieldErrors.documentPurpose}
+                </div>
+              )}
             </div>
 
             <DirectFileUploader
@@ -1482,7 +1549,7 @@ export default function AdministrativeRequestsPage() {
             </div>
           </div>
 
-          <form onSubmit={handleSubmitOther} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <form noValidate onSubmit={handleSubmitOther} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 Tiêu đề / Tên loại đơn: <span style={{ color: 'var(--text-error)' }}>*</span>
@@ -1490,13 +1557,28 @@ export default function AdministrativeRequestsPage() {
               <input
                 type="text"
                 className="input"
-                style={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 'var(--type-helper)' }}
+                style={{
+                  width: '100%',
+                  borderRadius: 10,
+                  padding: '10px 14px',
+                  fontSize: 'var(--type-helper)',
+                  borderColor: fieldErrors.otherTitle ? 'var(--text-error)' : undefined,
+                }}
                 value={otherTitle}
-                onChange={(e) => setOtherTitle(e.target.value)}
+                onChange={(e) => {
+                  setOtherTitle(e.target.value);
+                  if (fieldErrors.otherTitle) setFieldErrors((prev) => ({ ...prev, otherTitle: undefined }));
+                }}
+                aria-invalid={Boolean(fieldErrors.otherTitle)}
                 placeholder="Ví dụ: Đơn xin bảo lưu kết quả học tập, Đơn xin đón muộn định kỳ, Kiến nghị..."
                 maxLength={150}
                 required
               />
+              {fieldErrors.otherTitle && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {fieldErrors.otherTitle}
+                </div>
+              )}
             </div>
 
             <div>
@@ -1506,13 +1588,28 @@ export default function AdministrativeRequestsPage() {
               <textarea
                 data-dev-fill="Gia đình đề nghị nhà trường cho phép đón con muộn 30 phút vào thứ Năm hằng tuần do lịch làm việc của bố mẹ"
                 className="input"
-                style={{ width: '100%', minHeight: 110, borderRadius: 10, padding: '12px 14px' }}
+                style={{
+                  width: '100%',
+                  minHeight: 110,
+                  borderRadius: 10,
+                  padding: '12px 14px',
+                  borderColor: fieldErrors.otherContent ? 'var(--text-error)' : undefined,
+                }}
                 value={otherContent}
-                onChange={(e) => setOtherContent(e.target.value)}
+                onChange={(e) => {
+                  setOtherContent(e.target.value);
+                  if (fieldErrors.otherContent) setFieldErrors((prev) => ({ ...prev, otherContent: undefined }));
+                }}
+                aria-invalid={Boolean(fieldErrors.otherContent)}
                 placeholder="Trình bày cụ thể nội dung đề nghị của gia đình (tối thiểu 5 ký tự)..."
                 maxLength={1000}
                 required
               />
+              {fieldErrors.otherContent && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {fieldErrors.otherContent}
+                </div>
+              )}
             </div>
 
             <DirectFileUploader
