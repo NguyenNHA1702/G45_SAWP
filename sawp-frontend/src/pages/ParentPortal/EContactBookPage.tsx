@@ -47,12 +47,20 @@ export default function EContactBookPage() {
   const confirm = useConfirm();
   const { activeChild, loading: childLoading } = useParentChild();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<TabKey>('feed');
 
   // Thông báo kỳ đăng ký suất ăn bán trú (25–28 cuối tháng) từ chuông thông báo
-  const queryLunchMonth = searchParams.get('lunchRegistrationMonth');
+  const [lunchMonthFromUrl, setLunchMonthFromUrl] = useState<string | null>(() => searchParams.get('lunchRegistrationMonth'));
+  const queryLunchMonth = lunchMonthFromUrl;
   const [lunchWindowNotice, setLunchWindowNotice] = useState<AppNotification | null>(null);
+
+  useEffect(() => {
+    if (searchParams.toString().length === 0) return;
+    const qMonth = searchParams.get('lunchRegistrationMonth');
+    if (qMonth) setLunchMonthFromUrl(qMonth);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     let cancelled = false;
@@ -398,11 +406,13 @@ export default function EContactBookPage() {
             type="button"
             className="btn btn--primary"
             onClick={() => {
-              const target = new URLSearchParams();
-              if (activeChild?.studentId) target.set('studentId', String(activeChild.studentId));
-              if (resolvedLunchMonth) target.set('month', resolvedLunchMonth);
-              target.set('openRegister', '1');
-              navigate(`/parent/lunch?${target.toString()}`);
+              navigate('/parent/lunch', {
+                state: {
+                  studentId: activeChild?.studentId,
+                  month: resolvedLunchMonth || undefined,
+                  openRegister: true,
+                },
+              });
             }}
             style={{
               fontWeight: 700,

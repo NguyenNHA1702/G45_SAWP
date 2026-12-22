@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import {
   Calendar,
   CalendarCheck2,
@@ -39,6 +39,7 @@ export default function HomeroomRosterPage() {
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -79,21 +80,32 @@ export default function HomeroomRosterPage() {
   // the address bar, so anything may be in it: it opens a record only when it is the id of a student of this class
   // (the server refuses other students too); any other value gets a message. Either way the parameter is removed, so a
   // reload or the back button does not act on it again.
-  useEffect(() => {
-    const requestedValue = searchParams.get('studentId');
-    if (requestedValue === null || !rosterLoaded || loading) return;
+  const consumedStudentRef = useRef<string | null>(null);
 
-    const studentOfThisClass = (roster?.students ?? []).find((s) => String(s.studentId) === requestedValue.trim());
+  // Opens the requested student's record once (from location.state or a legacy ?studentId=… link) and keeps URL clean.
+  useEffect(() => {
+    const stateStudentId = (location.state as { studentId?: number } | null)?.studentId;
+    const requestedValue = stateStudentId !== undefined && stateStudentId !== null
+      ? String(stateStudentId)
+      : searchParams.get('studentId');
+    if (requestedValue === null || !rosterLoaded || loading) return;
+    const normalized = requestedValue.trim();
+    if (consumedStudentRef.current === normalized && searchParams.toString().length === 0) return;
+    consumedStudentRef.current = normalized;
+
+    const studentOfThisClass = (roster?.students ?? []).find((s) => String(s.studentId) === normalized);
     if (studentOfThisClass) {
       setSelectedStudentId(studentOfThisClass.studentId);
       setDetailModalOpen(true);
     } else {
       toast.error(STUDENT_NOT_IN_CLASS_TEXT);
     }
-    const remainingParams = new URLSearchParams(searchParams);
-    remainingParams.delete('studentId');
-    setSearchParams(remainingParams, { replace: true });
-  }, [searchParams, setSearchParams, roster, rosterLoaded, loading]);
+    if (searchParams.toString().length > 0) {
+      const remainingParams = new URLSearchParams(searchParams);
+      remainingParams.delete('studentId');
+      setSearchParams(remainingParams, { replace: true });
+    }
+  }, [location.state, searchParams, setSearchParams, roster, rosterLoaded, loading]);
 
   const mealByStudentId = useMemo(() => {
     const map = new Map<number, StudentMealOperationItem>();

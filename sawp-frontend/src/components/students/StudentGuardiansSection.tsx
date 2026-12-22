@@ -282,7 +282,7 @@ export const StudentGuardiansSection: React.FC<Props> = ({ student, canManage, o
                     <button
                       type="button"
                       className="btn btn--secondary btn--sm"
-                      onClick={() => navigate(`/office/account-requests?guardianIds=${g.guardianId}`)}
+                      onClick={() => navigate('/office/account-requests', { state: { guardianIds: [g.guardianId], source: 'Manual' } })}
                     >
                       Tạo tài khoản phụ huynh
                     </button>

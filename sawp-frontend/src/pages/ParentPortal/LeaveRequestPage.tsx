@@ -25,6 +25,7 @@ import { LUNCH_CUTOFF_LABEL, formatDateDDMMYYYY } from '../../constants/lunch';
 import { formatViDateTime, todayIso } from '../../utils/date';
 import { validateFreeText } from '../../utils/textValidation';
 import { asApiError } from '../../utils/apiError';
+import { extractAttachmentFileName, fetchProtectedFileBlob } from '../../utils/fileViewer';
 import { GeometricModal } from '../../components/common/GeometricModal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { PaginationBar } from '../../components/common/PaginationBar';
@@ -38,6 +39,7 @@ interface AttachedFileItem {
   previewUrl: string | null;
   uploadedUrl: string;
   uploading: boolean;
+  displaySize?: number;
 }
 
 /**
@@ -355,16 +357,43 @@ export default function LeaveRequestPage() {
       .split('|')
       .map((u) => u.trim())
       .filter(Boolean);
-    setAttachments(
-      existingUrls.map((url, idx) => ({
-        id: `existing-${item.id}-${idx}`,
-        file: new File([], `Tệp đính kèm ${idx + 1}`),
-        previewUrl: null,
-        uploadedUrl: url,
-        uploading: false,
-      }))
-    );
+    const existingItems: AttachedFileItem[] = existingUrls.map((url, idx) => ({
+      id: `existing-${item.id}-${idx}`,
+      file: new File([], extractAttachmentFileName(url, `Tệp đính kèm ${idx + 1}`)),
+      previewUrl: null,
+      uploadedUrl: url,
+      uploading: false,
+      displaySize: 0,
+    }));
+    setAttachments(existingItems);
     setShowModal(true);
+
+    // Fetch authenticated image thumbnails & real file sizes for existing attachments
+    existingItems.forEach((existing) => {
+      void fetchProtectedFileBlob(existing.uploadedUrl).then((result) => {
+        if (!result) return;
+        const isImage = result.mimeType.startsWith('image/') || /\.(jpe?g|png|gif|webp)(\?|$)/i.test(existing.file.name);
+        if (!isImage) {
+          URL.revokeObjectURL(result.blobUrl);
+        }
+        setAttachments((prev) => {
+          const stillExists = prev.some((x) => x.id === existing.id);
+          if (!stillExists) {
+            if (isImage) URL.revokeObjectURL(result.blobUrl);
+            return prev;
+          }
+          return prev.map((x) =>
+            x.id === existing.id
+              ? {
+                  ...x,
+                  previewUrl: isImage ? result.blobUrl : x.previewUrl,
+                  displaySize: result.size,
+                }
+              : x
+          );
+        });
+      });
+    });
   };
 
   const addDaysIso = (iso: string, days: number): string => {
@@ -1209,19 +1238,42 @@ export default function LeaveRequestPage() {
                         }}
                       >
                         {item.previewUrl ? (
-                          <img
-                            src={item.previewUrl}
-                            alt="Xem trước"
+                          <button
+                            type="button"
+                            onClick={() =>
+                              item.uploadedUrl &&
+                              setPreviewAttachment({ url: item.uploadedUrl, title: item.file.name })
+                            }
+                            title={item.uploadedUrl ? `Xem ${item.file.name}` : 'Xem trước'}
                             style={{
-                              width: 42,
-                              height: 42,
-                              objectFit: 'cover',
-                              borderRadius: 'var(--radius-sm)',
-                              border: '1.5px solid var(--color-fg)',
+                              padding: 0,
+                              border: 'none',
+                              background: 'transparent',
+                              cursor: item.uploadedUrl ? 'pointer' : 'default',
+                              display: 'block',
                             }}
-                          />
+                          >
+                            <img
+                              src={item.previewUrl}
+                              alt={item.file.name}
+                              style={{
+                                width: 42,
+                                height: 42,
+                                objectFit: 'cover',
+                                borderRadius: 'var(--radius-sm)',
+                                border: '1.5px solid var(--color-fg)',
+                                display: 'block',
+                              }}
+                            />
+                          </button>
                         ) : (
-                          <div
+                          <button
+                            type="button"
+                            onClick={() =>
+                              item.uploadedUrl &&
+                              setPreviewAttachment({ url: item.uploadedUrl, title: item.file.name })
+                            }
+                            title={item.uploadedUrl ? `Xem ${item.file.name}` : item.file.name}
                             style={{
                               width: 42,
                               height: 42,
@@ -1230,29 +1282,61 @@ export default function LeaveRequestPage() {
                               border: '1.5px solid var(--color-fg)',
                               display: 'grid',
                               placeItems: 'center',
+                              cursor: item.uploadedUrl ? 'pointer' : 'default',
+                              padding: 0,
                             }}
                           >
                             <FileText size={18} color="var(--color-fg)" />
-                          </div>
+                          </button>
                         )}
 
                         <div style={{ minWidth: 0, overflow: 'hidden' }}>
-                          <div
-                            title={item.file.name}
-                            style={{
-                              fontWeight: 700,
-                              fontSize: 'var(--type-helper)',
-                              color: 'var(--text-primary)',
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                            }}
-                          >
-                            {item.file.name}
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                          {item.uploadedUrl ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewAttachment({ url: item.uploadedUrl, title: item.file.name })
+                              }
+                              title={`Nhấn để xem ${item.file.name}`}
+                              style={{
+                                display: 'block',
+                                maxWidth: '100%',
+                                padding: 0,
+                                border: 'none',
+                                background: 'transparent',
+                                cursor: 'pointer',
+                                fontWeight: 700,
+                                fontSize: 'var(--type-helper)',
+                                color: 'var(--text-link)',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                textAlign: 'left',
+                                fontFamily: 'inherit',
+                              }}
+                            >
+                              {item.file.name}
+                            </button>
+                          ) : (
+                            <div
+                              title={item.file.name}
+                              style={{
+                                fontWeight: 700,
+                                fontSize: 'var(--type-helper)',
+                                color: 'var(--text-primary)',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              }}
+                            >
+                              {item.file.name}
+                            </div>
+                          )}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2, flexWrap: 'wrap' }}>
                             <span style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)' }}>
-                              {(item.file.size / 1024).toFixed(1)} KB
+                              {(item.displaySize ?? item.file.size) > 0
+                                ? `${((item.displaySize ?? item.file.size) / 1024).toFixed(1)} KB`
+                                : 'Đã đính kèm'}
                             </span>
                             {item.uploading ? (
                               <span className="badge badge--amber" style={{ fontSize: 'var(--type-helper)', padding: '1px 6px' }}>
@@ -1315,7 +1399,7 @@ export default function LeaveRequestPage() {
                         width: attachments.length > 0 ? 28 : 38,
                         height: attachments.length > 0 ? 28 : 38,
                         borderRadius: '50%',
-                        background: 'var(--color-primary)',
+                        background: 'var(--color-accent)',
                         color: 'var(--text-inverse)',
                         display: 'grid',
                         placeItems: 'center',

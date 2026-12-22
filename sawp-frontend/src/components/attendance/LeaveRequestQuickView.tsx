@@ -152,7 +152,7 @@ export function LeaveRequestQuickView({ leave, onClose, canHandle = false }: Lea
               type="button"
               className="btn btn--primary btn--full"
               style={{ minHeight: 48 }}
-              onClick={() => navigate(`/teacher/leave-requests/${leave.administrativeRequestId}`)}
+              onClick={() => navigate('/teacher/leave-requests', { state: { requestId: leave.administrativeRequestId } })}
             >
               Xử lý đơn <SquareArrowOutUpRight size={15} aria-hidden="true" />
             </button>

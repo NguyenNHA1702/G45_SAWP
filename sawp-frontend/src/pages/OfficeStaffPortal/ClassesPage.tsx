@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { classApi } from '../../services/implementations/classApi';
@@ -28,6 +28,7 @@ const SCHOOL_YEAR_NOT_FOUND_TEXT = 'Không tìm thấy năm học này; đang hi
 export default function ClassesPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const [classes, setClasses] = useState<ClassSummaryDto[]>([]);
   const [schoolYears, setSchoolYears] = useState<SchoolYearDto[]>([]);
   const [selectedYearId, setSelectedYearId] = useState<number | undefined>(undefined);
@@ -72,10 +73,12 @@ export default function ClassesPage() {
   );
 
   useEffect(() => {
-    // Coming back from the class import page (/classes?schoolYearId=…) shows the year that was imported.
-    // Any value in the address is passed on, so one that names no school year (120, abc, 0) is reported.
-    // An empty ?schoolYearId= names nothing and opens the current year without a notice.
-    const yearFromAddress = (searchParams.get('schoolYearId') ?? '').trim();
+    // Coming back from the class import page passes the year via location.state (or a legacy ?schoolYearId=…).
+    const stateYearId = (location.state as { schoolYearId?: number } | null)?.schoolYearId;
+    const yearFromAddress = stateYearId ? String(stateYearId) : (searchParams.get('schoolYearId') ?? '').trim();
+    if (searchParams.toString().length > 0) {
+      setSearchParams({}, { replace: true });
+    }
     loadSchoolYears(yearFromAddress === '' ? undefined : yearFromAddress);
   }, []);
 
@@ -83,16 +86,6 @@ export default function ClassesPage() {
     if (selectedYearId === undefined && schoolYears.length === 0) return;
     loadClasses();
   }, [selectedYearId, selectedGrade]);
-
-  // The shown school year is part of the address (/classes?schoolYearId=…), so a reload, a shared link or the way
-  // back from another page opens the same year
-  useEffect(() => {
-    if (selectedYearId === undefined) return;
-    if (searchParams.get('schoolYearId') === String(selectedYearId)) return;
-    const next = new URLSearchParams(searchParams);
-    next.set('schoolYearId', String(selectedYearId));
-    setSearchParams(next, { replace: true });
-  }, [selectedYearId, searchParams, setSearchParams]);
 
   /**
    * Loads the school years and shows one: the year named by `requestedYearId` (the value of ?schoolYearId=), else the
@@ -258,7 +251,7 @@ export default function ClassesPage() {
 
   // KPI metrics
   const reviewedClassesCount = classes.filter((c) => c.isReviewed).length;
-  const goToClassImport = () => navigate(`/classes/import?schoolYearId=${activeSchoolYear?.id ?? ''}`);
+  const goToClassImport = () => navigate('/classes/import', { state: { schoolYearId: activeSchoolYear?.id } });
 
   /** Opens one of the class dialogs for a class. */
   const openForClass = (schoolClass: ClassSummaryDto, open: (value: boolean) => void) => {

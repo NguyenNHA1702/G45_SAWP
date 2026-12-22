@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useSearchParams, useLocation } from 'react-router';
 import {
   UtensilsCrossed,
   Clock,
@@ -133,7 +133,31 @@ function previewTemplateForDate(tpl: WeeklyMenuTemplate, isoDate: string): strin
 
 export default function MealHeadcountPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = (searchParams.get('tab') as 'summary' | 'students' | 'logs' | 'report') || 'summary';
+  const location = useLocation();
+  const validTabs = ['summary', 'students', 'logs', 'report'] as const;
+  type MealTab = (typeof validTabs)[number];
+  const parseTab = (value: string | null | undefined): MealTab | null =>
+    value && (validTabs as readonly string[]).includes(value) ? (value as MealTab) : null;
+
+  const [activeTab, setActiveTab] = useState<MealTab>(() => {
+    const stateTab = parseTab((location.state as { tab?: string } | null)?.tab);
+    const queryTab = parseTab(searchParams.get('tab'));
+    return stateTab || queryTab || 'summary';
+  });
+
+  useEffect(() => {
+    const stateTab = parseTab((location.state as { tab?: string } | null)?.tab);
+    if (stateTab && stateTab !== activeTab) {
+      setActiveTab(stateTab);
+    }
+  }, [location.state]);
+
+  useEffect(() => {
+    if (searchParams.toString().length === 0) return;
+    const queryTab = parseTab(searchParams.get('tab'));
+    if (queryTab) setActiveTab(queryTab);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
   const hideTabBar = useMemo(() => {
     try {
       const raw = getAuthUser();
@@ -149,7 +173,6 @@ export default function MealHeadcountPage() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }, []);
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
-  const isFutureSelectedDate = selectedDate > todayStr;
   const [board, setBoard] = useState<DailyMealBoard | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
@@ -557,7 +580,7 @@ export default function MealHeadcountPage() {
   }, [reportClassSummaries, reportPageIndex, reportPageSize]);
 
   const handleTabChange = (tab: 'summary' | 'students' | 'logs' | 'report') => {
-    setSearchParams({ tab });
+    setActiveTab(tab);
   };
 
   const selectedConfigTemplate = useMemo(
@@ -822,25 +845,7 @@ export default function MealHeadcountPage() {
               </>
             )}
 
-            {board?.canManage && board.isServing && !board.isLocked ? (
-              <button
-                type="button"
-                className={isFutureSelectedDate ? 'btn btn--secondary' : 'btn btn--primary'}
-                disabled={isFutureSelectedDate}
-                title={isFutureSelectedDate ? 'Chỉ được chốt suất cho ngày hôm nay hoặc ngày đã qua' : undefined}
-                onClick={() => setShowLockModal(true)}
-                style={{
-                  borderRadius: 'var(--radius-full)',
-                  fontWeight: 800,
-                  fontSize: 'var(--type-helper)',
-                  padding: '0 22px',
-                  height: 42,
-                }}
-              >
-                <Lock size={15} />
-                Chốt Suất ({effectiveCutoffLabel})
-              </button>
-            ) : board?.canManage && board.isServing && board.isLocked ? (
+            {board?.canManage && board.isServing && board.isLocked ? (
               <div
                 style={{
                   borderRadius: 'var(--radius-full)',

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
 import {
   Calendar,
   Check,
@@ -13,7 +13,6 @@ import {
   Soup,
   Sparkles,
   Trash2,
-  Users,
   UtensilsCrossed,
   XCircle,
 } from 'lucide-react';
@@ -24,7 +23,6 @@ import { GeometricModal } from '../../components/common/GeometricModal';
 import { LUNCH_CUTOFF_LABEL, formatDateDDMMYYYY, formatWeekdayDateDDMMYYYY } from '../../constants/lunch';
 import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
 import type { StudentLunchDay, StudentLunchSchedule } from '../../types/lunch.types';
-import { CustomSelect } from '../../components/common/CustomSelect';
 import { schoolNow } from '../../utils/date';
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -54,20 +52,38 @@ function cleanText(text?: string | null): string {
     .replace(/Chuá»‘i tiÃªu/g, 'Chuối tiêu');
 }
 
+const isValidLunchMonth = (value: string | null | undefined): value is string => {
+  if (!value || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return false;
+  const yr = Number(value.slice(0, 4));
+  const curYr = schoolNow().getFullYear();
+  return yr >= curYr - 1 && yr <= curYr + 1;
+};
+
+interface LunchNavState {
+  studentId?: number;
+  month?: string;
+  openRegister?: boolean;
+}
+
 export default function ParentLunchPage() {
   const { children, activeChildId, selectChild } = useParentChild();
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navState = (location.state as LunchNavState | null) ?? null;
 
-  const queryStudentId = Number(params.get('studentId'));
-  const queryMonth = params.get('month');
-  const studentId = (queryStudentId && children.some((c) => c.studentId === queryStudentId) ? queryStudentId : activeChildId) || (children[0]?.studentId ?? 1);
-
-  const [month, setMonth] = useState<string>(() => {
-    const fromParam = params.get('month');
-    if (fromParam && /^\d{4}-\d{2}$/.test(fromParam)) return fromParam;
+  const defaultMonth = useMemo(() => {
     const now = schoolNow();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }, []);
+  const [month, setMonth] = useState<string>(() => {
+    if (isValidLunchMonth(navState?.month)) return navState.month;
+    const queryMonth = params.get('month');
+    if (isValidLunchMonth(queryMonth)) return queryMonth;
+    return defaultMonth;
   });
+  const studentId = activeChildId || children[0]?.studentId || 1;
+  const pendingOpenRegisterRef = useRef<boolean>(Boolean(navState?.openRegister) || params.get('openRegister') === '1');
+  const prevStudentIdRef = useRef<number>(studentId);
 
   const [schedule, setSchedule] = useState<StudentLunchSchedule | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -85,19 +101,43 @@ export default function ParentLunchPage() {
   // Day detail / menu modal
   const [detailDay, setDetailDay] = useState<StudentLunchDay | null>(null);
 
+  // Read incoming studentId/month/openRegister once (from navigation state or legacy notification links), then keep URL clean
   useEffect(() => {
-    if (queryStudentId && queryStudentId !== activeChildId && children.some((c) => c.studentId === queryStudentId)) {
-      selectChild(queryStudentId);
-    } else if (activeChildId && !queryStudentId) {
-      setParams({ studentId: String(activeChildId), month });
-    }
-  }, [activeChildId, children, month, queryStudentId, selectChild, setParams]);
+    const hasQuery = params.toString().length > 0;
+    const stateStudentId = Number(navState?.studentId);
+    const queryStudentId = Number(params.get('studentId'));
+    const requestedStudentId = stateStudentId > 0 ? stateStudentId : queryStudentId > 0 ? queryStudentId : null;
+    const queryMonth = params.get('month');
+    const requestedMonth = isValidLunchMonth(navState?.month)
+      ? navState.month
+      : isValidLunchMonth(queryMonth)
+        ? queryMonth
+        : null;
 
-  useEffect(() => {
-    if (queryMonth && /^\d{4}-\d{2}$/.test(queryMonth) && queryMonth !== month) {
-      setMonth(queryMonth);
+    if (params.get('openRegister') === '1' || navState?.openRegister) {
+      pendingOpenRegisterRef.current = true;
     }
-  }, [queryMonth, month]);
+
+    if (requestedMonth && requestedMonth !== month) {
+      setMonth(requestedMonth);
+    }
+
+    if (requestedStudentId && children.length > 0 && children.some((c) => c.studentId === requestedStudentId) && requestedStudentId !== activeChildId) {
+      selectChild(requestedStudentId);
+    }
+
+    if (hasQuery) {
+      setParams({}, { replace: true });
+    }
+  }, [activeChildId, children, month, navState?.month, navState?.openRegister, navState?.studentId, params, selectChild, setParams]);
+
+  // Clear selected days whenever the Parent switches to another child
+  useEffect(() => {
+    if (prevStudentIdRef.current !== studentId) {
+      prevStudentIdRef.current = studentId;
+      setSelectedDates([]);
+    }
+  }, [studentId]);
 
   const fetchSchedule = async () => {
     if (!studentId) return;
@@ -140,16 +180,14 @@ export default function ParentLunchPage() {
     setShowRegisterModal(true);
   };
 
-  // Tự động mở form đăng ký cả tháng khi phụ huynh bấm từ thông báo trong Sổ liên lạc điện tử (?openRegister=1)
+  // Tự động mở form đăng ký cả tháng khi phụ huynh bấm từ thông báo trong Sổ liên lạc điện tử
   useEffect(() => {
-    if (params.get('openRegister') !== '1' || loading || !schedule || schedule.month !== month) return;
-    const nextParams = new URLSearchParams(params);
-    nextParams.delete('openRegister');
-    setParams(nextParams, { replace: true });
+    if (!pendingOpenRegisterRef.current || loading || !schedule || schedule.month !== month) return;
+    pendingOpenRegisterRef.current = false;
     if (openSelectableDates.length > 0) {
       openRegisterModal(openSelectableDates);
     }
-  }, [loading, schedule, month, openSelectableDates, params]);
+  }, [loading, schedule, month, openSelectableDates]);
 
   const toggleSelectDate = (day: StudentLunchDay) => {
     const key = toDateKey(day.date);
@@ -290,54 +328,8 @@ export default function ParentLunchPage() {
             </p>
           </div>
 
-          {/* Controls: Capsule Child selector + Month picker + Refresh Button */}
+          {/* Controls: Month picker + Refresh Button (child is selected in the Header) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            {children.length > 1 && (
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  background: '#FFFFFF',
-                  border: '2px solid var(--color-fg)',
-                  borderRadius: 'var(--radius-full)',
-                  boxShadow: '3px 3px 0 0 var(--color-fg)',
-                  padding: '6px 14px 6px 16px',
-                  height: 42,
-                  boxSizing: 'border-box',
-                }}
-              >
-                <Users size={16} color="var(--color-accent)" style={{ flexShrink: 0 }} />
-                <CustomSelect
-                  id="parent-lunch-child"
-                  aria-label="Chọn học sinh"
-                  value={studentId}
-                  onChange={(e) => {
-                    const nextId = Number(e.target.value);
-                    selectChild(nextId);
-                    setParams({ studentId: String(nextId), month });
-                  }}
-                  style={{
-                    border: 'none',
-                    background: 'transparent',
-                    fontWeight: 800,
-                    fontSize: 'var(--type-helper)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                    padding: 0,
-                  }}
-                >
-                  {children.map((c) => (
-                    <option key={c.studentId} value={c.studentId}>
-                      {c.fullName} ({c.studentCode})
-                    </option>
-                  ))}
-                </CustomSelect>
-              </div>
-            )}
-
             <div
               style={{
                 display: 'inline-flex',
@@ -371,7 +363,6 @@ export default function ParentLunchPage() {
                     return;
                   }
                   setMonth(next);
-                  setParams({ studentId: String(studentId), month: next });
                 }}
                 style={{
                   border: 'none',

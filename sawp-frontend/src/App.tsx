@@ -261,6 +261,14 @@ export default function App() {
             }
           />
           <Route
+            path="/students/detail"
+            element={
+              <RequireRole roles={['OfficeStaff', 'SchoolBoard']}>
+                <StudentDetailPage />
+              </RequireRole>
+            }
+          />
+          <Route
             path="/students/:studentId"
             element={
               <RequireRole roles={['OfficeStaff', 'SchoolBoard']}>

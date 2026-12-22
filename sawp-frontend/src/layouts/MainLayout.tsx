@@ -403,11 +403,25 @@ export function MainLayout() {
       userRoles.some((ur) => typeof ur === 'string' && ur.toLowerCase() === r.toLowerCase())
     );
 
+  const navTargetOf = (targetPathWithQuery: string): { to: string; state?: { tab?: string } } => {
+    const [targetPath, targetQuery] = targetPathWithQuery.split('?');
+    if (!targetQuery) return { to: targetPath };
+    const tab = new URLSearchParams(targetQuery).get('tab');
+    return tab ? { to: targetPath, state: { tab } } : { to: targetPath };
+  };
+
   const isChildActive = (targetPathWithQuery: string) => {
     const [targetPath, targetQuery] = targetPathWithQuery.split('?');
     if (location.pathname !== targetPath) return false;
 
     if (targetQuery) {
+      const targetTab = new URLSearchParams(targetQuery).get('tab');
+      if (targetTab) {
+        const stateTab = (location.state as { tab?: string } | null)?.tab;
+        const queryTab = new URLSearchParams(location.search).get('tab');
+        const currentTab = stateTab || queryTab || 'summary';
+        return currentTab === targetTab;
+      }
       return location.search.includes(targetQuery);
     }
 
@@ -646,10 +660,12 @@ export function MainLayout() {
                         {visibleChildren.map((child) => {
                           const ChildIcon = child.icon;
                           const isActive = isChildActive(child.path);
+                          const target = navTargetOf(child.path);
                           return (
                             <Link
                               key={child.id}
-                              to={child.path}
+                              to={target.to}
+                              state={target.state}
                               className={`nav-sublink ${isActive ? 'nav-sublink--active' : ''}`}
                             >
                               {ChildIcon ? <ChildIcon size={14} /> : <span className="nav-sublink__dot" />}
@@ -943,10 +959,12 @@ export function MainLayout() {
                 item.path === '/dashboard'
                   ? location.pathname === '/dashboard'
                   : isChildActive(item.path);
+              const target = navTargetOf(item.path);
               return (
                 <Link
                   key={item.id}
-                  to={item.path}
+                  to={target.to}
+                  state={target.state}
                   className={`mobile-bottom-nav__item ${active ? 'mobile-bottom-nav__item--active' : ''}`}
                 >
                   <span className="mobile-bottom-nav__icon">

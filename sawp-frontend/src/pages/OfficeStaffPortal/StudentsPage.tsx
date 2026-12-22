@@ -345,7 +345,7 @@ export default function StudentsPage() {
                     className="btn btn--secondary btn--sm"
                     style={{ padding: '6px 12px' }}
                     onClick={() => {
-                      navigate(`/students/${s.id}`);
+                      navigate('/students/detail', { state: { studentId: s.id } });
                     }}
                   >
                     <Eye size={15} /> Chi tiết
@@ -410,7 +410,7 @@ export default function StudentsPage() {
                       className="btn btn--secondary btn--sm"
                       style={{ padding: '6px 12px' }}
                       onClick={() => {
-                        navigate(`/students/${s.id}`);
+                        navigate('/students/detail', { state: { studentId: s.id } });
                       }}
                       title="Xem chi tiết hồ sơ"
                     >

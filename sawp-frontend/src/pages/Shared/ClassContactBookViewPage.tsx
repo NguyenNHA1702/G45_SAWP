@@ -234,11 +234,23 @@ export default function ClassContactBookViewPage() {
   );
   const [weekNumber, setWeekNumber] = useState<number>(() => computeSchoolWeeks().currentWeek);
 
-  // The chosen class comes from the address (?classId=…); without one, the first class of the list
-  const classIdInAddress = Number(searchParams.get(CLASS_PARAMETER));
+  // The chosen class stays in component state (any legacy ?classId=… is read once and removed from the URL)
+  const [preferredClassId, setPreferredClassId] = useState<number | null>(() => {
+    const raw = Number(searchParams.get(CLASS_PARAMETER));
+    return Number.isInteger(raw) && raw > 0 ? raw : null;
+  });
+
+  useEffect(() => {
+    if (searchParams.toString().length > 0) {
+      const raw = Number(searchParams.get(CLASS_PARAMETER));
+      if (Number.isInteger(raw) && raw > 0) setPreferredClassId(raw);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
   let selectedClass: ClassSummaryDto | null = null;
   for (const schoolClass of classes) {
-    if (schoolClass.id === classIdInAddress) {
+    if (schoolClass.id === preferredClassId) {
       selectedClass = schoolClass;
     }
   }
@@ -310,7 +322,7 @@ export default function ClassContactBookViewPage() {
   }, [selectedClassId, weekNumber]);
 
   const chooseClass = (classId: number) => {
-    setSearchParams({ [CLASS_PARAMETER]: String(classId) });
+    setPreferredClassId(classId);
   };
 
   let evaluatedCount = 0;

@@ -687,10 +687,10 @@ export const ExcelImportModal: React.FC<ExcelImportModalProps> = ({
                   type="button"
                   className="btn btn--primary btn--sm"
                   onClick={() => {
-                    const ids = importResult.guardiansEligibleForAccountIds.join(',');
-                    const ref = encodeURIComponent(selectedFile?.name ?? 'import');
+                    const ids = importResult.guardiansEligibleForAccountIds;
+                    const ref = selectedFile?.name ?? 'import';
                     handleClose();
-                    navigate(`/office/account-requests?guardianIds=${ids}&source=Import&ref=${ref}`);
+                    navigate('/office/account-requests', { state: { guardianIds: ids, source: 'Import', ref } });
                   }}
                 >
                   Tạo tài khoản phụ huynh

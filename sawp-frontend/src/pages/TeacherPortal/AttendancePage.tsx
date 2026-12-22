@@ -93,7 +93,7 @@ function SaveStateBadge({ isDirty, isSaved }: { isDirty: boolean; isSaved: boole
 export default function AttendancePage() {
   // The app's confirmation dialog, in place of the browser's window.confirm
   const confirm = useConfirm();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [roles] = useState(() => currentRoles());
   const hasRole = (...targets: string[]) =>
     roles.some((r) => targets.some((t) => t.toLowerCase() === r.toLowerCase()));
@@ -145,13 +145,15 @@ export default function AttendancePage() {
   }, [classId, date, session]);
 
   useEffect(() => {
+    if (searchParams.toString().length === 0) return;
     const qDate = searchParams.get('date');
     const qSession = searchParams.get('session');
     const qClassId = Number(searchParams.get('classId'));
     if (qDate && /^\d{4}-\d{2}-\d{2}$/.test(qDate)) setDate(qDate);
     if (qSession === 'Morning' || qSession === 'Afternoon') setSession(qSession);
     if (Number.isFinite(qClassId) && qClassId > 0) setClassId(qClassId);
-  }, [searchParams]);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // ATT-14: Tab Tổng hợp chuyên cần lớp (UC-24, UC-29, UC-51)
   const [summaryFrom, setSummaryFrom] = useState<string>(defaultSummaryFromIso);

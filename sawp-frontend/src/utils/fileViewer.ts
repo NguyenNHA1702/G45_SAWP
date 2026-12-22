@@ -29,6 +29,42 @@ export function extractAttachmentFileName(fileUrl: string, fallback = 'Tai_lieu_
   }
 }
 
+export interface ProtectedFileBlob {
+  blobUrl: string;
+  size: number;
+  mimeType: string;
+}
+
+/**
+ * Fetches a protected internal `/api/...` file with the JWT Authorization header and returns a Blob URL.
+ * Caller is responsible for revoking `blobUrl` via `URL.revokeObjectURL`.
+ */
+export async function fetchProtectedFileBlob(fileUrl: string): Promise<ProtectedFileBlob | null> {
+  if (!fileUrl || !fileUrl.trim()) return null;
+  const trimmed = fileUrl.trim();
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return null;
+  }
+  try {
+    const relativeEndpoint = trimmed.startsWith('/api/')
+      ? trimmed.slice(4)
+      : trimmed.startsWith('/api')
+        ? trimmed.slice(4)
+        : trimmed;
+    const res = await apiClient.get(relativeEndpoint, { responseType: 'blob' });
+    const headerType = typeof res.headers?.['content-type'] === 'string' ? res.headers['content-type'] : undefined;
+    const mimeType = inferMimeType(trimmed, headerType);
+    const blob = new Blob([res.data], { type: mimeType });
+    return {
+      blobUrl: window.URL.createObjectURL(blob),
+      size: blob.size,
+      mimeType,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Opens or downloads a file URL.
  * Internal `/api/...` endpoints require the JWT Authorization header, so we fetch them via `apiClient` as a Blob

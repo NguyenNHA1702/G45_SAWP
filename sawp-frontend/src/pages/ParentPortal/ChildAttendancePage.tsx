@@ -10,19 +10,29 @@ import { StudentAttendanceDetailView } from '../../components/attendance/Student
 import { PhoneContact } from '../../components/common/PhoneContact';
 
 export default function ChildAttendancePage() {
-  const { activeChild, activeChildId } = useParentChild();
+  const { children, activeChild, activeChildId, selectChild } = useParentChild();
   const [params, setParams] = useSearchParams();
-  const queryStudentId = Number(params.get('studentId'));
-  const studentId = activeChildId || queryStudentId || 1;
-  const month = params.get('month') ?? toIsoDate(schoolNow()).slice(0, 7);
+  const defaultMonth = toIsoDate(schoolNow()).slice(0, 7);
+  const [month, setMonth] = useState<string>(() => {
+    const qMonth = params.get('month');
+    return qMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(qMonth) ? qMonth : defaultMonth;
+  });
+  const studentId = activeChildId || children[0]?.studentId || 1;
   const [data, setData] = useState<StudentAttendanceHistory | null>(null);
 
-  // Đồng bộ studentId vào URL nếu đổi con trên Header
+  // Read any legacy notification query params once, then keep the URL clean
   useEffect(() => {
-    if (activeChildId && activeChildId !== queryStudentId) {
-      setParams({ studentId: String(activeChildId), month });
+    if (params.toString().length === 0) return;
+    const qStudentId = Number(params.get('studentId'));
+    const qMonth = params.get('month');
+    if (qMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(qMonth) && qMonth !== month) {
+      setMonth(qMonth);
     }
-  }, [activeChildId, month, queryStudentId, setParams]);
+    if (qStudentId > 0 && children.some((c) => c.studentId === qStudentId) && qStudentId !== activeChildId) {
+      selectChild(qStudentId);
+    }
+    setParams({}, { replace: true });
+  }, [activeChildId, children, month, params, selectChild, setParams]);
 
   useEffect(() => {
     if (!studentId) return;
@@ -69,7 +79,10 @@ export default function ChildAttendancePage() {
             type="month"
             className="input"
             value={month}
-            onChange={(e) => setParams({ studentId: String(studentId ?? ''), month: e.target.value })}
+            onChange={(e) => {
+              const next = e.target.value;
+              if (next && /^\d{4}-(0[1-9]|1[0-2])$/.test(next)) setMonth(next);
+            }}
           />
         </div>
       </div>

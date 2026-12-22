@@ -167,7 +167,7 @@ export function ParentContactModal({ open, studentId, studentName, studentCode, 
               type="button"
               className="btn btn--outline btn--sm"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-              onClick={() => navigate(`/teacher/roster?studentId=${studentId}`)}
+              onClick={() => navigate('/teacher/roster', { state: { studentId } })}
             >
               <Info size={16} aria-hidden="true" /> Xem hồ sơ học sinh
             </button>

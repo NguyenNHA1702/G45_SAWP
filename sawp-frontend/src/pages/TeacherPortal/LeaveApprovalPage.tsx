@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   Check,
   X,
@@ -76,25 +76,35 @@ export default function LeaveApprovalPage() {
 
   const [processing, setProcessing] = useState(false);
 
-  // OVR-74: one leave request on its own page, "/teacher/leave-requests/:requestId" (opened from the attendance sheet or a
-  // notification). It shows that request with its actions and no filters, pagination or list.
+  // OVR-74: one leave request opened from the attendance sheet or a notification without exposing its id in the URL
   const params = useParams();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
-  const openedRequestId = Number(params.requestId);
-  const isOneRequestPage = Number.isFinite(openedRequestId) && openedRequestId > 0;
+  const stateRequestId = Number((location.state as { requestId?: number } | null)?.requestId);
+  const pathRequestId = Number(params.requestId);
+  const openedRequestId =
+    Number.isFinite(stateRequestId) && stateRequestId > 0
+      ? stateRequestId
+      : Number.isFinite(pathRequestId) && pathRequestId > 0
+        ? pathRequestId
+        : 0;
+  const isOneRequestPage = openedRequestId > 0;
   const [openedRequest, setOpenedRequest] = useState<LeaveRequestItem | null>(null);
   const [openedLoading, setOpenedLoading] = useState(false);
   const [openedReloadKey, setOpenedReloadKey] = useState(0);
 
-  // Older links (notifications) name the request in the query, "?requestId=…": they open its page
+  // Older links (notifications or /teacher/leave-requests/:id) move to the clean URL with state
   useEffect(() => {
     const queryRequestId = Number(searchParams.get('requestId'));
     const hasQueryRequest = Number.isFinite(queryRequestId) && queryRequestId > 0;
-    if (!isOneRequestPage && hasQueryRequest) {
-      navigate(`/teacher/leave-requests/${queryRequestId}`, { replace: true });
+    const hasPathRequest = Number.isFinite(pathRequestId) && pathRequestId > 0;
+    if (hasPathRequest) {
+      navigate('/teacher/leave-requests', { replace: true, state: { requestId: pathRequestId } });
+    } else if (hasQueryRequest) {
+      navigate('/teacher/leave-requests', { replace: true, state: { requestId: queryRequestId } });
     }
-  }, [isOneRequestPage, searchParams, navigate]);
+  }, [pathRequestId, searchParams, navigate]);
 
   useEffect(() => {
     if (!isOneRequestPage) {

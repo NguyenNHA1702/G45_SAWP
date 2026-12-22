@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   CalendarCheck2,
   Clock,
@@ -18,9 +18,12 @@ import { SYSTEM_MESSAGES, getSystemMessage } from '../../constants/messages';
 import { asApiError } from '../../utils/apiError';
 import { formatRelationship } from '../../utils/formatters';
 import { formatDDMMYYYY } from '../../utils/date';
+import { useParentChild } from '../../contexts/ParentChildContext';
 import type { LinkedChildSummaryDto } from '../../types/guardian.types';
 
 export default function ChildDashboardPage() {
+  const navigate = useNavigate();
+  const { selectChild } = useParentChild();
   const [children, setChildren] = useState<LinkedChildSummaryDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [historyStudentId, setHistoryStudentId] = useState<number | null>(null);
@@ -194,13 +197,16 @@ export default function ChildDashboardPage() {
                 >
                   <CalendarCheck2 size={15} /> Xem chuyên cần
                 </Link>
-                <Link
-                  to={`/parent/lunch?studentId=${child.studentId}`}
+                <button
+                  type="button"
                   className="btn btn--secondary btn--sm"
-                  style={{ textDecoration: 'none' }}
+                  onClick={() => {
+                    selectChild(child.studentId);
+                    navigate('/parent/lunch', { state: { studentId: child.studentId } });
+                  }}
                 >
                   <UtensilsCrossed size={15} /> Suất ăn bán trú
-                </Link>
+                </button>
                 <button
                   type="button"
                   className="btn btn--secondary btn--sm"

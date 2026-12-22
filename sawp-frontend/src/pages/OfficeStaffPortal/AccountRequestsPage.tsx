@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { ListChecks, Mail, RefreshCw, Search, UserCheck, UserPlus } from 'lucide-react';
 import { accountRequestApi } from '../../services/implementations/accountRequestApi';
@@ -62,6 +62,8 @@ function notCreatedMessage(fullName: string, reason?: string): string {
  */
 export default function AccountRequestsPage() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const consumedEntryRef = useRef(false);
   const [tab, setTab] = useState<Tab>('guardians');
   const [busy, setBusy] = useState(false);
 
@@ -173,15 +175,25 @@ export default function AccountRequestsPage() {
     }
   }, []);
 
-  // Entry points (step 1): ?guardianIds=1,2&source=Import&ref=… from the import result or a student's guardians,
-  // ?tab=created or ?tab=email-change from a link
+  // Entry points (step 1): from location.state or legacy ?guardianIds=… / ?tab=… links; keeps the URL clean
   useEffect(() => {
-    const ids = (params.get('guardianIds') ?? '').split(',').map(Number).filter((n) => n > 0);
-    const tabParam = params.get('tab');
+    if (consumedEntryRef.current && params.toString().length === 0) return;
+    consumedEntryRef.current = true;
+
+    const navState = (location.state as { guardianIds?: number[]; source?: string; ref?: string; tab?: string } | null) ?? null;
+    const stateIds = Array.isArray(navState?.guardianIds)
+      ? navState.guardianIds.map(Number).filter((n) => n > 0)
+      : [];
+    const queryIds = (params.get('guardianIds') ?? '').split(',').map(Number).filter((n) => n > 0);
+    const ids = stateIds.length > 0 ? stateIds : queryIds;
+    const sourceRaw = navState?.source ?? params.get('source');
+    const refRaw = navState?.ref ?? params.get('ref') ?? undefined;
+    const tabParam = navState?.tab ?? params.get('tab');
+
     if (ids.length > 0) {
-      const source: Source = params.get('source') === 'Import' ? 'Import' : 'Manual';
+      const source: Source = sourceRaw === 'Import' ? 'Import' : 'Manual';
       void loadGuardians();
-      void prepare(ids, source, params.get('ref') ?? undefined);
+      void prepare(ids, source, refRaw);
     } else if (tabParam === 'created') {
       setTab('created');
       void loadCreated();
@@ -191,7 +203,11 @@ export default function AccountRequestsPage() {
     } else {
       void loadGuardians();
     }
-  }, [params, prepare, loadGuardians, loadCreated, loadEmailChangeData]);
+
+    if (params.toString().length > 0) {
+      setParams({}, { replace: true });
+    }
+  }, [location.state, params, setParams, prepare, loadGuardians, loadCreated, loadEmailChangeData]);
 
   /** Steps 4-6: Office Staff confirmed; create the accounts and show the result of every row. */
   const create = async () => {
