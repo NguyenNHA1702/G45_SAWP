@@ -123,12 +123,12 @@ export default function AdminRequestsManagementPage() {
         toast.success(res.message || 'Đã áp dụng chuyển lớp thành công cho học sinh!');
         fetchRequests();
       } else {
-        toast.error(res.message || 'Không thể thực thi chuyển lớp');
+        toast.error(res.errors?.[0] || res.message || 'Không thể thực thi chuyển lớp');
       }
     } catch (err: any) {
       const errorMsg =
-        err?.response?.data?.message ||
         err?.response?.data?.errors?.[0] ||
+        err?.response?.data?.message ||
         err?.message ||
         'Đã xảy ra lỗi khi thực thi chuyển lớp.';
       toast.error(errorMsg);
@@ -209,7 +209,10 @@ export default function AdminRequestsManagementPage() {
       return;
     }
     if (!issuedUrl.includes('/download-document')) {
-      await openProtectedFile(issuedUrl, true);
+      const ok = await openProtectedFile(issuedUrl, true);
+      if (ok) {
+        toast.success('Đã tải văn bản chính thức thành công!');
+      }
       return;
     }
     try {

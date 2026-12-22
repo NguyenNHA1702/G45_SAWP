@@ -84,12 +84,6 @@ public class BoardDecisionDto
     public DateTime? EffectiveDate { get; set; }
 }
 
-public class ProcessRequestDto
-{
-    public RequestStatus NewStatus { get; set; }
-    public string? ReviewerNotes { get; set; }
-}
-
 public class ClassTransferSummaryDto
 {
     public int FromClassId { get; set; }

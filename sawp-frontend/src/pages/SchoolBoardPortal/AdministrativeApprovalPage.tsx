@@ -90,7 +90,10 @@ export default function AdministrativeApprovalPage() {
       return;
     }
     if (!issuedUrl.includes('/download-document')) {
-      await openProtectedFile(issuedUrl, true);
+      const ok = await openProtectedFile(issuedUrl, true);
+      if (ok) {
+        toast.success('Đã tải văn bản chính thức thành công!');
+      }
       return;
     }
     try {
@@ -651,6 +654,11 @@ export default function AdministrativeApprovalPage() {
                         <div style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-success)' }}>
                           <Users size={14} /> Sĩ số lớp đích: {transfer.targetClassCapacity ?? 0}/{transfer.targetClassMaxCapacity ?? 35} học sinh
                         </div>
+                        {transfer.transferReason && (
+                          <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-primary)', marginTop: 4, lineHeight: 1.45 }}>
+                            <strong>Lý do phụ huynh:</strong> {transfer.transferReason}
+                          </div>
+                        )}
                         {transfer.isExecuted && (
                           <div style={{ marginTop: 4, fontSize: 'var(--type-helper)', fontWeight: 700, color: 'var(--text-success)' }}>
                             ✓ Giáo vụ đã thực thi phân lớp cho học sinh.

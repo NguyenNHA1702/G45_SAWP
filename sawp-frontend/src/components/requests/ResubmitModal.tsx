@@ -20,6 +20,7 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [attachmentUrl, setAttachmentUrl] = useState('');
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     if (request) {
@@ -28,6 +29,7 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
       setNumberOfCopies(request.documentRequest?.numberOfCopies || 1);
       setAdditionalNotes('');
       setAttachmentUrl(request.attachmentUrl || '');
+      setFormError(null);
     }
   }, [request]);
 
@@ -39,17 +41,20 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isClassTransfer && reason.trim().length < 5) {
-      toast.error('Vui lòng nhập lý do xin chuyển lớp cập nhật (tối thiểu 5 ký tự).');
+      const msg = 'Vui lòng nhập lý do xin chuyển lớp cập nhật (tối thiểu 5 ký tự).';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (!isClassTransfer && purpose.trim().length < 5) {
-      toast.error(
-        isOtherRequest
-          ? 'Vui lòng nhập nội dung đề xuất / kiến nghị cập nhật (tối thiểu 5 ký tự).'
-          : 'Vui lòng nhập mục đích xin cấp giấy tờ cập nhật (tối thiểu 5 ký tự).'
-      );
+      const msg = isOtherRequest
+        ? 'Vui lòng nhập nội dung đề xuất / kiến nghị cập nhật (tối thiểu 5 ký tự).'
+        : 'Vui lòng nhập mục đích xin cấp giấy tờ cập nhật (tối thiểu 5 ký tự).';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
+    setFormError(null);
     if (!isClassTransfer && !isOtherRequest && (numberOfCopies < 1 || numberOfCopies > 10)) {
       toast.error('Số lượng bản sao phải từ 1 đến 10 bản.');
       return;
@@ -112,7 +117,7 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form noValidate onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {isClassTransfer ? (
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
@@ -121,12 +126,20 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
               <textarea
                 data-dev-fill="Gia đình chuyển nơi ở sang quận khác, xin chuyển lớp để con được đưa đón cùng anh trai học cùng khối"
                 className="input"
-                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px' }}
+                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px', borderColor: formError ? 'var(--text-error)' : undefined }}
                 value={reason}
-                onChange={(e) => setReason(e.target.value)}
+                onChange={(e) => {
+                  setReason(e.target.value);
+                  if (formError) setFormError(null);
+                }}
                 placeholder="Nhập lý do chuyển lớp chi tiết theo hướng dẫn của giáo vụ..."
                 required
               />
+              {formError && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {formError}
+                </div>
+              )}
             </div>
           ) : isOtherRequest ? (
             <div>
@@ -136,12 +149,20 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
               <textarea
                 data-dev-fill="Gia đình đề nghị nhà trường cho phép đón con muộn 30 phút vào thứ Năm hằng tuần do lịch làm việc của bố mẹ"
                 className="input"
-                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px' }}
+                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px', borderColor: formError ? 'var(--text-error)' : undefined }}
                 value={purpose}
-                onChange={(e) => setPurpose(e.target.value)}
+                onChange={(e) => {
+                  setPurpose(e.target.value);
+                  if (formError) setFormError(null);
+                }}
                 placeholder="Cập nhật nội dung đơn đề xuất / kiến nghị theo hướng dẫn của giáo vụ..."
                 required
               />
+              {formError && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {formError}
+                </div>
+              )}
             </div>
           ) : (
             <>
@@ -152,12 +173,20 @@ export function ResubmitModal({ open, onClose, request, onSuccess }: ResubmitMod
                 <textarea
                   data-dev-fill="Nộp cho cơ quan của phụ huynh để bổ sung hồ sơ xin trợ cấp phúc lợi"
                   className="input"
-                  style={{ width: '100%', minHeight: 80, borderRadius: 10, padding: '10px 12px' }}
+                  style={{ width: '100%', minHeight: 80, borderRadius: 10, padding: '10px 12px', borderColor: formError ? 'var(--text-error)' : undefined }}
                   value={purpose}
-                  onChange={(e) => setPurpose(e.target.value)}
+                  onChange={(e) => {
+                    setPurpose(e.target.value);
+                    if (formError) setFormError(null);
+                  }}
                   placeholder="Ghi rõ nộp cơ quan nào, lý do xin cấp..."
                   required
                 />
+                {formError && (
+                  <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                    {formError}
+                  </div>
+                )}
               </div>
 
               <div>

@@ -27,6 +27,7 @@ export function StaffReviewTransferModal({
   const [amendmentNotes, setAmendmentNotes] = useState('');
   const [rejectReason, setRejectReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [initialValues, setInitialValues] = useState({
     recommendation: '',
     effectiveDate: getNextMondayIso(),
@@ -50,6 +51,7 @@ export function StaffReviewTransferModal({
       setProposedEffectiveDate(initEffectiveDate);
       setAmendmentNotes(initAmendmentNotes);
       setRejectReason('');
+      setFieldError(null);
       setInitialValues({
         recommendation: initRecommendation,
         effectiveDate: initEffectiveDate,
@@ -94,7 +96,9 @@ export function StaffReviewTransferModal({
       return;
     }
     if (!recommendation.trim() || recommendation.trim().length < 5) {
-      toast.error('Vui lòng nhập ý kiến đề xuất chuyên môn của giáo vụ (tối thiểu 5 ký tự).');
+      const msg = 'Vui lòng nhập ý kiến đề xuất chuyên môn của giáo vụ (tối thiểu 5 ký tự).';
+      setFieldError(msg);
+      toast.error(msg);
       return;
     }
     if (!proposedEffectiveDate) {
@@ -105,6 +109,7 @@ export function StaffReviewTransferModal({
       toast.error('Ngày có hiệu lực chuyển lớp không được là ngày trong quá khứ.');
       return;
     }
+    setFieldError(null);
 
     try {
       setSubmitting(true);
@@ -118,12 +123,12 @@ export function StaffReviewTransferModal({
         onSuccess();
         onClose();
       } else {
-        toast.error(res.message || 'Không thể gửi đề xuất');
+        toast.error(res.errors?.[0] || res.message || 'Không thể gửi đề xuất');
       }
     } catch (err: any) {
       const errorMsg =
-        err?.response?.data?.message ||
         err?.response?.data?.errors?.[0] ||
+        err?.response?.data?.message ||
         err?.message ||
         'Đã xảy ra lỗi khi gửi đề xuất lên BGH.';
       toast.error(errorMsg);
@@ -134,10 +139,13 @@ export function StaffReviewTransferModal({
 
   const handleRequestAmendment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!amendmentNotes.trim()) {
-      toast.error('Vui lòng nhập nội dung yêu cầu phụ huynh bổ sung.');
+    if (!amendmentNotes.trim() || amendmentNotes.trim().length < 5) {
+      const msg = 'Vui lòng nhập nội dung yêu cầu phụ huynh bổ sung (tối thiểu 5 ký tự).';
+      setFieldError(msg);
+      toast.error(msg);
       return;
     }
+    setFieldError(null);
 
     try {
       setSubmitting(true);
@@ -150,12 +158,12 @@ export function StaffReviewTransferModal({
         onSuccess();
         onClose();
       } else {
-        toast.error(res.message || 'Không thể gửi yêu cầu');
+        toast.error(res.errors?.[0] || res.message || 'Không thể gửi yêu cầu');
       }
     } catch (err: any) {
       const errorMsg =
-        err?.response?.data?.message ||
         err?.response?.data?.errors?.[0] ||
+        err?.response?.data?.message ||
         err?.message ||
         'Đã xảy ra lỗi khi gửi yêu cầu bổ sung.';
       toast.error(errorMsg);
@@ -170,10 +178,13 @@ export function StaffReviewTransferModal({
       toast.error('Đơn này đã hoàn tất xử lý.');
       return;
     }
-    if (!rejectReason.trim()) {
-      toast.error('Vui lòng nhập lý do từ chối tiếp nhận đơn.');
+    if (!rejectReason.trim() || rejectReason.trim().length < 5) {
+      const msg = 'Vui lòng nhập lý do từ chối đơn (tối thiểu 5 ký tự).';
+      setFieldError(msg);
+      toast.error(msg);
       return;
     }
+    setFieldError(null);
 
     try {
       setSubmitting(true);
@@ -184,12 +195,12 @@ export function StaffReviewTransferModal({
         onSuccess();
         onClose();
       } else {
-        toast.error(res.message || 'Không thể từ chối đơn');
+        toast.error(res.errors?.[0] || res.message || 'Không thể từ chối đơn');
       }
     } catch (err: any) {
       const errorMsg =
-        err?.response?.data?.message ||
         err?.response?.data?.errors?.[0] ||
+        err?.response?.data?.message ||
         err?.message ||
         'Đã xảy ra lỗi khi từ chối tiếp nhận đơn.';
       toast.error(errorMsg);
@@ -377,7 +388,10 @@ export function StaffReviewTransferModal({
           <button
             type="button"
             disabled={isAwaitingParent || isAlreadyUnderReview || isClosed}
-            onClick={() => setActiveAction('endorse')}
+            onClick={() => {
+              setActiveAction('endorse');
+              setFieldError(null);
+            }}
             title={isAwaitingParent ? 'Hồ sơ đang chờ phụ huynh bổ sung, chưa thể trình BGH' : undefined}
             style={{
               padding: '8px 16px',
@@ -401,7 +415,10 @@ export function StaffReviewTransferModal({
           <button
             type="button"
             disabled={isAlreadyUnderReview || isClosed}
-            onClick={() => setActiveAction('amendment')}
+            onClick={() => {
+              setActiveAction('amendment');
+              setFieldError(null);
+            }}
             style={{
               padding: '8px 16px',
               borderRadius: 10,
@@ -424,7 +441,10 @@ export function StaffReviewTransferModal({
           <button
             type="button"
             disabled={isAlreadyUnderReview || isClosed}
-            onClick={() => setActiveAction('reject')}
+            onClick={() => {
+              setActiveAction('reject');
+              setFieldError(null);
+            }}
             style={{
               padding: '8px 16px',
               borderRadius: 10,
@@ -447,7 +467,7 @@ export function StaffReviewTransferModal({
 
         {/* Form hành động 1: Trình BGH */}
         {activeAction === 'endorse' && (
-          <form onSubmit={handleEndorse} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form noValidate onSubmit={handleEndorse} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 Ngày đề xuất chuyển lớp (có hiệu lực): <span style={{ color: 'var(--text-error)' }}>*</span>
@@ -473,12 +493,20 @@ export function StaffReviewTransferModal({
               <textarea
                 data-dev-fill="Học sinh học lực khá, lớp đích còn 2 chỗ; đề nghị Ban Giám hiệu đồng ý chuyển lớp từ thứ Hai tuần sau"
                 className="input"
-                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px' }}
+                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px', borderColor: fieldError ? 'var(--text-error)' : undefined }}
                 value={recommendation}
-                onChange={(e) => setRecommendation(e.target.value)}
+                onChange={(e) => {
+                  setRecommendation(e.target.value);
+                  if (fieldError) setFieldError(null);
+                }}
                 placeholder="Nhập nhận xét về tình hình học tập, sĩ số lớp đích và đề xuất..."
                 required
               />
+              {fieldError && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {fieldError}
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
@@ -510,19 +538,27 @@ export function StaffReviewTransferModal({
 
         {/* Form hành động 2: Yêu cầu bổ sung */}
         {activeAction === 'amendment' && (
-          <form onSubmit={handleRequestAmendment} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form noValidate onSubmit={handleRequestAmendment} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 Nội dung yêu cầu phụ huynh bổ sung / giải trình thêm: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"
-                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px' }}
+                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px', borderColor: fieldError ? 'var(--text-error)' : undefined }}
                 value={amendmentNotes}
-                onChange={(e) => setAmendmentNotes(e.target.value)}
+                onChange={(e) => {
+                  setAmendmentNotes(e.target.value);
+                  if (fieldError) setFieldError(null);
+                }}
                 placeholder="Ví dụ: Cần bổ sung giấy xác nhận thay đổi hộ khẩu/nơi ở mới, hoặc giải trình rõ hơn về điều kiện sức khỏe..."
                 required
               />
+              {fieldError && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {fieldError}
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
@@ -554,19 +590,27 @@ export function StaffReviewTransferModal({
 
         {/* Form hành động 3: Từ chối tiếp nhận (Không hợp lệ) */}
         {activeAction === 'reject' && (
-          <form onSubmit={handleReject} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form noValidate onSubmit={handleReject} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <label style={{ display: 'block', fontWeight: 700, fontSize: 'var(--type-helper)', marginBottom: 6 }}>
                 Lý do từ chối tiếp nhận đơn chuyển lớp: <span style={{ color: 'var(--text-error)' }}>*</span>
               </label>
               <textarea
                 className="input"
-                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px' }}
+                style={{ width: '100%', minHeight: 90, borderRadius: 10, padding: '10px 12px', borderColor: fieldError ? 'var(--text-error)' : undefined }}
                 value={rejectReason}
-                onChange={(e) => setRejectReason(e.target.value)}
+                onChange={(e) => {
+                  setRejectReason(e.target.value);
+                  if (fieldError) setFieldError(null);
+                }}
                 placeholder="Ví dụ: Đơn trùng lặp với đơn trước đó, không đủ điều kiện chuyển lớp, học sinh đã rút hồ sơ..."
                 required
               />
+              {fieldError && (
+                <div role="alert" style={{ marginTop: 6, fontSize: 'var(--type-helper)', fontWeight: 600, color: 'var(--text-error)' }}>
+                  {fieldError}
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
