@@ -56,6 +56,29 @@ public class DemoSeedDataTests
     }
 
     [Fact]
+    public void Every_phone_number_is_one_of_the_teams_own_numbers()
+    {
+        // A demo opens calls and Zalo chats from these numbers: a made-up number could reach a stranger
+        var teamPhones = new[] { "0965481905", "0363263505", "0325708358", "0973660589" };
+
+        foreach (var account in _data.Accounts)
+        {
+            if (account.Phone != null)
+            {
+                teamPhones.Should().Contain(account.Phone, "account {0} uses it", account.Email);
+            }
+        }
+        foreach (var teacher in _data.Teachers)
+        {
+            teamPhones.Should().Contain(teacher.Phone, "teacher {0} uses it", teacher.N);
+        }
+        for (var number = 1; number <= _data.StudentCount; number++)
+        {
+            teamPhones.Should().Contain(_data.Student(number).GuardianPhone, "the guardian of student {0} uses it", number);
+        }
+    }
+
+    [Fact]
     public void Every_demo_parent_account_manages_a_child()
     {
         foreach (var child in _data.Students.ParentChildren)

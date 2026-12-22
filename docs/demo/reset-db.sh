@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Drops the SAWP database to get a fresh one. Does not start anything: run the API afterwards and it
-# migrates and seeds the demo data again.
+# migrates and creates the demo accounts again. For the full demo data use start-fresh.sh instead.
 # Stops only the API (dotnet, port 5299) first, because the database cannot be dropped while it is connected.
 # MailHog and Vite are left running.
 #
@@ -21,4 +21,4 @@ confirm_drop "$ASSUME_YES"
 
 stop_port "API (dotnet)" "$API_PORT"
 drop_database
-echo "Done. Start the API to migrate and seed a fresh database."
+echo "Done. Start the API to migrate and create the demo accounts; run seed_demo_via_api.py for the full demo data."

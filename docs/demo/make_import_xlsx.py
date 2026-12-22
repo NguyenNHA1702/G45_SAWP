@@ -55,6 +55,10 @@ STUDENTS_PER_REQUEST = 1000
 USERS_PER_REQUEST = 100
 DEFAULT_ROWS = 5
 
+# The phone numbers of the demo data (students.pools.phones in demo-data.yaml). They belong to the team: a demo opens calls
+# and Zalo chats from the imported numbers, so a made-up number could reach a stranger.
+DEMO_PHONES = ["0965481905", "0363263505", "0325708358", "0973660589"]
+
 # The three imports
 STUDENT_IMPORT = "student"
 CLASS_IMPORT = "class"
@@ -239,9 +243,10 @@ class Data:
                 self.used_codes.add(code)
                 return code
 
-    def new_phone(self):
-        number = int(self.run) * 7 + self.next_guardian * 13
-        return "09" + str(number)[-8:]
+    def new_phone(self, *other_than):
+        """One of the demo phone numbers, in turn; never one of `other_than` (e.g. the number stored now)."""
+        allowed = [phone for phone in DEMO_PHONES if phone not in other_than]
+        return allowed[self.next_guardian % len(allowed)]
 
     def new_row(self):
         """A complete, valid row: a new student with a new guardian."""
@@ -400,7 +405,8 @@ def new_guardian_conflict(data):
     rows.append(expect(changed(new_row_with_stored_guardian(data, guardian), guardian_name="Lý Thị Khác Tên"), ERROR,
                        "Email này thuộc về hồ sơ người giám hộ", f"{stored}, another name"))
     if guardian["phoneNumber"]:
-        rows.append(expect(changed(new_row_with_stored_guardian(data, guardian), phone="0900000002"), ERROR,
+        other_phone = data.new_phone(guardian["phoneNumber"])
+        rows.append(expect(changed(new_row_with_stored_guardian(data, guardian), phone=other_phone), ERROR,
                            "SĐT phụ huynh khác với hồ sơ đã có", f"{stored}, another phone"))
     if guardian["address"]:
         rows.append(expect(changed(new_row_with_stored_guardian(data, guardian), address="Số 998 Đường Khác, Hà Nội"), ERROR,
@@ -426,11 +432,13 @@ def new_sibling_conflict(data):
     rows = [expect(data.new_row(), OK, note="valid row: still not saved")]
     differences = [
         ("guardian_name", "Lý Văn Khác", "Họ tên phụ huynh khác với row"),
-        ("phone", "0900000001", "SĐT phụ huynh khác với row"),
+        ("phone", None, "SĐT phụ huynh khác với row"),  # None: another demo phone than the first sibling's
         ("address", "Số 999 Đường Khác, Hà Nội", "Địa chỉ thường trú khác với row"),
     ]
     for field, other_value, text in differences:
         first = data.new_row()
+        if field == "phone":
+            other_value = data.new_phone(first["phone"])
         second = changed(data.new_sibling_of(first), **{field: other_value})
         rows.append(expect(first, ERROR, text, f"siblings with a different {field} (1 of 2)"))
         rows.append(expect(second, ERROR, text, f"siblings with a different {field} (2 of 2)"))
@@ -443,7 +451,7 @@ def update_ok(data):
     for student in data.students_with_own_guardian(data.row_count):
         data.next_guardian += 1
         guardian = primary_guardian(student)
-        rows.append(expect(update_row(student, phone=data.new_phone()), OK,
+        rows.append(expect(update_row(student, phone=data.new_phone(guardian["phoneNumber"])), OK,
                            note=f"guardian phone, now {guardian['phoneNumber'] or 'empty'}"))
     return rows
 
@@ -469,8 +477,9 @@ def update_warning(data):
 def update_invalid(data):
     """One row per error of an update: the file is refused."""
     students = data.students_with_own_guardian(5)
+    other_phone = data.new_phone(primary_guardian(students[0])["phoneNumber"])
     rows = [
-        expect(update_row(students[0], phone=data.new_phone()), OK, note="valid row: still not saved"),
+        expect(update_row(students[0], phone=other_phone), OK, note="valid row: still not saved"),
         expect(changed(update_row(students[0]), code=data.new_code(), name="Nguyễn Văn Mới"), ERROR,
                "chưa có trong SAWP", "student code not in SAWP"),
         expect(update_row(students[1], gender="Khác"), ERROR, "Giới tính", "gender other than Nam / Nữ"),
@@ -503,7 +512,7 @@ def update_sibling_ok(data):
     """Two stored siblings with the same new guardian phone: the shared record changes once."""
     first, second = data.stored_siblings()
     data.next_guardian += 1
-    phone = data.new_phone()
+    phone = data.new_phone(primary_guardian(first)["phoneNumber"])
     return [
         expect(update_row(first, phone=phone), OK, note="sibling 1, new guardian phone"),
         expect(update_row(second, phone=phone), OK, note="sibling 2, the same new phone"),
@@ -514,9 +523,12 @@ def update_sibling_conflict(data):
     """Two stored siblings with different new guardian phones: the file is refused."""
     first, second = data.stored_siblings()
     text = "SĐT phụ huynh khác với row"
+    stored_phone = primary_guardian(first)["phoneNumber"]
+    first_phone = data.new_phone(stored_phone)
+    second_phone = data.new_phone(stored_phone, first_phone)
     return [
-        expect(update_row(first, phone="0900000001"), ERROR, text, "sibling 1, new guardian phone"),
-        expect(update_row(second, phone="0900000002"), ERROR, text, "sibling 2, another phone"),
+        expect(update_row(first, phone=first_phone), ERROR, text, "sibling 1, new guardian phone"),
+        expect(update_row(second, phone=second_phone), ERROR, text, "sibling 2, another phone"),
     ]
 
 
@@ -661,7 +673,7 @@ def update_large_ok(data):
     for number, student in enumerate(large_file_students(data)):
         if has_own_guardian(data, student) and number % EVERY_SECOND == 0:
             data.next_guardian += 1
-            cells = {"phone": data.new_phone()}
+            cells = {"phone": data.new_phone(primary_guardian(student)["phoneNumber"])}
             note = "new guardian phone"
             if number % EVERY_FIFTH == 0:
                 cells["address"] = f"Số {number + 1} Thôn Thượng, Tân Lập, Đan Phượng, Hà Nội"
@@ -693,7 +705,8 @@ def update_large_invalid(data):
                                "changed guardian name"))
         elif own and number % EVERY_SECOND == 0:
             data.next_guardian += 1
-            rows.append(expect(update_row(student, phone=data.new_phone()), OK, note="new guardian phone: valid"))
+            rows.append(expect(update_row(student, phone=data.new_phone(primary_guardian(student)["phoneNumber"])), OK,
+                               note="new guardian phone: valid"))
         else:
             rows.append(expect(update_row(student), OK, note="no change: only the code"))
     # A few codes twice: the second row of each is refused
@@ -1101,7 +1114,7 @@ class StaffRows:
         row = {
             "name": STAFF_NAMES[(number - 1) % len(STAFF_NAMES)],
             "email": f"nv.{self.data.run}.{number}@example.com",
-            "phone": f"08{self.data.run[-8:]}" if number % 2 == 0 else "",
+            "phone": DEMO_PHONES[number // 2 % len(DEMO_PHONES)] if number % 2 == 0 else "",
             "role": role,
             "code": code,
             "position": "Giáo viên bộ môn" if role == ROLE_TEACHER else "",

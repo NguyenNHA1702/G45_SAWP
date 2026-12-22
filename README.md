@@ -139,7 +139,7 @@ On every start the API applies pending migrations and seeds the roles. What else
 |---|---|---|
 | `Jwt:Key` (signs login tokens) | Taken from `appsettings.Development.json` | **Required**, at least 32 bytes, e.g. `Jwt__Key=$(openssl rand -base64 48)`. The app stops if it is missing. |
 | `AccountLinks:FrontendOrigins` (addresses of the web client that emailed links may use; the first is the default) | `["http://localhost:5173"]` | **Required**, e.g. `AccountLinks__FrontendOrigins__0=https://sawp.example.edu.vn`, `AccountLinks__FrontendOrigins__1=https://sawp.truong.vn`. The app stops if the list is empty or an entry is not `http(s)://host[:port]`. Set `AllowedHosts` to the same host names (e.g. `AllowedHosts=sawp.example.edu.vn;sawp.truong.vn`) so other `Host` headers are rejected. |
-| `Seed:DemoData` | Always seeded (demo accounts use `Password@123`) | `false` by default. Set `true` only on a demo server, never in production. A Release build has no demo data (see "Demo data and Release builds"). |
+| `Seed:DemoData` | `false` by default: only the demo accounts (`Password@123`), the school year and the classes 1A-1C are created; `docs/demo/start-fresh.sh` fills the rest (see "Demo data") | `false` by default. Set `true` only on a demo server, never in production. A Release build has no demo data (see "Demo data and Release builds"). |
 | `Seed:Admin:Email`, `Seed:Admin:Password` | Not needed (the demo `admin@sawp.edu.vn` exists) | Creates the first Admin account while none exists. The password must meet the password policy. |
 | `SignInLimit:MaxFailures`, `WindowMinutes`, `LockMinutes` | 5, 15, 15 | Same. After `MaxFailures` failed sign-ins for one email address within `WindowMinutes`, the address is refused for `LockMinutes`, also with the right password (MSG332, OVR-33). |
 | `AccountLinks:MaxRequestsPerClientPerWindow` | 200 (`appsettings.Development.json`: all system tests run from one machine) | 10: password and activation link requests from one client address within `AccountLinks:RequestWindowMinutes` (MSG58). |
@@ -234,7 +234,8 @@ WHERE UserId = (SELECT Id FROM Users WHERE Email = 'teacher@example.com')
 ```
 
 **2. A development database you can lose** (only demo data, or test data you can enter again): drop it and start the
-API, which migrates the new database and seeds the demo data again. Any of:
+API, which migrates the new database and creates the demo accounts again (full demo data:
+`docs/demo/start-fresh.sh`). Any of:
 
 - `docs/demo/reset-db.sh` (Linux, macOS, Git Bash; it stops the API on port 5299 first);
 - `dotnet ef database drop --project Infrastructure --startup-project API` (in `SAWP.Backend`);
@@ -248,8 +249,9 @@ All demo data is described in one file, `SAWP.Backend/Infrastructure/Data/SeedDa
 random numbers). Two seeders read it; use one or the other on an empty database, not both:
 
 - **API script, for the demo** (`docs/demo/start-fresh.sh`, which runs `docs/demo/seed_demo_via_api.py`; needs
-  `"Seed": { "DemoData": false }` in `appsettings.Local.json`). It goes through the real API day by day on the dev clock
-  (`/api/dev/clock`), so the app also has the notifications, audit log entries and request histories. It fills:
+  `Seed:DemoData` `false`, the default). It goes through the real API day by day on the dev clock
+  (`/api/dev/clock`), so the app also has the notifications, audit log entries and request histories. It takes one to
+  two minutes: independent requests are sent 8 at a time (`--parallel 1` sends one at a time). It fills:
   - **People:** the demo accounts of every role (password `Password@123`), 14 Teachers (8 of them homeroom teachers),
     200 students: 194 in 8 classes (1A, 1B, 1C, 2A, 3A, 4A, 5A, and 1D, full at 35 of 35) plus 6 active students without
     a class (HS195-HS200), one guardian each. Four Parent accounts:
@@ -260,12 +262,15 @@ random numbers). Two seeders read it; use one or the other on an empty database,
     locked meal lists, weekly evaluations and class posts, approved leave requests
     of HS001, announcements (to everyone, to the Teachers, to class 1A) and an issued document.
   - **Demo day, 01/12/2026 at 07:30** (`demo_day` in the YAML): empty attendance sheets for today; lunch service days
-    for the next two weeks; Parent lunch cancellations; leave requests waiting for the Teacher, waiting for the School
+    to the end of December (the three children of `parent1@gmail.com` are registered for the whole month, the other
+    registered students for the first ten school days); Parent lunch cancellations; leave requests waiting for the Teacher, waiting for the School
     Board, waiting for more information and rejected; class transfers waiting for Office Staff, for the School Board
     and to be applied; document requests waiting for Office Staff, for the School Board and for the Parent's amendment;
     another request; a re-attendance request; a superseded contact note; a Parent comment, reaction and acknowledged
     evaluations.
-- **C# seed, for development** (`Seed:DemoData` `true`, on in `appsettings.Development.json`; `DbInitializer.SeedFullDemoAsync`):
+- **C# seed, off by default** (`DbInitializer.SeedFullDemoAsync`; it has no waiting requests, notifications or
+  contact book, so it does not fit a demo). To use it, set `"Seed": { "DemoData": true }` in `appsettings.Local.json`
+  before the first start on an empty database:
   the same people, attendance, lunch and approved leave requests written straight to the database, and the dish
   catalog and weekly menu templates. It does not create the `activity` and `demo_day` items.
 

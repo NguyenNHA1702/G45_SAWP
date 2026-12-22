@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
     Drops the SAWP database on Windows to get a fresh one.
-    Start the API afterwards to apply migrations and seed the demo data again.
+    Start the API afterwards to apply migrations and create the demo accounts again, then run
+    seed_demo_via_api.py for the full demo data.
 .EXAMPLE
     .\docs\demo\reset-db.ps1
     .\docs\demo\reset-db.ps1 -Yes
@@ -110,4 +111,4 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-Write-Host 'Done. Start the API to migrate and seed a fresh database.'
+Write-Host 'Done. Start the API to migrate and create the demo accounts; run seed_demo_via_api.py for the full demo data.'
