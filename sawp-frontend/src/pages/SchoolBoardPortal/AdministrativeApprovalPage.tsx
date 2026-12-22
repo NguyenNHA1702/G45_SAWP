@@ -14,12 +14,14 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { administrativeRequestApi } from '../../services/implementations/administrativeRequestApi';
+import { classApi } from '../../services/implementations/classApi';
 import { BoardDecisionModal } from '../../components/requests/BoardDecisionModal';
 import { RequestHistoryModal } from '../../components/requests/RequestHistoryModal';
 import { PaginationBar } from '../../components/common/PaginationBar';
 import { formatDDMMYYYYHHMM } from '../../utils/date';
 import { openProtectedFile } from '../../utils/fileViewer';
 import type { AdministrativeRequestStats, AdministrativeRequestSummary } from '../../types/request.types';
+import type { SchoolYearDto } from '../../types/class.types';
 import { CustomSelect } from '../../components/common/CustomSelect';
 
 export default function AdministrativeApprovalPage() {
@@ -38,6 +40,24 @@ export default function AdministrativeApprovalPage() {
   const [decisionModalOpen, setDecisionModalOpen] = useState(false);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedHistoryReq, setSelectedHistoryReq] = useState<{ id: number; requestNumber: string } | null>(null);
+  const [activeSchoolYear, setActiveSchoolYear] = useState<SchoolYearDto | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    classApi
+      .getActiveSchoolYear()
+      .then((res) => {
+        if (!cancelled && res.success && res.data) {
+          setActiveSchoolYear(res.data);
+        }
+      })
+      .catch(() => {
+        // Keep today-based bounds when active school year is unavailable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -752,6 +772,7 @@ export default function AdministrativeApprovalPage() {
         open={decisionModalOpen}
         onClose={() => setDecisionModalOpen(false)}
         request={selectedReq}
+        activeSchoolYear={activeSchoolYear}
         onSuccess={fetchRequests}
       />
 

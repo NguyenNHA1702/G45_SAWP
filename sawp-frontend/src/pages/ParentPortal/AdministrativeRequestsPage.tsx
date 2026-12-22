@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { DateInput } from '../../components/common/DateInput';
+import { DateInput, type DateTextState } from '../../components/common/DateInput';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   AlertCircle,
@@ -25,10 +25,17 @@ import { RequestHistoryModal } from '../../components/requests/RequestHistoryMod
 import { DirectFileUploader } from '../../components/common/DirectFileUploader';
 import { AttachmentViewer } from '../../components/common/AttachmentViewer';
 import { PaginationBar } from '../../components/common/PaginationBar';
-import { formatDDMMYYYY, formatDDMMYYYYHHMM, getNextMondayIso, todayIso } from '../../utils/date';
+import {
+  formatDDMMYYYY,
+  formatDDMMYYYYHHMM,
+  getNextMondayIso,
+  getTransferEffectiveDateBounds,
+  todayIso,
+  validateTransferEffectiveDateInput,
+} from '../../utils/date';
 import { containsUnsafeHtmlOrScript, normalizeWhitespace, validateFreeText } from '../../utils/textValidation';
 import type { AdministrativeRequestSummary } from '../../types/request.types';
-import type { ClassSummaryDto } from '../../types/class.types';
+import type { ClassSummaryDto, SchoolYearDto } from '../../types/class.types';
 import { CustomSelect } from '../../components/common/CustomSelect';
 
 export default function AdministrativeRequestsPage() {
@@ -52,6 +59,8 @@ export default function AdministrativeRequestsPage() {
   const [targetClassId, setTargetClassId] = useState<number | ''>('');
   const [transferReason, setTransferReason] = useState('');
   const [effectiveDate, setEffectiveDate] = useState<string>(() => getNextMondayIso());
+  const [effectiveDateTextState, setEffectiveDateTextState] = useState<DateTextState>('valid');
+  const [activeSchoolYear, setActiveSchoolYear] = useState<SchoolYearDto | null>(null);
   const [transferAttachment, setTransferAttachment] = useState('');
 
   // Form Giấy tờ
@@ -121,6 +130,41 @@ export default function AdministrativeRequestsPage() {
   }, [fetchMyRequests]);
 
   useEffect(() => {
+    let cancelled = false;
+    classApi
+      .getActiveSchoolYear()
+      .then((res) => {
+        if (!cancelled && res.success && res.data) {
+          setActiveSchoolYear(res.data);
+        }
+      })
+      .catch(() => {
+        // Keep today-based bounds when active school year is unavailable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const currentTodayIso = todayIso();
+  const transferDateBounds = useMemo(
+    () => getTransferEffectiveDateBounds(currentTodayIso, activeSchoolYear),
+    [currentTodayIso, activeSchoolYear]
+  );
+
+  useEffect(() => {
+    if (!activeSchoolYear) return;
+    setEffectiveDate((prev) => {
+      if (!prev) return prev;
+      const outOfBounds =
+        transferDateBounds.isSchoolYearEnded ||
+        prev < transferDateBounds.minDate ||
+        Boolean(transferDateBounds.maxDate && prev > transferDateBounds.maxDate);
+      return outOfBounds ? transferDateBounds.defaultDate : prev;
+    });
+  }, [activeSchoolYear, transferDateBounds]);
+
+  useEffect(() => {
     if (activeTab === 'transfer' && classes.length === 0) {
       fetchClasses();
     }
@@ -148,6 +192,19 @@ export default function AdministrativeRequestsPage() {
     }
     setFieldErrors((prev) => ({ ...prev, targetClassId: undefined, transferReason: undefined }));
 
+    const effectiveDateError = validateTransferEffectiveDateInput(
+      effectiveDate,
+      effectiveDateTextState,
+      currentTodayIso,
+      transferDateBounds,
+      false,
+      'Thời điểm mong muốn chuyển'
+    );
+    if (effectiveDateError) {
+      toast.error(effectiveDateError);
+      return;
+    }
+
     try {
       setSubmitting(true);
       const target = classes.find((c) => c.id === Number(targetClassId));
@@ -169,7 +226,8 @@ export default function AdministrativeRequestsPage() {
       if (res.success) {
         toast.success(res.message || 'Đã gửi đơn xin chuyển lớp thành công!');
         setTransferReason('');
-        setEffectiveDate(getNextMondayIso());
+        setEffectiveDate(transferDateBounds.defaultDate);
+        setEffectiveDateTextState(transferDateBounds.defaultDate ? 'valid' : 'empty');
         setTransferAttachment('');
         setTargetClassId('');
         setFieldErrors({});
@@ -1260,12 +1318,23 @@ export default function AdministrativeRequestsPage() {
                 inputStyle={{ width: '100%', borderRadius: 10, padding: '10px 14px', fontSize: 'var(--type-helper)' }}
                 value={effectiveDate}
                 onChange={(isoDate) => setEffectiveDate(isoDate)}
-                min={todayIso()}
+                onTextStateChange={setEffectiveDateTextState}
+                min={transferDateBounds.minDate}
+                max={transferDateBounds.maxDate}
                 disabled={hasPendingTransfer}
                 showError
               />
-              <div style={{ fontSize: 'var(--type-helper)', color: 'var(--text-secondary)', marginTop: 4 }}>
-                (Mặc định là Thứ Hai tuần tới ({formatDDMMYYYY(getNextMondayIso())}). Phụ huynh có thể thay đổi ngày khác hoặc bỏ trống nếu không yêu cầu ngày cụ thể; ngày chuyển chính thức sẽ do Ban Giám Hiệu ấn định).
+              <div style={{ fontSize: 'var(--type-helper)', color: transferDateBounds.isSchoolYearEnded ? 'var(--text-error)' : 'var(--text-secondary)', marginTop: 4 }}>
+                {transferDateBounds.isSchoolYearEnded ? (
+                  <>Năm học{transferDateBounds.schoolYearName ? ` ${transferDateBounds.schoolYearName}` : ''} đã kết thúc vào ngày {formatDDMMYYYY(transferDateBounds.schoolYearEndDate!)}. Vui lòng để trống ô này hoặc liên hệ Giáo vụ khi năm học mới được kích hoạt.</>
+                ) : (
+                  <>
+                    (Mặc định là {transferDateBounds.defaultDate ? formatDDMMYYYY(transferDateBounds.defaultDate) : formatDDMMYYYY(getNextMondayIso())}
+                    {transferDateBounds.schoolYearStartDate && transferDateBounds.schoolYearEndDate
+                      ? `, chỉ được chọn trong năm học hiện tại (${formatDDMMYYYY(transferDateBounds.schoolYearStartDate)} - ${formatDDMMYYYY(transferDateBounds.schoolYearEndDate)})`
+                      : ''}. Phụ huynh có thể thay đổi ngày khác hoặc bỏ trống nếu không yêu cầu ngày cụ thể; ngày chuyển chính thức sẽ do Ban Giám Hiệu ấn định).
+                  </>
+                )}
               </div>
             </div>
 

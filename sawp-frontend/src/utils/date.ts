@@ -220,3 +220,84 @@ export const monthRange = (year: number, month1to12: number): { from: string; to
   const to = new Date(year, month1to12, 0);
   return { from: toIsoDate(from), to: toIsoDate(to) };
 };
+
+export interface TransferEffectiveDateBounds {
+  minDate: string;
+  maxDate?: string;
+  schoolYearStartDate?: string;
+  schoolYearEndDate?: string;
+  schoolYearName?: string;
+  isSchoolYearEnded: boolean;
+  defaultDate: string;
+}
+
+/**
+ * Computes valid [min, max] date bounds and clamped default date for a class transfer effective date
+ * inside the active school year (never in the past and never outside [StartDate, EndDate]).
+ */
+export const getTransferEffectiveDateBounds = (
+  todayIsoStr: string,
+  schoolYear?: { yearName?: string; startDate?: string; endDate?: string } | null
+): TransferEffectiveDateBounds => {
+  const startIso = schoolYear?.startDate ? schoolYear.startDate.slice(0, 10) : undefined;
+  const endIso = schoolYear?.endDate ? schoolYear.endDate.slice(0, 10) : undefined;
+  const minDate = startIso && startIso > todayIsoStr ? startIso : todayIsoStr;
+  const isSchoolYearEnded = Boolean(endIso && endIso < todayIsoStr);
+
+  const nextMonday = getNextMondayIso();
+  let defaultDate = nextMonday < minDate ? minDate : nextMonday;
+  if (isSchoolYearEnded) {
+    defaultDate = '';
+  } else if (endIso && defaultDate > endIso) {
+    defaultDate = endIso >= minDate ? endIso : '';
+  }
+
+  return {
+    minDate,
+    maxDate: endIso,
+    schoolYearStartDate: startIso,
+    schoolYearEndDate: endIso,
+    schoolYearName: schoolYear?.yearName,
+    isSchoolYearEnded,
+    defaultDate,
+  };
+};
+
+/** Validates a class transfer effective date string and DateInput text state against school year bounds. */
+export const validateTransferEffectiveDateInput = (
+  isoDate: string,
+  textState: 'valid' | 'empty' | 'invalid',
+  todayIsoStr: string,
+  bounds: TransferEffectiveDateBounds,
+  required: boolean,
+  fieldLabel: string
+): string | null => {
+  if (bounds.isSchoolYearEnded && (required || isoDate || textState === 'invalid')) {
+    return `Năm học${bounds.schoolYearName ? ` ${bounds.schoolYearName}` : ''} đã kết thúc vào ngày ${formatDDMMYYYY(bounds.schoolYearEndDate!)}, không thể đặt ngày hiệu lực chuyển lớp.`;
+  }
+
+  if (textState === 'invalid') {
+    if (bounds.schoolYearStartDate && bounds.schoolYearEndDate) {
+      return `${fieldLabel} phải nằm trong thời gian năm học hiện tại (${formatDDMMYYYY(bounds.schoolYearStartDate)} - ${formatDDMMYYYY(bounds.schoolYearEndDate)}) và không ở quá khứ.`;
+    }
+    return `${fieldLabel} không hợp lệ.`;
+  }
+
+  if (!isoDate) {
+    return required ? `Vui lòng chọn ${fieldLabel.toLowerCase()} (không được để trống).` : null;
+  }
+
+  if (isoDate < todayIsoStr) {
+    return `${fieldLabel} không được là ngày trong quá khứ.`;
+  }
+
+  if (
+    bounds.schoolYearStartDate &&
+    bounds.schoolYearEndDate &&
+    (isoDate < bounds.schoolYearStartDate || isoDate > bounds.schoolYearEndDate)
+  ) {
+    return `${fieldLabel} phải nằm trong thời gian năm học hiện tại (${formatDDMMYYYY(bounds.schoolYearStartDate)} - ${formatDDMMYYYY(bounds.schoolYearEndDate)}).`;
+  }
+
+  return null;
+};
