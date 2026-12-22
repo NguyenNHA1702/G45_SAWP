@@ -136,7 +136,7 @@ public static class DbInitializer
         {
             var teacherEmail = DemoSeedData.TeacherEmail(t.N);
             var existed = await context.Users.AnyAsync(u => u.Email == teacherEmail);
-            var user = await EnsureUserAsync(teacherEmail, t.Name, t.Phone ?? $"09876543{t.N:00}", UserRoles.Teacher.ToString());
+            var user = await EnsureUserAsync(teacherEmail, t.Name, t.Phone, UserRoles.Teacher.ToString());
             if (existed) continue;
             context.StaffProfiles.Add(new StaffProfile { UserId = user.Id, StaffCode = $"GV{t.N:000}", Position = "Giáo viên chủ nhiệm", Department = $"Khối {t.Grade}", IsHomeroomTeacher = true });
             await context.SaveChangesAsync();

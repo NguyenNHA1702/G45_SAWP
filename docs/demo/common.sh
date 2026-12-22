@@ -165,8 +165,11 @@ start_api() {
   ( cd "$BACKEND" && dotnet build API/API.csproj -v q -nologo >/dev/null ) || die "dotnet build failed (run it by hand in $BACKEND for details)."
   dll="$(ls "$API_DIR"/bin/Debug/net*/API.dll 2>/dev/null | head -1)"
   [ -n "$dll" ] || die "API.dll not found under $API_DIR/bin/Debug after the build."
+  # Without a log line per SQL query the seeding is faster and the log stays small. The name of this setting has dots,
+  # which only `env` accepts in a variable name.
   ( cd "$API_DIR" && ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://localhost:$API_PORT" \
-      nohup dotnet "$dll" >"$log" 2>&1 & )
+      nohup env "Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command=Warning" \
+      dotnet "$dll" >"$log" 2>&1 & )
   for _ in $(seq 1 90); do
     curl -fs -o /dev/null "http://localhost:$API_PORT/swagger/index.html" && { echo "API ready (log: $log)"; return; }
     sleep 2

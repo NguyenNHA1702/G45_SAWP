@@ -24,33 +24,37 @@ history:
   holidays: { "2026-11-20": "Ngày Nhà giáo Việt Nam (nghỉ)" }
   makeup_saturdays: { "2026-10-17": "Học bù thứ Bảy" }
 
+# Phone numbers: every phone in this file is one of the four numbers of students.pools.phones, which belong to the team.
+# A demo opens calls and Zalo chats from these numbers, so never use a made-up one: it may be a stranger's.
+# DemoSeedDataTests checks this.
+
 # Accounts: created by the bootstrap seed (also when the demo data is off).
 accounts:
   - { email: admin@sawp.edu.vn,      role: Admin,        name: "Quản Trị Viên Hệ Thống" }
-  - { email: hieutruong@sawp.edu.vn, role: SchoolBoard,  name: "Trần Đức Minh", phone: "0901234567", staff: { code: BGH001, position: "Hiệu trưởng", department: "Ban Giám hiệu" } }
-  - { email: giaovu@sawp.edu.vn,     role: OfficeStaff,  name: "Phạm Thu Hà", phone: "0944556677", staff: { code: GVU001, position: "Chuyên viên Giáo vụ", department: "Phòng Giáo vụ" } }
-  - { email: kitchen1@sawp.edu.vn,   role: ServiceStaff, name: "Lê Thị Bích", phone: "0933221100", staff: { code: NV001, position: "Bếp trưởng", department: "Tổ Bán trú" } }
-  - { email: parent1@gmail.com,      role: Parent,       name: "Trần Văn Nam", phone: "0912345678", guardian: { occupation: "Kỹ sư", address: "Hà Nội" } }
-  - { email: parent2@gmail.com,      role: Parent,       name: "Lê Thị Hoa", phone: "0912345679", guardian: { occupation: "Giáo viên", address: "Phường Bến Nghé" } }
-  - { email: parent3@gmail.com,      role: Parent,       name: "Phạm Quốc Bảo", phone: "0912345680", guardian: { occupation: "Kinh doanh", address: "Phường Đa Kao" } }
-  - { email: parent4@gmail.com,      role: Parent,       name: "Vũ Thu Hằng", phone: "0912345681", guardian: { occupation: "Y tá", address: "Phường An Phú" } }
+  - { email: hieutruong@sawp.edu.vn, role: SchoolBoard,  name: "Trần Đức Minh", phone: "0973660589", staff: { code: BGH001, position: "Hiệu trưởng", department: "Ban Giám hiệu" } }
+  - { email: giaovu@sawp.edu.vn,     role: OfficeStaff,  name: "Phạm Thu Hà", phone: "0325708358", staff: { code: GVU001, position: "Chuyên viên Giáo vụ", department: "Phòng Giáo vụ" } }
+  - { email: kitchen1@sawp.edu.vn,   role: ServiceStaff, name: "Lê Thị Bích", phone: "0363263505", staff: { code: NV001, position: "Bếp trưởng", department: "Tổ Bán trú" } }
+  - { email: parent1@gmail.com,      role: Parent,       name: "Trần Văn Nam", phone: "0965481905", guardian: { occupation: "Kỹ sư", address: "Hà Nội" } }
+  - { email: parent2@gmail.com,      role: Parent,       name: "Lê Thị Hoa", phone: "0363263505", guardian: { occupation: "Giáo viên", address: "Phường Bến Nghé" } }
+  - { email: parent3@gmail.com,      role: Parent,       name: "Phạm Quốc Bảo", phone: "0325708358", guardian: { occupation: "Kinh doanh", address: "Phường Đa Kao" } }
+  - { email: parent4@gmail.com,      role: Parent,       name: "Vũ Thu Hằng", phone: "0973660589", guardian: { occupation: "Y tá", address: "Phường An Phú" } }
 
-# Homeroom teachers: teacher<n>@sawp.edu.vn / GV<nnn>, one per demo class. `phone` is 09876543<nn> except teacher1.
+# Homeroom teachers: teacher<n>@sawp.edu.vn / GV<nnn>, one per demo class.
 teachers:
-  - { n: 1,  grade: 1, name: "Nguyễn Mai Hương", phone: "0987654321" }
-  - { n: 2,  grade: 1, name: "Lê Hoàng Nam" }
-  - { n: 3,  grade: 1, name: "Vũ Thị Lan Anh" }
-  - { n: 4,  grade: 2, name: "Đỗ Thu Trang" }
-  - { n: 5,  grade: 2, name: "Phan Quốc Việt" }
-  - { n: 6,  grade: 3, name: "Hoàng Thị Ngọc" }
-  - { n: 7,  grade: 3, name: "Bùi Anh Tuấn" }
-  - { n: 8,  grade: 3, name: "Đặng Thanh Hà" }
-  - { n: 9,  grade: 4, name: "Trịnh Minh Đức" }
-  - { n: 10, grade: 4, name: "Lý Mỹ Linh" }
-  - { n: 11, grade: 5, name: "Ngô Gia Khánh" }
-  - { n: 12, grade: 5, name: "Đinh Thùy Dương" }
-  - { n: 13, grade: 5, name: "Mai Thanh Thảo" }
-  - { n: 14, grade: 1, name: "Cao Minh Châu" }
+  - { n: 1,  grade: 1, name: "Nguyễn Mai Hương", phone: "0965481905" }
+  - { n: 2,  grade: 1, name: "Lê Hoàng Nam", phone: "0363263505" }
+  - { n: 3,  grade: 1, name: "Vũ Thị Lan Anh", phone: "0325708358" }
+  - { n: 4,  grade: 2, name: "Đỗ Thu Trang", phone: "0973660589" }
+  - { n: 5,  grade: 2, name: "Phan Quốc Việt", phone: "0965481905" }
+  - { n: 6,  grade: 3, name: "Hoàng Thị Ngọc", phone: "0363263505" }
+  - { n: 7,  grade: 3, name: "Bùi Anh Tuấn", phone: "0325708358" }
+  - { n: 8,  grade: 3, name: "Đặng Thanh Hà", phone: "0973660589" }
+  - { n: 9,  grade: 4, name: "Trịnh Minh Đức", phone: "0965481905" }
+  - { n: 10, grade: 4, name: "Lý Mỹ Linh", phone: "0363263505" }
+  - { n: 11, grade: 5, name: "Ngô Gia Khánh", phone: "0325708358" }
+  - { n: 12, grade: 5, name: "Đinh Thùy Dương", phone: "0973660589" }
+  - { n: 13, grade: 5, name: "Mai Thanh Thảo", phone: "0965481905" }
+  - { n: 14, grade: 1, name: "Cao Minh Châu", phone: "0363263505" }
 
 # Classes. `bootstrap: true` classes exist before the demo data (bootstrap seed); the others are added with it.
 # `students` is the number of students of the class; they get consecutive student numbers in this order.
@@ -201,6 +205,10 @@ demo_day:
   # Lunch service days from the demo day on, so Parents can register and cancel and the kitchen has a meal board
   # (UC-30 to UC-36). The registered students of the history are registered for these days too.
   lunch_days_ahead: 10
+  # These students are registered for every school day from the demo day to the end of its month instead, so a Parent's
+  # lunch calendar shows a whole month. The service days are opened for the whole month too; the other students stay
+  # unregistered after lunch_days_ahead, so there are days left to register in the demo.
+  lunch_whole_month_students: [1, 31, 77]   # the three children of parent1
   lunch_cancellations:                         # by the Parent, before the cutoff: the meal-change log (UC-35)
     - { student: 1, day: 2, sent: -1 }
     - { student: 31, day: 0, sent: -1 }

@@ -3,7 +3,7 @@
 
 Run after the API has started on a fresh database (start-fresh.sh does this). The database bootstrap
 (DbInitializer) only creates roles, the demo accounts, the school year and the classes 1A-1C when Seed:DemoData is
-false (set it in appsettings.Local.json). Everything else is created here through the API, moving the school clock
+false (the default). Everything else is created here through the API, moving the school clock
 (POST /api/dev/clock) to each school day, so the dates are real business dates and the timestamps the app records
 match them.
 
@@ -15,6 +15,11 @@ evaluations, announcements, requests and the demo-day items are made only by thi
 Needs PyYAML (pip install pyyaml).
 
 Usage: python3 docs/demo/seed_demo_via_api.py [--api http://localhost:5299/api] [--demo-time 2026-12-01T07:30:00]
+                                              [--parallel 8]
+
+Requests that do not depend on each other (the attendance sheets of one session, the evaluations of one class, the lunch
+registrations) are sent several at a time; everything else, and every move of the school clock, waits for the requests
+before it. --parallel 1 sends one request at a time.
 
 The script talks to the API directly over IPv4: proxy settings of the shell (HTTP_PROXY, HTTPS_PROXY, ALL_PROXY) are
 ignored, and a host name such as "localhost" is replaced by its IPv4 address (127.0.0.1).
@@ -28,6 +33,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 try:
     import yaml
@@ -45,6 +51,7 @@ with open(DATA_FILE, encoding="utf-8") as f:
 PASSWORD = DATA["password"]
 TODAY_STAMP = "T00:00:00"
 ACCOUNTS = {a["email"]: a for a in DATA["accounts"]}
+DEFAULT_PARALLEL_REQUESTS = 8                # how many independent requests are sent at the same time
 PARENT_EMAIL = "parent1@gmail.com"           # the demo Parent of HS001
 
 
@@ -198,8 +205,9 @@ DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 class Api:
-    def __init__(self, base):
+    def __init__(self, base, parallel_requests=DEFAULT_PARALLEL_REQUESTS):
         self.base = ipv4_address_url(base.rstrip("/"))
+        self.parallel_requests = parallel_requests
         self.errors = []
         self.counts = {}
 
@@ -207,6 +215,20 @@ class Api:
         """Sends a JSON request. Returns (ok, data_or_message). Failures are recorded, never raised."""
         data = None if body is None else json.dumps(body).encode("utf-8")
         return self.send(method, path, token, data, "application/json")
+
+    def call_all(self, requests):
+        """Sends JSON requests that do not depend on each other, several at a time, and waits for all of them.
+        `requests` is a list of (method, path, token, body). Returns how many succeeded."""
+        succeeded = 0
+        with ThreadPoolExecutor(max_workers=self.parallel_requests) as pool:
+            running = []
+            for method, path, token, body in requests:
+                running.append(pool.submit(self.call, method, path, token, body))
+            for request in running:
+                ok, _ = request.result()
+                if ok:
+                    succeeded += 1
+        return succeeded
 
     def upload(self, path, token, file_name, content, content_type):
         """Sends one file as the form field "file" (multipart/form-data), as the browser does."""
@@ -317,14 +339,18 @@ def at(day, hour, minute=0):
     return dt.datetime.combine(day, dt.time(hour, minute))
 
 
+def is_same_month(a, b):
+    return a.year == b.year and a.month == b.month
+
+
 def demo_days(history_days):
-    """The school days around the demo day: the history, then the demo day and the weekdays after it.
-    Returns (all days, index of the demo day)."""
+    """The school days around the demo day: the history, then the demo day and the weekdays after it, at least to the
+    end of the demo day's month. Returns (all days, index of the demo day)."""
     demo_day = dt.datetime.fromisoformat(DATA["history"]["demo_time"]).date()
     days = list(history_days)
     ahead = DATA["demo_day"]["lunch_days_ahead"] + 5
     d = demo_day
-    while ahead > 0:
+    while ahead > 0 or is_same_month(d, demo_day):
         if d.weekday() < 5 and d not in HOLIDAYS:
             days.append(d)
             ahead -= 1
@@ -358,9 +384,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--api", default="http://localhost:5299/api")
     ap.add_argument("--demo-time", default=DATA["history"]["demo_time"])
+    ap.add_argument("--parallel", type=int, default=DEFAULT_PARALLEL_REQUESTS,
+                    help="independent requests sent at the same time (default: %(default)s)")
     args = ap.parse_args()
+    if args.parallel < 1:
+        ap.error("--parallel must be at least 1")
 
-    api = Api(args.api)
+    api = Api(args.api, args.parallel)
     print(f"API: {api.base} (direct IPv4 connection, proxy settings ignored)")
     days = school_days()
 
@@ -377,7 +407,7 @@ def main():
     ok, existing = api.call("GET", "/Students?pageSize=1", office)
     if ok and (existing or {}).get("totalCount", len((existing or {}).get("items", []))) > 0:
         sys.exit("The database already has students, so the API seeded the demo data itself (Seed:DemoData = true).\n"
-                 "Set \"Seed\": { \"DemoData\": false } in SAWP.Backend/API/appsettings.Local.json, drop the database "
+                 "Remove \"DemoData\": true from SAWP.Backend/API/appsettings.Local.json (off by default), drop the database "
                  "(docs/demo/reset-db.sh), restart the API and run this script again.")
 
     # ----- 1. Master data: calendar, classes, students, guardians -----
@@ -449,8 +479,13 @@ def main():
     # ----- 2. Lunch service days and registrations (before the first day), also for the days after the demo day -----
     print("Lunch service days and registrations ...")
     all_days, demo_index = demo_days(days)
+    demo_day = all_days[demo_index]
     lunch_ahead = all_days[demo_index:demo_index + DATA["demo_day"]["lunch_days_ahead"]]
-    lunch_days = days + lunch_ahead
+    rest_of_month = [d for d in all_days[demo_index:] if is_same_month(d, demo_day)]
+    registered_days = days + lunch_ahead
+    whole_month_days = days + rest_of_month
+    # Lunch is served on every day somebody is registered for: the longer of the two lists
+    lunch_days = max(registered_days, whole_month_days, key=len)
     api.set_clock(at(START - dt.timedelta(days=4), 7))
     menus = DATA["lunch"]["menus"]
     for m, menu in enumerate(menus):  # one call per menu: the days that share a remark
@@ -459,12 +494,17 @@ def main():
             "dates": dates, "isServing": True, "cutoffTime": DATA["lunch"]["cutoff"], "remarks": menu})
         api.count("service_days", len(dates) if ok else 0)
     seed_menus(api, kitchen, lunch_days)
+    registrations = []
     for n, (sid, _) in created.items():
         if not lunch_registered(n):
             continue
+        student_days = registered_days
+        if n in DATA["demo_day"]["lunch_whole_month_students"]:
+            student_days = whole_month_days
         # One standard lunch for every registered student (OVR-14): no meal type, no diet remark
-        ok, _ = api.call("POST", "/Lunch/register-batch", kitchen, {"studentId": sid, "dates": [iso(d) for d in lunch_days]})
-        api.count("lunch_registration", 1 if ok else 0)
+        registrations.append(("POST", "/Lunch/register-batch", kitchen,
+                              {"studentId": sid, "dates": [iso(d) for d in student_days]}))
+    api.count("lunch_registration", api.call_all(registrations))
 
     # ----- 3. Approved leave requests of the demo child (parent1 sends, its homeroom teacher approves) -----
     if demo_child:
@@ -500,6 +540,7 @@ def main():
             week_no += 1
         for s_idx, session in enumerate(("Morning", "Afternoon")):
             api.set_clock(at(day, 7) if session == "Morning" else at(day, 13, 30))
+            sheets = []
             for cname, cid in class_ids.items():
                 if cname not in teacher_tokens:
                     continue
@@ -512,9 +553,9 @@ def main():
                     elif status == "Late":
                         entry["remarks"] = DATA["attendance"]["late_remarks"]
                     entries.append(entry)
-                ok, _ = api.call("PUT", f"/Attendance/classes/{cid}/sheet", teacher_tokens[cname], {
-                    "date": iso(day), "session": session, "entries": entries, "correctionReason": None})
-                api.count("attendance_sheet", 1 if ok else 0)
+                sheets.append(("PUT", f"/Attendance/classes/{cid}/sheet", teacher_tokens[cname], {
+                    "date": iso(day), "session": session, "entries": entries, "correctionReason": None}))
+            api.count("attendance_sheet", api.call_all(sheets))
 
         # Contact notes by the homeroom Teacher on the unexcused absences of the day (OVR-10). About 10% are left
         # open for the Office Staff follow-up (UC-24).
@@ -545,14 +586,15 @@ def main():
                 if cname not in teacher_tokens:
                     continue
                 act = DATA["activity"]
+                evaluations = []
                 for sid in rosters.get(cname, []):
-                    ok, _ = api.call("POST", "/contact-book/evaluations", teacher_tokens[cname], {
+                    evaluations.append(("POST", "/contact-book/evaluations", teacher_tokens[cname], {
                         "studentId": sid, "classId": cid, "evaluationDate": iso(day),
                         "weekNumber": week_no, "rating": act["ratings"][(sid + week_no) % len(act["ratings"])],
                         "badges": [act["badges"][(sid + week_no) % len(act["badges"])], act["badges"][(sid + week_no + 2) % len(act["badges"])]],
                         "teacherNote": act["teacher_notes"][(sid + week_no) % len(act["teacher_notes"])],
-                        "privateRemind": None})
-                    api.count("evaluation", 1 if ok else 0)
+                        "privateRemind": None}))
+                api.count("evaluation", api.call_all(evaluations))
                 api.call("POST", f"/contact-book/classes/{cid}/evaluations/finalize-week", teacher_tokens[cname])
                 ok, _ = api.call("POST", "/contact-book/posts", teacher_tokens[cname], {
                     "classId": cid, "title": f"Nhận xét tuần {week_no}",

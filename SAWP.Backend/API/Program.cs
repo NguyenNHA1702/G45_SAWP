@@ -264,8 +264,9 @@ app.UseStaticFiles();
 // Demo accounts (shared default password), the school year and the bootstrap classes are seeded only in
 // Development, or when Seed:DemoData is true (e.g. a demo server); never enable it in production.
 // Seed:DemoData = true also seeds the demo students, lunch, attendance and menu catalog from
-// Infrastructure/Data/SeedData/demo-data.yaml. appsettings.Development.json turns it on; a developer who fills the
-// data with docs/demo/seed_demo_via_api.py instead sets "Seed": { "DemoData": false } in appsettings.Local.json.
+// Infrastructure/Data/SeedData/demo-data.yaml. It is off by default in every environment: that data has no
+// waiting requests, notifications or contact book, so it does not fit a demo. The demo data comes from
+// docs/demo/seed_demo_via_api.py, which needs this setting to stay false.
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
